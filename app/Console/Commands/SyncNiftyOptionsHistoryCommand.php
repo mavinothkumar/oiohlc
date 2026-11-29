@@ -78,13 +78,9 @@ class SyncNiftyOptionsHistoryCommand extends Command
             return self::FAILURE;
         }
 
-        // Preload NIFTY 5m spot closes
+        // Preload NIFTY 5m spot closes (strictly the NIFTY 50 Index, not option rows)
         $indexSpots = DB::table('ohlc_5m_quotes')
-            ->where(function ($q) {
-                $q->where('instrument_key', 'NSE_INDEX|Nifty 50')
-                  ->orWhere('trading_symbol', 'Nifty 50')
-                  ->orWhere('trading_symbol', 'NIFTY');
-            })
+            ->where('instrument_key', 'NSE_INDEX|Nifty 50')
             ->whereBetween('ts_at', ["{$from} 09:00:00", "{$to} 15:35:00"])
             ->pluck('close', 'ts_at')
             ->toArray();
