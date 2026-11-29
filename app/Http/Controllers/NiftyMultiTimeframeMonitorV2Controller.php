@@ -242,10 +242,12 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 ->where('captured_at', $capturedAt)
                 ->select([
                     'trading_symbol', 'expiry', 'strike_price', 'option_type',
-                    'ltp', 'oi', 'diff_oi', 'volume', 'iv', 'delta', 'theta', 'gamma', 'vega',
-                    'underlying_spot_price', 'captured_at'
+                    'ltp', 'diff_ltp', 'oi', 'diff_oi', 'volume', 'iv', 'delta', 'theta', 'gamma', 'vega',
+                    'build_up', 'underlying_spot_price', 'captured_at'
                 ])
                 ->get();
+
+            $sellerPanic = $this->computeSellerPanic($rows, $spotPrice, $expiry);
 
             return response()->json([
                 'success'      => true,
@@ -253,6 +255,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 'time_str'     => substr($capturedAt, 11, 5),
                 'count'        => $rows->count(),
                 'rows'         => $rows,
+                'seller_panic' => $sellerPanic,
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -260,5 +263,197 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 'error'   => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Fetch the latest persisted Trade Engine & Alarm settings from DB (with timestamps).
+     */
+    public function getSettings(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('trade_engine_settings')) {
+            return response()->json(['success' => false, 'settings' => []]);
+        }
+
+        $keys = ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings'];
+        $out = [];
+        foreach ($keys as $key) {
+            $row = DB::table('trade_engine_settings')
+                ->where('setting_key', $key)
+                ->orderByDesc('id')
+                ->first();
+            if ($row) {
+                $out[$key] = [
+                    'data'         => json_decode($row->settings_json, true) ?? [],
+                    'changed_keys' => json_decode($row->changed_keys ?? '[]', true) ?? [],
+                    'updated_at'   => $row->created_at,
+                ];
+            }
+        }
+
+        return response()->json(['success' => true, 'settings' => $out]);
+    }
+
+    /**
+     * Append a timestamped Trade Engine / Alarm settings snapshot whenever a setting changes.
+     */
+    public function saveSettings(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('trade_engine_settings')) {
+            return response()->json(['success' => false, 'message' => 'Settings table not migrated'], 500);
+        }
+
+        $key = (string) $request->input('setting_key', '');
+        $data = $request->input('settings');
+        $source = substr((string) $request->input('source', 'ui'), 0, 32);
+
+        if (!in_array($key, ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings'], true) || !is_array($data)) {
+            return response()->json(['success' => false, 'message' => 'Invalid setting payload'], 422);
+        }
+
+        $prevRow = DB::table('trade_engine_settings')
+            ->where('setting_key', $key)
+            ->orderByDesc('id')
+            ->first();
+        $prevData = $prevRow ? (json_decode($prevRow->settings_json, true) ?? []) : [];
+
+        $changedKeys = [];
+        foreach ($data as $k => $v) {
+            if (!array_key_exists($k, $prevData) || $prevData[$k] !== $v) {
+                $changedKeys[] = $k;
+            }
+        }
+
+        // Skip duplicate insert if nothing actually changed
+        if ($prevRow && empty($changedKeys) && count($data) === count($prevData)) {
+            return response()->json([
+                'success'      => true,
+                'unchanged'    => true,
+                'updated_at'   => $prevRow->created_at,
+                'changed_keys' => [],
+            ]);
+        }
+
+        $now = Carbon::now('Asia/Kolkata')->toDateTimeString();
+        DB::table('trade_engine_settings')->insert([
+            'setting_key'   => $key,
+            'settings_json' => json_encode($data),
+            'changed_keys'  => json_encode($changedKeys),
+            'source'        => $source,
+            'created_at'    => $now,
+            'updated_at'    => $now,
+        ]);
+
+        return response()->json([
+            'success'      => true,
+            'unchanged'    => false,
+            'updated_at'   => $now,
+            'changed_keys' => $changedKeys,
+        ]);
+    }
+
+    /**
+     * Detect Multi-Strike Seller Panic (OI Flip + Short Cover Unwind across ATM ± 200 on nearest expiry).
+     */
+    private function computeSellerPanic($rows, float $spotPrice = 0, ?string $expiry = null): array
+    {
+        $empty = [
+            'state'             => 'NONE',
+            'tier'              => 'NONE',
+            'atm'               => 0,
+            'window_strikes'    => 9,
+            'ce_unwind_strikes' => 0,
+            'pe_unwind_strikes' => 0,
+            'ce_doi_sum'        => 0,
+            'pe_doi_sum'        => 0,
+            'ce_oi_sum'         => 0,
+            'pe_oi_sum'         => 0,
+            'oi_flip_bull'      => false,
+            'oi_flip_bear'      => false,
+        ];
+
+        if ($rows->isEmpty()) {
+            return $empty;
+        }
+
+        if ($spotPrice <= 0) {
+            $spotPrice = (float) ($rows->first()->underlying_spot_price ?? 0);
+        }
+        if ($spotPrice <= 0) {
+            return $empty;
+        }
+
+        // Filter to a single expiry (nearest active expiry if not specified) to avoid counting far-month expiries
+        $targetExpiry = $expiry ?: $rows->pluck('expiry')->filter()->sort()->first();
+
+        $atm = (int) (round($spotPrice / 50) * 50);
+        $minStrike = $atm - 200;
+        $maxStrike = $atm + 200;
+
+        $ceUnwind = 0;
+        $peUnwind = 0;
+        $ceDoiSum = 0;
+        $peDoiSum = 0;
+        $ceOiSum = 0;
+        $peOiSum = 0;
+
+        foreach ($rows as $row) {
+            if ($targetExpiry && ($row->expiry ?? null) !== $targetExpiry) {
+                continue;
+            }
+            $strike = (int) $row->strike_price;
+            if ($strike < $minStrike || $strike > $maxStrike) {
+                continue;
+            }
+            $oi = (int) $row->oi;
+            $doi = (int) $row->diff_oi;
+            $dLtp = (float) ($row->diff_ltp ?? 0);
+            $buildUp = (string) ($row->build_up ?? '');
+            $isShortCover = ($doi < 0) && ($buildUp === 'Short Cover' || $dLtp > 0);
+
+            if ($row->option_type === 'CE') {
+                $ceOiSum += $oi;
+                $ceDoiSum += $doi;
+                if ($isShortCover) {
+                    $ceUnwind++;
+                }
+            } elseif ($row->option_type === 'PE') {
+                $peOiSum += $oi;
+                $peDoiSum += $doi;
+                if ($isShortCover) {
+                    $peUnwind++;
+                }
+            }
+        }
+
+        $oiFlipBull = $peOiSum > $ceOiSum;
+        $oiFlipBear = $ceOiSum > $peOiSum;
+
+        $bullPanic = ($ceUnwind >= 3 && $ceDoiSum < 0 && ($oiFlipBull || $peDoiSum > 0));
+        $bearPanic = ($peUnwind >= 3 && $peDoiSum < 0 && ($oiFlipBear || $ceDoiSum > 0));
+
+        $state = 'NONE';
+        $tier = 'NONE';
+        if ($bullPanic && (!$bearPanic || $ceUnwind >= $peUnwind)) {
+            $state = 'BULL_PANIC';
+            $tier = ($ceUnwind >= 4 && $oiFlipBull) ? 'HIGH' : 'MODERATE';
+        } elseif ($bearPanic) {
+            $state = 'BEAR_PANIC';
+            $tier = ($peUnwind >= 4 && $oiFlipBear) ? 'HIGH' : 'MODERATE';
+        }
+
+        return [
+            'state'             => $state,
+            'tier'              => $tier,
+            'atm'               => $atm,
+            'window_strikes'    => 9,
+            'ce_unwind_strikes' => $ceUnwind,
+            'pe_unwind_strikes' => $peUnwind,
+            'ce_doi_sum'        => $ceDoiSum,
+            'pe_doi_sum'        => $peDoiSum,
+            'ce_oi_sum'         => $ceOiSum,
+            'pe_oi_sum'         => $peOiSum,
+            'oi_flip_bull'      => $oiFlipBull,
+            'oi_flip_bear'      => $oiFlipBear,
+        ];
     }
 }

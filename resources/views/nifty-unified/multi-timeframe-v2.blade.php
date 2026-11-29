@@ -438,34 +438,34 @@
         </div>
     </div>
 
-    <!-- ════════════ MAIN LAYOUT: COLUMN 1 (75%) | COLUMN 2 (25%) ════════════ -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 w-full items-start">
+    <!-- ════════════ MAIN LAYOUT: COL 1 (CHARTS) | COL 2 (TOP-8 OI SLOTS) | COL 3 (TRENDING OI) ════════════ -->
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_188px_415px] gap-2 w-full items-start">
 
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
-        <!-- COLUMN 1 (75% WIDTH): TWO ROWS (NIFTY 50 WEIGHTAGE & OPTIONS BREADTH)        -->
+        <!-- COLUMN 1 (FLEX-1): TWO ROWS (NIFTY 50 WEIGHTAGE & OPTIONS BREADTH)           -->
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
-        <div class="xl:col-span-9 flex flex-col space-y-2.5 w-full">
+        <div class="min-w-0 flex flex-col space-y-2.5 w-full">
 
             <!-- ── ROW 1: NIFTY 50 WEIGHTAGE (75% Chart | 25% Data) ────────────────── -->
             <div class="cockpit-card p-2.5 border-blue-900/40 shadow-md">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
                     
                     <!-- Left: 75% Candlestick Chart -->
-                    <div class="lg:col-span-9 flex flex-col">
+                    <div id="w-chart-wrapper" class="lg:col-span-9 flex flex-col">
                         <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-nowrap overflow-hidden">
                             <div class="flex items-center gap-1 flex-nowrap shrink-0 overflow-x-auto scrollbar-none">
                                 <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
                                 <span id="w-chart-title" class="text-xs font-bold text-white tracking-wide shrink-0 whitespace-nowrap">NIFTY 50</span>
                                 <!-- Chart 1 Dedicated Timeframe Selector -->
-                                <div class="flex items-center bg-[#151924] border border-sky-500/40 rounded p-0.5 gap-0.5 shrink-0 shadow-inner ml-1" id="w-tf-group" title="Nifty 50 Stocks Timeframe">
-                                    <button type="button" onclick="setChart1Timeframe('1m')" data-wtf="1m" class="w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">1m</button>
-                                    <button type="button" onclick="setChart1Timeframe('3m')" data-wtf="3m" class="w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">3m</button>
-                                    <button type="button" onclick="setChart1Timeframe('5m')" data-wtf="5m" class="w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">5m</button>
-                                    <button type="button" onclick="setChart1Timeframe('15m')" data-wtf="15m" class="w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">15m</button>
-                                    <button type="button" onclick="setChart1Timeframe('30m')" data-wtf="30m" class="w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">30m</button>
-                                    <button type="button" onclick="setChart1Timeframe('1h')" data-wtf="1h" class="w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">1h</button>
-                                    <button type="button" onclick="setChart1Timeframe('1D')" data-wtf="1D" class="w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">1D</button>
-                                </div>
+                                <select id="w-tf-select" onchange="setChart1Timeframe(this.value)" title="Nifty 50 Stocks Timeframe" class="bg-[#151924] border border-sky-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-sky-300 cursor-pointer focus:outline-none ml-1 shrink-0 shadow-inner">
+                                    <option value="1m">1M</option>
+                                    <option value="3m">3M</option>
+                                    <option value="5m" selected>5M</option>
+                                    <option value="15m">15M</option>
+                                    <option value="30m">30M</option>
+                                    <option value="1h">1H</option>
+                                    <option value="1D">1D</option>
+                                </select>
                                 <!-- Chart 1 Candlestick Mode (SPOT vs FUT) -->
                                 <div class="flex items-center bg-[#151924] border border-sky-500/40 rounded p-0.5 gap-0.5 shrink-0 shadow-inner ml-1" title="Chart 1 Candlestick Mode: NIFTY 50 Spot Index vs Near-Month Futures">
                                     <button type="button" id="w-basis-spot-btn" onclick="setChart1CandleBasis('spot')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">SPOT</button>
@@ -520,6 +520,12 @@
                                     <span>⚡ OPT:</span>
                                     <span id="w-opt-signal-badge" class="font-mono text-gray-400 font-bold">OFF</span>
                                 </button>
+                                <button type="button" id="w-trap-signal-btn" onclick="toggleChart1TrapSignal()"
+                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-amber-950/70 border-amber-500/50 text-amber-300 hover:bg-amber-900"
+                                    title="Toggle Bull/Bear TRAP Alerts on Chart 1: ON / OFF">
+                                    <span>🪤 TRAP:</span>
+                                    <span id="w-trap-signal-badge" class="font-mono text-amber-300 font-extrabold">ON</span>
+                                </button>
                                 <button type="button" id="w-candle-hl-btn" onclick="toggleActiveCandleHighlight()"
                                     class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-gray-800 border-gray-600 text-gray-400 hover:text-white"
                                     title="Toggle Active Candle Highlight Beacon: OFF (Default - Clean live chart) / ON (Highlight current timeline candle on chart with beam & reticle) [Hotkey: H]">
@@ -539,6 +545,11 @@
                                         <option value="600" class="bg-[#131722] text-white">600px</option>
                                     </select>
                                 </div>
+                                <button type="button" id="w-fullscreen-btn" onclick="toggleChartFullscreen(1)"
+                                    class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/40 bg-[#151924] text-sky-300 hover:bg-sky-900/60 hover:text-white transition cursor-pointer shrink-0"
+                                    title="Expand Chart 1 to full screen (Press Esc to exit)">
+                                    ⛶ Full
+                                </button>
                             </div>
                             <div class="flex items-center gap-1.5 text-[10px] shrink-0 whitespace-nowrap ml-2">
                                 <span class="text-gray-400">Selected: <strong id="w-chart-time" class="text-sky-400 font-mono">09:15</strong></span>
@@ -854,21 +865,21 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
                     
                     <!-- Left: 75% Candlestick & Parity Chart -->
-                    <div class="lg:col-span-9 flex flex-col">
+                    <div id="o-chart-wrapper" class="lg:col-span-9 flex flex-col">
                         <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-nowrap overflow-hidden">
                             <div class="flex items-center gap-1 flex-nowrap shrink-0 overflow-x-auto scrollbar-none">
                                 <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
                                 <span id="o-chart-title" class="text-xs font-bold text-white tracking-wide shrink-0 whitespace-nowrap">OPTIONS</span>
                                 <!-- Chart 2 Dedicated Timeframe Selector -->
-                                <div class="flex items-center bg-[#151924] border border-purple-500/40 rounded p-0.5 gap-0.5 shrink-0 shadow-inner ml-1" id="o-tf-group" title="Options Flow Parity Timeframe">
-                                    <button type="button" onclick="setChart2Timeframe('1m')" data-otf="1m" class="o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">1m</button>
-                                    <button type="button" onclick="setChart2Timeframe('3m')" data-otf="3m" class="o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">3m</button>
-                                    <button type="button" onclick="setChart2Timeframe('5m')" data-otf="5m" class="o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">5m</button>
-                                    <button type="button" onclick="setChart2Timeframe('15m')" data-otf="15m" class="o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">15m</button>
-                                    <button type="button" onclick="setChart2Timeframe('30m')" data-otf="30m" class="o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">30m</button>
-                                    <button type="button" onclick="setChart2Timeframe('1h')" data-otf="1h" class="o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">1h</button>
-                                    <button type="button" onclick="setChart2Timeframe('1D')" data-otf="1D" class="o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">1D</button>
-                                </div>
+                                <select id="o-tf-select" onchange="setChart2Timeframe(this.value)" title="Options Flow Parity Timeframe" class="bg-[#151924] border border-purple-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-purple-300 cursor-pointer focus:outline-none ml-1 shrink-0 shadow-inner">
+                                    <option value="1m">1M</option>
+                                    <option value="3m">3M</option>
+                                    <option value="5m">5M</option>
+                                    <option value="15m" selected>15M</option>
+                                    <option value="30m">30M</option>
+                                    <option value="1h">1H</option>
+                                    <option value="1D">1D</option>
+                                </select>
                                 <!-- Chart 2 Candlestick Mode (SPOT vs FUT) -->
                                 <div class="flex items-center bg-[#151924] border border-purple-500/40 rounded p-0.5 gap-0.5 shrink-0 shadow-inner ml-1" title="Chart 2 Candlestick Mode: NIFTY 50 Spot Index vs Near-Month Futures">
                                     <button type="button" id="o-basis-spot-btn" onclick="setChart2CandleBasis('spot')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-purple-600 text-white shadow-xs">SPOT</button>
@@ -923,6 +934,12 @@
                                     <span>⚡ OPT:</span>
                                     <span id="o-opt-signal-badge" class="font-mono text-purple-400 font-extrabold">ON</span>
                                 </button>
+                                <button type="button" id="o-trap-signal-btn" onclick="toggleChart2TrapSignal()"
+                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-amber-950/70 border-amber-500/50 text-amber-300 hover:bg-amber-900"
+                                    title="Toggle Bull/Bear TRAP Alerts on Chart 2: ON / OFF">
+                                    <span>🪤 TRAP:</span>
+                                    <span id="o-trap-signal-badge" class="font-mono text-amber-300 font-extrabold">ON</span>
+                                </button>
                                 <button type="button" id="o-candle-hl-btn" onclick="toggleActiveCandleHighlight()"
                                     class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-gray-800 border-gray-600 text-gray-400 hover:text-white"
                                     title="Toggle Active Candle Highlight Beacon: OFF (Default - Clean live chart) / ON (Highlight active timeline candle on chart with beam & reticle) [Hotkey: H]">
@@ -942,6 +959,11 @@
                                         <option value="600" class="bg-[#131722] text-white">600px</option>
                                     </select>
                                 </div>
+                                <button type="button" id="o-fullscreen-btn" onclick="toggleChartFullscreen(2)"
+                                    class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-purple-500/40 bg-[#151924] text-purple-300 hover:bg-purple-900/60 hover:text-white transition cursor-pointer shrink-0"
+                                    title="Expand Chart 2 to full screen (Press Esc to exit)">
+                                    ⛶ Full
+                                </button>
                             </div>
                             <div class="flex items-center gap-1.5 text-[10px] shrink-0 whitespace-nowrap ml-2">
                                 <span class="text-gray-400">Selected: <strong id="o-chart-time" class="text-sky-400 font-mono">09:15</strong></span>
@@ -1248,9 +1270,45 @@
 
         </div>
 
-        <!-- COLUMN 2 (25% WIDTH): TWO ROWS (TRENDING OI & SENTIMENT, OI BUILDUP)          -->
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
-        <div class="xl:col-span-3 flex flex-col space-y-2 w-full">
+        <!-- COLUMN 2 (188PX ENTERPRISE): TOP-8 OI TIME-SLOT TIMELINE (LATEST ON TOP)     -->
+        <!-- ──────────────────────────────────────────────────────────────────────────── -->
+        <div class="w-full flex flex-col">
+            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
+                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
+                    <h3 class="text-[10.5px] font-bold text-white flex items-center gap-1 whitespace-nowrap tracking-wide">
+                        📊 Top-8 OI Slots
+                    </h3>
+                    <span id="top8-slots-gap-badge" class="text-[8.5px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
+                        0 gaps
+                    </span>
+                </div>
+                <div class="flex items-center justify-between text-[8.5px] font-mono text-gray-400 pb-1 mb-1 border-b border-gray-800/70 px-0.5">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#10b981] inline-block"></span>LB</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#ef4444] inline-block"></span>SB</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#1d4ed8] inline-block"></span>SC</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#eab308] inline-block"></span>LU</span>
+                </div>
+                <div class="flex items-center justify-between text-[8px] uppercase font-mono text-slate-500 px-1 pb-1">
+                    <span>Latest ↑</span>
+                    <span>CE (L) · PE (R)</span>
+                </div>
+                <style>
+                    #top8-oi-timeslots-list::-webkit-scrollbar { width: 4px; }
+                    #top8-oi-timeslots-list::-webkit-scrollbar-track { background: transparent; }
+                    #top8-oi-timeslots-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 9999px; }
+                    #top8-oi-timeslots-list::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+                    #top8-oi-timeslots-list { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.22) transparent; }
+                </style>
+                <div id="top8-oi-timeslots-list" class="flex flex-col gap-1 max-h-[760px] overflow-y-auto pr-1 font-mono text-[9.5px]">
+                    <div class="text-center text-gray-500 py-6 text-[9.5px]">Loading 5m OI slots...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 3 (415PX): TWO ROWS (TRENDING OI & SENTIMENT, OI BUILDUP)             -->
+        <!-- ──────────────────────────────────────────────────────────────────────────── -->
+        <div class="w-full flex flex-col space-y-2">
 
             <!-- ── ROW 1: TRENDING OI & SENTIMENT CHART (ALIGNED WITH ROW 1 WEIGHTAGE) ── -->
             <div class="cockpit-card p-2 flex flex-col border-rose-900/40 shadow-md">
@@ -1349,6 +1407,9 @@
                             </span>
                         </div>
                         <div class="flex items-center gap-2">
+                            <span id="toi-seller-panic-badge" class="hidden px-2 py-1 rounded-md font-mono font-black text-[10px] uppercase border shadow-md tracking-wider animate-pulse">
+                                ⚡ SELLER PANIC
+                            </span>
                             <span id="toi-bottom-direction-pill" class="px-2.5 py-1 rounded-md font-mono font-black text-[10.5px] uppercase border shadow-md tracking-wider bg-slate-900 border-slate-700 text-slate-300">
                                 ◆ NEUTRAL
                             </span>
@@ -3353,6 +3414,45 @@
                         </select>
                     </div>
                 </div>
+                <div class="mt-1.5 pt-1.5 border-t border-gray-800/70">
+                    <div class="text-[9.5px] uppercase font-bold tracking-wider text-amber-300/90 mb-1">⚡ Top-8 Buildup Panic &amp; Momentum Thresholds</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono">
+                        <div>
+                            <span class="text-gray-400 text-[9.5px]">Panic Cover Min:</span>
+                            <select id="trade-cfg-top8-panic-min" onchange="updateTradeConfig('top8PanicMinCount', parseInt(this.value, 10))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs">
+                                <option value="3">≥ 3 / 8</option>
+                                <option value="4" selected>≥ 4 / 8</option>
+                                <option value="5">≥ 5 / 8</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 text-[9.5px]">Dual Long Min:</span>
+                            <select id="trade-cfg-top8-dual-min" onchange="updateTradeConfig('top8DualMinCount', parseInt(this.value, 10))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs">
+                                <option value="2">≥ 2 / 8</option>
+                                <option value="3" selected>≥ 3 / 8</option>
+                                <option value="4">≥ 4 / 8</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 text-[9.5px]">Dual Opp Min:</span>
+                            <select id="trade-cfg-top8-dual-opp" onchange="updateTradeConfig('top8DualOppMinCount', parseInt(this.value, 10))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs">
+                                <option value="1">≥ 1 / 8</option>
+                                <option value="2" selected>≥ 2 / 8</option>
+                                <option value="3">≥ 3 / 8</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-gray-400 text-[9.5px]">OI Value Dom:</span>
+                            <select id="trade-cfg-top8-val-dom" onchange="updateTradeConfig('top8ValueDominancePct', parseInt(this.value, 10))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs">
+                                <option value="55">≥ 55%</option>
+                                <option value="60">≥ 60%</option>
+                                <option value="65" selected>≥ 65%</option>
+                                <option value="70">≥ 70%</option>
+                                <option value="75">≥ 75%</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono mt-1.5 pt-1.5 border-t border-gray-800/70">
                     <div>
                         <span class="text-gray-400 text-[9.5px]">Impulse Lookback:</span>
@@ -4594,23 +4694,10 @@
     window.setChart2Timeframe = setChart2Timeframe;
 
     function updateTimeframeButtonsUI() {
-        document.querySelectorAll('.w-tf-btn').forEach(btn => {
-            const tf = btn.getAttribute('data-wtf');
-            if (tf === wTimeframe) {
-                btn.className = 'w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs';
-            } else {
-                btn.className = 'w-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800';
-            }
-        });
-
-        document.querySelectorAll('.o-tf-btn').forEach(btn => {
-            const tf = btn.getAttribute('data-otf');
-            if (tf === oTimeframe) {
-                btn.className = 'o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-purple-600 text-white shadow-xs';
-            } else {
-                btn.className = 'o-tf-btn px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800';
-            }
-        });
+        const wSel = document.getElementById('w-tf-select');
+        if (wSel) wSel.value = wTimeframe;
+        const oSel = document.getElementById('o-tf-select');
+        if (oSel) oSel.value = oTimeframe;
 
         document.querySelectorAll('.tf-selector-btn').forEach(btn => {
             if (wTimeframe === oTimeframe && btn.dataset.tf === wTimeframe) {
@@ -4739,8 +4826,10 @@
         optionsHaWickFilter: true,
         chart1ShowStocks: true,
         chart1ShowOptions: false,
+        chart1ShowTrap: true,
         chart2ShowStocks: false,
         chart2ShowOptions: true,
+        chart2ShowTrap: true,
 
         // 5. Quantitative Edge & Accuracy Filters (5 Toggleable Boosters)
         filterHaAdaptiveSl: true,       // 1. Heikin-Ashi Adaptive Stop Loss (+132 pts backtest gain)
@@ -7008,6 +7097,22 @@
     }
     window.toggleChart2OptionsSignal = toggleChart2OptionsSignal;
 
+    function toggleChart1TrapSignal() {
+        alarmSettings.chart1ShowTrap = (alarmSettings.chart1ShowTrap === false);
+        saveAlarmSettings();
+        updateChartSignalButtonsUI();
+        renderWeightageColumn();
+    }
+    window.toggleChart1TrapSignal = toggleChart1TrapSignal;
+
+    function toggleChart2TrapSignal() {
+        alarmSettings.chart2ShowTrap = (alarmSettings.chart2ShowTrap === false);
+        saveAlarmSettings();
+        updateChartSignalButtonsUI();
+        renderOptionsBreadthColumn();
+    }
+    window.toggleChart2TrapSignal = toggleChart2TrapSignal;
+
     function cycleOptionsTriggerThreshold() {
         const current = alarmSettings.optionsUpThreshold || 70;
         const next = (current === 65) ? 70 : ((current === 70) ? 75 : ((current === 75) ? 80 : 65));
@@ -7049,8 +7154,10 @@
     function updateChartSignalButtonsUI() {
         const c1Stk = (alarmSettings.chart1ShowStocks !== false);
         const c1Opt = (alarmSettings.chart1ShowOptions === true);
+        const c1Trap = (alarmSettings.chart1ShowTrap !== false);
         const c2Stk = (alarmSettings.chart2ShowStocks === true);
         const c2Opt = (alarmSettings.chart2ShowOptions !== false);
+        const c2Trap = (alarmSettings.chart2ShowTrap !== false);
 
         // Chart 1 buttons
         const b1Stk = document.getElementById('w-stk-signal-badge');
@@ -7101,6 +7208,24 @@
                 ? 'ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-purple-950/70 border-purple-500/50 text-purple-300 hover:bg-purple-900'
                 : 'ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-gray-800 border-gray-600 text-gray-400 hover:text-white';
         }
+
+        const trapOnCls = 'ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-amber-950/70 border-amber-500/50 text-amber-300 hover:bg-amber-900';
+        const trapOffCls = 'ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-gray-800 border-gray-600 text-gray-400 hover:text-white';
+        const b1Trap = document.getElementById('w-trap-signal-badge');
+        const btn1Trap = document.getElementById('w-trap-signal-btn');
+        if (b1Trap) {
+            b1Trap.textContent = c1Trap ? 'ON' : 'OFF';
+            b1Trap.className = c1Trap ? 'font-mono text-amber-300 font-extrabold' : 'font-mono text-gray-500 font-bold';
+        }
+        if (btn1Trap) btn1Trap.className = c1Trap ? trapOnCls : trapOffCls;
+
+        const b2Trap = document.getElementById('o-trap-signal-badge');
+        const btn2Trap = document.getElementById('o-trap-signal-btn');
+        if (b2Trap) {
+            b2Trap.textContent = c2Trap ? 'ON' : 'OFF';
+            b2Trap.className = c2Trap ? 'font-mono text-amber-300 font-extrabold' : 'font-mono text-gray-500 font-bold';
+        }
+        if (btn2Trap) btn2Trap.className = c2Trap ? trapOnCls : trapOffCls;
     }
     window.updateChartSignalButtonsUI = updateChartSignalButtonsUI;
 
@@ -9615,6 +9740,67 @@
     }
     window.setChart2Height = setChart2Height;
 
+    let activeFullscreenChart = null;
+    function applyFullscreenLayout(chartNum, enter) {
+        const isC1 = chartNum === 1;
+        const wrapper = document.getElementById(isC1 ? 'w-chart-wrapper' : 'o-chart-wrapper');
+        const container = document.getElementById(isC1 ? 'w-chart-container' : 'o-chart-container');
+        const btn = document.getElementById(isC1 ? 'w-fullscreen-btn' : 'o-fullscreen-btn');
+        const chartObj = isC1 ? wChart : oChart;
+        if (!wrapper || !container) return;
+
+        if (enter) {
+            wrapper.classList.remove('lg:col-span-9');
+            wrapper.classList.add('fixed', 'inset-0', 'z-[9999]', 'bg-[#0b0e14]', 'p-3', 'w-screen', 'h-screen');
+            const targetH = Math.max(360, window.innerHeight - 64);
+            container.style.height = `${targetH}px`;
+            if (chartObj) chartObj.applyOptions({ height: targetH, width: container.clientWidth });
+            if (btn) {
+                btn.textContent = '✕ Exit Full';
+                btn.className = 'ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-rose-500/60 bg-rose-950/80 text-rose-200 hover:bg-rose-900 transition cursor-pointer shrink-0';
+            }
+        } else {
+            wrapper.classList.remove('fixed', 'inset-0', 'z-[9999]', 'bg-[#0b0e14]', 'p-3', 'w-screen', 'h-screen');
+            wrapper.classList.add('lg:col-span-9');
+            const restoreH = isC1 ? currentChart1Height : currentChart2Height;
+            container.style.height = `${restoreH}px`;
+            if (chartObj) chartObj.applyOptions({ height: restoreH, width: container.clientWidth });
+            if (btn) {
+                btn.textContent = '⛶ Full';
+                btn.className = isC1
+                    ? 'ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/40 bg-[#151924] text-sky-300 hover:bg-sky-900/60 hover:text-white transition cursor-pointer shrink-0'
+                    : 'ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-purple-500/40 bg-[#151924] text-purple-300 hover:bg-purple-900/60 hover:text-white transition cursor-pointer shrink-0';
+            }
+        }
+        if (typeof updateDaySeparators === 'function') updateDaySeparators();
+        if (isC1 && typeof updateWeightageTvDrawings === 'function') updateWeightageTvDrawings();
+        if (!isC1 && typeof updateOptionsTvDrawings === 'function') updateOptionsTvDrawings();
+    }
+
+    function toggleChartFullscreen(chartNum) {
+        if (activeFullscreenChart === chartNum) {
+            applyFullscreenLayout(chartNum, false);
+            activeFullscreenChart = null;
+        } else {
+            if (activeFullscreenChart !== null) applyFullscreenLayout(activeFullscreenChart, false);
+            applyFullscreenLayout(chartNum, true);
+            activeFullscreenChart = chartNum;
+        }
+    }
+    window.toggleChartFullscreen = toggleChartFullscreen;
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeFullscreenChart !== null) {
+            toggleChartFullscreen(activeFullscreenChart);
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (activeFullscreenChart !== null) {
+            applyFullscreenLayout(activeFullscreenChart, true);
+        }
+    });
+
     function setToiChartHeight(val) {
         const h = parseInt(val, 10);
         if (!h || isNaN(h)) return;
@@ -10813,8 +10999,9 @@
 
             const showStocks = (alarmSettings.chart1ShowStocks !== false);
             const showOptions = (alarmSettings.chart1ShowOptions === true);
+            const showTrap = (alarmSettings.chart1ShowTrap !== false);
 
-            if (markerMode !== 'off' && (showStocks || showOptions)) {
+            if (markerMode !== 'off' && (showStocks || showOptions || showTrap)) {
                 const sUpTh = alarmSettings.stocksUpThreshold || 80;
                 const sDownTh = alarmSettings.stocksDownThreshold || 80;
                 const sTrig = alarmSettings.stocksTriggerBy || 'both';
@@ -10836,7 +11023,7 @@
                     const b = weightageData.breadth_by_time?.[c.time_str];
 
                     let oB = null;
-                    if (showOptions && breadthData) {
+                    if ((showOptions || showTrap) && breadthData) {
                         oB = breadthData.breadth_by_time?.[c.time_str];
                         if (!oB && breadthData.nifty_candles) {
                             const oCandle = (typeof findCandleForTime === 'function') ? findCandleForTime(breadthData.nifty_candles, c.time_str) : null;
@@ -10847,7 +11034,7 @@
                     }
 
                     let sBull = false, sBear = false, sPct = 0;
-                    if (showStocks && b) {
+                    if ((showStocks || showTrap) && b) {
                         if (sTrig === 'both') {
                             sBull = (b.green_count_pct >= sUpTh && b.green_weight >= sUpTh);
                             sBear = (b.red_count_pct >= sDownTh && b.red_weight >= sDownTh);
@@ -10866,7 +11053,7 @@
 
                     let oBull = false, oBear = false, oPct = 0;
                     let oUw = 0, oDw = 0;
-                    if (showOptions && oB) {
+                    if ((showOptions || showTrap) && oB) {
                         oUw = Number(oB.up_weight || 0);
                         oDw = Number(oB.down_weight || 0);
                         oBull = (oUw >= oUpTh);
@@ -10909,34 +11096,30 @@
                     // 3. Independent Signal Resolution on Chart 1 (Stocks Chart)
                     // Stock candidate (Primary)
                     let stkSig = null;
-                    if (showStocks) {
-                        if (cleanStkBull && isCandleGreen) {
-                            const isDiv = showOptions && oBear;
-                            stkSig = { type: 'stk', pos: 'belowBar', shape: 'arrowUp', color: isDiv ? '#38bdf8' : '#10b981', text: isDiv ? `STK ${sPct}% ⚡DIV` : `STK ${sPct}%`, pct: sPct, isDiv };
-                        } else if (cleanStkBear && !isCandleGreen) {
-                            const isDiv = showOptions && oBull;
-                            stkSig = { type: 'stk', pos: 'aboveBar', shape: 'arrowDown', color: isDiv ? '#fb7185' : '#ef4444', text: isDiv ? `STK ${sPct}% ⚡DIV` : `STK ${sPct}%`, pct: sPct, isDiv };
-                        } else if (sBear && isCandleGreen) {
-                            // Bear Trap (Breadth red, candle green)
-                            stkSig = { type: 'stk_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `⚠️ TRAP ${sPct}%`, pct: sPct };
-                        } else if (sBull && !isCandleGreen) {
-                            // Bull Trap (Breadth green, candle red)
-                            stkSig = { type: 'stk_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `⚡ TRAP ${sPct}%`, pct: sPct };
-                        }
+                    if (showStocks && cleanStkBull && isCandleGreen) {
+                        const isDiv = showOptions && oBear;
+                        stkSig = { type: 'stk', pos: 'belowBar', shape: 'arrowUp', color: isDiv ? '#38bdf8' : '#10b981', text: isDiv ? `STK ${sPct}% ⚡DIV` : `STK ${sPct}%`, pct: sPct, isDiv };
+                    } else if (showStocks && cleanStkBear && !isCandleGreen) {
+                        const isDiv = showOptions && oBull;
+                        stkSig = { type: 'stk', pos: 'aboveBar', shape: 'arrowDown', color: isDiv ? '#fb7185' : '#ef4444', text: isDiv ? `STK ${sPct}% ⚡DIV` : `STK ${sPct}%`, pct: sPct, isDiv };
+                    } else if (showTrap && sBear && isCandleGreen) {
+                        // Bear Trap (Breadth red, candle green)
+                        stkSig = { type: 'stk_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${sPct}%`, pct: sPct };
+                    } else if (showTrap && sBull && !isCandleGreen) {
+                        // Bull Trap (Breadth green, candle red)
+                        stkSig = { type: 'stk_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${sPct}%`, pct: sPct };
                     }
 
                     // Option candidate (Secondary on Chart 1)
                     let optSig = null;
-                    if (showOptions) {
-                        if (cleanOptBull && isCandleGreen) {
-                            optSig = { type: 'opt', pos: 'belowBar', shape: 'arrowUp', color: '#a855f7', text: `OPT ${oPct}%`, pct: oPct };
-                        } else if (cleanOptBear && !isCandleGreen) {
-                            optSig = { type: 'opt', pos: 'aboveBar', shape: 'arrowDown', color: '#ec4899', text: `OPT ${oPct}%`, pct: oPct };
-                        } else if (oBear && isCandleGreen) {
-                            optSig = { type: 'opt_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `⚠️ TRAP ${oPct}%`, pct: oPct };
-                        } else if (oBull && !isCandleGreen) {
-                            optSig = { type: 'opt_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `⚡ TRAP ${oPct}%`, pct: oPct };
-                        }
+                    if (showOptions && cleanOptBull && isCandleGreen) {
+                        optSig = { type: 'opt', pos: 'belowBar', shape: 'arrowUp', color: '#a855f7', text: `OPT ${oPct}%`, pct: oPct };
+                    } else if (showOptions && cleanOptBear && !isCandleGreen) {
+                        optSig = { type: 'opt', pos: 'aboveBar', shape: 'arrowDown', color: '#ec4899', text: `OPT ${oPct}%`, pct: oPct };
+                    } else if (showTrap && oBear && isCandleGreen) {
+                        optSig = { type: 'opt_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${oPct}%`, pct: oPct };
+                    } else if (showTrap && oBull && !isCandleGreen) {
+                        optSig = { type: 'opt_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${oPct}%`, pct: oPct };
                     }
 
                     // Always preserve the signal whenever STK or OPT criteria are met
@@ -10965,7 +11148,7 @@
                                 pos: stkSig.pos,
                                 shape: stkSig.shape,
                                 color: isBull ? '#06b6d4' : '#f59e0b',
-                                text: isBull ? `⚡ CONF TRAP ${p}%` : `⚠️ CONF TRAP ${p}%`,
+                                text: isBull ? `🐂 CONF BULL TRAP ${p}%` : `🐻 CONF BEAR TRAP ${p}%`,
                                 pct: p,
                             };
                         }
@@ -11131,8 +11314,9 @@
 
             const showOptions = (alarmSettings.chart2ShowOptions !== false);
             const showStocks = (alarmSettings.chart2ShowStocks === true);
+            const showTrap = (alarmSettings.chart2ShowTrap !== false);
 
-            if (markerMode !== 'off' && (showOptions || showStocks)) {
+            if (markerMode !== 'off' && (showOptions || showStocks || showTrap)) {
                 const oUpTh = alarmSettings.optionsUpThreshold || 70;
                 const oDownTh = alarmSettings.optionsDownThreshold || 70;
 
@@ -11155,7 +11339,7 @@
                     const ob = breadthData.breadth_by_time?.[c.time_str];
 
                     let sB = null;
-                    if (showStocks && weightageData) {
+                    if ((showStocks || showTrap) && weightageData) {
                         sB = weightageData.breadth_by_time?.[c.time_str];
                         if (!sB && weightageData.candles) {
                             const sCandle = (typeof findCandleForTime === 'function') ? findCandleForTime(weightageData.candles, c.time_str) : null;
@@ -11167,7 +11351,7 @@
 
                     let oBull = false, oBear = false, oPct = 0;
                     let uw = 0, dw = 0;
-                    if (showOptions && ob) {
+                    if ((showOptions || showTrap) && ob) {
                         uw = Number(ob.up_weight) || 0;
                         dw = Number(ob.down_weight) || 0;
                         oBull = (uw >= oUpTh);
@@ -11176,7 +11360,7 @@
                     }
 
                     let sBull = false, sBear = false, sPct = 0;
-                    if (showStocks && sB) {
+                    if ((showStocks || showTrap) && sB) {
                         if (sTrig === 'both') {
                             sBull = (sB.green_count_pct >= sUpTh && sB.green_weight >= sUpTh);
                             sBear = (sB.red_count_pct >= sDownTh && sB.red_weight >= sDownTh);
@@ -11228,32 +11412,28 @@
                     // 3. Independent Signal Candidates on Chart 2 (Options Chart)
                     // Option candidate (Primary on Chart 2)
                     let optSig = null;
-                    if (showOptions) {
-                        if (cleanOptBull && isCandleGreen) {
-                            const isDiv = showStocks && sBear;
-                            optSig = { type: 'opt', pos: 'belowBar', shape: 'arrowUp', color: isDiv ? '#a855f7' : '#10b981', text: isDiv ? `OPT ${oPct}% 📊DIV` : `OPT ${oPct}%`, pct: oPct, isDiv };
-                        } else if (cleanOptBear && !isCandleGreen) {
-                            const isDiv = showStocks && sBull;
-                            optSig = { type: 'opt', pos: 'aboveBar', shape: 'arrowDown', color: isDiv ? '#ec4899' : '#ef4444', text: isDiv ? `OPT ${oPct}% 📊DIV` : `OPT ${oPct}%`, pct: oPct, isDiv };
-                        } else if (oBear && isCandleGreen) {
-                            optSig = { type: 'opt_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `⚠️ TRAP ${oPct}%`, pct: oPct };
-                        } else if (oBull && !isCandleGreen) {
-                            optSig = { type: 'opt_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `⚡ TRAP ${oPct}%`, pct: oPct };
-                        }
+                    if (showOptions && cleanOptBull && isCandleGreen) {
+                        const isDiv = showStocks && sBear;
+                        optSig = { type: 'opt', pos: 'belowBar', shape: 'arrowUp', color: isDiv ? '#a855f7' : '#10b981', text: isDiv ? `OPT ${oPct}% 📊DIV` : `OPT ${oPct}%`, pct: oPct, isDiv };
+                    } else if (showOptions && cleanOptBear && !isCandleGreen) {
+                        const isDiv = showStocks && sBull;
+                        optSig = { type: 'opt', pos: 'aboveBar', shape: 'arrowDown', color: isDiv ? '#ec4899' : '#ef4444', text: isDiv ? `OPT ${oPct}% 📊DIV` : `OPT ${oPct}%`, pct: oPct, isDiv };
+                    } else if (showTrap && oBear && isCandleGreen) {
+                        optSig = { type: 'opt_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${oPct}%`, pct: oPct };
+                    } else if (showTrap && oBull && !isCandleGreen) {
+                        optSig = { type: 'opt_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${oPct}%`, pct: oPct };
                     }
 
                     // Stock candidate (Secondary on Chart 2)
                     let stkSig = null;
-                    if (showStocks) {
-                        if (cleanStkBull && isCandleGreen) {
-                            stkSig = { type: 'stk', pos: 'belowBar', shape: 'arrowUp', color: '#38bdf8', text: `STK ${sPct}%`, pct: sPct };
-                        } else if (cleanStkBear && !isCandleGreen) {
-                            stkSig = { type: 'stk', pos: 'aboveBar', shape: 'arrowDown', color: '#fb7185', text: `STK ${sPct}%`, pct: sPct };
-                        } else if (sBear && isCandleGreen) {
-                            stkSig = { type: 'stk_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `⚠️ TRAP ${sPct}%`, pct: sPct };
-                        } else if (sBull && !isCandleGreen) {
-                            stkSig = { type: 'stk_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `⚡ TRAP ${sPct}%`, pct: sPct };
-                        }
+                    if (showStocks && cleanStkBull && isCandleGreen) {
+                        stkSig = { type: 'stk', pos: 'belowBar', shape: 'arrowUp', color: '#38bdf8', text: `STK ${sPct}%`, pct: sPct };
+                    } else if (showStocks && cleanStkBear && !isCandleGreen) {
+                        stkSig = { type: 'stk', pos: 'aboveBar', shape: 'arrowDown', color: '#fb7185', text: `STK ${sPct}%`, pct: sPct };
+                    } else if (showTrap && sBear && isCandleGreen) {
+                        stkSig = { type: 'stk_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${sPct}%`, pct: sPct };
+                    } else if (showTrap && sBull && !isCandleGreen) {
+                        stkSig = { type: 'stk_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${sPct}%`, pct: sPct };
                     }
 
                     // Always preserve the signal whenever OPT or STK criteria are met
@@ -11282,7 +11462,7 @@
                                 pos: optSig.pos,
                                 shape: optSig.shape,
                                 color: isBull ? '#06b6d4' : '#f59e0b',
-                                text: isBull ? `⚡ CONF TRAP ${p}%` : `⚠️ CONF TRAP ${p}%`,
+                                text: isBull ? `🐂 CONF BULL TRAP ${p}%` : `🐻 CONF BEAR TRAP ${p}%`,
                                 pct: p,
                             };
                         }
@@ -13631,6 +13811,21 @@
         // True Bar Replay Slicing in v2
         if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode) {
             applyBarReplaySlice(index, timeStr);
+        }
+
+        // Evaluate Top-8 Buildup Panic & Momentum strictly for the currently selected candle
+        if (typeof window._activePanicTimeStr === 'undefined') {
+            window._activePanicTimeStr = timeStr;
+            window._allowPanicNotify = false; // Suppress toast/chime on initial page load
+        } else if (window._activePanicTimeStr !== timeStr) {
+            window._activePanicTimeStr = timeStr;
+            window._allowPanicNotify = true;  // Enable toast/chime on candle step / selection
+        }
+        if (typeof evaluateTop8BuildupSignal === 'function' && timeStr) {
+            evaluateTop8BuildupSignal(timeStr, { notify: window._allowPanicNotify });
+        }
+        if (typeof renderTop8TimeSlots === 'function') {
+            renderTop8TimeSlots(timeStr);
         }
 
         // Run High-Probability Trade Engine & Dynamic Exit Evaluator
@@ -16021,9 +16216,13 @@
             }
 
             // Slice markers: only show markers on or before the current visible candle timestamp
-            if (window._wCandleMarkers && window._wCandleMarkers.length > 0) {
+            const allSpotMarkers = [
+                ...(window._wCandleMarkers || []),
+                ...(window._wPanicMarkers || [])
+            ].sort((a, b) => Number(a.time) - Number(b.time));
+            if (allSpotMarkers.length > 0) {
                 const curTimestamp = (visibleToday.length > 0) ? visibleToday[visibleToday.length - 1].time : 0;
-                const visibleMarkers = window._wCandleMarkers.filter(m => Number(m.time) <= curTimestamp);
+                const visibleMarkers = allSpotMarkers.filter(m => Number(m.time) <= curTimestamp);
                 try {
                     wCandleSeries.setMarkers(visibleMarkers);
                 } catch (e) {}
@@ -16056,9 +16255,13 @@
                     console.warn('oCandleSeries setData slice error:', e);
                 }
 
-                if (window._oCandleMarkers && window._oCandleMarkers.length > 0) {
+                const allOptMarkers = [
+                    ...(window._oCandleMarkers || []),
+                    ...(window._oPanicMarkers || [])
+                ].sort((a, b) => Number(a.time) - Number(b.time));
+                if (allOptMarkers.length > 0) {
                     const curOptTimestamp = visibleOptToday[visibleOptToday.length - 1].time;
-                    const visibleOptMarkers = window._oCandleMarkers.filter(m => Number(m.time) <= curOptTimestamp);
+                    const visibleOptMarkers = allOptMarkers.filter(m => Number(m.time) <= curOptTimestamp);
                     try {
                         oCandleSeries.setMarkers(visibleOptMarkers);
                     } catch (e) {}
@@ -16084,7 +16287,8 @@
             const displayCandles = (wCandleStyle === 'heikin_ashi') ? (window._unifiedHaCandles || calculateHeikinAshi(window._unifiedAllCandles)) : window._unifiedAllCandles;
             try {
                 wCandleSeries.setData(displayCandles);
-                if (window._wCandleMarkers) wCandleSeries.setMarkers(window._wCandleMarkers);
+                const fullSpotMarkers = [...(window._wCandleMarkers || []), ...(window._wPanicMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time));
+                if (fullSpotMarkers.length > 0) wCandleSeries.setMarkers(fullSpotMarkers);
                 if (wChart) adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles, wTimeframe);
             } catch (e) {}
         }
@@ -16092,7 +16296,8 @@
             const displayOptCandles = (oCandleStyle === 'heikin_ashi') ? (window._unifiedOptionsHaCandles || calculateHeikinAshi(window._unifiedOptionsCandles)) : window._unifiedOptionsCandles;
             try {
                 oCandleSeries.setData(displayOptCandles);
-                if (window._oCandleMarkers) oCandleSeries.setMarkers(window._oCandleMarkers);
+                const fullOptMarkers = [...(window._oCandleMarkers || []), ...(window._oPanicMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time));
+                if (fullOptMarkers.length > 0) oCandleSeries.setMarkers(fullOptMarkers);
                 if (oChart) adjustChartTimeScale(oChart, window._unifiedOptionsTodayCandles, window._unifiedOptionsYesterdayCandles, oTimeframe);
             } catch (e) {}
         }
@@ -16102,6 +16307,9 @@
         }
         if (typeof renderStrikeBuildupChart === 'function') {
             renderStrikeBuildupChart(null);
+        }
+        if (typeof renderTop8TimeSlots === 'function') {
+            renderTop8TimeSlots(null);
         }
     }
 
@@ -16139,6 +16347,10 @@
         oiVetoThreshold: 25,   // Opposing OI Diff % to Veto entry (e.g. 25%)
         oiSqueezeThreshold: 15, // Squeeze Breakout Zone % (e.g. 15%)
         oiUnwindDropPct: 3,    // Min % OI drop over 1-3 bars to trigger Unwinding Squeeze
+        top8PanicMinCount: 4,  // Min Short Cover strikes out of Top 8 for Panic
+        top8DualMinCount: 3,   // Min Long Build strikes out of Top 8 for Dual Momentum
+        top8DualOppMinCount: 2,// Min Opposite Sell/Unwind strikes for Dual Momentum
+        top8ValueDominancePct: 65, // Min OI Value Dominance % out of Top 8
         armedLookbackBars: 4,  // Lookback bars (5m) for recently blocked STK/OPT impulse
         maxArmedDriftPts: 80,  // Max price drift (pts) from missed impulse to allow delayed OI Crossover/Unwind
         armedContMinPct: 60,   // Min continuation STK% (or OPT% = +5%) on delayed confirmation bar
@@ -16229,6 +16441,22 @@
         const oiUnwSel = document.getElementById('trade-cfg-oi-unwind-pct');
         if (oiUnwSel && tradeEngineConfig.oiUnwindDropPct !== undefined) {
             oiUnwSel.value = String(tradeEngineConfig.oiUnwindDropPct);
+        }
+        const t8PanicSel = document.getElementById('trade-cfg-top8-panic-min');
+        if (t8PanicSel && tradeEngineConfig.top8PanicMinCount !== undefined) {
+            t8PanicSel.value = String(tradeEngineConfig.top8PanicMinCount);
+        }
+        const t8DualSel = document.getElementById('trade-cfg-top8-dual-min');
+        if (t8DualSel && tradeEngineConfig.top8DualMinCount !== undefined) {
+            t8DualSel.value = String(tradeEngineConfig.top8DualMinCount);
+        }
+        const t8OppSel = document.getElementById('trade-cfg-top8-dual-opp');
+        if (t8OppSel && tradeEngineConfig.top8DualOppMinCount !== undefined) {
+            t8OppSel.value = String(tradeEngineConfig.top8DualOppMinCount);
+        }
+        const t8ValSel = document.getElementById('trade-cfg-top8-val-dom');
+        if (t8ValSel && tradeEngineConfig.top8ValueDominancePct !== undefined) {
+            t8ValSel.value = String(tradeEngineConfig.top8ValueDominancePct);
         }
         const armedLbSel = document.getElementById('trade-cfg-armed-lookback');
         if (armedLbSel && tradeEngineConfig.armedLookbackBars !== undefined) {
@@ -16634,13 +16862,19 @@
         else if (optVal >= 55) optPts = Math.round(16 + ((optVal - 55) / Math.max(1, optTh - 55)) * 13);
         else optPts = Math.round((optVal / 55) * 15);
 
-        // 3. OI Wall / Skew (10 pts max)
+        // 3. OI Wall / Skew (10 pts max) + Multi-Strike Seller Panic Boost
         const oiDiffPct = oiSnap ? Number(oiSnap.diffPctVal || 0) : 0;
         const vetoTh = Number(tradeEngineConfig.oiVetoThreshold) || 25;
         const isPutUnwind = !!(oiSnap && oiSnap.isPutUnwinding);
         const isCallUnwind = !!(oiSnap && oiSnap.isCallUnwinding);
+        const sp = window._latestSellerPanic || null;
+        const spAligned = !!(sp && ((isBull && sp.state === 'BULL_PANIC') || (!isBull && sp.state === 'BEAR_PANIC')));
         let oiSkewPts = 6;
-        if (oiSnap) {
+        if (spAligned && sp.tier === 'HIGH') {
+            oiSkewPts = 10;
+        } else if (spAligned && sp.tier === 'MODERATE') {
+            oiSkewPts = 9;
+        } else if (oiSnap) {
             if (isBull) {
                 if (oiDiffPct <= -vetoTh && !isCallUnwind) oiSkewPts = 0;
                 else if (isCallUnwind) oiSkewPts = 8;
@@ -16760,6 +16994,407 @@
         const stNum = Number(strike);
         const typeUpper = String(optType).toUpperCase();
         return rows.find(r => Number(r.strike_price) === stNum && String(r.option_type).toUpperCase() === typeUpper) || null;
+    }
+
+    window._wPanicMarkers = window._wPanicMarkers || [];
+    window._oPanicMarkers = window._oPanicMarkers || [];
+    window._latestSellerPanic = null;
+    let _lastPanicAlertKey = null;
+    let _lastPanicState = 'NONE';
+
+    function classifyTop8Item(item) {
+        const bType = String(item.buildup_type || '').trim().toUpperCase();
+        if (bType === 'LB' || bType === 'SB' || bType === 'SC' || bType === 'LU') {
+            return bType;
+        }
+        const bName = String(item.buildup_name || '').toLowerCase();
+        if (bName.includes('long build')) return 'LB';
+        if (bName.includes('short build')) return 'SB';
+        if (bName.includes('short cover')) return 'SC';
+        if (bName.includes('long unwind')) return 'LU';
+
+        const dOi = Number(item.diff_oi || 0);
+        const dLtp = parseFloat(item.diff_ltp || 0);
+        if (dOi > 0 && dLtp > 0) return 'LB';
+        if (dOi > 0 && dLtp <= 0) return 'SB';
+        if (dOi < 0 && dLtp > 0) return 'SC';
+        return 'LU';
+    }
+
+    function evaluateTop8BuildupSignal(tStr, opts = {}) {
+        if (!tStr || typeof get5mBuildupForTime !== 'function') return null;
+        if (!opts.silent && window._activePanicTimeStr && tStr !== window._activePanicTimeStr) return null;
+
+        const tfData = get5mBuildupForTime(tStr);
+        const top8 = (tfData && Array.isArray(tfData.top_items)) ? tfData.top_items.slice(0, 8) : [];
+        if (top8.length === 0) return null;
+
+        const cfg = (typeof tradeEngineConfig !== 'undefined') ? tradeEngineConfig : {};
+        const panicMin = Number(cfg.top8PanicMinCount) || 4;
+        const dualMin = Number(cfg.top8DualMinCount) || 3;
+        const dualOppMin = Number(cfg.top8DualOppMinCount) || 2;
+        const valDomPct = Number(cfg.top8ValueDominancePct) || 65;
+
+        const b = {
+            CE: { LB: { cnt: 0, val: 0 }, SB: { cnt: 0, val: 0 }, SC: { cnt: 0, val: 0 }, LU: { cnt: 0, val: 0 } },
+            PE: { LB: { cnt: 0, val: 0 }, SB: { cnt: 0, val: 0 }, SC: { cnt: 0, val: 0 }, LU: { cnt: 0, val: 0 } }
+        };
+
+        let totalVal = 0;
+        top8.forEach(item => {
+            const side = (item.option_type === 'CE' || item.option_type === 'PE') ? item.option_type : 'CE';
+            const cls = classifyTop8Item(item);
+            const val = Number(item.diff_oi_val_lakh || Math.abs(Number(item.diff_oi || 0) / 100000));
+            b[side][cls].cnt++;
+            b[side][cls].val += val;
+            totalVal += val;
+        });
+
+        const bullVal = b.CE.SC.val + b.CE.LB.val + b.PE.SB.val + b.PE.LU.val;
+        const bearVal = b.PE.SC.val + b.PE.LB.val + b.CE.SB.val + b.CE.LU.val;
+        const bullPct = totalVal > 0 ? Math.round((bullVal / totalVal) * 100) : 0;
+        const bearPct = totalVal > 0 ? Math.round((bearVal / totalVal) * 100) : 0;
+
+        let state = 'NONE';
+        let regime = 'NONE';
+        let tier = 'NONE';
+        let majCount = 0;
+        let domVal = 0;
+        let domPct = 0;
+        let shortTitle = '';
+        let detail = '';
+
+        const ceScCnt = b.CE.SC.cnt, peScCnt = b.PE.SC.cnt;
+        const ceLbCnt = b.CE.LB.cnt, peLbCnt = b.PE.LB.cnt;
+        const ceOppBearCnt = b.CE.SB.cnt + b.CE.LU.cnt;
+        const peOppBullCnt = b.PE.SB.cnt + b.PE.LU.cnt;
+
+        if (ceScCnt >= panicMin && bullPct >= valDomPct) {
+            state = 'BULL_PANIC';
+            regime = 'CE_SHORT_COVER_PANIC';
+            tier = ceScCnt >= (panicMin + 1) ? 'HIGH' : 'MODERATE';
+            majCount = ceScCnt;
+            domVal = b.CE.SC.val;
+            domPct = bullPct;
+            shortTitle = `CE COVER ${ceScCnt}/8`;
+            detail = `${ceScCnt}/8 CE Short Cover (${b.CE.SC.val.toFixed(1)}L) · Bull Flow ${bullPct}%`;
+        } else if (peScCnt >= panicMin && bearPct >= valDomPct) {
+            state = 'BEAR_PANIC';
+            regime = 'PE_SHORT_COVER_PANIC';
+            tier = peScCnt >= (panicMin + 1) ? 'HIGH' : 'MODERATE';
+            majCount = peScCnt;
+            domVal = b.PE.SC.val;
+            domPct = bearPct;
+            shortTitle = `PE COVER ${peScCnt}/8`;
+            detail = `${peScCnt}/8 PE Short Cover (${b.PE.SC.val.toFixed(1)}L) · Bear Flow ${bearPct}%`;
+        } else if (ceLbCnt >= dualMin && peOppBullCnt >= dualOppMin && bullPct >= valDomPct) {
+            state = 'BULL_PANIC';
+            regime = 'DUAL_BULL_MOMENTUM';
+            tier = ceLbCnt >= (dualMin + 1) ? 'HIGH' : 'MODERATE';
+            majCount = ceLbCnt;
+            domVal = bullVal;
+            domPct = bullPct;
+            shortTitle = `CE MOM ${ceLbCnt}/8`;
+            detail = `${ceLbCnt}/8 CE Long (${b.CE.LB.val.toFixed(1)}L) + ${peOppBullCnt}/8 PE Sell/Unwind · ${bullPct}%`;
+        } else if (peLbCnt >= dualMin && ceOppBearCnt >= dualOppMin && bearPct >= valDomPct) {
+            state = 'BEAR_PANIC';
+            regime = 'DUAL_BEAR_MOMENTUM';
+            tier = peLbCnt >= (dualMin + 1) ? 'HIGH' : 'MODERATE';
+            majCount = peLbCnt;
+            domVal = bearVal;
+            domPct = bearPct;
+            shortTitle = `PE MOM ${peLbCnt}/8`;
+            detail = `${peLbCnt}/8 PE Long (${b.PE.LB.val.toFixed(1)}L) + ${ceOppBearCnt}/8 CE Sell/Unwind · ${bearPct}%`;
+        } else if (b.CE.SB.cnt >= 5 && bearPct >= 70) {
+            state = 'BEAR_PANIC';
+            regime = 'CE_WRITING_WALL';
+            tier = 'MODERATE';
+            majCount = b.CE.SB.cnt;
+            domVal = b.CE.SB.val;
+            domPct = bearPct;
+            shortTitle = `CE WALL ${b.CE.SB.cnt}/8`;
+            detail = `${b.CE.SB.cnt}/8 CE Short Build (${b.CE.SB.val.toFixed(1)}L) · Bear ${bearPct}%`;
+        } else if (b.PE.SB.cnt >= 5 && bullPct >= 70) {
+            state = 'BULL_PANIC';
+            regime = 'PE_WRITING_WALL';
+            tier = 'MODERATE';
+            majCount = b.PE.SB.cnt;
+            domVal = b.PE.SB.val;
+            domPct = bullPct;
+            shortTitle = `PE WALL ${b.PE.SB.cnt}/8`;
+            detail = `${b.PE.SB.cnt}/8 PE Short Build (${b.PE.SB.val.toFixed(1)}L) · Bull ${bullPct}%`;
+        }
+
+        const signal = {
+            state, regime, tier, majCount,
+            domVal: Number(domVal.toFixed(1)),
+            domPct, shortTitle, detail,
+            bullPct, bearPct,
+            b, totalVal
+        };
+        if (!opts.silent) {
+            handleSellerPanicUpdate(tStr, signal, opts);
+        }
+        return signal;
+    }
+
+    const TOP8_COLOR_MAP = {
+        LB: '#10b981', // Green: Long Build
+        SB: '#ef4444', // Red: Short Build
+        SC: '#1d4ed8', // Dark Blue: Short Cover
+        LU: '#eab308', // Yellow: Long Unwind
+    };
+
+    function jumpToTop8SlotTime(tStr) {
+        if (!timestampsList || timestampsList.length === 0) return;
+        const idx = timestampsList.findIndex(t => t === tStr);
+        if (idx >= 0 && typeof syncActiveCandleIndex === 'function') {
+            syncActiveCandleIndex(idx, tStr);
+        }
+    }
+    window.jumpToTop8SlotTime = jumpToTop8SlotTime;
+
+    function buildSideSegHtml(sideBuckets, sideTotalVal) {
+        if (sideTotalVal <= 0) return '';
+        const order = ['SC', 'LB', 'SB', 'LU'];
+        return order.map(k => {
+            const v = sideBuckets[k].val;
+            if (v <= 0) return '';
+            const w = Math.max(4, (v / sideTotalVal) * 100);
+            return `<div style="width:${w.toFixed(1)}%;background:${TOP8_COLOR_MAP[k]}" class="h-full" title="${k}: ${sideBuckets[k].cnt} strikes (${v.toFixed(1)}L)"></div>`;
+        }).join('');
+    }
+
+    function renderTop8TimeSlots(activeTimeStr = null) {
+        const container = document.getElementById('top8-oi-timeslots-list');
+        if (!container) return;
+
+        const matrix = (typeof trendingOiData !== 'undefined' && trendingOiData) ? trendingOiData.buildup_matrix : null;
+        let slotTimes = [];
+        if (typeof timestampsList !== 'undefined' && Array.isArray(timestampsList) && timestampsList.length > 0) {
+            slotTimes = timestampsList.filter(t => {
+                const mm = parseInt(String(t).slice(3, 5), 10);
+                return !isNaN(mm) && (mm % 5 === 0);
+            });
+        } else if (matrix && Array.isArray(matrix.columns)) {
+            slotTimes = [...matrix.columns].reverse();
+        }
+
+        if (slotTimes.length === 0) {
+            container.innerHTML = `<div class="text-center text-gray-500 py-6 text-[10px]">No 5m timestamps loaded</div>`;
+            return;
+        }
+
+        const isReplay = (typeof isBarReplayMode !== 'undefined' && isBarReplayMode && activeTimeStr);
+        const visibleSlots = [...(isReplay ? slotTimes.filter(t => t <= activeTimeStr) : slotTimes)].reverse();
+
+        let gapCount = 0;
+        let html = '';
+
+        visibleSlots.forEach(tStr => {
+            const isActive = (activeTimeStr && tStr === activeTimeStr);
+            // Match any column inside this 5-minute bucket (e.g. 09:20..09:24)
+            const [hh, mm] = tStr.split(':').map(Number);
+            const curMin = hh * 60 + mm;
+            let matchedCol = null;
+            if (matrix && Array.isArray(matrix.columns)) {
+                matchedCol = matrix.columns.find(c => {
+                    const [ch, cm] = String(c).slice(0, 5).split(':').map(Number);
+                    const cMin = ch * 60 + cm;
+                    return cMin >= curMin && cMin < curMin + 5;
+                }) || null;
+            }
+            const lookupTime = matchedCol || tStr;
+            const tfData = (typeof get5mBuildupForTime === 'function') ? get5mBuildupForTime(lookupTime) : null;
+            const top8 = (tfData && Array.isArray(tfData.top_items) && (matchedCol || !matrix)) ? tfData.top_items.slice(0, 8) : [];
+
+            if (top8.length === 0) {
+                gapCount++;
+                html += `
+                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex items-center gap-1.5 px-1.5 py-1 rounded border border-dashed border-gray-700/70 bg-gray-900/40 cursor-pointer hover:bg-gray-800/60 ${isActive ? 'ring-1 ring-sky-400 bg-sky-950/40' : ''}">
+                        <span class="text-[9.5px] text-gray-500 w-9 shrink-0">${tStr}</span>
+                        <div class="flex-1 text-center text-[9px] text-gray-500 tracking-wider">NO OI DATA</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const sig = evaluateTop8BuildupSignal(tStr, { silent: true });
+            const b = sig ? sig.b : null;
+            const ceCnt = b ? (b.CE.LB.cnt + b.CE.SB.cnt + b.CE.SC.cnt + b.CE.LU.cnt) : 0;
+            const peCnt = b ? (b.PE.LB.cnt + b.PE.SB.cnt + b.PE.SC.cnt + b.PE.LU.cnt) : 0;
+            const ceVal = b ? (b.CE.LB.val + b.CE.SB.val + b.CE.SC.val + b.CE.LU.val) : 0;
+            const peVal = b ? (b.PE.LB.val + b.PE.SB.val + b.PE.SC.val + b.PE.LU.val) : 0;
+            const totVal = Math.max(0.1, ceVal + peVal);
+            const ceWidth = Math.max(18, Math.min(82, (ceVal / totVal) * 100));
+            const peWidth = 100 - ceWidth;
+
+            const isAlert = sig && sig.state !== 'NONE';
+            const isBull = sig && sig.state === 'BULL_PANIC';
+            let rowBorder = 'border-gray-800/90 bg-[#0d121d]';
+            if (isAlert) {
+                if (sig.tier === 'HIGH') {
+                    rowBorder = isBull ? 'border-emerald-400/90 bg-emerald-950/35 shadow-[0_0_8px_rgba(16,185,129,0.25)]' : 'border-rose-400/90 bg-rose-950/35 shadow-[0_0_8px_rgba(244,63,94,0.25)]';
+                } else {
+                    rowBorder = isBull ? 'border-emerald-600/60 bg-emerald-950/20' : 'border-rose-600/60 bg-rose-950/20';
+                }
+            }
+            const activeRing = isActive ? 'ring-1 ring-sky-400 bg-sky-950/40' : '';
+
+            html += `
+                <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex flex-col gap-0.5 px-1.5 py-1 rounded border cursor-pointer hover:brightness-110 transition ${rowBorder} ${activeRing}">
+                    <div class="flex items-center justify-between text-[9px] leading-none">
+                        <span class="font-bold ${isActive ? 'text-sky-300' : 'text-slate-300'}">${tStr}</span>
+                        ${isAlert ? `<span class="font-black ${isBull ? 'text-emerald-300' : 'text-rose-300'}">⚡ ${sig.shortTitle}</span>` : `<span class="text-slate-500">${ceCnt}C / ${peCnt}P</span>`}
+                    </div>
+                    <div class="relative w-full h-4 rounded overflow-hidden flex bg-slate-900 border border-slate-800">
+                        <div style="width:${ceWidth.toFixed(1)}%" class="h-full flex relative border-r border-slate-950">
+                            ${b ? buildSideSegHtml(b.CE, ceVal) : ''}
+                            <span class="absolute inset-0 flex items-center justify-center text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate px-0.5">
+                                ${ceVal > 0 ? `${ceVal.toFixed(0)}L(${ceCnt})` : ''}
+                            </span>
+                        </div>
+                        <div style="width:${peWidth.toFixed(1)}%" class="h-full flex relative">
+                            ${b ? buildSideSegHtml(b.PE, peVal) : ''}
+                            <span class="absolute inset-0 flex items-center justify-center text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate px-0.5">
+                                ${peVal > 0 ? `${peVal.toFixed(0)}L(${peCnt})` : ''}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+        const gapBadge = document.getElementById('top8-slots-gap-badge');
+        if (gapBadge) {
+            gapBadge.textContent = gapCount === 0 ? '0 gaps' : `${gapCount} gap${gapCount > 1 ? 's' : ''}`;
+            gapBadge.className = gapCount === 0
+                ? 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-700/50 text-emerald-300'
+                : 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-600/60 text-amber-300';
+        }
+
+        if (!window._allowPanicNotify) {
+            container.scrollTop = 0;
+        } else if (activeTimeStr) {
+            const activeEl = container.querySelector(`[data-slot-time="${activeTimeStr}"]`);
+            if (activeEl) {
+                activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+    }
+
+    function playSellerPanicChime(isBull) {
+        try {
+            const ctx = typeof getAudioContext === 'function' ? getAudioContext() : null;
+            if (!ctx) return;
+            const freqs = isBull ? [523.25, 659.25, 783.99] : [523.25, 440.0, 349.23];
+            freqs.forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.09);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.09);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.09 + 0.22);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + idx * 0.09);
+                osc.stop(ctx.currentTime + idx * 0.09 + 0.23);
+            });
+        } catch (e) {}
+    }
+
+    function showSellerPanicToast(panic, tStr) {
+        let toast = document.getElementById('seller-panic-toast-notification');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'seller-panic-toast-notification';
+            document.body.appendChild(toast);
+        }
+        const isBull = panic.state === 'BULL_PANIC';
+        const borderCls = isBull ? 'border-emerald-400/70 bg-emerald-950/95 text-emerald-100' : 'border-rose-400/70 bg-rose-950/95 text-rose-100';
+        toast.className = `fixed top-14 right-4 z-[9999] max-w-xs px-3.5 py-2.5 rounded-lg border shadow-2xl font-mono text-xs transition-all duration-300 ${borderCls}`;
+        toast.innerHTML = `
+            <div class="flex items-center justify-between gap-2 font-black tracking-wide">
+                <span>⚡ ${panic.regime.replace(/_/g, ' ')} (${panic.tier})</span>
+                <span class="text-[10px] opacity-80">${tStr}</span>
+            </div>
+            <div class="mt-1 text-[11px] opacity-95">${panic.detail}</div>
+            <div class="mt-1 text-[10px] opacity-75">Look for 5m option pullback with tight candle-low SL</div>
+        `;
+        clearTimeout(window._sellerPanicToastTimer);
+        window._sellerPanicToastTimer = setTimeout(() => {
+            if (toast) toast.classList.add('opacity-0', 'pointer-events-none');
+        }, 7000);
+
+        if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+            try {
+                new Notification(`⚡ ${panic.shortTitle} (${panic.tier}) @ ${tStr}`, { body: panic.detail });
+            } catch (e) {}
+        }
+    }
+
+    function handleSellerPanicUpdate(tStr, panic, opts = {}) {
+        if (!panic) return;
+        if (window._activePanicTimeStr && tStr !== window._activePanicTimeStr) return;
+
+        window._latestSellerPanic = panic;
+        const shouldNotify = (opts.notify !== undefined) ? !!opts.notify : !!window._allowPanicNotify;
+
+        const badge = document.getElementById('toi-seller-panic-badge');
+        if (badge) {
+            if (panic.state === 'NONE') {
+                badge.classList.add('hidden');
+            } else {
+                const isBull = panic.state === 'BULL_PANIC';
+                badge.classList.remove('hidden', 'bg-emerald-950', 'border-emerald-500/70', 'text-emerald-300', 'bg-rose-950', 'border-rose-500/70', 'text-rose-300');
+                badge.classList.add(...(isBull ? ['bg-emerald-950', 'border-emerald-500/70', 'text-emerald-300'] : ['bg-rose-950', 'border-rose-500/70', 'text-rose-300']));
+                badge.textContent = `⚡ ${panic.shortTitle} · ${panic.domVal}L (${panic.domPct}%)`;
+            }
+        }
+
+        if (panic.state !== 'NONE' && (panic.regime !== _lastPanicState || panic.tier === 'HIGH')) {
+            const spotCandles = window._unifiedTodayCandles || [];
+            const matchBar = spotCandles.find(c => c.time_str === tStr);
+            if (matchBar && !window._wPanicMarkers.some(m => Number(m.time) === Number(matchBar.time))) {
+                const isBull = panic.state === 'BULL_PANIC';
+                window._wPanicMarkers.push({
+                    time: matchBar.time,
+                    position: isBull ? 'belowBar' : 'aboveBar',
+                    color: isBull ? (panic.tier === 'HIGH' ? '#f59e0b' : '#10b981') : '#ef4444',
+                    shape: isBull ? 'arrowUp' : 'arrowDown',
+                    text: panic.shortTitle,
+                });
+                if (wCandleSeries) {
+                    const merged = [...(window._wCandleMarkers || []), ...window._wPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
+                    try { wCandleSeries.setMarkers(merged); } catch (e) {}
+                }
+            }
+
+            const optCandles = window._unifiedOptionsTodayCandles || [];
+            const matchOpt = optCandles.find(c => c.time_str === tStr);
+            if (matchOpt && !window._oPanicMarkers.some(m => Number(m.time) === Number(matchOpt.time))) {
+                window._oPanicMarkers.push({
+                    time: matchOpt.time,
+                    position: 'belowBar',
+                    color: '#f59e0b',
+                    shape: 'arrowUp',
+                    text: `🔥 ${panic.shortTitle}`,
+                });
+                if (oCandleSeries) {
+                    const mergedOpt = [...(window._oCandleMarkers || []), ...window._oPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
+                    try { oCandleSeries.setMarkers(mergedOpt); } catch (e) {}
+                }
+            }
+
+            const alertKey = `${typeof selectedDate !== 'undefined' ? selectedDate : ''}_${tStr}_${panic.regime}_${panic.tier}`;
+            if (shouldNotify && _lastPanicAlertKey !== alertKey) {
+                _lastPanicAlertKey = alertKey;
+                showSellerPanicToast(panic, tStr);
+                playSellerPanicChime(panic.state === 'BULL_PANIC');
+            }
+        }
+        _lastPanicState = panic.regime || 'NONE';
     }
 
     function prefetchV2OptionSnapshot(tStr) {
@@ -16910,7 +17545,12 @@
             }
 
             let oiSkewHtml = '';
-            if (oiDiffPct >= 20) {
+            const spLive = window._latestSellerPanic;
+            if (spLive && spLive.state !== 'NONE') {
+                const isBullP = spLive.state === 'BULL_PANIC';
+                const cls = isBullP ? 'text-emerald-300' : 'text-rose-300';
+                oiSkewHtml = `<span class="${cls} font-black">⚡ ${spLive.shortTitle} (${spLive.domVal}L)</span>`;
+            } else if (oiDiffPct >= 20) {
                 oiSkewHtml = `<span class="text-emerald-400 font-bold">+${oiDiffPct.toFixed(1)}% Put Wall</span>`;
             } else if (oiDiffPct <= -20) {
                 oiSkewHtml = `<span class="text-rose-400 font-bold">${oiDiffPct.toFixed(1)}% Call Wall</span>`;
