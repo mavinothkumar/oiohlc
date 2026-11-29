@@ -1279,9 +1279,14 @@
                     <h3 class="text-[10.5px] font-bold text-white flex items-center gap-1 whitespace-nowrap tracking-wide">
                         📊 Top-8 OI Slots
                     </h3>
-                    <span id="top8-slots-gap-badge" class="text-[8.5px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
-                        0 gaps
-                    </span>
+                    <div class="flex items-center gap-1">
+                        <span id="top8-slots-gap-badge" class="text-[8.5px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
+                            0 gaps
+                        </span>
+                        <button type="button" onclick="openTop8SettingsModal()" title="Top-8 OI Slots Settings" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-slate-200 text-[10px] leading-none cursor-pointer transition">
+                            ⚙
+                        </button>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between text-[8.5px] font-mono text-gray-400 pb-1 mb-1 border-b border-gray-800/70 px-0.5">
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#10b981] inline-block"></span>LB</span>
@@ -1289,8 +1294,15 @@
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#1d4ed8] inline-block"></span>SC</span>
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#eab308] inline-block"></span>LU</span>
                 </div>
+                <div id="top8-day-top3-box" class="hidden mb-1 p-1 rounded bg-[#070b14] border border-amber-500/30 font-mono text-[8.5px] space-y-0.5">
+                    <div class="flex items-center justify-between text-amber-300 font-bold uppercase tracking-wider">
+                        <span>🏆 Day Top-3 (≥09:30)</span>
+                        <button type="button" onclick="document.getElementById('top8-day-top3-body').classList.toggle('hidden')" class="text-[8px] text-slate-400 hover:text-white cursor-pointer">▾</button>
+                    </div>
+                    <div id="top8-day-top3-body" class="space-y-0.5 text-slate-300"></div>
+                </div>
                 <div class="flex items-center justify-between text-[8px] uppercase font-mono text-slate-500 px-1 pb-1">
-                    <span>Latest ↑</span>
+                    <span>Latest · Prob%</span>
                     <span>CE (L) · PE (R)</span>
                 </div>
                 <style>
@@ -1300,7 +1312,7 @@
                     #top8-oi-timeslots-list::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
                     #top8-oi-timeslots-list { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.22) transparent; }
                 </style>
-                <div id="top8-oi-timeslots-list" class="flex flex-col gap-1 max-h-[760px] overflow-y-auto pr-1 font-mono text-[9.5px]">
+                <div id="top8-oi-timeslots-list" class="flex flex-col gap-2 max-h-[760px] overflow-y-auto pr-1 font-mono text-[10px] bg-[#060911] p-1 rounded">
                     <div class="text-center text-gray-500 py-6 text-[9.5px]">Loading 5m OI slots...</div>
                 </div>
             </div>
@@ -3416,7 +3428,18 @@
                 </div>
                 <div class="mt-1.5 pt-1.5 border-t border-gray-800/70">
                     <div class="text-[9.5px] uppercase font-bold tracking-wider text-amber-300/90 mb-1">⚡ Top-8 Buildup Panic &amp; Momentum Thresholds</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono">
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px] font-mono">
+                        <div>
+                            <span class="text-gray-400 text-[9.5px]">High-Prob Border:</span>
+                            <select id="trade-cfg-top8-min-prob" onchange="updateTradeConfig('top8MinProbPct', parseInt(this.value, 10))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs">
+                                <option value="65">≥ 65%</option>
+                                <option value="70">≥ 70%</option>
+                                <option value="75" selected>≥ 75%</option>
+                                <option value="80">≥ 80%</option>
+                                <option value="85">≥ 85%</option>
+                                <option value="90">≥ 90%</option>
+                            </select>
+                        </div>
                         <div>
                             <span class="text-gray-400 text-[9.5px]">Panic Cover Min:</span>
                             <select id="trade-cfg-top8-panic-min" onchange="updateTradeConfig('top8PanicMinCount', parseInt(this.value, 10))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs">
@@ -4564,6 +4587,150 @@
         </div>
     </div>
 </div>
+<!-- Dedicated Top-8 OI Slots Settings Modal -->
+<div id="top8-settings-modal" class="fixed inset-0 z-[120] hidden items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+    <div class="w-full max-w-lg rounded-xl border border-slate-700 bg-[#0b101b] shadow-2xl overflow-hidden font-mono">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0f1626]">
+            <div class="flex items-center gap-2">
+                <span class="text-base">📊</span>
+                <div>
+                    <h3 class="text-sm font-bold text-white">Top-8 OI Slots Settings</h3>
+                    <p class="text-[10px] text-slate-400">Configure border thresholds, chart candle alerts &amp; buildup rules</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeTop8SettingsModal()" class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer px-1">✕</button>
+        </div>
+        <div class="p-4 space-y-4 text-xs">
+            <div class="p-3 rounded-lg border border-slate-800 bg-[#070b14] space-y-3">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Display &amp; Chart Alerts</div>
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                    <div>
+                        <div class="text-slate-200 font-semibold">Show Top-8 Alerts on Chart Candles</div>
+                        <div class="text-[10px] text-slate-400">Show/hide PE MOM, CE MOM, PE COVER, CE WALL markers on Spot &amp; Options charts</div>
+                    </div>
+                    <input type="checkbox" id="top8-modal-chart-markers" onchange="updateTop8Setting('top8ShowChartMarkers', this.checked)" class="w-4 h-4 accent-cyan-400 cursor-pointer">
+                </label>
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+                    <div>
+                        <div class="text-slate-200 font-semibold">High-Probability Border Threshold</div>
+                        <div class="text-[10px] text-slate-400">Only slots at or above this % show Green (BUY) or Red (SELL) borders</div>
+                    </div>
+                    <select id="top8-modal-min-prob" onchange="updateTop8Setting('top8MinProbPct', parseInt(this.value, 10))" class="bg-[#0d1424] border border-slate-700 rounded px-2.5 py-1 text-white text-xs">
+                        <option value="65">≥ 65%</option>
+                        <option value="70">≥ 70%</option>
+                        <option value="75">≥ 75%</option>
+                        <option value="80">≥ 80%</option>
+                        <option value="85">≥ 85%</option>
+                        <option value="90">≥ 90%</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-800 bg-[#070b14] space-y-2.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">⚡ Buildup Panic &amp; Momentum Thresholds</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Panic Cover Min</label>
+                        <select id="top8-modal-panic-min" onchange="updateTop8Setting('top8PanicMinCount', parseInt(this.value, 10))" class="w-full bg-[#0d1424] border border-slate-700 rounded px-2 py-1 text-white text-xs">
+                            <option value="3">≥ 3 / 8</option>
+                            <option value="4">≥ 4 / 8</option>
+                            <option value="5">≥ 5 / 8</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Dual Long Min</label>
+                        <select id="top8-modal-dual-min" onchange="updateTop8Setting('top8DualMinCount', parseInt(this.value, 10))" class="w-full bg-[#0d1424] border border-slate-700 rounded px-2 py-1 text-white text-xs">
+                            <option value="2">≥ 2 / 8</option>
+                            <option value="3">≥ 3 / 8</option>
+                            <option value="4">≥ 4 / 8</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Dual Opp Min</label>
+                        <select id="top8-modal-dual-opp" onchange="updateTop8Setting('top8DualOppMinCount', parseInt(this.value, 10))" class="w-full bg-[#0d1424] border border-slate-700 rounded px-2 py-1 text-white text-xs">
+                            <option value="1">≥ 1 / 8</option>
+                            <option value="2">≥ 2 / 8</option>
+                            <option value="3">≥ 3 / 8</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">OI Value Dominance</label>
+                        <select id="top8-modal-val-dom" onchange="updateTop8Setting('top8ValueDominancePct', parseInt(this.value, 10))" class="w-full bg-[#0d1424] border border-slate-700 rounded px-2 py-1 text-white text-xs">
+                            <option value="55">≥ 55%</option>
+                            <option value="60">≥ 60%</option>
+                            <option value="65">≥ 65%</option>
+                            <option value="70">≥ 70%</option>
+                            <option value="75">≥ 75%</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center justify-end px-4 py-2.5 border-t border-slate-800 bg-[#0f1626]">
+            <button type="button" onclick="closeTop8SettingsModal()" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer">Done</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function refreshTop8ChartMarkers() {
+        const show = !!(typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.top8ShowChartMarkers);
+        if (typeof wCandleSeries !== 'undefined' && wCandleSeries) {
+            const merged = show
+                ? [...(window._wCandleMarkers || []), ...(window._wPanicMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time))
+                : [...(window._wCandleMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time));
+            try { wCandleSeries.setMarkers(merged); } catch (e) {}
+        }
+        if (typeof oCandleSeries !== 'undefined' && oCandleSeries) {
+            const mergedOpt = show
+                ? [...(window._oCandleMarkers || []), ...(window._oPanicMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time))
+                : [...(window._oCandleMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time));
+            try { oCandleSeries.setMarkers(mergedOpt); } catch (e) {}
+        }
+    }
+
+    function openTop8SettingsModal() {
+        const m = document.getElementById('top8-settings-modal');
+        if (!m) return;
+        const cfg = typeof tradeEngineConfig !== 'undefined' ? tradeEngineConfig : {};
+        const elMarkers = document.getElementById('top8-modal-chart-markers');
+        if (elMarkers) elMarkers.checked = !!cfg.top8ShowChartMarkers;
+        const elProb = document.getElementById('top8-modal-min-prob');
+        if (elProb) elProb.value = String(cfg.top8MinProbPct ?? 75);
+        const elPanic = document.getElementById('top8-modal-panic-min');
+        if (elPanic) elPanic.value = String(cfg.top8PanicMinCount ?? 4);
+        const elDual = document.getElementById('top8-modal-dual-min');
+        if (elDual) elDual.value = String(cfg.top8DualMinCount ?? 3);
+        const elOpp = document.getElementById('top8-modal-dual-opp');
+        if (elOpp) elOpp.value = String(cfg.top8DualOppMinCount ?? 2);
+        const elDom = document.getElementById('top8-modal-val-dom');
+        if (elDom) elDom.value = String(cfg.top8ValueDominancePct ?? 65);
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+    window.openTop8SettingsModal = openTop8SettingsModal;
+
+    function closeTop8SettingsModal() {
+        const m = document.getElementById('top8-settings-modal');
+        if (!m) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+    window.closeTop8SettingsModal = closeTop8SettingsModal;
+
+    function updateTop8Setting(key, value) {
+        if (typeof updateTradeConfig === 'function') {
+            updateTradeConfig(key, value);
+        }
+        if (typeof syncTradeConfigInputs === 'function') {
+            syncTradeConfigInputs();
+        }
+        if (key === 'top8ShowChartMarkers') {
+            refreshTop8ChartMarkers();
+        }
+    }
+    window.updateTop8Setting = updateTop8Setting;
+</script>
+
 @endsection
 
 @push('scripts')
@@ -16351,6 +16518,8 @@
         top8DualMinCount: 3,   // Min Long Build strikes out of Top 8 for Dual Momentum
         top8DualOppMinCount: 2,// Min Opposite Sell/Unwind strikes for Dual Momentum
         top8ValueDominancePct: 65, // Min OI Value Dominance % out of Top 8
+        top8MinProbPct: 75,    // Min Prob % to highlight Red/Green border in Top-8 OI Slots
+        top8ShowChartMarkers: false, // Show/Hide Top-8 OI Slot alerts on chart candles
         armedLookbackBars: 4,  // Lookback bars (5m) for recently blocked STK/OPT impulse
         maxArmedDriftPts: 80,  // Max price drift (pts) from missed impulse to allow delayed OI Crossover/Unwind
         armedContMinPct: 60,   // Min continuation STK% (or OPT% = +5%) on delayed confirmation bar
@@ -16457,6 +16626,10 @@
         const t8ValSel = document.getElementById('trade-cfg-top8-val-dom');
         if (t8ValSel && tradeEngineConfig.top8ValueDominancePct !== undefined) {
             t8ValSel.value = String(tradeEngineConfig.top8ValueDominancePct);
+        }
+        const t8ProbSel = document.getElementById('trade-cfg-top8-min-prob');
+        if (t8ProbSel && tradeEngineConfig.top8MinProbPct !== undefined) {
+            t8ProbSel.value = String(tradeEngineConfig.top8MinProbPct);
         }
         const armedLbSel = document.getElementById('trade-cfg-armed-lookback');
         if (armedLbSel && tradeEngineConfig.armedLookbackBars !== undefined) {
@@ -16577,6 +16750,9 @@
         updateTradeSettingsBadges();
         if (timestampsList && timestampsList.length > 0 && activeCandleIndex >= 0) {
             runHighProbabilityTradeEngine(activeCandleIndex, timestampsList[activeCandleIndex]);
+        }
+        if (String(key).startsWith('top8') && typeof renderTop8TimeSlots === 'function') {
+            renderTop8TimeSlots(timestampsList?.[activeCandleIndex] || null);
         }
     }
     window.updateTradeConfig = updateTradeConfig;
@@ -17021,11 +17197,83 @@
         return 'LU';
     }
 
+    window._dayTop3Records = { strikes: [], buildups: { LB: [], SB: [], SC: [], LU: [] } };
+
+    function computeDayTop3Records(slotList, matrix) {
+        const strikePeakMap = new Map(); // key: `${strike}_${option_type}` -> highest |diff_oi|
+        const buildupSlots = { LB: [], SB: [], SC: [], LU: [] };
+
+        slotList.forEach(tStr => {
+            if (!tStr || tStr <= '09:25') return; // Ignore <= 09:25 open volatility
+            const [hh, mm] = tStr.split(':').map(Number);
+            const curMin = hh * 60 + mm;
+            let matchedCol = null;
+            if (matrix && Array.isArray(matrix.columns)) {
+                matchedCol = matrix.columns.find(c => {
+                    const [ch, cm] = String(c).slice(0, 5).split(':').map(Number);
+                    const cMin = ch * 60 + cm;
+                    return cMin >= curMin && cMin < curMin + 5;
+                }) || null;
+            }
+            const lookupTime = matchedCol || tStr;
+            const tfData = (typeof get5mBuildupForTime === 'function') ? get5mBuildupForTime(lookupTime) : null;
+            const top8 = (tfData && Array.isArray(tfData.top_items) && (matchedCol || !matrix)) ? tfData.top_items.slice(0, 8) : [];
+            if (top8.length === 0) return;
+
+            const slotBld = { LB: 0, SB: 0, SC: 0, LU: 0 };
+            top8.forEach(item => {
+                const side = (item.option_type === 'CE' || item.option_type === 'PE') ? item.option_type : 'CE';
+                const strike = Number(item.strike || 0);
+                const cls = classifyTop8Item(item);
+                const val = Number(item.diff_oi_val_lakh || Math.abs(Number(item.diff_oi || 0) / 100000));
+                slotBld[cls] += val;
+
+                if (strike > 0) {
+                    const sk = `${strike}_${side}`;
+                    const prev = strikePeakMap.get(sk);
+                    if (!prev || val > prev.val) {
+                        strikePeakMap.set(sk, { strike, side, cls, val: Number(val.toFixed(1)), time: tStr });
+                    }
+                }
+            });
+
+            ['LB', 'SB', 'SC', 'LU'].forEach(k => {
+                if (slotBld[k] > 0) {
+                    buildupSlots[k].push({ time: tStr, val: Number(slotBld[k].toFixed(1)), type: k });
+                }
+            });
+        });
+
+        const top3Strikes = Array.from(strikePeakMap.values())
+            .sort((a, b) => b.val - a.val)
+            .slice(0, 3);
+
+        const top3Buildups = {};
+        ['LB', 'SB', 'SC', 'LU'].forEach(k => {
+            top3Buildups[k] = buildupSlots[k].sort((a, b) => b.val - a.val).slice(0, 3);
+        });
+
+        window._dayTop3Records = { strikes: top3Strikes, buildups: top3Buildups };
+        return window._dayTop3Records;
+    }
+
     function evaluateTop8BuildupSignal(tStr, opts = {}) {
         if (!tStr || typeof get5mBuildupForTime !== 'function') return null;
         if (!opts.silent && window._activePanicTimeStr && tStr !== window._activePanicTimeStr) return null;
 
-        const tfData = get5mBuildupForTime(tStr);
+        // Ignore <= 09:25 volatile open
+        if (tStr <= '09:25') {
+            const ignoredSig = {
+                state: 'NONE', regime: 'OPEN_VOLATILITY', tier: 'NONE', majCount: 0,
+                domVal: 0, domPct: 0, probPct: 0, roleTag: '', has500: false, isDayTop3: false,
+                shortTitle: 'OPEN VOL', detail: 'Ignored (≤ 09:25 open volatility)', bullPct: 0, bearPct: 0
+            };
+            if (!opts.silent) handleSellerPanicUpdate(tStr, ignoredSig, opts);
+            return ignoredSig;
+        }
+
+        const lookupTime = opts.lookupTime || tStr;
+        const tfData = get5mBuildupForTime(lookupTime);
         const top8 = (tfData && Array.isArray(tfData.top_items)) ? tfData.top_items.slice(0, 8) : [];
         if (top8.length === 0) return null;
 
@@ -17041,70 +17289,125 @@
         };
 
         let totalVal = 0;
+        let has500 = false;
+        let has500Strong = false; // 500-strike in SC or SB
+        let slotHitTop3Strike = false;
+        const rec = window._dayTop3Records || { strikes: [], buildups: {} };
+
         top8.forEach(item => {
             const side = (item.option_type === 'CE' || item.option_type === 'PE') ? item.option_type : 'CE';
+            const strike = Number(item.strike || 0);
             const cls = classifyTop8Item(item);
             const val = Number(item.diff_oi_val_lakh || Math.abs(Number(item.diff_oi || 0) / 100000));
             b[side][cls].cnt++;
             b[side][cls].val += val;
             totalVal += val;
+
+            if (strike > 0 && strike % 500 === 0) {
+                has500 = true;
+                if (cls === 'SC' || cls === 'SB') has500Strong = true;
+            }
+            if (rec.strikes.some(s => s.time === tStr && s.strike === strike && s.side === side)) {
+                slotHitTop3Strike = true;
+            }
         });
+
+        let slotHitTop3Bld = false;
+        ['LB', 'SB', 'SC', 'LU'].forEach(k => {
+            if ((rec.buildups[k] || []).some(x => x.time === tStr)) slotHitTop3Bld = true;
+        });
+        const isDayTop3 = slotHitTop3Strike || slotHitTop3Bld;
 
         const bullVal = b.CE.SC.val + b.CE.LB.val + b.PE.SB.val + b.PE.LU.val;
         const bearVal = b.PE.SC.val + b.PE.LB.val + b.CE.SB.val + b.CE.LU.val;
         const bullPct = totalVal > 0 ? Math.round((bullVal / totalVal) * 100) : 0;
         const bearPct = totalVal > 0 ? Math.round((bearVal / totalVal) * 100) : 0;
+        const isBullDom = bullVal >= bearVal;
+        const domDirVal = isBullDom ? bullVal : bearVal;
+        const domDirPct = isBullDom ? bullPct : bearPct;
+
+        // Buyer vs Seller dominance tag (3a)
+        const buyerForce = isBullDom ? (b.CE.LB.val + b.CE.SC.val) : (b.PE.LB.val + b.PE.SC.val);
+        const sellerForce = isBullDom ? b.PE.SB.val : b.CE.SB.val;
+        const roleTag = buyerForce > sellerForce ? 'BUYERS' : 'SELLERS';
+
+        // 0–100% Probability Score Allocation
+        // 1. Directional OI Value Dominance (0–35%)
+        const pDir = totalVal > 0 ? Math.round((domDirVal / totalVal) * 35) : 0;
+        // 2. Same-Type & Same-Buildup Concentration (0–20%)
+        const allBuckets = [
+            b.CE.LB.cnt, b.CE.SB.cnt, b.CE.SC.cnt, b.CE.LU.cnt,
+            b.PE.LB.cnt, b.PE.SB.cnt, b.PE.SC.cnt, b.PE.LU.cnt
+        ];
+        const maxBucketCnt = Math.max(...allBuckets);
+        const pConc = maxBucketCnt >= 5 ? 20 : (maxBucketCnt === 4 ? 15 : (maxBucketCnt === 3 ? 10 : 0));
+        // 3. Dual-Side / Profit-Booking Confluence (0–20%)
+        const ceOppBearCnt = b.CE.SB.cnt + b.CE.LU.cnt;
+        const peOppBullCnt = b.PE.SB.cnt + b.PE.LU.cnt;
+        let pConfl = 0;
+        const bullConfl = (b.CE.LB.cnt + b.CE.SC.cnt) >= dualMin && peOppBullCnt >= dualOppMin;
+        const bearConfl = (b.PE.LB.cnt + b.PE.SC.cnt) >= dualMin && ceOppBearCnt >= dualOppMin;
+        const bullRev = b.PE.LU.cnt >= 2 && (b.PE.SB.cnt >= 2 || (b.CE.LB.cnt + b.CE.SC.cnt) >= 2);
+        const bearRev = b.CE.LU.cnt >= 2 && (b.CE.SB.cnt >= 2 || (b.PE.LB.cnt + b.PE.SC.cnt) >= 2);
+        if (bullConfl || bearConfl) pConfl = 20;
+        else if (bullRev || bearRev) pConfl = 15;
+        // 4. 500-Strike Priority (0–15%)
+        const p500 = has500Strong ? 15 : (has500 ? 8 : 0);
+        // 5. Day Top-3 Record Boost (0–10%)
+        const pTop3 = isDayTop3 ? 10 : 0;
+        // Straddle / Double-Unwind Penalty (-20%)
+        const straddlePenalty = (b.CE.SB.cnt >= 3 && b.PE.SB.cnt >= 3) || ((b.CE.LU.cnt + b.PE.LU.cnt) >= 5) ? -20 : 0;
+
+        const probPct = Math.max(0, Math.min(100, pDir + pConc + pConfl + p500 + pTop3 + straddlePenalty));
 
         let state = 'NONE';
         let regime = 'NONE';
         let tier = 'NONE';
         let majCount = 0;
-        let domVal = 0;
-        let domPct = 0;
+        let domVal = domDirVal;
+        let domPct = domDirPct;
         let shortTitle = '';
         let detail = '';
 
         const ceScCnt = b.CE.SC.cnt, peScCnt = b.PE.SC.cnt;
         const ceLbCnt = b.CE.LB.cnt, peLbCnt = b.PE.LB.cnt;
-        const ceOppBearCnt = b.CE.SB.cnt + b.CE.LU.cnt;
-        const peOppBullCnt = b.PE.SB.cnt + b.PE.LU.cnt;
 
         if (ceScCnt >= panicMin && bullPct >= valDomPct) {
             state = 'BULL_PANIC';
             regime = 'CE_SHORT_COVER_PANIC';
-            tier = ceScCnt >= (panicMin + 1) ? 'HIGH' : 'MODERATE';
+            tier = (ceScCnt >= (panicMin + 1) || probPct >= 75) ? 'HIGH' : 'MODERATE';
             majCount = ceScCnt;
             domVal = b.CE.SC.val;
             domPct = bullPct;
             shortTitle = `CE COVER ${ceScCnt}/8`;
-            detail = `${ceScCnt}/8 CE Short Cover (${b.CE.SC.val.toFixed(1)}L) · Bull Flow ${bullPct}%`;
+            detail = `${ceScCnt}/8 CE Short Cover (${b.CE.SC.val.toFixed(1)}L) · ${roleTag} · Prob ${probPct}%`;
         } else if (peScCnt >= panicMin && bearPct >= valDomPct) {
             state = 'BEAR_PANIC';
             regime = 'PE_SHORT_COVER_PANIC';
-            tier = peScCnt >= (panicMin + 1) ? 'HIGH' : 'MODERATE';
+            tier = (peScCnt >= (panicMin + 1) || probPct >= 75) ? 'HIGH' : 'MODERATE';
             majCount = peScCnt;
             domVal = b.PE.SC.val;
             domPct = bearPct;
             shortTitle = `PE COVER ${peScCnt}/8`;
-            detail = `${peScCnt}/8 PE Short Cover (${b.PE.SC.val.toFixed(1)}L) · Bear Flow ${bearPct}%`;
+            detail = `${peScCnt}/8 PE Short Cover (${b.PE.SC.val.toFixed(1)}L) · ${roleTag} · Prob ${probPct}%`;
         } else if (ceLbCnt >= dualMin && peOppBullCnt >= dualOppMin && bullPct >= valDomPct) {
             state = 'BULL_PANIC';
             regime = 'DUAL_BULL_MOMENTUM';
-            tier = ceLbCnt >= (dualMin + 1) ? 'HIGH' : 'MODERATE';
+            tier = (ceLbCnt >= (dualMin + 1) || probPct >= 75) ? 'HIGH' : 'MODERATE';
             majCount = ceLbCnt;
             domVal = bullVal;
             domPct = bullPct;
             shortTitle = `CE MOM ${ceLbCnt}/8`;
-            detail = `${ceLbCnt}/8 CE Long (${b.CE.LB.val.toFixed(1)}L) + ${peOppBullCnt}/8 PE Sell/Unwind · ${bullPct}%`;
+            detail = `${ceLbCnt}/8 CE Long + ${peOppBullCnt}/8 PE Sell/Unw · ${roleTag} · Prob ${probPct}%`;
         } else if (peLbCnt >= dualMin && ceOppBearCnt >= dualOppMin && bearPct >= valDomPct) {
             state = 'BEAR_PANIC';
             regime = 'DUAL_BEAR_MOMENTUM';
-            tier = peLbCnt >= (dualMin + 1) ? 'HIGH' : 'MODERATE';
+            tier = (peLbCnt >= (dualMin + 1) || probPct >= 75) ? 'HIGH' : 'MODERATE';
             majCount = peLbCnt;
             domVal = bearVal;
             domPct = bearPct;
             shortTitle = `PE MOM ${peLbCnt}/8`;
-            detail = `${peLbCnt}/8 PE Long (${b.PE.LB.val.toFixed(1)}L) + ${ceOppBearCnt}/8 CE Sell/Unwind · ${bearPct}%`;
+            detail = `${peLbCnt}/8 PE Long + ${ceOppBearCnt}/8 CE Sell/Unw · ${roleTag} · Prob ${probPct}%`;
         } else if (b.CE.SB.cnt >= 5 && bearPct >= 70) {
             state = 'BEAR_PANIC';
             regime = 'CE_WRITING_WALL';
@@ -17113,7 +17416,7 @@
             domVal = b.CE.SB.val;
             domPct = bearPct;
             shortTitle = `CE WALL ${b.CE.SB.cnt}/8`;
-            detail = `${b.CE.SB.cnt}/8 CE Short Build (${b.CE.SB.val.toFixed(1)}L) · Bear ${bearPct}%`;
+            detail = `${b.CE.SB.cnt}/8 CE Short Build (${b.CE.SB.val.toFixed(1)}L) · SELLERS · Prob ${probPct}%`;
         } else if (b.PE.SB.cnt >= 5 && bullPct >= 70) {
             state = 'BULL_PANIC';
             regime = 'PE_WRITING_WALL';
@@ -17122,15 +17425,32 @@
             domVal = b.PE.SB.val;
             domPct = bullPct;
             shortTitle = `PE WALL ${b.PE.SB.cnt}/8`;
-            detail = `${b.PE.SB.cnt}/8 PE Short Build (${b.PE.SB.val.toFixed(1)}L) · Bull ${bullPct}%`;
+            detail = `${b.PE.SB.cnt}/8 PE Short Build (${b.PE.SB.val.toFixed(1)}L) · SELLERS · Prob ${probPct}%`;
+        } else if (bearRev && bearPct >= valDomPct) {
+            state = 'BEAR_PANIC';
+            regime = 'CE_PROFIT_BOOK_DROP';
+            tier = 'MODERATE';
+            majCount = b.CE.LU.cnt;
+            domVal = bearVal;
+            domPct = bearPct;
+            shortTitle = `CE UNW ${b.CE.LU.cnt}/8`;
+            detail = `${b.CE.LU.cnt}/8 CE Long Unwind + Bear Flow · Prob ${probPct}%`;
+        } else if (bullRev && bullPct >= valDomPct) {
+            state = 'BULL_PANIC';
+            regime = 'PE_PROFIT_BOOK_BOUNCE';
+            tier = 'MODERATE';
+            majCount = b.PE.LU.cnt;
+            domVal = bullVal;
+            domPct = bullPct;
+            shortTitle = `PE UNW ${b.PE.LU.cnt}/8`;
+            detail = `${b.PE.LU.cnt}/8 PE Long Unwind + Bull Flow · Prob ${probPct}%`;
         }
 
         const signal = {
             state, regime, tier, majCount,
             domVal: Number(domVal.toFixed(1)),
-            domPct, shortTitle, detail,
-            bullPct, bearPct,
-            b, totalVal
+            domPct, probPct, isBullDom, roleTag, has500, has500Strong, isDayTop3,
+            shortTitle, detail, bullPct, bearPct, b, totalVal
         };
         if (!opts.silent) {
             handleSellerPanicUpdate(tStr, signal, opts);
@@ -17154,15 +17474,38 @@
     }
     window.jumpToTop8SlotTime = jumpToTop8SlotTime;
 
-    function buildSideSegHtml(sideBuckets, sideTotalVal) {
-        if (sideTotalVal <= 0) return '';
-        const order = ['SC', 'LB', 'SB', 'LU'];
-        return order.map(k => {
-            const v = sideBuckets[k].val;
-            if (v <= 0) return '';
-            const w = Math.max(4, (v / sideTotalVal) * 100);
-            return `<div style="width:${w.toFixed(1)}%;background:${TOP8_COLOR_MAP[k]}" class="h-full" title="${k}: ${sideBuckets[k].cnt} strikes (${v.toFixed(1)}L)"></div>`;
-        }).join('');
+    function getDominantBuildup(sideBuckets) {
+        if (!sideBuckets) return { key: 'LB', val: 0, cnt: 0 };
+        const keys = ['SC', 'LB', 'SB', 'LU'];
+        let bestKey = 'LB';
+        let bestVal = -1;
+        let totalVal = 0;
+        let totalCnt = 0;
+        keys.forEach(k => {
+            const v = sideBuckets[k]?.val || 0;
+            const c = sideBuckets[k]?.cnt || 0;
+            totalVal += v;
+            totalCnt += c;
+            if (v > bestVal) {
+                bestVal = v;
+                bestKey = k;
+            }
+        });
+        return { key: bestKey, val: totalVal, cnt: totalCnt };
+    }
+
+    function getTopTwoSideBuildups(sideBuckets) {
+        if (!sideBuckets) return [];
+        const list = ['SC', 'LB', 'SB', 'LU']
+            .map(k => ({ key: k, val: sideBuckets[k]?.val || 0, cnt: sideBuckets[k]?.cnt || 0 }))
+            .filter(x => x.val > 0 || x.cnt > 0)
+            .sort((a, b) => b.val - a.val);
+        if (list.length <= 2) return list;
+        const restVal = list.slice(2).reduce((s, x) => s + x.val, 0);
+        const restCnt = list.slice(2).reduce((s, x) => s + x.cnt, 0);
+        list[0].val += restVal;
+        list[0].cnt += restCnt;
+        return list.slice(0, 2);
     }
 
     function renderTop8TimeSlots(activeTimeStr = null) {
@@ -17186,13 +17529,41 @@
         }
 
         const isReplay = (typeof isBarReplayMode !== 'undefined' && isBarReplayMode && activeTimeStr);
-        const visibleSlots = [...(isReplay ? slotTimes.filter(t => t <= activeTimeStr) : slotTimes)].reverse();
+        const chronoSlots = isReplay ? slotTimes.filter(t => t <= activeTimeStr) : slotTimes;
+        const rec = computeDayTop3Records(chronoSlots, matrix);
+
+        // Render Day Top-3 summary box
+        const top3Box = document.getElementById('top8-day-top3-box');
+        const top3Body = document.getElementById('top8-day-top3-body');
+        if (top3Box && top3Body) {
+            if (rec.strikes.length > 0) {
+                top3Box.classList.remove('hidden');
+                const sHtml = rec.strikes.map((s, idx) =>
+                    `<div onclick="jumpToTop8SlotTime('${s.time}')" class="flex items-center justify-between cursor-pointer hover:text-white"><span class="truncate">${idx + 1}. ${s.strike}${s.side} <span class="text-slate-500">${s.cls}</span></span><span class="text-amber-300 font-bold">${s.val}L@${s.time}</span></div>`
+                ).join('');
+                top3Body.innerHTML = sHtml;
+            } else {
+                top3Box.classList.add('hidden');
+            }
+        }
+
+        const visibleSlots = [...chronoSlots].reverse();
 
         let gapCount = 0;
         let html = '';
 
         visibleSlots.forEach(tStr => {
             const isActive = (activeTimeStr && tStr === activeTimeStr);
+            if (tStr <= '09:25') {
+                html += `
+                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex items-center justify-between px-2 py-1 rounded-md border border-gray-800/60 bg-gray-900/35 opacity-60 cursor-pointer ${isActive ? 'ring-2 ring-cyan-400 bg-cyan-950/45 opacity-100' : ''}">
+                        <span class="text-[10.5px] font-bold text-slate-300">${tStr}</span>
+                        <span class="text-[9.5px] text-slate-500 uppercase">OPEN VOLATILITY</span>
+                    </div>
+                `;
+                return;
+            }
+
             // Match any column inside this 5-minute bucket (e.g. 09:20..09:24)
             const [hh, mm] = tStr.split(':').map(Number);
             const curMin = hh * 60 + mm;
@@ -17211,55 +17582,113 @@
             if (top8.length === 0) {
                 gapCount++;
                 html += `
-                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex items-center gap-1.5 px-1.5 py-1 rounded border border-dashed border-gray-700/70 bg-gray-900/40 cursor-pointer hover:bg-gray-800/60 ${isActive ? 'ring-1 ring-sky-400 bg-sky-950/40' : ''}">
-                        <span class="text-[9.5px] text-gray-500 w-9 shrink-0">${tStr}</span>
-                        <div class="flex-1 text-center text-[9px] text-gray-500 tracking-wider">NO OI DATA</div>
+                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-dashed border-gray-700/70 bg-gray-900/40 cursor-pointer hover:bg-gray-800/60 ${isActive ? 'ring-2 ring-cyan-400 bg-cyan-950/45' : ''}">
+                        <span class="text-[10.5px] font-bold text-gray-500 w-10 shrink-0">${tStr}</span>
+                        <div class="flex-1 text-center text-[10px] text-gray-500 tracking-wider">NO OI DATA</div>
                     </div>
                 `;
                 return;
             }
 
-            const sig = evaluateTop8BuildupSignal(tStr, { silent: true });
+            const sig = evaluateTop8BuildupSignal(tStr, { silent: true, lookupTime });
             const b = sig ? sig.b : null;
-            const ceCnt = b ? (b.CE.LB.cnt + b.CE.SB.cnt + b.CE.SC.cnt + b.CE.LU.cnt) : 0;
-            const peCnt = b ? (b.PE.LB.cnt + b.PE.SB.cnt + b.PE.SC.cnt + b.PE.LU.cnt) : 0;
-            const ceVal = b ? (b.CE.LB.val + b.CE.SB.val + b.CE.SC.val + b.CE.LU.val) : 0;
-            const peVal = b ? (b.PE.LB.val + b.PE.SB.val + b.PE.SC.val + b.PE.LU.val) : 0;
-            const totVal = Math.max(0.1, ceVal + peVal);
-            const ceWidth = Math.max(18, Math.min(82, (ceVal / totVal) * 100));
-            const peWidth = 100 - ceWidth;
+            const ceDom = getDominantBuildup(b?.CE);
+            const peDom = getDominantBuildup(b?.PE);
+            const ceVal = ceDom.val;
+            const peVal = peDom.val;
+
+            // Build at most 2 segments, clearly labeled CE or PE
+            let barHtml = '';
+            if (ceVal > 0 && peVal > 0) {
+                const totVal = Math.max(0.1, ceVal + peVal);
+                const ceW = Math.max(26, Math.min(74, (ceVal / totVal) * 100));
+                const peW = 100 - ceW;
+                barHtml = `
+                    <div style="width:${ceW.toFixed(1)}%;background:${TOP8_COLOR_MAP[ceDom.key]}" class="h-full flex items-center justify-center border-r-2 border-slate-950 px-1" title="CE Dominant ${ceDom.key}: ${ceVal.toFixed(1)}L (${ceDom.cnt} strikes)">
+                        <span class="text-[9.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate">CE ${ceVal.toFixed(0)}L(${ceDom.cnt}) ${ceDom.key}</span>
+                    </div>
+                    <div style="width:${peW.toFixed(1)}%;background:${TOP8_COLOR_MAP[peDom.key]}" class="h-full flex items-center justify-center px-1" title="PE Dominant ${peDom.key}: ${peVal.toFixed(1)}L (${peDom.cnt} strikes)">
+                        <span class="text-[9.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate">PE ${peVal.toFixed(0)}L(${peDom.cnt}) ${peDom.key}</span>
+                    </div>
+                `;
+            } else {
+                const onlySide = ceVal > 0 ? 'CE' : 'PE';
+                const topTwo = getTopTwoSideBuildups(onlySide === 'CE' ? b?.CE : b?.PE);
+                const sideTotal = Math.max(0.1, topTwo.reduce((s, x) => s + x.val, 0));
+                barHtml = topTwo.map((seg, idx) => {
+                    const w = topTwo.length === 1 ? 100 : Math.max(28, Math.min(72, (seg.val / sideTotal) * 100));
+                    const borderCls = (topTwo.length === 2 && idx === 0) ? 'border-r-2 border-slate-950' : '';
+                    return `
+                        <div style="width:${w.toFixed(1)}%;background:${TOP8_COLOR_MAP[seg.key]}" class="h-full flex items-center justify-center ${borderCls} px-1" title="${onlySide} ${seg.key}: ${seg.val.toFixed(1)}L (${seg.cnt} strikes)">
+                            <span class="text-[9.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate">${onlySide} ${seg.val.toFixed(0)}L(${seg.cnt}) ${seg.key}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const prob = sig ? sig.probPct : 0;
+            const minHighProb = Number(tradeEngineConfig?.top8MinProbPct) || 75;
+            const isHighProb = prob >= minHighProb;
+            const isBuyBias = sig ? sig.isBullDom : true;
+            const probCls = isHighProb
+                ? (isBuyBias ? 'bg-emerald-500/25 text-emerald-300 border-emerald-500/70' : 'bg-rose-500/25 text-rose-300 border-rose-500/70')
+                : (prob >= 55 ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' : 'bg-slate-800/80 text-slate-400 border-slate-700');
 
             const isAlert = sig && sig.state !== 'NONE';
-            const isBull = sig && sig.state === 'BULL_PANIC';
-            let rowBorder = 'border-gray-800/90 bg-[#0d121d]';
-            if (isAlert) {
-                if (sig.tier === 'HIGH') {
-                    rowBorder = isBull ? 'border-emerald-400/90 bg-emerald-950/35 shadow-[0_0_8px_rgba(16,185,129,0.25)]' : 'border-rose-400/90 bg-rose-950/35 shadow-[0_0_8px_rgba(244,63,94,0.25)]';
+            const isBull = sig ? sig.isBullDom : true;
+            const dirLabel = isBull ? 'BUY' : 'SELL';
+            const dirBadgeCls = isHighProb
+                ? (isBull ? 'bg-emerald-500/25 text-emerald-300 border-emerald-500/80' : 'bg-rose-500/25 text-rose-300 border-rose-500/80')
+                : 'bg-slate-800/70 text-slate-400 border-slate-700/80';
+
+            // Only show Red or Green border on High-Probability slots (>= top8MinProbPct)
+            let rowBorder = 'border border-slate-800/90 bg-[#0b101b]';
+            if (isHighProb) {
+                if (isAlert && sig.tier === 'HIGH') {
+                    rowBorder = isBull
+                        ? 'border-2 border-emerald-400 bg-emerald-950/35 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+                        : 'border-2 border-rose-400 bg-rose-950/35 shadow-[0_0_10px_rgba(244,63,94,0.3)]';
                 } else {
-                    rowBorder = isBull ? 'border-emerald-600/60 bg-emerald-950/20' : 'border-rose-600/60 bg-rose-950/20';
+                    rowBorder = isBull
+                        ? 'border-2 border-emerald-500/75 bg-[#091815]'
+                        : 'border-2 border-rose-500/75 bg-[#180a10]';
                 }
             }
-            const activeRing = isActive ? 'ring-1 ring-sky-400 bg-sky-950/40' : '';
+
+            // Distinct highlight for currently selected candle
+            const activeRing = isActive
+                ? 'ring-2 ring-cyan-400 ring-offset-1 ring-offset-[#060911] bg-cyan-950/45 shadow-[0_0_14px_rgba(34,211,238,0.4)]'
+                : '';
+
+            const tags = [];
+            if (sig?.has500Strong) tags.push('<span class="text-amber-300 text-[10px]" title="500-strike SC/SB">500⚡</span>');
+            if (sig?.isDayTop3) tags.push('<span class="text-sky-300 text-[10px]" title="Day Top-3 Record">🏆</span>');
+
+            const bottomCallText = isAlert
+                ? `⚡ ${sig.shortTitle}`
+                : `${ceVal > peVal ? 'CE' : 'PE'} DOM · ${ceVal >= peVal ? ceDom.key : peDom.key}`;
+            const bottomCallCls = isAlert
+                ? (isBull ? 'text-emerald-300 font-black text-[11px]' : 'text-rose-300 font-black text-[11px]')
+                : 'text-slate-300 font-bold text-[10px]';
+            const roleText = sig?.roleTag === 'BUYERS' ? 'BUYERS' : 'SELLERS';
 
             html += `
-                <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex flex-col gap-0.5 px-1.5 py-1 rounded border cursor-pointer hover:brightness-110 transition ${rowBorder} ${activeRing}">
-                    <div class="flex items-center justify-between text-[9px] leading-none">
-                        <span class="font-bold ${isActive ? 'text-sky-300' : 'text-slate-300'}">${tStr}</span>
-                        ${isAlert ? `<span class="font-black ${isBull ? 'text-emerald-300' : 'text-rose-300'}">⚡ ${sig.shortTitle}</span>` : `<span class="text-slate-500">${ceCnt}C / ${peCnt}P</span>`}
+                <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex flex-col gap-1 px-2 py-1.5 rounded-md cursor-pointer hover:brightness-110 transition ${rowBorder} ${activeRing}">
+                    <div class="flex items-center justify-between leading-none gap-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11.5px] font-extrabold ${isActive ? 'text-cyan-300' : 'text-white'}">${tStr}</span>
+                            ${isActive ? '<span class="px-1 py-0.5 rounded bg-cyan-500/30 border border-cyan-400 text-cyan-200 text-[8.5px] font-black">SELECTED</span>' : ''}
+                            <span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${probCls}">${prob}%</span>
+                            ${tags.join('')}
+                        </div>
+                        <span class="px-1.5 py-0.5 rounded border text-[10px] font-black tracking-wide ${dirBadgeCls}">${dirLabel}</span>
                     </div>
-                    <div class="relative w-full h-4 rounded overflow-hidden flex bg-slate-900 border border-slate-800">
-                        <div style="width:${ceWidth.toFixed(1)}%" class="h-full flex relative border-r border-slate-950">
-                            ${b ? buildSideSegHtml(b.CE, ceVal) : ''}
-                            <span class="absolute inset-0 flex items-center justify-center text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate px-0.5">
-                                ${ceVal > 0 ? `${ceVal.toFixed(0)}L(${ceCnt})` : ''}
-                            </span>
-                        </div>
-                        <div style="width:${peWidth.toFixed(1)}%" class="h-full flex relative">
-                            ${b ? buildSideSegHtml(b.PE, peVal) : ''}
-                            <span class="absolute inset-0 flex items-center justify-center text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate px-0.5">
-                                ${peVal > 0 ? `${peVal.toFixed(0)}L(${peCnt})` : ''}
-                            </span>
-                        </div>
+                    <div class="relative w-full h-5 rounded overflow-hidden flex bg-slate-900 border border-slate-800">
+                        ${barHtml}
+                    </div>
+                    <div class="flex items-center justify-between leading-none gap-1 pt-0.5">
+                        <span class="${bottomCallCls} tracking-wide">${bottomCallText}</span>
+                        <span class="text-[9.5px] font-bold ${sig?.roleTag === 'BUYERS' ? 'text-emerald-400/90' : 'text-rose-400/90'} shrink-0">${roleText}</span>
                     </div>
                 </div>
             `;
@@ -17354,6 +17783,7 @@
         }
 
         if (panic.state !== 'NONE' && (panic.regime !== _lastPanicState || panic.tier === 'HIGH')) {
+            const showChartMarkers = !!(typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.top8ShowChartMarkers);
             const spotCandles = window._unifiedTodayCandles || [];
             const matchBar = spotCandles.find(c => c.time_str === tStr);
             if (matchBar && !window._wPanicMarkers.some(m => Number(m.time) === Number(matchBar.time))) {
@@ -17365,7 +17795,7 @@
                     shape: isBull ? 'arrowUp' : 'arrowDown',
                     text: panic.shortTitle,
                 });
-                if (wCandleSeries) {
+                if (wCandleSeries && showChartMarkers) {
                     const merged = [...(window._wCandleMarkers || []), ...window._wPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
                     try { wCandleSeries.setMarkers(merged); } catch (e) {}
                 }
@@ -17381,7 +17811,7 @@
                     shape: 'arrowUp',
                     text: `🔥 ${panic.shortTitle}`,
                 });
-                if (oCandleSeries) {
+                if (oCandleSeries && showChartMarkers) {
                     const mergedOpt = [...(window._oCandleMarkers || []), ...window._oPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
                     try { oCandleSeries.setMarkers(mergedOpt); } catch (e) {}
                 }

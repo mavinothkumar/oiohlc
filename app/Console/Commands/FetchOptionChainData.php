@@ -78,11 +78,22 @@ class FetchOptionChainData extends Command {
                     continue;
                 }
 
-                // Get latest captured_at for this specific expiry
+                // Compare against the latest confirmed 5-minute snapshot (:00, :05, :10, ...) before $now
+                // so intra-bar 1m rows show the forming 5m delta and every 5m row has exact 5m diff_oi/build_up.
                 $latestCapturedAt = DB::table( 'option_chains' )
                                       ->where('expiry', $expiry)
                                       ->where('trading_symbol', $inst['symbol'])
+                                      ->where('captured_at', '<', $now)
+                                      ->whereRaw('MINUTE(captured_at) % 5 = 0')
                                       ->max( 'captured_at' );
+
+                if ( ! $latestCapturedAt ) {
+                    $latestCapturedAt = DB::table( 'option_chains' )
+                                          ->where('expiry', $expiry)
+                                          ->where('trading_symbol', $inst['symbol'])
+                                          ->where('captured_at', '<', $now)
+                                          ->max( 'captured_at' );
+                }
 
                 $prevData = collect();
 
