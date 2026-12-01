@@ -9,7 +9,20 @@ class OiDiffLiveController extends Controller
 {
     public function index()
     {
-        return view('oi-live');
+        $defaultDate = DB::table('nse_working_days')
+            ->where('current', 1)
+            ->value('working_date');
+
+        if (! $defaultDate) {
+            $defaultDate = DB::table('nse_working_days')
+                ->where('working_date', '<=', today()->toDateString())
+                ->orderByDesc('working_date')
+                ->value('working_date');
+        }
+
+        $defaultDate = $defaultDate ?: today()->toDateString();
+
+        return view('oi-live', compact('defaultDate'));
     }
 
     public function data(Request $request)
@@ -66,21 +79,33 @@ class OiDiffLiveController extends Controller
                           ->value('working_date');
         }
 
-        // ── 2. ATM from previous day daily_trend ─────────────────────────────
-//        $trend = DB::table('daily_trend')
-//                   ->where('quote_date', $prevDate)
-//                   ->where('symbol_name', $symbol)
-//                   ->first();
+        // ── 2. Resolve table & ATM spot price ────────────────────────────────
+        $isLiveToday = ($quoteDate === today()->toDateString()) && DB::table('option_chains')->limit(1)->exists();
+        $table       = $isLiveToday ? 'option_chains' : 'option_chains_history';
+        $dayStart    = "{$quoteDate} 00:00:00";
+        $dayEnd      = "{$quoteDate} 23:59:59";
 
-        $underlying = DB::table('option_chains')
+        $underlying = DB::table($table)
                         ->where('trading_symbol', $symbol)
-                        ->whereDate('captured_at', $quoteDate)
+                        ->whereBetween('captured_at', [$dayStart, $dayEnd])
                         ->orderByDesc('captured_at')
                         ->value('underlying_spot_price');
 
+        if (is_null($underlying)) {
+            $altTable   = ($table === 'option_chains') ? 'option_chains_history' : 'option_chains';
+            $underlying = DB::table($altTable)
+                            ->where('trading_symbol', $symbol)
+                            ->whereBetween('captured_at', [$dayStart, $dayEnd])
+                            ->orderByDesc('captured_at')
+                            ->value('underlying_spot_price');
 
-        if ( ! $underlying || is_null($underlying)) {
-            return response()->json(['error' => "No ATM index open for {$prevDate} / {$symbol}. Check daily_trend table."], 422);
+            if (! is_null($underlying)) {
+                $table = $altTable;
+            }
+        }
+
+        if (! $underlying || is_null($underlying)) {
+            return response()->json(['error' => "No option chain data found for {$quoteDate} / {$symbol}."], 422);
         }
 
         $atmIndexOpen   = (float) $underlying;
@@ -93,20 +118,30 @@ class OiDiffLiveController extends Controller
         }
 
         // ── 3. Detect underlying_key dynamically ─────────────────────────────
-        $underlyingKey = DB::table('option_chains')
-                           ->where('trading_symbol', 'LIKE', "%{$symbol}%")
+        $underlyingKey = DB::table($table)
+                           ->where('trading_symbol', $symbol)
+                           ->whereBetween('captured_at', [$dayStart, $dayEnd])
                            ->value('underlying_key');
 
         if ( ! $underlyingKey) {
-            return response()->json(['error' => "No underlying_key found for {$symbol} in option_chains."], 422);
+            return response()->json(['error' => "No underlying_key found for {$symbol} on {$quoteDate} in {$table}."], 422);
         }
 
         // ── 4. Available expiries ────────────────────────────────────────────
         $expiries = DB::table('nse_expiries')
-                      ->where('trading_symbol', 'NIFTY')
+                      ->where('trading_symbol', $symbol)
                       ->where('instrument_type', 'OPT')
                       ->where('is_current', '1')
                       ->pluck('expiry_date');
+
+        if ($expiries->isEmpty()) {
+            $expiries = DB::table($table)
+                          ->where('underlying_key', $underlyingKey)
+                          ->whereBetween('captured_at', [$dayStart, $dayEnd])
+                          ->distinct()
+                          ->orderBy('expiry')
+                          ->pluck('expiry');
+        }
 
         if ( ! $expiry) {
             $expiry = $expiries->first();
@@ -117,11 +152,11 @@ class OiDiffLiveController extends Controller
         }
 
         // ── 5. All snapshots for that day ────────────────────────────────────
-        $allRows = DB::table('option_chains')
+        $allRows = DB::table($table)
                      ->where('underlying_key', $underlyingKey)
                      ->where('expiry', $expiry)
                      ->whereIn('strike_price', $strikes)
-                     ->whereRaw('DATE(CONVERT_TZ(captured_at, "+00:00", "+05:30")) = ?', [$quoteDate])
+                     ->whereBetween('captured_at', [$dayStart, $dayEnd])
                      ->orderBy('captured_at')
                      ->get();
 

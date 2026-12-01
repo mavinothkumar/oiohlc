@@ -30,6 +30,8 @@ class TrendController extends Controller
         // 2. Precomputed daily trends (static yesterday data)
         $dailyTrends = DailyTrend::whereDate('quote_date', $previousDay)
                                  ->whereIn('symbol_name', ['NIFTY', 'BANKNIFTY', 'SENSEX']) // add FINNIFTY when ready
+                                 ->orderBy('symbol_name')
+                                 ->orderBy('expiry_date')
                                  ->get();
 
         if ($dailyTrends->isEmpty()) {

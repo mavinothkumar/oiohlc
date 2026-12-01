@@ -356,6 +356,30 @@
                 </div>
             </div>
         </div>
+
+        {{-- 🕵️ HIDDEN & FAKE LIQUIDITY RADAR (Iceberg, Spoof Pulls & Stealth Slicing) --}}
+        <div id="stealth-liquidity-radar" class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-xl space-y-2">
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-sm shrink-0">🕵️</span>
+                    <div class="min-w-0">
+                        <h3 class="text-[10.5px] font-black text-white uppercase tracking-wider truncate">Hidden &amp; Fake Liquidity Radar</h3>
+                        <span class="text-[8.5px] text-slate-400 font-sans block leading-none">High-Prob Iceberg · Spoof Pulls · Stealth Slicing</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="stealth-radar-badge" class="px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-emerald-950/60 text-emerald-300 border border-emerald-500/40">SCANNING</span>
+                    <button type="button" onclick="clearStealthRadarAlerts()" class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition cursor-pointer" title="Clear radar alerts">Clear</button>
+                    <button type="button" onclick="openAlertModal()" class="px-1.5 py-0.5 rounded text-[8.5px] bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer" title="Adjust Radar Sensitivity">⚙️</button>
+                </div>
+            </div>
+
+            <div id="stealth-radar-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+                <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 text-slate-500 text-center text-[9.5px] font-sans">
+                    Monitoring 30-depth walls &amp; tape for high-probability Icebergs, Spoof pulls, and Stealth slicing...
+                </div>
+            </div>
+        </div>
         </div>
 
                         {{-- ───────────────────── COLUMN 2: RIGHT SIDE (RADAR + ACCUMULATED VOLUME + HIGHEST TRADED) ───────────────────── --}}
@@ -681,6 +705,10 @@
                             <span>📋</span> SESSION 5-MIN TAPE FLOW WITH INSTITUTIONAL EVENTS
                         </span>
                         <div class="flex items-center gap-2">
+                            {{-- Hide Balanced Chop Toggle --}}
+                            <button type="button" id="btn-v5m-hide-chop" onclick="toggleV5mHideChop()" class="px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-white text-[8.5px] font-bold transition cursor-pointer" title="Hide uneventful Balanced Chop rows (keeps live candle & any candle with events/absorptions)">
+                                🧹 Hide Chop
+                            </button>
                             {{-- Mini Event Filter --}}
                             <div class="flex items-center gap-1 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-[8.5px]" title="Filter 5M Tape Rows">
                                 <span class="text-slate-500 font-bold uppercase text-[8px]">Filter:</span>
@@ -1976,6 +2004,38 @@
                             <div class="w-8 h-4 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
                         </label>
                     </div>
+
+                    {{-- Sub-section: Hidden & Fake Liquidity Radar (Iceberg, Spoof Pulls, Stealth Slicing) --}}
+                    <div class="pt-2 border-t border-slate-900 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-[10.5px] font-bold text-cyan-300 block">🕵️ Hidden &amp; Fake Liquidity Radar</span>
+                                <span class="text-[9.5px] text-slate-500">High-probability filter for Iceberg reloads, Spoof wall pulls &amp; Stealth slicing</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="cfg-enable-stealth-radar" class="sr-only peer" checked>
+                                <div class="w-8 h-4 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-cyan-500"></div>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[9.5px]">
+                            <div>
+                                <label class="text-slate-400 font-bold block mb-0.5">Spoof Wall Min Qty</label>
+                                <input type="number" id="cfg-spoof-min-qty" min="500" step="500" value="3000" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white font-mono">
+                            </div>
+                            <div>
+                                <label class="text-slate-400 font-bold block mb-0.5">Iceberg Min Traded</label>
+                                <input type="number" id="cfg-iceberg-min-traded" min="500" step="500" value="2500" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white font-mono">
+                            </div>
+                            <div>
+                                <label class="text-slate-400 font-bold block mb-0.5">Iceberg Max Book</label>
+                                <input type="number" id="cfg-iceberg-max-visible" min="65" step="65" value="325" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white font-mono">
+                            </div>
+                            <div>
+                                <label class="text-slate-400 font-bold block mb-0.5">Stealth Min Trades</label>
+                                <input type="number" id="cfg-stealth-min-trades" min="20" step="10" value="80" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white font-mono">
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Category 1B: 🎯 4-Pillar High-Probability Strategy Customization & Strict Confluence --}}
@@ -2771,6 +2831,11 @@
         marketOrderThreshold: 2000,  // Executed trade Qty >= X
         enableConfluence: true,      // Confluence Alignment Scorecard alerts
         enableAbsorption: true,      // Absorption wall warnings
+        enableStealthRadar: true,    // Hidden & Fake Liquidity Radar (Iceberg, Spoof Pulls, Stealth Slicing)
+        spoofMinQty: 3000,           // Min wall qty to monitor for Spoof Pull
+        icebergMinTraded: 2500,      // Min executed qty at a price to flag Iceberg
+        icebergMaxVisible: 325,      // Max visible book qty to treat as disguised/iceberg
+        stealthMinTrades: 80,        // Min trades in 5m candle for Stealth Slicing
         soundEnabled: true,          // Master sound toggle
         soundStack: true,            // Sound for blocks & stacks
         soundMarket: true,           // Sound for aggressive market orders
@@ -3310,6 +3375,16 @@
         if (marketInput) marketInput.value = alertSettings.marketOrderThreshold ?? 2000;
         if (enableConf) enableConf.checked = alertSettings.enableConfluence !== false;
         if (enableAbs) enableAbs.checked = alertSettings.enableAbsorption !== false;
+        const enableStealth = document.getElementById('cfg-enable-stealth-radar');
+        const spoofMinInput = document.getElementById('cfg-spoof-min-qty');
+        const iceTradedInput = document.getElementById('cfg-iceberg-min-traded');
+        const iceVisibleInput = document.getElementById('cfg-iceberg-max-visible');
+        const stealthTrdInput = document.getElementById('cfg-stealth-min-trades');
+        if (enableStealth) enableStealth.checked = alertSettings.enableStealthRadar !== false;
+        if (spoofMinInput) spoofMinInput.value = alertSettings.spoofMinQty ?? 3000;
+        if (iceTradedInput) iceTradedInput.value = alertSettings.icebergMinTraded ?? 2500;
+        if (iceVisibleInput) iceVisibleInput.value = alertSettings.icebergMaxVisible ?? 325;
+        if (stealthTrdInput) stealthTrdInput.value = alertSettings.stealthMinTrades ?? 80;
         if (soundMaster) soundMaster.checked = alertSettings.soundEnabled !== false;
         if (soundStack) soundStack.checked = alertSettings.soundStack !== false;
         if (soundMarket) soundMarket.checked = alertSettings.soundMarket !== false;
@@ -3572,6 +3647,11 @@
         alertSettings.marketOrderThreshold = Math.max(100, parseInt(marketInput?.value || 2000));
         alertSettings.enableConfluence = !!(enableConf?.checked);
         alertSettings.enableAbsorption = !!(enableAbs?.checked);
+        alertSettings.enableStealthRadar = !!(document.getElementById('cfg-enable-stealth-radar')?.checked ?? true);
+        alertSettings.spoofMinQty = Math.max(500, parseInt(document.getElementById('cfg-spoof-min-qty')?.value || 3000));
+        alertSettings.icebergMinTraded = Math.max(500, parseInt(document.getElementById('cfg-iceberg-min-traded')?.value || 2500));
+        alertSettings.icebergMaxVisible = Math.max(65, parseInt(document.getElementById('cfg-iceberg-max-visible')?.value || 325));
+        alertSettings.stealthMinTrades = Math.max(20, parseInt(document.getElementById('cfg-stealth-min-trades')?.value || 80));
         alertSettings.soundEnabled = !!(soundMaster?.checked);
         alertSettings.soundStack = !!(soundStack?.checked);
         alertSettings.soundMarket = !!(soundMarket?.checked);
@@ -7306,6 +7386,13 @@
             const isAskVpoc = a && vpPrice > 0 && Math.abs(a.price - vpPrice) < 0.03;
             const isVpocRow = isBidVpoc || isAskVpoc;
 
+            // 3C. Active Iceberg & Single-Order Wall Checks (High-Probability Hidden / Fake Liquidity)
+            const isBidIceberg = !!(alertSettings.enableStealthRadar !== false && b && window.stealthRadarState?.activeIcebergs?.has(`BID_${b.price.toFixed(2)}`));
+            const isAskIceberg = !!(alertSettings.enableStealthRadar !== false && a && window.stealthRadarState?.activeIcebergs?.has(`ASK_${a.price.toFixed(2)}`));
+            const spoofMin = alertSettings.spoofMinQty || 3000;
+            const isBidSingleWall = !!(alertSettings.enableStealthRadar !== false && b && (b.orders || 1) === 1 && b.qty >= spoofMin);
+            const isAskSingleWall = !!(alertSettings.enableStealthRadar !== false && a && (a.orders || 1) === 1 && a.qty >= spoofMin);
+
             // 4. LTP Row Check
             const isNearLtp = (b && Math.abs(b.price - ltp) < 0.05) || (a && Math.abs(a.price - ltp) < 0.05);
 
@@ -7403,22 +7490,24 @@
                 askQtyHtml = `<span class="text-slate-600">-</span>`;
             }
 
-            // Orders Column Content with Stack Pills, POC Anchor & VPOC Badges
+            // Orders Column Content with Stack Pills, POC Anchor, VPOC & Iceberg/Single-Order Badges
             let bidOrderHtml = b ? `
                 <div class="flex items-center gap-1">
+                    ${isBidIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Bid">🧊 ICE</span>' : ''}
                     ${isBidVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}
                     ${isBidPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}
                     ${isBidInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-emerald-500 text-slate-950 uppercase tracking-tighter shadow-xs">STACK</span>' : ''}
-                    <span class="${isBidInStack ? 'text-emerald-300 font-bold' : (isBidVpoc ? 'text-amber-300 font-black' : 'text-slate-400')}">${b.orders || 1}</span>
+                    <span class="${isBidSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isBidInStack ? 'text-emerald-300 font-bold' : (isBidVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isBidSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${b.orders || 1}</span>
                 </div>
             ` : '-';
 
             let askOrderHtml = a ? `
                 <div class="flex items-center justify-end gap-1">
-                    <span class="${isAskInStack ? 'text-rose-300 font-bold' : (isAskVpoc ? 'text-amber-300 font-black' : 'text-slate-400')}">${a.orders || 1}</span>
+                    <span class="${isAskSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isAskInStack ? 'text-rose-300 font-bold' : (isAskVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isAskSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${a.orders || 1}</span>
                     ${isAskInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-rose-500 text-white uppercase tracking-tighter shadow-xs">STACK</span>' : ''}
                     ${isAskPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}
                     ${isAskVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}
+                    ${isAskIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Ask">🧊 ICE</span>' : ''}
                 </div>
             ` : '-';
 
@@ -7463,16 +7552,24 @@
             // Insert LTP divider right after Level 1 (i == 0)
             if (i === 0 && ltp > 0) {
                 html += `
-                <div class="my-0.5 py-1 px-2 rounded bg-amber-500/15 border-y border-amber-400/60 flex items-center justify-between text-[11px] font-black text-amber-300 shadow-sm">
-                    <div class="flex items-center gap-1.5">
-                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                        <span>◄ CURRENT TRADING PRICE (LTP):</span>
-                        <span class="text-white bg-slate-900 px-2 py-0.5 rounded font-mono text-sm sm:text-base font-black border border-amber-400/50">₹${ltp.toFixed(2)}</span>
+                <div class="my-0.5 py-1.5 px-2.5 rounded bg-amber-500/15 border-y border-amber-400/60 flex items-center justify-between gap-2 text-[11px] font-black text-amber-300 shadow-sm flex-wrap">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+                        <span class="text-[10px] sm:text-[11px] tracking-wide truncate">◄ CURRENT LTP:</span>
+                        <span class="text-white bg-slate-900 px-2 py-0.5 rounded font-mono text-sm sm:text-base font-black border border-amber-400/50 shrink-0">₹${ltp.toFixed(2)}</span>
                     </div>
-                    <div class="flex items-center gap-2 text-[9px] text-slate-300 font-mono">
-                        <span>Spread: <strong class="text-white">${spread.toFixed(2)} pts</strong></span>
-                        <span class="${drift > 0.1 ? 'text-emerald-400' : (drift < -0.1 ? 'text-rose-400' : 'text-slate-400')} font-bold">
-                            Pull: ${drift > 0 ? '+' : ''}${drift.toFixed(2)} pts ${drift > 0.1 ? '▲' : (drift < -0.1 ? '▼' : '⏸️')}
+                    <div class="flex items-center gap-2.5 text-[10px] sm:text-[11px] text-slate-300 font-mono shrink-0">
+                        <span class="flex items-baseline gap-1">
+                            <span class="text-slate-400 font-sans text-[10px] font-bold">Spread:</span>
+                            <strong class="text-white text-xs sm:text-sm font-black">${spread.toFixed(2)}</strong>
+                            <span class="text-[9px] text-slate-400">pts</span>
+                        </span>
+                        <span class="text-slate-600">|</span>
+                        <span class="flex items-baseline gap-1 ${drift > 0.1 ? 'text-emerald-400' : (drift < -0.1 ? 'text-rose-400' : 'text-slate-400')} font-bold">
+                            <span class="font-sans text-[10px] opacity-85">Pull:</span>
+                            <strong class="text-xs sm:text-sm font-black">${drift > 0 ? '+' : ''}${drift.toFixed(2)}</strong>
+                            <span class="text-[9px] opacity-80">pts</span>
+                            <span class="text-xs font-black">${drift > 0.1 ? '▲' : (drift < -0.1 ? '▼' : '⏸️')}</span>
                         </span>
                     </div>
                 </div>
@@ -7486,6 +7583,10 @@
         const askTotEl = document.getElementById('val-total-ask-depth');
         if (bidTotEl) bidTotEl.textContent = totalBidSum.toLocaleString();
         if (askTotEl) askTotEl.textContent = totalAskSum.toLocaleString();
+
+        if (typeof evaluateStealthWalls === 'function') {
+            evaluateStealthWalls(bids, asks, ltp);
+        }
     }
 
     // ── 13. UPDATE MICROSTRUCTURE UI & FORMULA TRACES ──
@@ -7551,6 +7652,205 @@
         }
     }
 
+    // ── HIDDEN & FAKE LIQUIDITY RADAR ENGINE (ICEBERG, SPOOF PULLS, STEALTH SLICING) ──
+    window.stealthRadarState = {
+        alerts: [],
+        cooldowns: {},
+        priceVol: {},
+        watchedWalls: {},
+        activeIcebergs: new Set(),
+        spoofCount: 0,
+        lastSlicingCandle: null
+    };
+
+    function pushStealthAlert(type, side, title, detail, price = null) {
+        if (alertSettings.enableStealthRadar === false) return;
+        const st = window.stealthRadarState;
+        const cdKey = `${type}_${side}_${price !== null ? price : title}`;
+        const now = Date.now();
+        if (st.cooldowns[cdKey] && (now - st.cooldowns[cdKey]) < 45000) return;
+        st.cooldowns[cdKey] = now;
+
+        const timeStr = new Date().toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        st.alerts.unshift({ type, side, title, detail, time: timeStr });
+        if (st.alerts.length > 20) st.alerts.pop();
+        renderStealthRadarPanel();
+    }
+
+    function clearStealthRadarAlerts() {
+        const st = window.stealthRadarState;
+        st.alerts = [];
+        st.spoofCount = 0;
+        st.activeIcebergs.clear();
+        renderStealthRadarPanel();
+    }
+    window.clearStealthRadarAlerts = clearStealthRadarAlerts;
+
+    function renderStealthRadarPanel() {
+        const listEl = document.getElementById('stealth-radar-list');
+        const badgeEl = document.getElementById('stealth-radar-badge');
+        const st = window.stealthRadarState;
+        if (!listEl) return;
+
+        if (badgeEl) {
+            if (alertSettings.enableStealthRadar === false) {
+                badgeEl.textContent = 'OFF';
+                badgeEl.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-slate-950 text-slate-500 border border-slate-800';
+            } else if (st.alerts.length > 0) {
+                badgeEl.textContent = `${st.alerts.length} ALERT${st.alerts.length > 1 ? 'S' : ''}`;
+                badgeEl.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse';
+            } else {
+                badgeEl.textContent = 'SCANNING';
+                badgeEl.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-emerald-950/60 text-emerald-300 border border-emerald-500/40';
+            }
+        }
+
+        if (st.alerts.length === 0) {
+            listEl.innerHTML = `
+                <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 text-slate-500 text-center text-[9.5px] font-sans">
+                    ${alertSettings.enableStealthRadar === false
+                        ? 'Radar paused in Alert Rules settings.'
+                        : 'Monitoring 30-depth walls &amp; tape for high-probability Icebergs, Spoof pulls, and Stealth slicing...'}
+                </div>
+            `;
+            return;
+        }
+
+        listEl.innerHTML = st.alerts.slice(0, 6).map(a => {
+            const tone = a.type === 'ICEBERG'
+                ? 'bg-cyan-950/40 border-cyan-500/40 text-cyan-300'
+                : (a.type === 'SPOOF'
+                    ? 'bg-amber-950/40 border-amber-500/40 text-amber-300'
+                    : 'bg-indigo-950/40 border-indigo-500/40 text-indigo-300');
+            const sideColor = a.side === 'BID' || a.side === 'BUY' ? 'text-emerald-300' : 'text-rose-300';
+            return `
+                <div class="px-2 py-1.5 rounded-lg border ${tone} flex flex-col gap-0.5 text-[9.5px]">
+                    <div class="flex items-center justify-between gap-2 font-black leading-tight">
+                        <span>${a.title} <span class="${sideColor} font-mono text-[8.5px]">(${a.side})</span></span>
+                        <span class="text-[8.5px] text-slate-400 font-mono font-normal shrink-0">${a.time}</span>
+                    </div>
+                    <div class="text-[9px] text-slate-300 font-mono leading-tight">${a.detail}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function trackStealthTrade(side, price, qty) {
+        if (alertSettings.enableStealthRadar === false || !price || qty <= 0) return;
+        const st = window.stealthRadarState;
+        const pKey = Number(price).toFixed(2);
+        const now = Date.now();
+        if (!st.priceVol[pKey] || (now - st.priceVol[pKey].lastTs) > 120000) {
+            st.priceVol[pKey] = { buyVol: 0, sellVol: 0, lastTs: now };
+        }
+        const pv = st.priceVol[pKey];
+        pv.lastTs = now;
+        if (side === 'ASK') pv.buyVol += qty;
+        else pv.sellVol += qty;
+
+        const minTraded = alertSettings.icebergMinTraded || 2500;
+        const maxBook = alertSettings.icebergMaxVisible || 325;
+        const levels = side === 'ASK' ? (state.depthData?.asks || []) : (state.depthData?.bids || []);
+        const match = levels.find(lv => Math.abs(lv.price - price) < 0.03);
+        const tradedAtSide = side === 'ASK' ? pv.buyVol : pv.sellVol;
+
+        if (match && match.qty > 0 && match.qty <= maxBook && tradedAtSide >= minTraded && tradedAtSide >= match.qty * 6) {
+            st.activeIcebergs.add(`${side}_${pKey}`);
+            const ratio = (tradedAtSide / match.qty).toFixed(1);
+            pushStealthAlert(
+                'ICEBERG',
+                side,
+                '🧊 ICEBERG RELOAD',
+                `₹${pKey} · ${tradedAtSide.toLocaleString()} traded vs ${match.qty.toLocaleString()} visible (${ratio}x hidden)`,
+                pKey
+            );
+        }
+    }
+
+    function evaluateStealthWalls(bids, asks, ltp) {
+        if (alertSettings.enableStealthRadar === false || !ltp) return;
+        const st = window.stealthRadarState;
+        const minWall = alertSettings.spoofMinQty || 3000;
+        const now = Date.now();
+        const currentMap = {};
+
+        const scanSide = (arr, side) => {
+            (arr || []).slice(0, 12).forEach(lv => {
+                if (!lv || !lv.price) return;
+                const key = `${side}_${lv.price.toFixed(2)}`;
+                currentMap[key] = lv;
+                if (lv.qty >= minWall && !st.watchedWalls[key]) {
+                    const pv = st.priceVol[lv.price.toFixed(2)];
+                    const tradedSnap = pv ? (side === 'ASK' ? pv.buyVol : pv.sellVol) : 0;
+                    st.watchedWalls[key] = {
+                        side,
+                        price: lv.price,
+                        qty: lv.qty,
+                        orders: lv.orders || 1,
+                        seenAt: now,
+                        tradedAtSpawn: tradedSnap
+                    };
+                } else if (st.watchedWalls[key] && lv.qty > st.watchedWalls[key].qty) {
+                    st.watchedWalls[key].qty = lv.qty;
+                }
+            });
+        };
+        scanSide(bids, 'BID');
+        scanSide(asks, 'ASK');
+
+        Object.keys(st.watchedWalls).forEach(key => {
+            const w = st.watchedWalls[key];
+            const cur = currentMap[key];
+            const dropped = !cur || cur.qty < (w.qty * 0.2);
+            if (!dropped) return;
+
+            const ageMs = now - w.seenAt;
+            const nearLtp = Math.abs(w.price - ltp) <= 6.0;
+            const pv = st.priceVol[w.price.toFixed(2)];
+            const curTraded = pv ? (w.side === 'ASK' ? pv.buyVol : pv.sellVol) : 0;
+            const tradedDelta = Math.max(0, curTraded - (w.tradedAtSpawn || 0));
+
+            if (ageMs >= 1500 && nearLtp && tradedDelta < (w.qty * 0.25)) {
+                st.spoofCount += 1;
+                pushStealthAlert(
+                    'SPOOF',
+                    w.side,
+                    '👻 SPOOF WALL PULLED',
+                    `₹${w.price.toFixed(2)} · ${w.qty.toLocaleString()} qty (${w.orders} ord) pulled · only ${tradedDelta.toLocaleString()} traded`,
+                    w.price.toFixed(2)
+                );
+                const spoofScore = document.getElementById('wall-spoof-score');
+                if (spoofScore) {
+                    spoofScore.textContent = `${st.spoofCount} Spoof${st.spoofCount > 1 ? 's' : ''} Pulled`;
+                    spoofScore.className = 'text-[10px] font-bold text-amber-400';
+                }
+            }
+            delete st.watchedWalls[key];
+        });
+    }
+
+    function evaluateStealthSlicing(buckets) {
+        if (alertSettings.enableStealthRadar === false || !Array.isArray(buckets) || buckets.length === 0) return;
+        const minTrades = alertSettings.stealthMinTrades || 80;
+        const latest = buckets[buckets.length - 1];
+        const totTrades = (latest.buy_trades || 0) + (latest.sell_trades || 0);
+        const avgQty = totTrades > 0 ? Math.round((latest.total_qty || 0) / totTrades) : 0;
+        const domRatio = Number(latest.dominance_ratio || 1);
+
+        if (totTrades >= minTrades && avgQty > 0 && avgQty <= 130 && domRatio >= 2.0) {
+            if (window.stealthRadarState.lastSlicingCandle !== latest.time) {
+                window.stealthRadarState.lastSlicingCandle = latest.time;
+                pushStealthAlert(
+                    'SLICING',
+                    latest.dominant_side || 'BUY',
+                    '🥷 STEALTH ALGO SLICING',
+                    `${latest.time} Candle · ${totTrades} trades @ ${avgQty} avg qty · ${domRatio.toFixed(2)}x ${latest.dominant_side}`,
+                    latest.time
+                );
+            }
+        }
+    }
+
     // ── CUMULATIVE VOLUME DELTA (CVD) & DIVERGENCE DETECTION ──
     function updateCvdAndDivergence(deltaV, ltp, bestBid, bestAsk) {
         let tickDelta = 0;
@@ -7568,6 +7868,7 @@
                 tm.recentAskVolume = (tm.recentAskVolume || 0) * 0.82 + deltaV;
                 tm.recentBidVolume = (tm.recentBidVolume || 0) * 0.82;
                 if (deltaV >= 500) recordTradedVolumePrint('ASK', ltp, deltaV, timeStr);
+                trackStealthTrade('ASK', ltp, deltaV);
             } else if (ltp <= bestBid) {
                 tickDelta = -deltaV; // Aggressive Seller hitting Bid (Hitting the Bid)
                 isBidHit = true;
@@ -7576,6 +7877,7 @@
                 tm.recentBidVolume = (tm.recentBidVolume || 0) * 0.82 + deltaV;
                 tm.recentAskVolume = (tm.recentAskVolume || 0) * 0.82;
                 if (deltaV >= 500) recordTradedVolumePrint('BID', ltp, deltaV, timeStr);
+                trackStealthTrade('BID', ltp, deltaV);
             } else {
                 const drift = state.depthData.microPrice - state.depthData.midPrice;
                 if (drift > 0.02) {
@@ -9827,13 +10129,113 @@
         height: parseInt(localStorage.getItem('order_flow_v5m_height') || '300', 10),
         alertThresh: parseInt(localStorage.getItem('order_flow_v5m_alert_thresh') || '100000', 10),
         tableFilter: localStorage.getItem('order_flow_v5m_table_filter') || 'all',
+        hideChop: localStorage.getItem('order_flow_v5m_hide_chop') === 'true',
         soundEnabled: localStorage.getItem('order_flow_v5m_sound_enabled') !== 'false',
         absHighlight: localStorage.getItem('order_flow_v5m_abs_highlight') !== 'false',
         absSatThresh: parseInt(localStorage.getItem('order_flow_v5m_abs_sat') || '35000', 10),
         alertedCandles: null,
+        dynamicsHistory: {},
+        dynamicsHistoryKey: null,
         refreshInterval: null,
         userHasScrolled: false
     };
+
+    const V5M_DYN_META = {
+        VOL_COMPRESSION:        { short: 'Vol Coiling', icon: '⚡', dotColor: '#c084fc', badgeClass: 'text-purple-300 bg-purple-950/70 border-purple-500/50' },
+        BEAR_ABSORPTION:        { short: 'Bear Abs',    icon: '🧱', dotColor: '#fbbf24', badgeClass: 'text-amber-300 bg-amber-950/70 border-amber-500/50' },
+        BULL_ABSORPTION:        { short: 'Bull Abs',    icon: '🛡️', dotColor: '#22d3ee', badgeClass: 'text-cyan-300 bg-cyan-950/70 border-cyan-500/50' },
+        FAILED_BULL_ABSORPTION: { short: 'Fail Bull',   icon: '🔥', dotColor: '#fb7185', badgeClass: 'text-rose-200 bg-rose-950/80 border-rose-500/60' },
+        FAILED_BEAR_ABSORPTION: { short: 'Fail Bear',   icon: '🔥', dotColor: '#34d399', badgeClass: 'text-emerald-200 bg-emerald-950/80 border-emerald-500/60' },
+        BULL_EXPANSION:         { short: 'Bull Exp',    icon: '🚀', dotColor: '#2dd4bf', badgeClass: 'text-teal-300 bg-teal-950/70 border-teal-500/50' },
+        BEAR_EXPANSION:         { short: 'Bear Exp',    icon: '💥', dotColor: '#fb923c', badgeClass: 'text-orange-300 bg-orange-950/70 border-orange-500/50' },
+    };
+
+    function recordV5mDynamicsHistory(buckets, dateStr, sym) {
+        if (!Array.isArray(buckets)) return;
+        const storageKey = `order_flow_v5m_dyn_hist_${dateStr}_${sym}`;
+        if (v5mState.dynamicsHistoryKey !== storageKey) {
+            v5mState.dynamicsHistoryKey = storageKey;
+            try {
+                v5mState.dynamicsHistory = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
+            } catch (e) {
+                v5mState.dynamicsHistory = {};
+            }
+        }
+
+        const hist = v5mState.dynamicsHistory;
+        const nowStr = new Date().toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        buckets.forEach(b => {
+            const dyn = b.dynamics || 'NORMAL';
+            if (!hist[b.time]) hist[b.time] = { events: {}, lastDyn: 'NORMAL' };
+            const entry = hist[b.time];
+            if (!entry.events) entry.events = {};
+
+            if (dyn !== 'NORMAL') {
+                const ev = entry.events[dyn] || { count: 0, lastSeen: nowStr, peakVol: 0, peakDelta: 0, priceRange: 0, priceChange: 0 };
+                if (entry.lastDyn !== dyn) {
+                    ev.count = (ev.count || 0) + 1;
+                    ev.lastSeen = nowStr;
+                }
+                const totQty = Number(b.total_qty || 0);
+                const netD = Number(b.net_delta || 0);
+                ev.peakVol = Math.max(ev.peakVol || 0, totQty);
+                if (Math.abs(netD) >= Math.abs(ev.peakDelta || 0)) ev.peakDelta = netD;
+                ev.priceRange = Number(b.price_range || 0);
+                ev.priceChange = Number(b.price_change || 0);
+                entry.events[dyn] = ev;
+            }
+            entry.lastDyn = dyn;
+        });
+
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(hist));
+        } catch (e) {}
+    }
+
+    function getV5mHistoryEntries(timeKey, activeDyn) {
+        const entry = v5mState.dynamicsHistory?.[timeKey];
+        if (!entry || !entry.events) return [];
+        return Object.entries(entry.events)
+            .filter(([k, ev]) => V5M_DYN_META[k] && (k !== (activeDyn || 'NORMAL') || (ev.count || 0) > 1))
+            .map(([k, ev]) => ({ key: k, meta: V5M_DYN_META[k], ...ev }));
+    }
+
+    function drawV5mHistoryDots(ctx, b, centerX, anchorY, isScroll) {
+        const items = getV5mHistoryEntries(b.time, b.dynamics);
+        if (!items.length) return;
+
+        const r = isScroll ? 3.5 : 2.8;
+        const stepX = isScroll ? 11 : 7;
+        const startX = centerX - ((items.length - 1) * stepX) / 2;
+
+        ctx.save();
+        items.forEach((item, i) => {
+            const dx = startX + i * stepX;
+            ctx.beginPath();
+            ctx.arc(dx, anchorY, r, 0, Math.PI * 2);
+            ctx.fillStyle = item.meta.dotColor;
+            ctx.shadowColor = item.meta.dotColor;
+            ctx.shadowBlur = 6;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#050811';
+            ctx.stroke();
+
+            if (isScroll && item.count > 1) {
+                ctx.font = 'bold 8.5px monospace';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.strokeStyle = '#050811';
+                ctx.lineWidth = 2.5;
+                ctx.strokeText(`${item.count}x`, dx + r + 1.5, anchorY);
+                ctx.fillStyle = item.meta.dotColor;
+                ctx.fillText(`${item.count}x`, dx + r + 1.5, anchorY);
+            }
+        });
+        ctx.restore();
+    }
 
     function toggleV5mAbsHighlight() {
         v5mState.absHighlight = !v5mState.absHighlight;
@@ -9886,6 +10288,7 @@
 
         updateV5mSoundUI();
         updateV5mAbsUI();
+        updateV5mHideChopUI();
 
         // If toggled ON, immediately test play audio to unlock AudioContext & confirm to user
         if (v5mState.soundEnabled) {
@@ -9931,6 +10334,26 @@
         render5mEventsTable();
     }
     window.setV5mTableFilter = setV5mTableFilter;
+
+    function updateV5mHideChopUI() {
+        const btn = document.getElementById('btn-v5m-hide-chop');
+        if (!btn) return;
+        if (v5mState.hideChop) {
+            btn.textContent = '🧹 Chop Hidden';
+            btn.className = 'px-1.5 py-0.5 rounded border border-indigo-400/60 bg-indigo-600/30 text-indigo-200 text-[8.5px] font-black transition cursor-pointer shadow-xs';
+        } else {
+            btn.textContent = '🧹 Hide Chop';
+            btn.className = 'px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-white text-[8.5px] font-bold transition cursor-pointer';
+        }
+    }
+
+    function toggleV5mHideChop() {
+        v5mState.hideChop = !v5mState.hideChop;
+        try { localStorage.setItem('order_flow_v5m_hide_chop', String(v5mState.hideChop)); } catch (e) {}
+        updateV5mHideChopUI();
+        render5mEventsTable();
+    }
+    window.toggleV5mHideChop = toggleV5mHideChop;
 
     function setV5mBarMode(mode) {
         if (mode !== 'scroll' && mode !== 'fit') mode = 'scroll';
@@ -10061,6 +10484,7 @@
             if (!data || !data.success) return;
 
             v5mState.data = data;
+            recordV5mDynamicsHistory(data.buckets, dateStr, sym);
 
             // Update CVD Pill
             const cvdEl = document.getElementById('v5m-cvd-val');
@@ -10075,6 +10499,7 @@
 
             // Check and trigger audio & pop-up toast alerts for surging 5M candles
             check5mVolumeAlerts(data.buckets, thresh);
+            evaluateStealthSlicing(data.buckets);
 
             // Render Chart & Table
             render5mVolumeChart();
@@ -10320,6 +10745,12 @@
 
         const ranks = computeV5mSessionRanks(buckets);
 
+        // Compute current 5-min live bucket for today so current time is highlighted & auto-unhighlighted once passed
+        const nowDt = new Date();
+        const todayStr = `${nowDt.getFullYear()}-${String(nowDt.getMonth() + 1).padStart(2, '0')}-${String(nowDt.getDate()).padStart(2, '0')}`;
+        const isToday = ("{{ $workingDate }}" === todayStr);
+        const curBucketTime = `${String(nowDt.getHours()).padStart(2, '0')}:${String(Math.floor(nowDt.getMinutes() / 5) * 5).padStart(2, '0')}`;
+
         // Show newest first (reverse chronological)
         const reversed = [...buckets].reverse();
         const filter = v5mState.tableFilter || 'all';
@@ -10328,7 +10759,7 @@
         if (filter === 'events_only') {
             filtered = reversed.filter(b => b.is_alert || (b.event && !b.event.includes('BALANCED CHOP')));
         } else if (filter === 'absorption_only') {
-            filtered = reversed.filter(b => b.dynamics && b.dynamics !== 'NORMAL');
+            filtered = reversed.filter(b => (b.dynamics && b.dynamics !== 'NORMAL') || getV5mHistoryEntries(b.time, b.dynamics).length > 0);
         } else if (filter === 'buy_only') {
             filtered = reversed.filter(b => b.dominant_side === 'BUY');
         } else if (filter === 'sell_only') {
@@ -10337,28 +10768,43 @@
             filtered = reversed.filter(b => ranks.buy.has(b.time) || ranks.sell.has(b.time) || ranks.delta.has(b.time) || ranks.ratio.has(b.time));
         }
 
+        if (v5mState.hideChop) {
+            filtered = filtered.filter(b => {
+                const isLive = isToday && b.time === curBucketTime;
+                const isAlert = b.is_alert || (b.total_qty >= v5mState.alertThresh);
+                const hasDyn = (b.dynamics && b.dynamics !== 'NORMAL') || getV5mHistoryEntries(b.time, b.dynamics).length > 0;
+                const isChopOnly = b.event && b.event.includes('BALANCED CHOP');
+                return isLive || isAlert || hasDyn || !isChopOnly;
+            });
+        }
+
         if (countEl) {
-            countEl.textContent = (filter === 'all') ? `${buckets.length} Candles` : `${filtered.length} / ${buckets.length} Candles`;
+            countEl.textContent = (filter === 'all' && !v5mState.hideChop) ? `${buckets.length} Candles` : `${filtered.length} / ${buckets.length} Candles`;
         }
 
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-500 italic">No 5-min candles match current filter (${filter}).</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-500 italic">No 5-min candles match current filter (${filter}${v5mState.hideChop ? ' + Hide Chop' : ''}).</td></tr>`;
             return;
         }
 
         let rowsHtml = '';
         filtered.forEach(b => {
+            const isLiveRow = isToday && b.time === curBucketTime;
             const isAlert = b.is_alert || (b.total_qty >= v5mState.alertThresh);
             const hasTopRank = ranks.buy.has(b.time) || ranks.sell.has(b.time) || ranks.delta.has(b.time);
             const hasAbsorption = (b.dynamics && b.dynamics !== 'NORMAL');
-            const rowBg = hasAbsorption 
-                ? 'bg-teal-950/20 hover:bg-teal-950/30' 
-                : (hasTopRank 
-                    ? 'bg-amber-950/15 hover:bg-amber-950/25' 
-                    : (isAlert ? 'bg-indigo-950/25 hover:bg-indigo-950/40' : 'hover:bg-slate-900/50'));
-            const alertGlow = hasAbsorption
-                ? 'border-l-2 border-l-teal-400 pl-2'
-                : (isAlert ? 'border-l-2 border-l-amber-400 pl-2' : (hasTopRank ? 'border-l-2 border-l-cyan-400 pl-2' : 'pl-2.5'));
+            const rowBg = isLiveRow
+                ? 'bg-sky-950/35 ring-1 ring-inset ring-sky-400/50 hover:bg-sky-950/45'
+                : (hasAbsorption
+                    ? 'bg-teal-950/20 hover:bg-teal-950/30'
+                    : (hasTopRank
+                        ? 'bg-amber-950/15 hover:bg-amber-950/25'
+                        : (isAlert ? 'bg-indigo-950/25 hover:bg-indigo-950/40' : 'hover:bg-slate-900/50')));
+            const alertGlow = isLiveRow
+                ? 'border-l-2 border-l-sky-400 pl-2'
+                : (hasAbsorption
+                    ? 'border-l-2 border-l-teal-400 pl-2'
+                    : (isAlert ? 'border-l-2 border-l-amber-400 pl-2' : (hasTopRank ? 'border-l-2 border-l-cyan-400 pl-2' : 'pl-2.5')));
 
             const netSign = b.net_delta >= 0 ? '+' : '';
             const netColor = b.net_delta >= 0 ? 'text-emerald-400' : 'text-rose-400';
@@ -10382,8 +10828,9 @@
 
             rowsHtml += `
                 <tr class="transition-colors ${rowBg}">
-                    <td class="py-2 ${alertGlow} font-black text-xs sm:text-sm text-slate-200 whitespace-nowrap">
+                    <td class="py-2 ${alertGlow} font-black text-xs sm:text-sm ${isLiveRow ? 'text-sky-300' : 'text-slate-200'} whitespace-nowrap">
                         ${b.time}
+                        ${isLiveRow ? '<span class="ml-1 px-1 py-0.2 rounded text-[7.5px] font-black bg-sky-500/25 text-sky-300 border border-sky-400/60 animate-pulse">LIVE</span>' : ''}
                         ${isAlert ? '<span class="text-amber-400 ml-0.5" title="Institutional High Volume Wave">⚡</span>' : ''}
                     </td>
                     <td class="py-2 px-2.5 text-right whitespace-nowrap">
@@ -10430,6 +10877,24 @@
                                     ${b.dynamics_tag}
                                 </span>
                             ` : ''}
+                            ${(() => {
+                                const totTrd = (b.buy_trades || 0) + (b.sell_trades || 0);
+                                const avgQ = totTrd > 0 ? Math.round((b.total_qty || 0) / totTrd) : 0;
+                                const isStealth = alertSettings.enableStealthRadar !== false && totTrd >= (alertSettings.stealthMinTrades || 80) && avgQ > 0 && avgQ <= 130 && Number(b.dominance_ratio || 1) >= 2.0;
+                                return isStealth ? `<span class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-black border text-indigo-300 bg-indigo-950/70 border-indigo-500/50">🥷 Stealth Slicing (${totTrd} trd @ ${avgQ} avg)</span>` : '';
+                            })()}
+                            ${getV5mHistoryEntries(b.time, b.dynamics).map(h => {
+                                const hCount = h.count > 1 ? `×${h.count}` : '×1';
+                                const hDeltaSign = h.peakDelta >= 0 ? '+' : '';
+                                const hTag = h.key !== (b.dynamics || 'NORMAL') ? 'Prev' : 'Re-trig';
+                                return `
+                                    <span class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold border ${h.meta.badgeClass} flex items-center gap-1" title="Recorded at ${h.lastSeen} | Peak Vol: ${formatV5mQty(h.peakVol)} | Peak Δ: ${hDeltaSign}${formatV5mQty(h.peakDelta)} | Range: ${Number(h.priceRange || 0).toFixed(1)}p">
+                                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${h.meta.dotColor}"></span>
+                                        <span>${h.meta.icon} ${h.meta.short} (${hCount})</span>
+                                        <span class="opacity-75 font-normal">· ${hTag} @ ${h.lastSeen} · Vol ${formatV5mQty(h.peakVol)} · R ${Number(h.priceRange || 0).toFixed(1)}p</span>
+                                    </span>
+                                `;
+                            }).join('')}
                         </div>
                     </td>
                 </tr>
@@ -10533,7 +10998,7 @@
         const padLeft = isScroll ? 10 : 42;
         const padRight = 14;
         const padTop = 32;
-        const padBottom = 26;
+        const padBottom = 36;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
         const n = buckets.length;
@@ -10677,10 +11142,20 @@
                 const dyn = b.dynamics || 'NORMAL';
                 const isBullAbs = isAbsHighlight && dyn === 'BULL_ABSORPTION' && Math.abs(delta) >= absSat;
                 const isBearAbs = isAbsHighlight && dyn === 'BEAR_ABSORPTION' && Math.abs(delta) >= absSat;
+                const isFailedBullAbs = isAbsHighlight && dyn === 'FAILED_BULL_ABSORPTION';
+                const isFailedBearAbs = isAbsHighlight && dyn === 'FAILED_BEAR_ABSORPTION';
                 const isVolCoil = isAbsHighlight && dyn === 'VOL_COMPRESSION';
                 const satIntensity = Math.min(1.0, Math.max(0.45, Math.abs(delta) / (absSat * 2.5)));
 
-                if (isBullAbs) {
+                if (isFailedBullAbs) {
+                    ctx.fillStyle = '#fb7185';
+                    ctx.shadowColor = '#f43f5e';
+                    ctx.shadowBlur = 12;
+                } else if (isFailedBearAbs) {
+                    ctx.fillStyle = '#34d399';
+                    ctx.shadowColor = '#10b981';
+                    ctx.shadowBlur = 12;
+                } else if (isBullAbs) {
                     ctx.fillStyle = satIntensity >= 0.75 ? '#22d3ee' : '#06b6d4';
                     ctx.shadowColor = '#22d3ee';
                     ctx.shadowBlur = Math.round(6 + satIntensity * 10);
@@ -10709,12 +11184,17 @@
                 }
                 ctx.shadowBlur = 0;
 
+                // Small dot(s) on delta bar if Vol Coiling / Absorption occurred earlier or multiple times
+                const deltaDotY = isBull ? Math.max(padTop + 5, zeroY - barH + 6) : Math.min(padTop + plotH - 5, zeroY + barH - 6);
+                drawV5mHistoryDots(ctx, b, x, deltaDotY, isScroll);
+
                 // Price Move & Dynamics Icon
                 const pDiff = (b.price_change !== undefined && b.price_change !== null) ? Number(b.price_change) : 0;
                 const pSign = pDiff > 0 ? '+' : '';
                 let dynIcon = '';
                 if (b.dynamics === 'BULL_ABSORPTION') dynIcon = '🛡️';
                 else if (b.dynamics === 'BEAR_ABSORPTION') dynIcon = '🧱';
+                else if (b.dynamics === 'FAILED_BULL_ABSORPTION' || b.dynamics === 'FAILED_BEAR_ABSORPTION') dynIcon = '🔥';
                 else if (b.dynamics === 'VOL_COMPRESSION') dynIcon = '⚡';
                 else if (b.dynamics === 'BULL_EXPANSION') dynIcon = '🚀';
                 else if (b.dynamics === 'BEAR_EXPANSION') dynIcon = '💥';
@@ -10888,6 +11368,8 @@
                 const absDelta = Math.abs(Number(b.net_delta || 0));
                 const isBullAbs = isAbsHighlight && dyn === 'BULL_ABSORPTION' && absDelta >= absSat;
                 const isBearAbs = isAbsHighlight && dyn === 'BEAR_ABSORPTION' && absDelta >= absSat;
+                const isFailedBullAbs = isAbsHighlight && dyn === 'FAILED_BULL_ABSORPTION';
+                const isFailedBearAbs = isAbsHighlight && dyn === 'FAILED_BEAR_ABSORPTION';
                 const isVolCoil = isAbsHighlight && dyn === 'VOL_COMPRESSION';
                 const satIntensity = Math.min(1.0, Math.max(0.45, absDelta / (absSat * 2.5)));
 
@@ -10933,22 +11415,9 @@
                 ctx.fillRect(sellX, sellY, singleBarW, sellH);
                 ctx.shadowBlur = 0;
 
-                // Highlight Badge Pill on Absorbed / Coiling Candles
-                if (isScroll && (isBullAbs || isBearAbs || isVolCoil)) {
-                    ctx.save();
-                    const pillTxt = isBullAbs ? '🛡️ BULL ABS' : (isBearAbs ? '🧱 BEAR ABS' : '⚡ COIL');
-                    const pillColor = isBullAbs ? '#22d3ee' : (isBearAbs ? '#fbbf24' : '#c084fc');
-                    const topBarY = Math.min(buyY, sellY);
-                    const badgeY = Math.max(padTop + 10, topBarY - 18);
-                    ctx.font = 'bold 11px monospace';
-                    ctx.textAlign = 'center';
-                    ctx.strokeStyle = '#050811';
-                    ctx.lineWidth = 3;
-                    ctx.strokeText(pillTxt, centerX, badgeY);
-                    ctx.fillStyle = pillColor;
-                    ctx.fillText(pillTxt, centerX, badgeY);
-                    ctx.restore();
-                }
+                // Small dot(s) on bar pair if Vol Coiling / Absorption occurred earlier or multiple times
+                const barDotY = Math.max(padTop + 5, Math.min(buyY, sellY) + 6);
+                drawV5mHistoryDots(ctx, b, centerX, barDotY, isScroll);
 
                 // Price Move & Effort vs Result (Absorption / Expansion)
                 const pDiff = (b.price_change !== undefined && b.price_change !== null) ? Number(b.price_change) : 0;
@@ -10956,6 +11425,7 @@
                 let dynIcon = '';
                 if (b.dynamics === 'BULL_ABSORPTION') dynIcon = '🛡️';
                 else if (b.dynamics === 'BEAR_ABSORPTION') dynIcon = '🧱';
+                else if (b.dynamics === 'FAILED_BULL_ABSORPTION' || b.dynamics === 'FAILED_BEAR_ABSORPTION') dynIcon = '🔥';
                 else if (b.dynamics === 'VOL_COMPRESSION') dynIcon = '⚡';
                 else if (b.dynamics === 'BULL_EXPANSION') dynIcon = '🚀';
                 else if (b.dynamics === 'BEAR_EXPANSION') dynIcon = '💥';
@@ -11046,7 +11516,51 @@
             });
         }
 
+        // ── DRAW IMPORTANT EVENT BADGES NEAR TIMESTAMP (NO OVERLAP WITH BAR LABELS) ──
+        let lastEventBadgeX = -999;
+        const absSatBottom = v5mState.absSatThresh || 35000;
+        const isAbsHighlightBottom = v5mState.absHighlight !== false;
+        if (isAbsHighlightBottom) {
+            buckets.forEach((b, idx) => {
+                const dyn = b.dynamics || 'NORMAL';
+                const absDelta = Math.abs(Number(b.net_delta || 0));
+                const isBullAbs = dyn === 'BULL_ABSORPTION' && absDelta >= absSatBottom;
+                const isBearAbs = dyn === 'BEAR_ABSORPTION' && absDelta >= absSatBottom;
+                const isFailedBullAbs = dyn === 'FAILED_BULL_ABSORPTION';
+                const isFailedBearAbs = dyn === 'FAILED_BEAR_ABSORPTION';
+                const isVolCoil = dyn === 'VOL_COMPRESSION';
+
+                if (!(isBullAbs || isBearAbs || isFailedBullAbs || isFailedBearAbs || isVolCoil)) return;
+
+                const cx = padLeft + (idx * slotW) + (slotW / 2);
+                if (cx - lastEventBadgeX < 52) return;
+                lastEventBadgeX = cx;
+
+                const badgeTxt = isFailedBullAbs ? '🔥FAIL B' : (isFailedBearAbs ? '🔥FAIL S' : (isBullAbs ? '🛡️BULL' : (isBearAbs ? '🧱BEAR' : '⚡COIL')));
+                const badgeFg = isFailedBullAbs ? '#fb7185' : (isFailedBearAbs ? '#34d399' : (isBullAbs ? '#22d3ee' : (isBearAbs ? '#fbbf24' : '#c084fc')));
+                const badgeBg = isFailedBullAbs ? 'rgba(136,19,55,0.55)' : (isFailedBearAbs ? 'rgba(6,78,59,0.55)' : (isBullAbs ? 'rgba(8,51,68,0.6)' : (isBearAbs ? 'rgba(120,53,15,0.6)' : 'rgba(88,28,135,0.6)')));
+
+                ctx.save();
+                ctx.font = 'bold 9px monospace';
+                const tw = ctx.measureText(badgeTxt).width;
+                const pw = tw + 8;
+                const ph = 13;
+                const py = padTop + plotH + 2;
+                ctx.fillStyle = badgeBg;
+                ctx.fillRect(cx - pw / 2, py, pw, ph);
+                ctx.strokeStyle = badgeFg;
+                ctx.lineWidth = 0.8;
+                ctx.strokeRect(cx - pw / 2, py, pw, ph);
+                ctx.fillStyle = badgeFg;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(badgeTxt, cx, py + ph / 2 + 0.5);
+                ctx.restore();
+            });
+        }
+
         // ── DRAW TIME LABELS & BASELINE TICKS AT BOTTOM OF CHART ──
+        const timeY = padTop + plotH + 18;
         timeLabelsToDraw.forEach(item => {
             ctx.save();
             ctx.setLineDash([]);
@@ -11054,7 +11568,7 @@
             ctx.lineWidth = 1.2;
             ctx.beginPath();
             ctx.moveTo(item.x, padTop + plotH);
-            ctx.lineTo(item.x, padTop + plotH + 4);
+            ctx.lineTo(item.x, padTop + plotH + 3);
             ctx.stroke();
 
             ctx.textAlign = 'center';
@@ -11063,20 +11577,20 @@
                 ctx.font = 'bold 10.5px monospace';
                 const textWidth = ctx.measureText(item.time).width;
                 ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
-                ctx.fillRect(item.x - textWidth / 2 - 4, height - padBottom + 2, textWidth + 8, 14);
+                ctx.fillRect(item.x - textWidth / 2 - 4, timeY - 1, textWidth + 8, 14);
                 ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
                 ctx.lineWidth = 1;
-                ctx.strokeRect(item.x - textWidth / 2 - 4, height - padBottom + 2, textWidth + 8, 14);
+                ctx.strokeRect(item.x - textWidth / 2 - 4, timeY - 1, textWidth + 8, 14);
                 ctx.fillStyle = '#38bdf8';
-                ctx.fillText(item.time, item.x, height - padBottom + 3);
+                ctx.fillText(item.time, item.x, timeY);
             } else if (item.isMajor) {
                 ctx.fillStyle = '#cbd5e1';
                 ctx.font = 'bold 10px monospace';
-                ctx.fillText(item.time, item.x, height - padBottom + 3);
+                ctx.fillText(item.time, item.x, timeY);
             } else {
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = 'bold 9.5px monospace';
-                ctx.fillText(item.time, item.x, height - padBottom + 3);
+                ctx.fillText(item.time, item.x, timeY);
             }
             ctx.restore();
         });
@@ -11155,6 +11669,24 @@
                             </span>
                         </div>
                     ` : ''}
+                    ${(() => {
+                        const histItems = getV5mHistoryEntries(b.time, b.dynamics);
+                        if (!histItems.length) return '';
+                        return `
+                            <div class="mt-1 pt-1 border-t border-slate-800 space-y-0.5">
+                                <span class="text-[8.5px] uppercase tracking-wider text-slate-400 font-bold block">Intra-Bar History</span>
+                                ${histItems.map(h => `
+                                    <div class="flex items-center justify-between gap-2 text-[9px] font-mono">
+                                        <span class="flex items-center gap-1 font-bold" style="color:${h.meta.dotColor}">
+                                            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background:${h.meta.dotColor}"></span>
+                                            ${h.meta.icon} ${h.meta.short} (×${h.count})
+                                        </span>
+                                        <span class="text-slate-400">${h.lastSeen} · ${formatV5mQty(h.peakVol)} · R:${Number(h.priceRange || 0).toFixed(1)}p</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    })()}
                 `;
             } else {
                 tooltip.classList.add('hidden');
@@ -11178,6 +11710,7 @@
 
         updateV5mSoundUI();
         updateV5mAbsUI();
+        updateV5mHideChopUI();
         setV5mChartHeight(v5mState.height);
         setV5mBarMode(v5mState.barMode);
         set5mViewMode(v5mState.viewMode);

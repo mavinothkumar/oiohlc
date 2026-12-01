@@ -841,8 +841,17 @@ class HomeController extends Controller
     protected function getScheduleLocks(): array
     {
         try {
+            $now = time();
+
+            // Clean up already-expired schedule locks so they aren't reported as active
+            DB::table('cache_locks')
+                ->where('key', 'like', '%schedule%')
+                ->where('expiration', '<=', $now)
+                ->delete();
+
             $locks = DB::table('cache_locks')
                 ->where('key', 'like', '%schedule%')
+                ->where('expiration', '>', $now)
                 ->get();
 
             if ($locks->isEmpty()) {
@@ -861,7 +870,6 @@ class HomeController extends Controller
             }
 
             $result = [];
-            $now = time();
             foreach ($locks as $lock) {
                 $matchedCommand = null;
                 foreach ($eventMap as $mutexName => $cmd) {

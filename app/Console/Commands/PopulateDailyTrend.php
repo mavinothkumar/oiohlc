@@ -39,14 +39,27 @@ class PopulateDailyTrend extends Command {
 
         foreach ($symbols as $symbol) {
 
+            $referenceDate = $currentDay ?: $previousDay;
+
             $expiries = DB::table('nse_expiries')
                           ->where('instrument_type', 'OPT')
                           ->where('trading_symbol', $symbol)
-                          ->where(function ($q) {
-                              $q->where('is_current', 1)
-                                ->orWhere('is_next', 1);
-                          })
+                          ->where('expiry_date', '>=', $referenceDate)
+                          ->orderBy('expiry_date', 'asc')
+                          ->limit(4)
                           ->get();
+
+            if ($expiries->isEmpty()) {
+                $expiries = DB::table('nse_expiries')
+                              ->where('instrument_type', 'OPT')
+                              ->where('trading_symbol', $symbol)
+                              ->where(function ($q) {
+                                  $q->where('is_current', 1)
+                                    ->orWhere('is_next', 1);
+                              })
+                              ->orderBy('expiry_date', 'asc')
+                              ->get();
+            }
 
             foreach ($expiries as $expiryRow) {
 

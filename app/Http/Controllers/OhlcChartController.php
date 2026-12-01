@@ -77,17 +77,225 @@ class OhlcChartController extends Controller {
                   ->whereDate( 'timestamp', $prevDay )
                   ->value( 'close' );
 
+        if ( is_null( $spot ) ) {
+            $spot = DB::table( 'daily_trend' )
+                      ->where( 'symbol_name', $symbol )
+                      ->where( 'quote_date', $prevDay )
+                      ->value( 'index_close' );
+        }
+
+        if ( is_null( $spot ) ) {
+            $table = $this->getOptionChainTable( $prevDay );
+            $spot  = DB::table( $table )
+                       ->where( 'trading_symbol', $symbol )
+                       ->whereBetween( 'captured_at', [ "{$prevDay} 09:00:00", "{$prevDay} 15:35:00" ] )
+                       ->orderByDesc( 'captured_at' )
+                       ->value( 'underlying_spot_price' );
+        }
+
         return [ $prevDay, $spot ? (float) $spot : null ];
     }
 
+    protected function getOptionChainTable( string $date ): string {
+        $isLiveToday = ( $date === today()->toDateString() ) && DB::table( 'option_chains' )->limit( 1 )->exists();
+
+        return $isLiveToday ? 'option_chains' : 'option_chains_history';
+    }
+
+    protected function normalizeBuildUp( ?string $buildUp, float $diffPrice, float $diffOi ): ?string {
+        if ( $buildUp ) {
+            $map = [
+                'Long Build'    => 'LB',
+                'Long Buildup'  => 'LB',
+                'LB'            => 'LB',
+                'Short Build'   => 'SB',
+                'Short Buildup' => 'SB',
+                'SB'            => 'SB',
+                'Short Cover'   => 'SC',
+                'SC'            => 'SC',
+                'Long Unwind'   => 'LU',
+                'LU'            => 'LU',
+            ];
+            if ( isset( $map[ $buildUp ] ) ) {
+                return $map[ $buildUp ];
+            }
+        }
+
+        if ( $diffOi > 0 ) {
+            return $diffPrice >= 0 ? 'LB' : 'SB';
+        }
+        if ( $diffOi < 0 ) {
+            return $diffPrice >= 0 ? 'SC' : 'LU';
+        }
+
+        return null;
+    }
+
+    protected function fetch5mCandlesFromOptionChains( string $symbol, string $expiry, string $date, array $strikes ): \Illuminate\Support\Collection {
+        if ( empty( $strikes ) ) {
+            return collect();
+        }
+
+        $table = $this->getOptionChainTable( $date );
+        $rows  = DB::table( $table )
+                   ->where( 'trading_symbol', $symbol )
+                   ->where( 'expiry', $expiry )
+                   ->whereIn( 'strike_price', $strikes )
+                   ->whereIn( 'option_type', [ 'CE', 'PE' ] )
+                   ->whereBetween( 'captured_at', [ "{$date} 09:15:00", "{$date} 15:30:00" ] )
+                   ->orderBy( 'captured_at', 'asc' )
+                   ->get( [ 'instrument_key', 'strike_price', 'option_type', 'ltp', 'oi', 'captured_at' ] );
+
+        $keyMeta  = []; // instrument_key => ['strike' => float, 'type' => 'CE'|'PE']
+        $oiByKey  = []; // "type|strike|bucketTs" => int
+        $buckets  = [];
+
+        foreach ( $rows as $row ) {
+            $ts        = strtotime( $row->captured_at );
+            $bucketTs  = (int) ( floor( $ts / 300 ) * 300 );
+            $strikeKey = (float) $row->strike_price;
+            $type      = $row->option_type;
+            $price     = (float) $row->ltp;
+            $oi        = (int) ( $row->oi ?? 0 );
+            $key       = "{$type}|{$strikeKey}|{$bucketTs}";
+
+            if ( ! empty( $row->instrument_key ) ) {
+                $keyMeta[ $row->instrument_key ] = [
+                    'strike' => $strikeKey,
+                    'type'   => $type,
+                ];
+            }
+            $oiByKey[ $key ] = $oi;
+
+            if ( ! isset( $buckets[ $key ] ) ) {
+                $buckets[ $key ] = (object) [
+                    'strike'          => $strikeKey,
+                    'instrument_type' => $type,
+                    'open'            => $price,
+                    'high'            => $price,
+                    'low'             => $price,
+                    'close'           => $price,
+                    'open_interest'   => $oi,
+                    'build_up'        => null,
+                    'timestamp'       => date( 'Y-m-d H:i:s', $bucketTs ),
+                ];
+            } else {
+                $buckets[ $key ]->high          = max( $buckets[ $key ]->high, $price );
+                $buckets[ $key ]->low           = min( $buckets[ $key ]->low, $price );
+                $buckets[ $key ]->close         = $price;
+                $buckets[ $key ]->open_interest = $oi;
+            }
+        }
+
+        // Prefer true 5-minute OHLC from ohlc_5m_quotes when available
+        if ( ! empty( $keyMeta ) ) {
+            $ohlc5m = DB::table( 'ohlc_5m_quotes' )
+                        ->whereIn( 'instrument_key', array_keys( $keyMeta ) )
+                        ->whereBetween( 'ts_at', [ "{$date} 09:15:00", "{$date} 15:30:00" ] )
+                        ->orderBy( 'ts_at', 'asc' )
+                        ->get( [ 'instrument_key', 'open', 'high', 'low', 'close', 'ts_at' ] );
+
+            if ( $ohlc5m->isNotEmpty() ) {
+                $result      = [];
+                $lastOiBySer = [];
+                foreach ( $ohlc5m as $c ) {
+                    $meta = $keyMeta[ $c->instrument_key ] ?? null;
+                    if ( ! $meta ) {
+                        continue;
+                    }
+                    $ts       = strtotime( $c->ts_at );
+                    $bucketTs = (int) ( floor( $ts / 300 ) * 300 );
+                    $serKey   = "{$meta['type']}|{$meta['strike']}";
+                    $oiKey    = "{$serKey}|{$bucketTs}";
+                    $oi       = $oiByKey[ $oiKey ] ?? ( $lastOiBySer[ $serKey ] ?? 0 );
+                    $lastOiBySer[ $serKey ] = $oi;
+
+                    $result[] = (object) [
+                        'strike'          => $meta['strike'],
+                        'instrument_type' => $meta['type'],
+                        'open'            => (float) $c->open,
+                        'high'            => (float) $c->high,
+                        'low'             => (float) $c->low,
+                        'close'           => (float) $c->close,
+                        'open_interest'   => $oi,
+                        'build_up'        => null,
+                        'timestamp'       => date( 'Y-m-d H:i:s', $bucketTs ),
+                    ];
+                }
+
+                return collect( $result );
+            }
+        }
+
+        // Fallback to 1-minute OHLC in ohlc_quotes (live) or ohlc_quotes_history (archived)
+        $ohlcTable = ( $date === today()->toDateString() ) && DB::table( 'ohlc_quotes' )->limit( 1 )->exists()
+            ? 'ohlc_quotes'
+            : 'ohlc_quotes_history';
+
+        $oneMin = DB::table( $ohlcTable )
+                    ->where( 'trading_symbol', $symbol )
+                    ->where( 'expiry_date', $expiry )
+                    ->whereIn( 'strike_price', $strikes )
+                    ->whereIn( 'instrument_type', [ 'CE', 'PE' ] )
+                    ->whereBetween( 'ts_at', [ "{$date} 09:15:00", "{$date} 15:29:59" ] )
+                    ->orderBy( 'ts_at', 'asc' )
+                    ->get( [ 'strike_price', 'instrument_type', 'open', 'high', 'low', 'close', 'ts_at' ] );
+
+        if ( $oneMin->isNotEmpty() ) {
+            $agg         = [];
+            $lastOiBySer = [];
+            foreach ( $oneMin as $c ) {
+                $ts        = strtotime( $c->ts_at );
+                $bucketTs  = (int) ( floor( $ts / 300 ) * 300 );
+                $strikeKey = (float) $c->strike_price;
+                $type      = $c->instrument_type;
+                $serKey    = "{$type}|{$strikeKey}";
+                $oiKey     = "{$serKey}|{$bucketTs}";
+                $oi        = $oiByKey[ $oiKey ] ?? ( $lastOiBySer[ $serKey ] ?? 0 );
+                $lastOiBySer[ $serKey ] = $oi;
+
+                if ( ! isset( $agg[ $oiKey ] ) ) {
+                    $agg[ $oiKey ] = (object) [
+                        'strike'          => $strikeKey,
+                        'instrument_type' => $type,
+                        'open'            => (float) $c->open,
+                        'high'            => (float) $c->high,
+                        'low'             => (float) $c->low,
+                        'close'           => (float) $c->close,
+                        'open_interest'   => $oi,
+                        'build_up'        => null,
+                        'timestamp'       => date( 'Y-m-d H:i:s', $bucketTs ),
+                    ];
+                } else {
+                    $agg[ $oiKey ]->high          = max( $agg[ $oiKey ]->high, (float) $c->high );
+                    $agg[ $oiKey ]->low           = min( $agg[ $oiKey ]->low, (float) $c->low );
+                    $agg[ $oiKey ]->close         = (float) $c->close;
+                    $agg[ $oiKey ]->open_interest = $oi;
+                }
+            }
+
+            return collect( array_values( $agg ) );
+        }
+
+        return collect( array_values( $buckets ) );
+    }
+
     protected function getAtmStrikeForDay( string $symbol, string $expiry, string $date, string $prevDay = '' ): ?int {
-        return DB::table( 'nse_atm_day_data' )
+        $atm = DB::table( 'nse_atm_day_data' )
                  ->where( 'underlying_symbol', $symbol )
                  ->where( 'current_date', $date )->value( 'atm_strike' );
 
-//        return DB::table('daily_trend')
-//                 ->where('symbol_name', $symbol)
-//                 ->where('quote_date', $date)->value('strike');
+        if ( ! is_null( $atm ) ) {
+            return (int) $atm;
+        }
+
+        $atm = DB::table( 'daily_trend' )
+                 ->where( 'symbol_name', $symbol )
+                 ->where( 'quote_date', $date )->value( 'strike' );
+
+        if ( ! is_null( $atm ) ) {
+            return (int) $atm;
+        }
 
         // all CE daily bars for that day
         $ceRows = DB::table( 'expired_ohlc' )
@@ -184,6 +392,17 @@ class OhlcChartController extends Controller {
             ->groupBy( 'timestamp', 'open', 'high', 'low', 'close' ) // or better: groupBy('timestamp') with aggregates
             ->orderBy( 'timestamp', 'asc' )
             ->get();
+
+        if ( $ceToday->isEmpty() && $peToday->isEmpty() ) {
+            $todayCandles = $this->fetch5mCandlesFromOptionChains(
+                $symbol,
+                $expiry,
+                $date,
+                array_values( array_unique( [ (float) $ceKey, (float) $peKey ] ) )
+            );
+            $ceToday = $todayCandles->where( 'instrument_type', 'CE' )->where( 'strike', (float) $ceKey )->values();
+            $peToday = $todayCandles->where( 'instrument_type', 'PE' )->where( 'strike', (float) $peKey )->values();
+        }
         // previous working day data
         $cePrev = collect();
         $pePrev = collect();
@@ -206,6 +425,17 @@ class OhlcChartController extends Controller {
                 ->where( 'strike', $peKey )
                 ->where( 'instrument_type', 'PE' )
                 ->get( [ 'open', 'high', 'low', 'close', 'timestamp' ] );
+
+            if ( $cePrev->isEmpty() && $pePrev->isEmpty() ) {
+                $prevCandles = $this->fetch5mCandlesFromOptionChains(
+                    $symbol,
+                    $expiry,
+                    $prevDate,
+                    array_values( array_unique( [ (float) $ceKey, (float) $peKey ] ) )
+                );
+                $cePrev = $prevCandles->where( 'instrument_type', 'CE' )->where( 'strike', (float) $ceKey )->values();
+                $pePrev = $prevCandles->where( 'instrument_type', 'PE' )->where( 'strike', (float) $peKey )->values();
+            }
         }
 
 
@@ -247,485 +477,284 @@ class OhlcChartController extends Controller {
         ] );
     }
 
-    public function multiExpiries( Request $request ) {
-        $request->validate( [
-            'underlying_symbol' => 'required|string',
-            'date'              => 'required|date',
-        ] );
+    protected function resolveExpiriesAndMidPoints( string $symbol, string $date, ?string $selectedExpiry = null ): array {
+        $startOfDay = "{$date} 00:00:00";
+        $endOfDay   = "{$date} 23:59:59";
 
-        $symbol = $request->underlying_symbol;
-        $date   = $request->date;
         [ $prevDay, $spot ] = $this->getPrevDayAndSpot( $symbol, $date );
 
-        // build full-day range for the selected date
-        $startOfDay = $date . ' 00:00:00';
-        $endOfDay   = $date . ' 23:59:59';
+        $expiries = collect();
+        if ( $prevDay ) {
+            $expiries = DB::table( 'daily_trend' )
+                          ->where( 'symbol_name', $symbol )
+                          ->where( 'quote_date', $prevDay )
+                          ->where( 'expiry_date', '>=', $date )
+                          ->orderBy( 'expiry_date' )
+                          ->pluck( 'expiry_date' );
+        }
 
-//        $expiries = DB::table('expired_ohlc')
-//                      ->where('underlying_symbol', $symbol)
-//                      ->where('expiry', '>=', $startOfDay)
-//                      ->where('timestamp', '>=', $startOfDay)
-//                      ->where('timestamp', '<=', $endOfDay)
-//                      ->limit(1)
-//                      ->pluck('expiry');
-
-        $expiryForAtm = DB::table( 'expired_expiries' )
+        if ( $expiries->isEmpty() ) {
+            $expiries = DB::table( 'expired_expiries' )
                           ->where( 'underlying_symbol', $symbol )
                           ->where( 'instrument_type', 'OPT' )
                           ->where( 'expiry_date', '>=', $date )
                           ->orderBy( 'expiry_date' )
-                          ->value( 'expiry_date' );
-
-        $atmStrike = null;
-        if ( $expiryForAtm ) {
-            // use same date (or $prevDay) depending on how you define ATM day
-            $atmStrike = $this->getAtmStrikeForDay( $symbol, $expiryForAtm, $date, $prevDay );
+                          ->pluck( 'expiry_date' );
         }
 
-        //$trend = DB::table('daily_trend')->where('symbol_name', $request->underlying_symbol)->where('quote_date', $prevDay)->first();
-        $trend = DB::table( 'nse_atm_day_data' )->where( 'underlying_symbol', $request->underlying_symbol )->where( 'current_date', $date )->first();
+        if ( $expiries->isEmpty() ) {
+            $expiries = DB::table( 'nse_expiries' )
+                          ->where( 'trading_symbol', $symbol )
+                          ->where( 'instrument_type', 'OPT' )
+                          ->where( 'expiry_date', '>=', $date )
+                          ->orderBy( 'expiry_date' )
+                          ->pluck( 'expiry_date' );
+        }
 
-        return response()->json( [
-            'expiries'        => [ $expiryForAtm ],
-            'spot'            => $spot,
-            'atm_strike'      => $atmStrike,
-            'open_atm_strike' => 50 * floor( $trend->current_day_index_open / 50 ),
-            'date'            => $date,
+        if ( $expiries->isEmpty() ) {
+            $table    = $this->getOptionChainTable( $date );
+            $expiries = DB::table( $table )
+                          ->where( 'trading_symbol', $symbol )
+                          ->whereBetween( 'captured_at', [ $startOfDay, $endOfDay ] )
+                          ->distinct()
+                          ->orderBy( 'expiry' )
+                          ->pluck( 'expiry' );
+        }
+
+        $expiries     = $expiries->unique()->values();
+        $expiryForAtm = ( $selectedExpiry && $expiries->contains( $selectedExpiry ) )
+            ? $selectedExpiry
+            : $expiries->first();
+
+        $atmStrike = $expiryForAtm
+            ? $this->getAtmStrikeForDay( $symbol, $expiryForAtm, $date, (string) $prevDay )
+            : null;
+
+        $dayTrend = DB::table( 'nse_atm_day_data' )
+                      ->where( 'underlying_symbol', $symbol )
+                      ->where( 'current_date', $date )
+                      ->first();
+
+        if ( ! $dayTrend ) {
+            $dayTrend = DB::table( 'daily_trend' )
+                          ->where( 'symbol_name', $symbol )
+                          ->where( 'quote_date', $date )
+                          ->first();
+        }
+
+        $openAtmStrike = ( $dayTrend && ! is_null( $dayTrend->current_day_index_open ) )
+            ? (int) ( round( (float) $dayTrend->current_day_index_open / 50 ) * 50 )
+            : null;
+
+        if ( is_null( $openAtmStrike ) ) {
+            $table     = $this->getOptionChainTable( $date );
+            $firstSpot = DB::table( $table )
+                           ->where( 'trading_symbol', $symbol )
+                           ->whereBetween( 'captured_at', [ "{$date} 09:15:00", "{$date} 09:20:00" ] )
+                           ->orderBy( 'captured_at' )
+                           ->value( 'underlying_spot_price' );
+
+            if ( ! is_null( $firstSpot ) ) {
+                $openAtmStrike = (int) ( round( (float) $firstSpot / 50 ) * 50 );
+            }
+        }
+
+        $openAtmStrike = $openAtmStrike ?? $atmStrike;
+
+        $cwMidPoint     = null;
+        $nwMidPoint     = null;
+        $nextExpiryDate = null;
+
+        $trendQueryDate = $prevDay ?: $date;
+        $prevTrends     = DB::table( 'daily_trend' )
+                            ->where( 'symbol_name', $symbol )
+                            ->where( 'quote_date', $trendQueryDate )
+                            ->orderBy( 'expiry_date' )
+                            ->get( [ 'expiry_date', 'mid_point' ] );
+
+        if ( $prevTrends->isNotEmpty() ) {
+            $cwRow = $expiryForAtm
+                ? ( $prevTrends->firstWhere( 'expiry_date', $expiryForAtm ) ?? $prevTrends->first( fn( $r ) => $r->expiry_date >= $expiryForAtm ) )
+                : $prevTrends->first();
+
+            if ( $cwRow ) {
+                $cwMidPoint = (float) $cwRow->mid_point;
+                $nwRow      = $prevTrends->first( fn( $r ) => $r->expiry_date > $cwRow->expiry_date );
+                if ( $nwRow ) {
+                    $nwMidPoint     = (float) $nwRow->mid_point;
+                    $nextExpiryDate = $nwRow->expiry_date;
+                }
+            }
+        }
+
+        if ( is_null( $cwMidPoint ) && $dayTrend && isset( $dayTrend->mid_point ) ) {
+            $cwMidPoint = (float) $dayTrend->mid_point;
+        }
+
+        return [
+            'prev_day'         => $prevDay,
+            'spot'             => $spot,
+            'expiries'         => $expiries->all(),
+            'expiry'           => $expiryForAtm,
+            'next_expiry_date' => $nextExpiryDate,
+            'atm_strike'       => $atmStrike,
+            'open_atm_strike'  => $openAtmStrike,
+            'cw_mid_point'     => $cwMidPoint,
+            'nw_mid_point'     => $nwMidPoint,
+        ];
+    }
+
+    public function multiExpiries( Request $request ) {
+        $request->validate( [
+            'underlying_symbol' => 'required|string',
+            'date'              => 'required|date',
+            'expiry'            => 'nullable|date',
         ] );
 
+        $symbol   = strtoupper( $request->underlying_symbol );
+        $date     = $request->date;
+        $resolved = $this->resolveExpiriesAndMidPoints( $symbol, $date, $request->input( 'expiry' ) );
 
+        return response()->json( [
+            'expiries'         => $resolved['expiries'],
+            'expiry'           => $resolved['expiry'],
+            'next_expiry_date' => $resolved['next_expiry_date'],
+            'spot'             => $resolved['spot'],
+            'atm_strike'       => $resolved['atm_strike'],
+            'open_atm_strike'  => $resolved['open_atm_strike'],
+            'cw_mid_point'     => $resolved['cw_mid_point'],
+            'nw_mid_point'     => $resolved['nw_mid_point'],
+            'date'             => $date,
+        ] );
+    }
+
+    public function multiOhlc( Request $request ) {
+        $request->validate( [
+            'underlying_symbol' => 'nullable|string',
+            'date'              => 'required|date',
+            'expiry'            => 'required|date',
+            'strikes'           => 'required',
+        ] );
+
+        $symbol     = strtoupper( $request->input( 'underlying_symbol', 'NIFTY' ) );
+        $date       = $request->input( 'date' );
+        $expiry     = $request->input( 'expiry' );
+        $rawStrikes = $request->input( 'strikes' );
+        $strikes    = is_array( $rawStrikes )
+            ? $rawStrikes
+            : explode( ',', (string) $rawStrikes );
+        $strikes    = array_values( array_unique( array_filter( array_map( 'floatval', $strikes ) ) ) );
+        sort( $strikes );
+
+        $rows = DB::table( 'expired_ohlc' )
+                  ->where( 'underlying_symbol', $symbol )
+                  ->where( 'expiry', $expiry )
+                  ->where( 'interval', '5minute' )
+                  ->whereDate( 'timestamp', $date )
+                  ->whereIn( 'strike', $strikes )
+                  ->whereIn( 'instrument_type', [ 'CE', 'PE' ] )
+                  ->orderBy( 'timestamp', 'asc' )
+                  ->get( [ 'strike', 'instrument_type', 'open', 'high', 'low', 'close', 'open_interest', 'build_up', 'timestamp' ] );
+
+        if ( $rows->isEmpty() ) {
+            $rows = $this->fetch5mCandlesFromOptionChains( $symbol, $expiry, $date, $strikes );
+        }
+
+        $charts = [];
+        foreach ( $strikes as $s ) {
+            $charts[ (string) (int) $s ] = [ 'ce' => [], 'pe' => [] ];
+        }
+
+        $prevBySeries = [];
+        foreach ( $rows as $row ) {
+            $key  = (string) (int) (float) $row->strike;
+            $type = strtolower( $row->instrument_type );
+            if ( ! isset( $charts[ $key ][ $type ] ) ) {
+                continue;
+            }
+
+            $seriesKey = "{$key}|{$type}";
+            $close     = (float) $row->close;
+            $oi        = (int) ( $row->open_interest ?? 0 );
+            $prev      = $prevBySeries[ $seriesKey ] ?? null;
+
+            $diffPrice = $prev ? ( $close - $prev['close'] ) : ( $close - (float) $row->open );
+            $diffOi    = $prev ? ( $oi - $prev['oi'] ) : 0;
+            $bu        = $this->normalizeBuildUp( $row->build_up ?? null, $diffPrice, $diffOi );
+
+            $prevBySeries[ $seriesKey ] = [ 'close' => $close, 'oi' => $oi ];
+
+            $charts[ $key ][ $type ][] = [
+                'time'  => strtotime( $row->timestamp ),
+                'open'  => (float) $row->open,
+                'high'  => (float) $row->high,
+                'low'   => (float) $row->low,
+                'close' => $close,
+                'oi'    => $oi,
+                'bu'    => $bu,
+            ];
+        }
+
+        return response()->json( [
+            'symbol' => $symbol,
+            'date'   => $date,
+            'expiry' => $expiry,
+            'charts' => $charts,
+        ] );
     }
 
     public function multiIndex( Request $request ) {
-        // allow empty filters (empty page with just filters)
         $request->validate( [
-            'symbol'      => 'nullable|string',
-            'quote_date'  => 'nullable|date',
-            'expiry_date' => 'nullable|date',
-            'ce_strikes'  => 'nullable|array',
-            'pe_strikes'  => 'nullable|array',
+            'symbol'            => 'nullable|string',
+            'quote_date'        => 'nullable|date',
+            'expiry_date'       => 'nullable|date',
+            'atm_strike'        => 'nullable|numeric',
+            'strikes_each_side' => 'nullable|integer|min:1|max:10',
         ] );
 
-        $symbol     = $request->input( 'symbol' );
-        $quoteDate  = $request->input( 'quote_date' );
-        $expiryDate = $request->input( 'expiry_date' );
+        $symbol          = strtoupper( $request->input( 'symbol', 'NIFTY' ) );
+        $strikesEachSide = (int) $request->input( 'strikes_each_side', 5 );
 
-        $trend         = null;
-        $atmIndexOpen  = null;
-        $baseStrikes   = [];
-        $ceStrikes     = [];
-        $peStrikes     = [];
-        $avgAtm        = null;
-        $avgAll        = null;
-        $prevMidPoints = [];
+        $quoteDate = $request->input( 'quote_date' );
+        if ( ! $quoteDate ) {
+            $quoteDate = DB::table( 'nse_working_days' )
+                           ->where( 'current', 1 )
+                           ->value( 'working_date' )
+                         ?: DB::table( 'nse_working_days' )
+                              ->where( 'working_date', '<=', today()->toDateString() )
+                              ->orderByDesc( 'working_date' )
+                              ->value( 'working_date' )
+                         ?: today()->toDateString();
+        }
 
-        // new data for right‑side table
-        $saturation = (float) $request->input( 'saturation', 5 );   // adjustable +/- X
-        $diffMatrix = [];   // [time => [strike => ['diff' => float, 'ce_high' => ..., ...]]]
-        $timeSlots  = [];   // ordered unique 5‑minute times (Carbon strings)
-        $allStrikes = [];   // merged CE + PE strikes for header
+        $resolved      = $this->resolveExpiriesAndMidPoints( $symbol, $quoteDate, $request->input( 'expiry_date' ) );
+        $expiryDate    = $resolved['expiry'];
+        $openAtmStrike = $resolved['open_atm_strike'];
+        $centerAtm     = $request->filled( 'atm_strike' )
+            ? (int) $request->input( 'atm_strike' )
+            : $openAtmStrike;
 
-        if ( $symbol && $quoteDate && $expiryDate ) {
-            $getExpiryFromDate = DB::table( 'expired_expiries' )
-                                   ->where( 'underlying_symbol', $symbol )
-                                   ->where( 'instrument_type', 'OPT' )
-                                   ->where( 'expiry_date', '<', $expiryDate )
-                                   ->orderByDesc( 'expiry_date' )->value( 'expiry_date' );
-
-//            $trends        = DB::table('daily_trend')
-//                               ->where('symbol_name', $symbol)
-//                               ->whereBetween('quote_date', [$getExpiryFromDate, $quoteDate])
-//                               ->where('expiry_date', $expiryDate)->orderByDesc('id')
-//                               ->get();
-
-            $trends = DB::table( 'nse_atm_day_data' )
-                        ->where( 'underlying_symbol', $symbol )
-                        ->whereBetween( 'current_date', [ $getExpiryFromDate, $quoteDate ] )
-                        ->where( 'current_expiry_date', $expiryDate )->orderByDesc( 'id' )
-                        ->get();
-
-            foreach ( $trends as $index => $_trend ) {
-                if ( 0 === $index ) {
-                    $trend = $_trend;
-                } else {
-                    $prevMidPoints[] = $_trend->mid_point;
-                }
-            }
-
-
-            if ( $trend ) {
-                $atmIndexOpen = (float) $trend->current_day_index_open;
-                $step         = 50;
-
-                $snipperPoint = $trend->mid_point;
-
-
-                $snipperSaturation = (float) $request->input( 'snipper_saturation', 10 );
-
-                // default ±2 strikes around atm_index_open
-                $baseStrikes = [
-                    $atmIndexOpen - 3 * $step,
-                    $atmIndexOpen - 2 * $step,
-                    $atmIndexOpen - 1 * $step,
-                    $atmIndexOpen,
-                    $atmIndexOpen + 1 * $step,
-                    $atmIndexOpen + 2 * $step,
-                    $atmIndexOpen + 3 * $step,
-                ];
-
-                // apply your validation / override logic
-                $ceStrikes = $request->has( 'ce_strikes' )
-                    ? array_map(
-                        'floatval',
-                        array_filter(
-                            $request->input( 'ce_strikes' ),
-                            fn( $v ) => $v !== null && $v !== ''
-                        )
-                    )
-                    : $baseStrikes;
-
-                $peStrikes = $request->has( 'pe_strikes' )
-                    ? array_map(
-                        'floatval',
-                        array_filter(
-                            $request->input( 'pe_strikes' ),
-                            fn( $v ) => $v !== null && $v !== ''
-                        )
-                    )
-                    : $baseStrikes;
-
-                // if user partially cleared all inputs, fall back to defaults
-                if ( empty( $ceStrikes ) ) {
-                    $ceStrikes = $baseStrikes;
-                }
-                if ( empty( $peStrikes ) ) {
-                    $peStrikes = $baseStrikes;
-                }
-
-                $avgAtm = ( (float) $trend->previous_day_ce_close + (float) $trend->previous_day_pe_close ) / 2;
-                $avgAll = (float) $snipperPoint;
-
-                /**
-                 * NEW LOGIC:
-                 * For each common strike in CE + PE, and for each 5‑minute candle,
-                 * compute:
-                 *   diff1 = CE_high - PE_low
-                 *   diff2 = PE_high - CE_low
-                 * Keep the smallest absolute diff that is within +/- saturation.
-                 */
-                $allStrikes = array_values( array_unique( array_merge( $ceStrikes, $peStrikes ) ) );
-                sort( $allStrikes );
-
-                if ( ! empty( $allStrikes ) ) {
-                    $base = DB::table( 'expired_ohlc' )
-                              ->where( 'underlying_symbol', $symbol )
-                              ->where( 'expiry', $expiryDate )
-                              ->where( 'interval', '5minute' )
-                              ->whereDate( 'timestamp', $quoteDate )
-                              ->orderBy( 'timestamp', 'asc' );
-
-                    // pull all CE rows for relevant strikes
-                    $ceRows = ( clone $base )
-                        ->where( 'instrument_type', 'CE' )
-                        ->whereIn( 'strike', $allStrikes )
-                        ->get( [ 'strike', 'open', 'high', 'low', 'close', 'timestamp' ] );
-
-                    // pull all PE rows for relevant strikes
-                    $peRows = ( clone $base )
-                        ->where( 'instrument_type', 'PE' )
-                        ->whereIn( 'strike', $allStrikes )
-                        ->get( [ 'strike', 'open', 'high', 'low', 'close', 'timestamp' ] );
-
-                    // group by [time => [strike => row]]
-                    $ceGrouped = [];
-                    foreach ( $ceRows as $row ) {
-                        $timeKey                                       = \Carbon\Carbon::parse( $row->timestamp )->format( 'H:i' );
-                        $ceGrouped[ $timeKey ][ (float) $row->strike ] = $row;
-                    }
-
-                    $peGrouped = [];
-                    foreach ( $peRows as $row ) {
-                        $timeKey                                       = \Carbon\Carbon::parse( $row->timestamp )->format( 'H:i' );
-                        $peGrouped[ $timeKey ][ (float) $row->strike ] = $row;
-                    }
-
-                    // we care only about trading time window 09:15–15:30
-                    $start = \Carbon\Carbon::parse( $quoteDate . ' 09:15:00' );
-                    $end   = \Carbon\Carbon::parse( $quoteDate . ' 15:30:00' );
-
-                    $cursor = $start->copy();
-                    while ( $cursor <= $end ) {
-                        $timeKey     = $cursor->format( 'H:i' );
-                        $timeSlots[] = $timeKey;
-
-                        foreach ( $allStrikes as $strike ) {
-                            $strike = (float) $strike;
-
-                            $ce = $ceGrouped[ $timeKey ][ $strike ] ?? null;
-                            $pe = $peGrouped[ $timeKey ][ $strike ] ?? null;
-
-                            if ( ! $ce || ! $pe ) {
-                                continue;
-                            }
-
-                            // CE OHLC
-                            $ceOpen  = (float) $ce->open;
-                            $ceHigh  = (float) $ce->high;
-                            $ceLow   = (float) $ce->low;
-                            $ceClose = (float) $ce->close;
-
-                            // PE OHLC
-                            $peOpen  = (float) $pe->open;
-                            $peHigh  = (float) $pe->high;
-                            $peLow   = (float) $pe->low;
-                            $peClose = (float) $pe->close;
-
-                            // Candle color
-                            $ceSide = $ceClose >= $ceOpen ? 'green' : 'red';
-                            $peSide = $peClose >= $peOpen ? 'green' : 'red';
-
-                            $candidates = [];
-
-                            /**
-                             * CASE 1: CE open > PE open  (CE is "higher")
-                             *
-                             * Your rules:
-                             *  2. If CE higher and CE green:
-                             *     - use CE Low & Open
-                             *     - for PE use Open & High
-                             *     (we will form several combinations from those legs)
-                             *  3. If CE higher and CE red:
-                             *     - use CE Close & Low
-                             *     - for PE use High & Close
-                             */
-
-                            if ( $ceOpen > $peOpen ) {
-                                if ( $ceSide === 'green' ) {
-                                    // CE higher, CE green
-                                    // Build all combinations you care about:
-                                    $combos = [
-                                        // CE L vs PE O
-                                        [
-                                            'left_val'  => $ceLow,
-                                            'right_val' => $peHigh,
-                                            'left_src'  => 'C-L',   // CE low
-                                            'right_src' => 'P-H',   // PE open
-                                            'direction' => 'PE_SELL',
-                                        ],
-                                        [
-                                            'left_val'  => $ceLow,
-                                            'right_val' => $peLow,
-                                            'left_src'  => 'C-L',   // CE low
-                                            'right_src' => 'P-L',   // PE open
-                                            'direction' => 'PE_SELL',
-                                        ],
-                                    ];
-                                } else {
-                                    $combos = [
-                                        [
-                                            'left_val'  => $ceLow,
-                                            'right_val' => $peHigh,
-                                            'left_src'  => 'C-L',   // CE close
-                                            'right_src' => 'P-H',   // PE high
-                                            'direction' => 'CE_SELL',
-                                        ],
-                                        [
-                                            'left_val'  => $ceLow,
-                                            'right_val' => $peLow,
-                                            'left_src'  => 'C-L',   // CE close
-                                            'right_src' => 'P-L',   // PE high
-                                            'direction' => 'CE_SELL',
-                                        ],
-//
-                                    ];
-                                }
-
-                                // evaluate all CE‑higher combos
-                                foreach ( $combos as $c ) {
-                                    $diff = $c['left_val'] - $c['right_val'];
-
-                                    if ( abs( $diff ) > $saturation ) {
-                                        continue;
-                                    }
-
-                                    $candidates[] = [
-                                        'diff'      => $diff,
-                                        'left_val'  => $c['left_val'],
-                                        'right_val' => $c['right_val'],
-                                        'left_src'  => $c['left_src'],
-                                        'right_src' => $c['right_src'],
-                                        'direction' => $c['direction'],   // CE_SELL
-
-                                        'ce_open'  => $ceOpen,
-                                        'ce_close' => $ceClose,
-                                        'ce_high'  => $ceHigh,
-                                        'ce_low'   => $ceLow,
-                                        'pe_open'  => $peOpen,
-                                        'pe_close' => $peClose,
-                                        'pe_high'  => $peHigh,
-                                        'pe_low'   => $peLow,
-                                        'ce_side'  => $ceSide,
-                                        'pe_side'  => $peSide,
-                                    ];
-                                }
-                            }
-
-                            /**
-                             * CASE 2: PE open > CE open  (PE is "higher")
-                             *
-                             * "Vice versa for PE":
-                             *  - PE higher & PE green: use PE Low & Open, CE Close & High
-                             *  - PE higher & PE red:   use PE Close & Low, CE High & Close
-                             */
-
-                            if ( $peOpen > $ceOpen ) {
-                                if ( $peSide === 'green' ) {
-                                    $combos = [
-                                        [
-                                            'left_val'  => $ceHigh,
-                                            'right_val' => $peLow,
-                                            'left_src'  => 'C-H',   // CE close
-                                            'right_src' => 'P-L',   // PE high
-                                            'direction' => 'CE_SELL',
-                                        ],
-                                        [
-                                            'left_val'  => $ceLow,
-                                            'right_val' => $peLow,
-                                            'left_src'  => 'C-L',   // CE close
-                                            'right_src' => 'P-L',   // PE high
-                                            'direction' => 'CE_SELL',
-                                        ],
-//
-                                    ];
-                                } else {
-                                    $combos = [
-                                        // PE C vs CE H
-                                        [
-                                            'left_val'  => $ceHigh,
-                                            'right_val' => $peLow,
-                                            'left_src'  => 'C-H',   // CE close
-                                            'right_src' => 'P-L',   // PE high
-                                            'direction' => 'PE_SELL',
-                                        ],
-                                        [
-                                            'left_val'  => $ceLow,
-                                            'right_val' => $peLow,
-                                            'left_src'  => 'C-L',   // CE close
-                                            'right_src' => 'P-L',   // PE high
-                                            'direction' => 'PE_SELL',
-                                        ],
-//
-                                    ];
-                                }
-
-                                // evaluate all PE‑higher combos
-                                foreach ( $combos as $c ) {
-                                    $leftVal  = $c['left_val'];   // e.g. 71.9
-                                    $rightVal = $c['right_val'];  // e.g. 72.2
-                                    $diff     = $leftVal - $rightVal;
-
-// main saturation filter
-                                    if ( abs( $diff ) > $saturation ) {
-                                        continue;
-                                    }
-
-// snipper distances from snipperPoint (94.83)
-                                    $leftValSnipper  = $leftVal - $snipperPoint;
-                                    $rightValSnipper = $rightVal - $snipperPoint;
-
-// require at least ONE side to be within snipper band
-                                    if (
-                                        abs( $leftValSnipper ) > $snipperSaturation &&
-                                        abs( $rightValSnipper ) > $snipperSaturation
-                                    ) {
-                                        // both far from snipperPoint -> skip cell entirely
-                                        continue;
-                                    }
-
-                                    $candidates[] = [
-                                        'diff'      => $diff,
-                                        'left_val'  => $c['left_val'],
-                                        'right_val' => $c['right_val'],
-                                        'left_src'  => $c['left_src'],
-                                        'right_src' => $c['right_src'],
-                                        'direction' => $c['direction'],   // PE_SELL
-
-                                        'left_snipper'  => $leftValSnipper,
-                                        'right_snipper' => $rightValSnipper,
-                                        'snipper_point' => $snipperPoint,
-                                        'snipper_sat'   => $snipperSaturation,
-
-                                        'ce_open'  => $ceOpen,
-                                        'ce_close' => $ceClose,
-                                        'ce_high'  => $ceHigh,
-                                        'ce_low'   => $ceLow,
-                                        'pe_open'  => $peOpen,
-                                        'pe_close' => $peClose,
-                                        'pe_high'  => $peHigh,
-                                        'pe_low'   => $peLow,
-                                        'ce_side'  => $ceSide,
-                                        'pe_side'  => $peSide,
-                                    ];
-                                }
-                            }
-
-                            // pick best candidate (lowest abs diff) for this time & strike
-                            if ( ! empty( $candidates ) ) {
-                                usort( $candidates, fn( $a, $b ) => abs( $a['diff'] ) <=> abs( $b['diff'] ) );
-                                $best = $candidates[0];
-
-                                // MAIN + SNIPPER FILTER (runs for ALL branches)
-                                $leftVal  = $best['left_val'];
-                                $rightVal = $best['right_val'];
-
-                                $leftValSnipper  = $leftVal - $snipperPoint;
-                                $rightValSnipper = $rightVal - $snipperPoint;
-
-                                if (
-                                    abs( $best['diff'] ) <= $saturation &&
-                                    (
-                                        abs( $leftValSnipper ) <= $snipperSaturation ||
-                                        abs( $rightValSnipper ) <= $snipperSaturation
-                                    )
-                                ) {
-                                    // only cells passing both conditions are stored
-                                    $best['left_snipper']  = $leftValSnipper;
-                                    $best['right_snipper'] = $rightValSnipper;
-                                    $best['snipper_point'] = $snipperPoint;
-                                    $best['snipper_sat']   = $snipperSaturation;
-
-                                    $diffMatrix[ $timeKey ][ $strike ] = $best;
-                                }
-                            }
-                        }
-
-
-                        $cursor->addMinutes( 5 );
-                    }
-
-                    // ensure unique ordered time slots
-                    $timeSlots = array_values( array_unique( $timeSlots ) );
-                }
+        $strikes = [];
+        if ( $centerAtm ) {
+            $step = str_contains( $symbol, 'BANK' ) ? 100 : 50;
+            for ( $i = -$strikesEachSide; $i <= $strikesEachSide; $i++ ) {
+                $strikes[] = $centerAtm + ( $i * $step );
             }
         }
 
         return view( 'options-chart-multi', [
-            'symbol'            => $symbol,
-            'quoteDate'         => $quoteDate,
-            'expiryDate'        => $expiryDate,
-            'atmIndexOpen'      => $atmIndexOpen,
-            'ceStrikes'         => $ceStrikes,
-            'peStrikes'         => $peStrikes,
-            'avgAtm'            => $avgAtm,
-            'avgAll'            => $avgAll,
-            'prevMidPoints'     => $prevMidPoints,
-
-            // new variables for right‑side 30% panel
-            'saturation'        => $saturation,
-            'snipperSaturation' => $snipperSaturation ?? null,
-            'diffMatrix'        => $diffMatrix,
-            'timeSlots'         => $timeSlots,
-            'allStrikes'        => $allStrikes,
+            'symbol'          => $symbol,
+            'quoteDate'       => $quoteDate,
+            'expiryDate'      => $expiryDate,
+            'expiries'        => $resolved['expiries'],
+            'nextExpiryDate'  => $resolved['next_expiry_date'],
+            'spot'            => $resolved['spot'],
+            'openAtmStrike'   => $openAtmStrike,
+            'centerAtm'       => $centerAtm,
+            'strikesEachSide' => $strikesEachSide,
+            'strikes'         => $strikes,
+            'cwMidPoint'      => $resolved['cw_mid_point'],
+            'nwMidPoint'      => $resolved['nw_mid_point'],
         ] );
     }
 

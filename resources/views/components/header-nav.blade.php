@@ -264,6 +264,10 @@
                                         <span class="font-medium">Multi-Chart Grid</span>
                                         <span class="text-[10px] text-slate-400">Sync Grid</span>
                                     </a>
+                                    <a href="{{ route('test.options.multi.chart') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-slate-50 transition">
+                                        <span class="font-medium">Multi-Strike MidPoint</span>
+                                        <span class="text-[10px] text-slate-400 font-mono">CE+PE</span>
+                                    </a>
                                     <a href="{{ route('matching.strike.analysis') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-slate-50 transition">
                                         <span class="font-medium">Strike Matcher</span>
                                         <span class="text-[10px] text-slate-400">Delta Diff</span>
@@ -611,6 +615,7 @@
                     <a href="{{ route('nifty.matrix.chart') }}" class="block py-1 text-slate-700 hover:text-indigo-600">⊞ NIFTY Matrix (ATM Centered)</a>
                     <a href="{{ route('strategy.premium.analytics') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Strategy Matrix</a>
                     <a href="{{ route('strategy.multi.chart') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Multi-Chart Grid</a>
+                    <a href="{{ route('test.options.multi.chart') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Multi-Strike MidPoint (CE+PE)</a>
                     <a href="{{ route('matching.strike.analysis') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Strike Matcher</a>
                     <a href="{{ route('straddle.chart') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Straddle Premium &amp; VWAP</a>
                     <a href="{{ route('greek.analysis') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Greeks Analysis &amp; Multi-Strike</a>

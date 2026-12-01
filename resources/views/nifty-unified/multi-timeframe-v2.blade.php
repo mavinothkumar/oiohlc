@@ -439,7 +439,7 @@
     </div>
 
     <!-- ════════════ MAIN LAYOUT: COL 1 (CHARTS) | COL 2 (TOP-8 OI SLOTS) | COL 3 (TRENDING OI) ════════════ -->
-    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_188px_415px] gap-2 w-full items-start">
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_218px_415px] gap-2 w-full items-start">
 
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
         <!-- COLUMN 1 (FLEX-1): TWO ROWS (NIFTY 50 WEIGHTAGE & OPTIONS BREADTH)           -->
@@ -1296,7 +1296,7 @@
                 </div>
                 <div id="top8-day-top3-box" class="hidden mb-1 p-1 rounded bg-[#070b14] border border-amber-500/30 font-mono text-[8.5px] space-y-0.5">
                     <div class="flex items-center justify-between text-amber-300 font-bold uppercase tracking-wider">
-                        <span>🏆 Day Top-3 (≥09:30)</span>
+                        <span>🏆 Day Top-3 (≥09:20)</span>
                         <button type="button" onclick="document.getElementById('top8-day-top3-body').classList.toggle('hidden')" class="text-[8px] text-slate-400 hover:text-white cursor-pointer">▾</button>
                     </div>
                     <div id="top8-day-top3-body" class="space-y-0.5 text-slate-300"></div>
@@ -1368,6 +1368,10 @@
                             <span id="toi-dot-spot" class="w-2 h-0.5 border-t border-dashed border-cyan-400"></span>
                             <span>Spot</span>
                         </button>
+                        <button type="button" id="toi-toggle-skew" onclick="toggleToiSeries('skew')" class="px-1.5 py-0.5 rounded border transition flex items-center gap-1 cursor-pointer bg-purple-950/60 border-purple-500/50 text-purple-300 font-semibold hover:brightness-125" title="OI Skew % (Click to toggle)">
+                            <span id="toi-dot-skew" class="w-2 h-0.5 border-t border-dashed border-purple-400"></span>
+                            <span>Skew %</span>
+                        </button>
                         <div class="flex items-center bg-[#151922] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0 ml-1" title="Trending OI Chart Height">
                             <span class="text-gray-400 text-[10px] font-bold">H:</span>
                             <select id="toi-height-select" onchange="setToiChartHeight(this.value)" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[11px]" title="Customize Trending OI Chart Height">
@@ -1409,12 +1413,12 @@
                 <div id="toi-decision-widget" class="mt-1.5 pt-1.5 border-t border-gray-800/80 flex flex-col gap-1 select-none cockpit-data-panel">
                     <!-- Top Hero: Net Diff (OI Skew) & Direction Conviction -->
                     <div class="flex items-center justify-between bg-gradient-to-r from-[#121622] via-[#161d2d] to-[#121622] px-2.5 py-1.5 rounded-lg border border-slate-700/60 shadow-inner flex-wrap gap-2">
-                        <div class="flex items-baseline gap-2">
-                            <span class="text-[9.5px] uppercase font-bold tracking-wider text-slate-400">NET DIFF (OI SKEW):</span>
-                            <span id="toi-bottom-diff-hero" class="text-2xl sm:text-3xl font-black font-mono tracking-tight leading-none text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.35)]">
+                        <div class="flex items-baseline gap-2 flex-nowrap">
+                            <span class="text-[9.5px] uppercase font-bold tracking-wider text-slate-400 whitespace-nowrap">NET DIFF (OI SKEW):</span>
+                            <span id="toi-bottom-diff-hero" class="text-xl xl:text-2xl font-black font-mono tracking-tight leading-none whitespace-nowrap text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.35)]">
                                 +0.0 L
                             </span>
-                            <span id="toi-bottom-diff-pct" class="text-xs sm:text-sm font-black font-mono tracking-tight px-1.5 py-0.5 rounded border transition-colors cursor-help shadow-xs bg-slate-900 border-slate-700 text-slate-400" title="% Difference between CE and PE">
+                            <span id="toi-bottom-diff-pct" class="text-xs font-black font-mono tracking-tight px-1.5 py-0.5 rounded border transition-colors cursor-help shadow-xs bg-slate-900 border-slate-700 text-slate-400 whitespace-nowrap" title="% Difference between CE and PE">
                                 (0.0%)
                             </span>
                         </div>
@@ -1434,12 +1438,12 @@
                     <!-- Bottom Metrics Grid: PE, CE, PE/CE Ratio, Spot Price -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono">
                         <!-- PUT OI (PE) -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-rose-950/70 text-left">
-                            <div class="text-[8.5px] uppercase font-bold text-rose-400 flex items-center justify-between">
-                                <span>PUT OI (PE)</span>
-                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                        <div class="bg-[#151922] p-1.5 rounded border border-rose-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-rose-400 flex items-center justify-between gap-1">
+                                <span class="truncate">PUT OI (PE)</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
                             </div>
-                            <div id="toi-bottom-pe-val" class="text-sm sm:text-base font-black text-rose-300 mt-0.5 leading-tight">
+                            <div id="toi-bottom-pe-val" class="text-[13px] font-black text-rose-300 mt-0.5 leading-tight whitespace-nowrap">
                                 0.0 L
                             </div>
                             <div id="toi-bottom-pe-raw" class="text-[8px] text-gray-500 truncate mt-0.5">
@@ -1448,12 +1452,12 @@
                         </div>
 
                         <!-- CALL OI (CE) -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-emerald-950/70 text-left">
-                            <div class="text-[8.5px] uppercase font-bold text-emerald-400 flex items-center justify-between">
-                                <span>CALL OI (CE)</span>
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <div class="bg-[#151922] p-1.5 rounded border border-emerald-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-emerald-400 flex items-center justify-between gap-1">
+                                <span class="truncate">CALL OI (CE)</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                             </div>
-                            <div id="toi-bottom-ce-val" class="text-sm sm:text-base font-black text-emerald-300 mt-0.5 leading-tight">
+                            <div id="toi-bottom-ce-val" class="text-[13px] font-black text-emerald-300 mt-0.5 leading-tight whitespace-nowrap">
                                 0.0 L
                             </div>
                             <div id="toi-bottom-ce-raw" class="text-[8px] text-gray-500 truncate mt-0.5">
@@ -1462,12 +1466,12 @@
                         </div>
 
                         <!-- PE/CE RATIO (PCR) -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-amber-950/70 text-left">
-                            <div class="text-[8.5px] uppercase font-bold text-amber-400 flex items-center justify-between">
-                                <span>PE/CE RATIO</span>
-                                <span class="text-[8px] text-amber-500/80 font-normal">PCR</span>
+                        <div class="bg-[#151922] p-1.5 rounded border border-amber-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-amber-400 flex items-center justify-between gap-1">
+                                <span class="truncate">PE/CE RATIO</span>
+                                <span class="text-[8px] text-amber-500/80 font-normal shrink-0">PCR</span>
                             </div>
-                            <div id="toi-bottom-ratio-val" class="text-sm sm:text-base font-black text-amber-300 mt-0.5 leading-tight">
+                            <div id="toi-bottom-ratio-val" class="text-[13px] font-black text-amber-300 mt-0.5 leading-tight whitespace-nowrap">
                                 1.00x
                             </div>
                             <div id="toi-bottom-bias" class="text-[8px] text-amber-400/80 truncate mt-0.5">
@@ -1476,12 +1480,12 @@
                         </div>
 
                         <!-- SPOT PRICE -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-cyan-950/70 text-left">
-                            <div class="text-[8.5px] uppercase font-bold text-cyan-400 flex items-center justify-between">
-                                <span>SPOT PRICE</span>
-                                <span class="w-2 h-0.5 border-t border-dashed border-cyan-400"></span>
+                        <div class="bg-[#151922] p-1.5 rounded border border-cyan-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-cyan-400 flex items-center justify-between gap-1">
+                                <span class="truncate">SPOT PRICE</span>
+                                <span class="w-2 h-0.5 border-t border-dashed border-cyan-400 shrink-0"></span>
                             </div>
-                            <div id="toi-bottom-spot-val" class="text-sm sm:text-base font-black text-cyan-300 mt-0.5 leading-tight">
+                            <div id="toi-bottom-spot-val" class="text-[13px] font-black text-cyan-300 mt-0.5 leading-tight whitespace-nowrap">
                                 ₹--
                             </div>
                             <div id="toi-bottom-spot-time" class="text-[8px] text-cyan-400/70 truncate mt-0.5">
@@ -3740,6 +3744,57 @@
                         </span>
                     </div>
 
+                    <!-- Overall Full-Width Trade Journey Meter (SL -> Entry -> T1 -> T2 -> T3) -->
+                    <div class="bg-[#111727] p-3 rounded-lg border border-slate-700/80 space-y-2.5 my-2.5 font-mono">
+                        <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-black text-sky-300 tracking-wide">🧭 TRADE JOURNEY METER</span>
+                                <span id="at-meter-status" class="px-2 py-0.5 rounded bg-slate-800 text-gray-200 font-bold text-[11px]">Tracking...</span>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="at-meter-booked-pill" class="hidden px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/70 font-bold text-[11px]">✓ Booked: ₹0</span>
+                                <span id="at-meter-rem-pill" class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-700/70 font-bold text-[11px]">-- pts to T3</span>
+                            </div>
+                        </div>
+
+                        <!-- Track + Checkpoints + Live Needle -->
+                        <div class="relative pt-10 pb-6 px-2">
+                            <div class="relative h-3.5 rounded-full bg-[#090d16] border border-slate-700 overflow-hidden">
+                                <div id="at-meter-fill" class="h-full bg-gradient-to-r from-rose-500 via-sky-500 to-emerald-400 transition-all duration-300" style="width: 25%;"></div>
+                            </div>
+
+                            <!-- SL Pin placed ABOVE the track so it never overlaps ENTRY / T1 / T2 below -->
+                            <div id="at-pin-sl" class="absolute top-4 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10" style="left: 0%;">
+                                <span class="mb-0.5 px-1.5 py-0.2 rounded bg-rose-950/95 border border-rose-500/80 text-[9.5px] font-black text-rose-300 whitespace-nowrap shadow">🛡️ SL</span>
+                                <div class="w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white shadow"></div>
+                            </div>
+
+                            <!-- Target & Entry Checkpoints BELOW the track -->
+                            <div id="at-pin-entry" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 25%;">
+                                <div class="w-3.5 h-3.5 rounded-full bg-slate-300 border-2 border-slate-900 shadow"></div>
+                                <span class="mt-1 text-[10px] font-bold text-gray-300 whitespace-nowrap">ENTRY</span>
+                            </div>
+                            <div id="at-pin-t1" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 50%;">
+                                <div id="at-dot-t1" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-emerald-400 shadow"></div>
+                                <span id="at-lbl-t1" class="mt-1 text-[10px] font-bold text-emerald-300 whitespace-nowrap">T1</span>
+                            </div>
+                            <div id="at-pin-t2" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 75%;">
+                                <div id="at-dot-t2" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-cyan-400 shadow"></div>
+                                <span id="at-lbl-t2" class="mt-1 text-[10px] font-bold text-cyan-300 whitespace-nowrap">T2</span>
+                            </div>
+                            <div id="at-pin-t3" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 100%;">
+                                <div id="at-dot-t3" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-amber-400 shadow"></div>
+                                <span id="at-lbl-t3" class="mt-1 text-[10px] font-bold text-amber-300 whitespace-nowrap">T3</span>
+                            </div>
+
+                            <!-- Live Movable Spot Needle -->
+                            <div id="at-meter-needle" class="absolute top-0 -translate-x-1/2 flex flex-col items-center transition-all duration-300 pointer-events-none z-20" style="left: 25%;">
+                                <span id="at-meter-spot" class="px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-black text-[10px] shadow-md whitespace-nowrap">SPOT</span>
+                                <div class="w-0.5 h-9 bg-sky-300"></div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Row 1: Two-Column Snapshot (Left 2x2 Entry/Spot/Opt + Right Big Net P&L) -->
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 my-2.5 font-mono">
                         <!-- Left Column: 2x2 Entry & Option Snapshot -->
@@ -3783,6 +3838,11 @@
                                     <span>Booked: <span id="at-pnl-booked" class="text-emerald-300 font-black">₹0</span> (<span id="at-lots-booked">0</span> Lots)</span>
                                     <span class="text-gray-600">&bull;</span>
                                     <span>Open: <span id="at-pnl-open" class="text-sky-300 font-black">₹0</span> (<span id="at-lots-open">3</span> Lots)</span>
+                                </div>
+                                <div class="flex items-center gap-2.5 text-[11px] flex-wrap">
+                                    <span>Max P&amp;L: <span id="at-max-pnl" class="text-emerald-300 font-black">+₹0</span></span>
+                                    <span class="text-gray-600">/</span>
+                                    <span>Min P&amp;L: <span id="at-min-pnl" class="text-rose-300 font-black">₹0</span></span>
                                 </div>
                             </div>
                         </div>
@@ -3908,57 +3968,6 @@
                                 <div class="flex items-center justify-between gap-1 flex-wrap">
                                     <span id="at-t3-rem" class="text-[11px] text-gray-300 font-bold">--</span>
                                     <span id="at-t3-badge" class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-gray-300">Runner Lot</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Overall Full-Width Trade Journey Meter (SL -> Entry -> T1 -> T2 -> T3) -->
-                        <div class="bg-[#111727] p-3 rounded-lg border border-slate-700/80 space-y-2.5">
-                            <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-black text-sky-300 tracking-wide">🧭 TRADE JOURNEY METER</span>
-                                    <span id="at-meter-status" class="px-2 py-0.5 rounded bg-slate-800 text-gray-200 font-bold text-[11px]">Tracking...</span>
-                                </div>
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span id="at-meter-booked-pill" class="hidden px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/70 font-bold text-[11px]">✓ Booked: ₹0</span>
-                                    <span id="at-meter-rem-pill" class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-700/70 font-bold text-[11px]">-- pts to T3</span>
-                                </div>
-                            </div>
-
-                            <!-- Track + Checkpoints + Live Needle -->
-                            <div class="relative pt-10 pb-6 px-2">
-                                <div class="relative h-3.5 rounded-full bg-[#090d16] border border-slate-700 overflow-hidden">
-                                    <div id="at-meter-fill" class="h-full bg-gradient-to-r from-rose-500 via-sky-500 to-emerald-400 transition-all duration-300" style="width: 25%;"></div>
-                                </div>
-
-                                <!-- SL Pin placed ABOVE the track so it never overlaps ENTRY / T1 / T2 below -->
-                                <div id="at-pin-sl" class="absolute top-4 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10" style="left: 0%;">
-                                    <span class="mb-0.5 px-1.5 py-0.2 rounded bg-rose-950/95 border border-rose-500/80 text-[9.5px] font-black text-rose-300 whitespace-nowrap shadow">🛡️ SL</span>
-                                    <div class="w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white shadow"></div>
-                                </div>
-
-                                <!-- Target & Entry Checkpoints BELOW the track -->
-                                <div id="at-pin-entry" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 25%;">
-                                    <div class="w-3.5 h-3.5 rounded-full bg-slate-300 border-2 border-slate-900 shadow"></div>
-                                    <span class="mt-1 text-[10px] font-bold text-gray-300 whitespace-nowrap">ENTRY</span>
-                                </div>
-                                <div id="at-pin-t1" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 50%;">
-                                    <div id="at-dot-t1" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-emerald-400 shadow"></div>
-                                    <span id="at-lbl-t1" class="mt-1 text-[10px] font-bold text-emerald-300 whitespace-nowrap">T1</span>
-                                </div>
-                                <div id="at-pin-t2" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 75%;">
-                                    <div id="at-dot-t2" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-cyan-400 shadow"></div>
-                                    <span id="at-lbl-t2" class="mt-1 text-[10px] font-bold text-cyan-300 whitespace-nowrap">T2</span>
-                                </div>
-                                <div id="at-pin-t3" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 100%;">
-                                    <div id="at-dot-t3" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-amber-400 shadow"></div>
-                                    <span id="at-lbl-t3" class="mt-1 text-[10px] font-bold text-amber-300 whitespace-nowrap">T3</span>
-                                </div>
-
-                                <!-- Live Movable Spot Needle -->
-                                <div id="at-meter-needle" class="absolute top-0 -translate-x-1/2 flex flex-col items-center transition-all duration-300 pointer-events-none z-20" style="left: 25%;">
-                                    <span id="at-meter-spot" class="px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-black text-[10px] shadow-md whitespace-nowrap">SPOT</span>
-                                    <div class="w-0.5 h-9 bg-sky-300"></div>
                                 </div>
                             </div>
                         </div>
@@ -4992,7 +5001,7 @@
         stocksHaWickFilter: true,
         optionsHaWickFilter: true,
         chart1ShowStocks: true,
-        chart1ShowOptions: false,
+        chart1ShowOptions: true,
         chart1ShowTrap: true,
         chart2ShowStocks: false,
         chart2ShowOptions: true,
@@ -6127,6 +6136,7 @@
         put: true,
         sentiment: true,
         spot: true,
+        skew: true,
     };
     try {
         const savedToiVis = localStorage.getItem('nifty_unified_toi_visibility');
@@ -6143,6 +6153,7 @@
             { key: 'put', btnId: 'toi-toggle-put', dotId: 'toi-dot-put', activeBtn: 'bg-rose-950/60 border-rose-500/50 text-rose-300 font-semibold hover:brightness-125', activeDot: 'w-1.5 h-1.5 rounded-full bg-rose-400', label: 'Put OI Change' },
             { key: 'sentiment', btnId: 'toi-toggle-sentiment', dotId: 'toi-dot-sentiment', activeBtn: 'bg-amber-950/60 border-amber-500/50 text-amber-300 font-semibold hover:brightness-125', activeDot: 'w-1.5 h-1.5 rounded-full bg-amber-400', label: 'Sentiment (Diff)' },
             { key: 'spot', btnId: 'toi-toggle-spot', dotId: 'toi-dot-spot', activeBtn: 'bg-cyan-950/60 border-cyan-500/50 text-cyan-300 font-semibold hover:brightness-125', activeDot: 'w-2 h-0.5 border-t border-dashed border-cyan-400', label: 'Spot Price' },
+            { key: 'skew', btnId: 'toi-toggle-skew', dotId: 'toi-dot-skew', activeBtn: 'bg-purple-950/60 border-purple-500/50 text-purple-300 font-semibold hover:brightness-125', activeDot: 'w-2 h-0.5 border-t border-dashed border-purple-400', label: 'OI Skew %' },
         ];
 
         configs.forEach(cfg => {
@@ -6162,7 +6173,7 @@
                 if (isVisible) {
                     dot.className = cfg.activeDot;
                 } else {
-                    dot.className = cfg.key === 'spot'
+                    dot.className = (cfg.key === 'spot' || cfg.key === 'skew')
                         ? 'w-2 h-0.5 border-t border-dashed border-gray-500'
                         : 'w-1.5 h-1.5 rounded-full bg-gray-600';
                 }
@@ -6178,7 +6189,7 @@
         } catch (e) {}
         updateToiLegendUI();
         if (toiChartInstance) {
-            const keyMap = { call: 0, put: 1, sentiment: 2, spot: 3 };
+            const keyMap = { call: 0, put: 1, sentiment: 2, spot: 3, skew: 4 };
             const dsIdx = keyMap[key];
             if (dsIdx !== undefined && toiChartInstance.data.datasets && toiChartInstance.data.datasets[dsIdx]) {
                 const isVisible = toiSeriesVisibility[key] !== false;
@@ -6188,6 +6199,9 @@
                 toiChartInstance.data.datasets[dsIdx].hidden = !isVisible;
                 if (key === 'spot' && toiChartInstance.options.scales && toiChartInstance.options.scales.y1) {
                     toiChartInstance.options.scales.y1.display = isVisible;
+                }
+                if (key === 'skew' && toiChartInstance.options.scales && toiChartInstance.options.scales.y2) {
+                    toiChartInstance.options.scales.y2.display = isVisible;
                 }
                 toiChartInstance.update();
             }
@@ -6483,7 +6497,7 @@
 
         if (diffHero) {
             diffHero.textContent = `${sign}${diffInLakh} L`;
-            diffHero.className = `text-2xl sm:text-3xl font-black font-mono tracking-tight leading-none ${heroColorClass}`;
+            diffHero.className = `text-xl xl:text-2xl font-black font-mono tracking-tight leading-none whitespace-nowrap ${heroColorClass}`;
             diffHero.title = `[${timeLabel}] Net OI Diff: ${sign}${fmt(diff)} contracts (${diffPctStr}) | Put OI: ${peInLakh}L vs Call OI: ${ceInLakh}L`;
         }
         if (diffPctEl) {
@@ -6727,6 +6741,9 @@
                     tradeTickUpdated = true;
                     updateLiveCandleFromTick(feedLtp);
                     renderTrendingOiStrikes(feedLtp);
+                    if (typeof updateScalperLiveSpot === 'function') {
+                        updateScalperLiveSpot(feedLtp);
+                    }
                 }
 
                 // Option strike update
@@ -6752,9 +6769,6 @@
 
             if (tradeTickUpdated && typeof updateLiveTradeCockpitTicks === 'function') {
                 updateLiveTradeCockpitTicks(toiStreamConfig.latest_totals?.spot);
-            }
-            if (isSpot && feedLtp && typeof updateScalperLiveSpot === 'function') {
-                updateScalperLiveSpot(feedLtp);
             }
 
             if (oiUpdated) {
@@ -10670,11 +10684,11 @@
 
         const candleColor = isBull ? '#10b981' : '#f43f5e';
         const candleGlow = isBull ? 'rgba(16, 185, 129, 0.6)' : 'rgba(244, 63, 94, 0.6)';
-        const themeColor = isOptionsChart ? '#a855f7' : '#38bdf8';
-        const themeBg = isOptionsChart 
-            ? 'linear-gradient(180deg, rgba(168, 85, 247, 0.08) 0%, rgba(168, 85, 247, 0.02) 50%, rgba(168, 85, 247, 0.08) 100%)'
-            : 'linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0.02) 50%, rgba(56, 189, 248, 0.08) 100%)';
-        const themeBorder = isOptionsChart ? 'rgba(168, 85, 247, 0.35)' : 'rgba(56, 189, 248, 0.35)';
+        const themeColor = candleColor;
+        const themeBg = isBull
+            ? 'linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, rgba(16, 185, 129, 0.03) 50%, rgba(16, 185, 129, 0.11) 100%)'
+            : 'linear-gradient(180deg, rgba(244, 63, 94, 0.11) 0%, rgba(244, 63, 94, 0.03) 50%, rgba(244, 63, 94, 0.11) 100%)';
+        const themeBorder = isBull ? 'rgba(16, 185, 129, 0.28)' : 'rgba(244, 63, 94, 0.28)';
 
         // Position root container
         rootEl.style.left = `${Math.round(x)}px`;
@@ -10693,7 +10707,7 @@
             beamEl.style.background = themeBg;
             beamEl.style.borderLeft = `1px dashed ${themeBorder}`;
             beamEl.style.borderRight = `1px dashed ${themeBorder}`;
-            beamEl.style.boxShadow = `0 0 8px ${isOptionsChart ? 'rgba(168, 85, 247, 0.06)' : 'rgba(56, 189, 248, 0.06)'}`;
+            beamEl.style.boxShadow = 'none';
         }
 
         // 2. Center Laser Line (Disabled: removed so it doesn't override the candle wick)
@@ -10702,37 +10716,11 @@
             laserEl.style.display = 'none';
         }
 
-        // 3. Viewfinder Reticle Frame around Candle (Clean border with no heavy inset glow)
+        // 3. Viewfinder Reticle Frame around Candle (Removed per user request — vertical beam only)
         const reticleEl = document.getElementById(`${prefix}-candle-highlight-reticle`);
         if (reticleEl) {
-            const yH = series.priceToCoordinate(candle.high);
-            const yL = series.priceToCoordinate(candle.low);
-            if (yH !== null && yL !== null && !isNaN(yH) && !isNaN(yL)) {
-                const top = Math.min(yH, yL) - 3;
-                const height = Math.max(Math.abs(yL - yH) + 6, 6);
-                const rWidth = colWidth + 4;
-                const rLeft = -Math.round(rWidth / 2);
-
-                reticleEl.style.position = 'absolute';
-                reticleEl.style.top = `${Math.round(top)}px`;
-                reticleEl.style.left = `${rLeft}px`;
-                reticleEl.style.width = `${rWidth}px`;
-                reticleEl.style.height = `${Math.round(height)}px`;
-                reticleEl.style.border = `1.5px solid ${candleColor}`;
-                reticleEl.style.borderRadius = '3px';
-                reticleEl.style.boxShadow = `0 0 8px ${candleGlow}`;
-                reticleEl.style.display = 'block';
-
-                // Military/HUD Corner Targeting Brackets
-                reticleEl.innerHTML = `
-                    <div style="position: absolute; top: -2px; left: -2px; width: 5px; height: 5px; border-top: 1.5px solid #ffffff; border-left: 1.5px solid #ffffff;"></div>
-                    <div style="position: absolute; top: -2px; right: -2px; width: 5px; height: 5px; border-top: 1.5px solid #ffffff; border-right: 1.5px solid #ffffff;"></div>
-                    <div style="position: absolute; bottom: -2px; left: -2px; width: 5px; height: 5px; border-bottom: 1.5px solid #ffffff; border-left: 1.5px solid #ffffff;"></div>
-                    <div style="position: absolute; bottom: -2px; right: -2px; width: 5px; height: 5px; border-bottom: 1.5px solid #ffffff; border-right: 1.5px solid #ffffff;"></div>
-                `;
-            } else {
-                reticleEl.style.display = 'none';
-            }
+            reticleEl.style.display = 'none';
+            reticleEl.innerHTML = '';
         }
 
         // 4. Floating Top Beacon Badge
@@ -10901,6 +10889,7 @@
                     if (wBreadthData.nifty_candles) {
                         wBreadthData.nifty_candles.forEach(c => { if (!c.time && c.timestamp) c.time = c.timestamp; });
                     }
+                    if (weightageData) renderWeightageColumn();
                 }
             })
             .catch(e => console.error('Error fetching Chart 1 Options:', e));
@@ -11162,6 +11151,7 @@
             wCandleSeries.setData(displayCandles);
 
             const markerMode = alarmSettings.stocksMarkerMode || (alarmSettings.stocksShowMarkers ? 'breach' : 'off');
+            const badges = [];
             const markers = [];
 
             const showStocks = (alarmSettings.chart1ShowStocks !== false);
@@ -11190,12 +11180,13 @@
                     const b = weightageData.breadth_by_time?.[c.time_str];
 
                     let oB = null;
-                    if ((showOptions || showTrap) && breadthData) {
-                        oB = breadthData.breadth_by_time?.[c.time_str];
-                        if (!oB && breadthData.nifty_candles) {
-                            const oCandle = (typeof findCandleForTime === 'function') ? findCandleForTime(breadthData.nifty_candles, c.time_str) : null;
+                    const c1OptData = (typeof wBreadthData !== 'undefined' && wBreadthData) ? wBreadthData : breadthData;
+                    if ((showOptions || showTrap) && c1OptData) {
+                        oB = c1OptData.breadth_by_time?.[c.time_str];
+                        if (!oB && c1OptData.nifty_candles) {
+                            const oCandle = (typeof findCandleForTime === 'function') ? findCandleForTime(c1OptData.nifty_candles, c.time_str) : null;
                             if (oCandle && oCandle.time_str) {
-                                oB = breadthData.breadth_by_time?.[oCandle.time_str];
+                                oB = c1OptData.breadth_by_time?.[oCandle.time_str];
                             }
                         }
                     }
@@ -11264,129 +11255,109 @@
                     // Stock candidate (Primary)
                     let stkSig = null;
                     if (showStocks && cleanStkBull && isCandleGreen) {
-                        const isDiv = showOptions && oBear;
-                        stkSig = { type: 'stk', pos: 'belowBar', shape: 'arrowUp', color: isDiv ? '#38bdf8' : '#10b981', text: isDiv ? `STK ${sPct}% ⚡DIV` : `STK ${sPct}%`, pct: sPct, isDiv };
+                        stkSig = { type: 'stk', pos: 'belowBar', color: '#0ea5e9', pct: sPct };
                     } else if (showStocks && cleanStkBear && !isCandleGreen) {
-                        const isDiv = showOptions && oBull;
-                        stkSig = { type: 'stk', pos: 'aboveBar', shape: 'arrowDown', color: isDiv ? '#fb7185' : '#ef4444', text: isDiv ? `STK ${sPct}% ⚡DIV` : `STK ${sPct}%`, pct: sPct, isDiv };
+                        stkSig = { type: 'stk', pos: 'aboveBar', color: '#0ea5e9', pct: sPct };
                     } else if (showTrap && sBear && isCandleGreen) {
-                        // Bear Trap (Breadth red, candle green)
-                        stkSig = { type: 'stk_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${sPct}%`, pct: sPct };
+                        stkSig = { type: 'stk_trap', pos: 'aboveBar', color: '#f59e0b', pct: sPct };
                     } else if (showTrap && sBull && !isCandleGreen) {
-                        // Bull Trap (Breadth green, candle red)
-                        stkSig = { type: 'stk_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${sPct}%`, pct: sPct };
+                        stkSig = { type: 'stk_trap', pos: 'belowBar', color: '#f59e0b', pct: sPct };
                     }
 
                     // Option candidate (Secondary on Chart 1)
                     let optSig = null;
                     if (showOptions && cleanOptBull && isCandleGreen) {
-                        optSig = { type: 'opt', pos: 'belowBar', shape: 'arrowUp', color: '#a855f7', text: `OPT ${oPct}%`, pct: oPct };
+                        optSig = { type: 'opt', pos: 'belowBar', color: '#a855f7', pct: oPct };
                     } else if (showOptions && cleanOptBear && !isCandleGreen) {
-                        optSig = { type: 'opt', pos: 'aboveBar', shape: 'arrowDown', color: '#ec4899', text: `OPT ${oPct}%`, pct: oPct };
+                        optSig = { type: 'opt', pos: 'aboveBar', color: '#a855f7', pct: oPct };
                     } else if (showTrap && oBear && isCandleGreen) {
-                        optSig = { type: 'opt_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${oPct}%`, pct: oPct };
+                        optSig = { type: 'opt_trap', pos: 'aboveBar', color: '#f59e0b', pct: oPct };
                     } else if (showTrap && oBull && !isCandleGreen) {
-                        optSig = { type: 'opt_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${oPct}%`, pct: oPct };
+                        optSig = { type: 'opt_trap', pos: 'belowBar', color: '#f59e0b', pct: oPct };
                     }
 
-                    // Always preserve the signal whenever STK or OPT criteria are met
-                    const applyFilters = (sig) => {
-                        return sig;
-                    };
-
-                    stkSig = applyFilters(stkSig);
-                    optSig = applyFilters(optSig);
-
-                    // Check Confluence first (Both agree with same candle direction)
+                    // Check Confluence first (Both agree with same candle direction -> average & merge)
                     let confSig = null;
                     if (stkSig && optSig && stkSig.pos === optSig.pos) {
                         const isBull = (stkSig.pos === 'belowBar');
+                        const avgPct = Math.round((Number(stkSig.pct || 0) + Number(optSig.pct || 0)) / 2);
                         if (stkSig.type === 'stk' && optSig.type === 'opt') {
                             confSig = {
                                 pos: stkSig.pos,
-                                shape: stkSig.shape,
-                                color: isBull ? '#10b981' : '#ef4444',
-                                text: `🔥 CONF ${sPct}%`,
-                                pct: sPct,
+                                color: isBull ? '#10b981' : '#f43f5e',
+                                ringColor: '#fde047',
+                                pct: avgPct,
                             };
                         } else if (stkSig.type === 'stk_trap' && optSig.type === 'opt_trap') {
-                            const p = Math.max(sPct, oPct);
                             confSig = {
                                 pos: stkSig.pos,
-                                shape: stkSig.shape,
-                                color: isBull ? '#06b6d4' : '#f59e0b',
-                                text: isBull ? `🐂 CONF BULL TRAP ${p}%` : `🐻 CONF BEAR TRAP ${p}%`,
-                                pct: p,
+                                color: '#f59e0b',
+                                ringColor: '#fde047',
+                                pct: avgPct,
                             };
                         }
                     }
 
                     let candleHasMarker = false;
+                    const priceAnchorAbove = Number(c.high ?? c.close ?? 0);
+                    const priceAnchorBelow = Number(c.low ?? c.close ?? 0);
 
-                    // Display every triggered STK or OPT signal whenever triggered and enabled
                     if (confSig) {
-                        markers.push({
+                        badges.push({
                             time: candleTime,
-                            position: confSig.pos,
+                            price: confSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                            pos: confSig.pos,
                             color: confSig.color,
-                            shape: confSig.shape,
-                            text: confSig.text + openTag + liveTag,
-                            size: 1,
+                            ringColor: confSig.ringColor,
+                            text: String(Math.round(confSig.pct)),
                         });
                         candleHasMarker = true;
                     } else {
-                        // Independent STK signal evaluation (Primary on Chart 1)
                         let pushedStk = false;
                         if (stkSig) {
-                            markers.push({
+                            badges.push({
                                 time: candleTime,
-                                position: stkSig.pos,
+                                price: stkSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                                pos: stkSig.pos,
                                 color: stkSig.color,
-                                shape: stkSig.shape,
-                                text: stkSig.text + openTag + liveTag,
-                                size: 1,
+                                text: String(Math.round(stkSig.pct)),
                             });
                             pushedStk = true;
                             candleHasMarker = true;
                         }
-
-                        // Independent OPT signal evaluation (Secondary on Chart 1)
                         if (optSig) {
                             const sameSideConflict = pushedStk && stkSig && (stkSig.pos === optSig.pos);
                             if (!sameSideConflict) {
-                                markers.push({
+                                badges.push({
                                     time: candleTime,
-                                    position: optSig.pos,
+                                    price: optSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                                    pos: optSig.pos,
                                     color: optSig.color,
-                                    shape: optSig.shape,
-                                    text: optSig.text + openTag + liveTag,
-                                    size: 1,
+                                    text: String(Math.round(optSig.pct)),
                                 });
                                 candleHasMarker = true;
                             }
                         }
                     }
 
-                    if (!candleHasMarker) {
-                        if (isOpenCandle) {
-                            markers.push({
-                                time: candleTime,
-                                position: 'aboveBar',
-                                color: '#38bdf8',
-                                shape: 'arrowDown',
-                                text: 'TODAY',
-                                size: 1,
-                            });
-                        } else if (isCandleLive) {
-                            markers.push({
-                                time: candleTime,
-                                position: 'aboveBar',
-                                color: '#38bdf8',
-                                shape: 'arrowDown',
-                                text: '⏳ LIVE',
-                                size: 1,
-                            });
-                        }
+                    if (isOpenCandle) {
+                        markers.push({
+                            time: candleTime,
+                            position: 'aboveBar',
+                            color: '#38bdf8',
+                            shape: 'arrowDown',
+                            text: 'TODAY',
+                            size: 1,
+                        });
+                    } else if (isCandleLive && !candleHasMarker) {
+                        markers.push({
+                            time: candleTime,
+                            position: 'aboveBar',
+                            color: '#38bdf8',
+                            shape: 'arrowDown',
+                            text: '⏳ LIVE',
+                            size: 1,
+                        });
                     }
                 });
             } else {
@@ -11404,6 +11375,9 @@
             markers.sort((a, b) => a.time - b.time);
             window._wCandleMarkers = markers;
             wCandleSeries.setMarkers(markers);
+            if (typeof setSeriesCircleBadges === 'function') {
+                setSeriesCircleBadges(wCandleSeries, wChart, badges);
+            }
             window._wTodayFirstTime = todayCandles.length > 0 ? todayCandles[0].time : null;
             window._wYesterdayLastTime = yesterdayCandles.length > 0 ? yesterdayCandles[yesterdayCandles.length - 1].time : null;
             if (wChart) adjustChartTimeScale(wChart, todayCandles, yesterdayCandles, wTimeframe);
@@ -11477,6 +11451,7 @@
             oCandleSeries.setData(displayCandles);
 
             const markerMode = alarmSettings.optionsMarkerMode || (alarmSettings.optionsShowMarkers ? 'breach' : 'off');
+            const badges = [];
             const markers = [];
 
             const showOptions = (alarmSettings.chart2ShowOptions !== false);
@@ -11580,127 +11555,109 @@
                     // Option candidate (Primary on Chart 2)
                     let optSig = null;
                     if (showOptions && cleanOptBull && isCandleGreen) {
-                        const isDiv = showStocks && sBear;
-                        optSig = { type: 'opt', pos: 'belowBar', shape: 'arrowUp', color: isDiv ? '#a855f7' : '#10b981', text: isDiv ? `OPT ${oPct}% 📊DIV` : `OPT ${oPct}%`, pct: oPct, isDiv };
+                        optSig = { type: 'opt', pos: 'belowBar', color: '#a855f7', pct: oPct };
                     } else if (showOptions && cleanOptBear && !isCandleGreen) {
-                        const isDiv = showStocks && sBull;
-                        optSig = { type: 'opt', pos: 'aboveBar', shape: 'arrowDown', color: isDiv ? '#ec4899' : '#ef4444', text: isDiv ? `OPT ${oPct}% 📊DIV` : `OPT ${oPct}%`, pct: oPct, isDiv };
+                        optSig = { type: 'opt', pos: 'aboveBar', color: '#a855f7', pct: oPct };
                     } else if (showTrap && oBear && isCandleGreen) {
-                        optSig = { type: 'opt_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${oPct}%`, pct: oPct };
+                        optSig = { type: 'opt_trap', pos: 'aboveBar', color: '#f59e0b', pct: oPct };
                     } else if (showTrap && oBull && !isCandleGreen) {
-                        optSig = { type: 'opt_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${oPct}%`, pct: oPct };
+                        optSig = { type: 'opt_trap', pos: 'belowBar', color: '#f59e0b', pct: oPct };
                     }
 
                     // Stock candidate (Secondary on Chart 2)
                     let stkSig = null;
                     if (showStocks && cleanStkBull && isCandleGreen) {
-                        stkSig = { type: 'stk', pos: 'belowBar', shape: 'arrowUp', color: '#38bdf8', text: `STK ${sPct}%`, pct: sPct };
+                        stkSig = { type: 'stk', pos: 'belowBar', color: '#0ea5e9', pct: sPct };
                     } else if (showStocks && cleanStkBear && !isCandleGreen) {
-                        stkSig = { type: 'stk', pos: 'aboveBar', shape: 'arrowDown', color: '#fb7185', text: `STK ${sPct}%`, pct: sPct };
+                        stkSig = { type: 'stk', pos: 'aboveBar', color: '#0ea5e9', pct: sPct };
                     } else if (showTrap && sBear && isCandleGreen) {
-                        stkSig = { type: 'stk_trap', pos: 'aboveBar', shape: 'arrowDown', color: '#f59e0b', text: `🐻 BEAR TRAP ${sPct}%`, pct: sPct };
+                        stkSig = { type: 'stk_trap', pos: 'aboveBar', color: '#f59e0b', pct: sPct };
                     } else if (showTrap && sBull && !isCandleGreen) {
-                        stkSig = { type: 'stk_trap', pos: 'belowBar', shape: 'arrowUp', color: '#06b6d4', text: `🐂 BULL TRAP ${sPct}%`, pct: sPct };
+                        stkSig = { type: 'stk_trap', pos: 'belowBar', color: '#f59e0b', pct: sPct };
                     }
 
-                    // Always preserve the signal whenever OPT or STK criteria are met
-                    const applyFilters = (sig) => {
-                        return sig;
-                    };
-
-                    optSig = applyFilters(optSig);
-                    stkSig = applyFilters(stkSig);
-
-                    // Check Confluence first (Both agree with same candle direction)
+                    // Check Confluence first (Both agree with same candle direction -> average & merge)
                     let confSig = null;
                     if (optSig && stkSig && optSig.pos === stkSig.pos) {
                         const isBull = (optSig.pos === 'belowBar');
+                        const avgPct = Math.round((Number(optSig.pct || 0) + Number(stkSig.pct || 0)) / 2);
                         if (optSig.type === 'opt' && stkSig.type === 'stk') {
                             confSig = {
                                 pos: optSig.pos,
-                                shape: optSig.shape,
-                                color: isBull ? '#10b981' : '#ef4444',
-                                text: `🔥 CONF ${oPct}%`,
-                                pct: oPct,
+                                color: isBull ? '#10b981' : '#f43f5e',
+                                ringColor: '#fde047',
+                                pct: avgPct,
                             };
                         } else if (optSig.type === 'opt_trap' && stkSig.type === 'stk_trap') {
-                            const p = Math.max(oPct, sPct);
                             confSig = {
                                 pos: optSig.pos,
-                                shape: optSig.shape,
-                                color: isBull ? '#06b6d4' : '#f59e0b',
-                                text: isBull ? `🐂 CONF BULL TRAP ${p}%` : `🐻 CONF BEAR TRAP ${p}%`,
-                                pct: p,
+                                color: '#f59e0b',
+                                ringColor: '#fde047',
+                                pct: avgPct,
                             };
                         }
                     }
 
                     let candleHasMarker = false;
+                    const priceAnchorAbove = Number(c.high ?? c.close ?? 0);
+                    const priceAnchorBelow = Number(c.low ?? c.close ?? 0);
 
-                    // Display every triggered OPT or STK signal whenever triggered and enabled
                     if (confSig) {
-                        markers.push({
+                        badges.push({
                             time: candleTime,
-                            position: confSig.pos,
+                            price: confSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                            pos: confSig.pos,
                             color: confSig.color,
-                            shape: confSig.shape,
-                            text: confSig.text + openTag + liveTag,
-                            size: 1,
+                            ringColor: confSig.ringColor,
+                            text: String(Math.round(confSig.pct)),
                         });
                         candleHasMarker = true;
                     } else {
-                        // Independent OPT signal evaluation (Primary on Chart 2)
                         let pushedOpt = false;
                         if (optSig) {
-                            markers.push({
+                            badges.push({
                                 time: candleTime,
-                                position: optSig.pos,
+                                price: optSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                                pos: optSig.pos,
                                 color: optSig.color,
-                                shape: optSig.shape,
-                                text: optSig.text + openTag + liveTag,
-                                size: 1,
+                                text: String(Math.round(optSig.pct)),
                             });
                             pushedOpt = true;
                             candleHasMarker = true;
                         }
-
-                        // Independent STK signal evaluation (Secondary on Chart 2)
                         if (stkSig) {
                             const sameSideConflict = pushedOpt && optSig && (optSig.pos === stkSig.pos);
                             if (!sameSideConflict) {
-                                markers.push({
+                                badges.push({
                                     time: candleTime,
-                                    position: stkSig.pos,
+                                    price: stkSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                                    pos: stkSig.pos,
                                     color: stkSig.color,
-                                    shape: stkSig.shape,
-                                    text: stkSig.text + openTag + liveTag,
-                                    size: 1,
+                                    text: String(Math.round(stkSig.pct)),
                                 });
                                 candleHasMarker = true;
                             }
                         }
                     }
 
-                    if (!candleHasMarker) {
-                        if (isOpenCandle) {
-                            markers.push({
-                                time: candleTime,
-                                position: 'aboveBar',
-                                color: '#818cf8',
-                                shape: 'arrowDown',
-                                text: 'TODAY',
-                                size: 1,
-                            });
-                        } else if (isCandleLive) {
-                            markers.push({
-                                time: candleTime,
-                                position: 'aboveBar',
-                                color: '#a855f7',
-                                shape: 'arrowDown',
-                                text: '⏳ LIVE',
-                                size: 1,
-                            });
-                        }
+                    if (isOpenCandle) {
+                        markers.push({
+                            time: candleTime,
+                            position: 'aboveBar',
+                            color: '#818cf8',
+                            shape: 'arrowDown',
+                            text: 'TODAY',
+                            size: 1,
+                        });
+                    } else if (isCandleLive && !candleHasMarker) {
+                        markers.push({
+                            time: candleTime,
+                            position: 'aboveBar',
+                            color: '#a855f7',
+                            shape: 'arrowDown',
+                            text: '⏳ LIVE',
+                            size: 1,
+                        });
                     }
                 });
             } else {
@@ -11718,6 +11675,9 @@
             markers.sort((a, b) => a.time - b.time);
             window._oCandleMarkers = markers;
             oCandleSeries.setMarkers(markers);
+            if (typeof setSeriesCircleBadges === 'function') {
+                setSeriesCircleBadges(oCandleSeries, oChart, badges);
+            }
             window._oTodayFirstTime = todayCandles.length > 0 ? todayCandles[0].time : null;
             window._oYesterdayLastTime = yesterdayCandles.length > 0 ? yesterdayCandles[yesterdayCandles.length - 1].time : null;
             if (oChart) adjustChartTimeScale(oChart, todayCandles, yesterdayCandles, oTimeframe);
@@ -11740,6 +11700,98 @@
         if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode && typeof applyBarReplaySlice === 'function') {
             applyBarReplaySlice(activeCandleIndex);
         }
+    }
+
+    // ── Circle Badge Primitive (Lightweight Charts v4.2.3 ISeriesPrimitive) ──────
+    class CircleBadgeSeriesPrimitive {
+        constructor() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+            this._badges = [];
+        }
+        attached({ chart, series, requestUpdate }) {
+            this._chart = chart;
+            this._series = series;
+            this._requestUpdate = requestUpdate;
+        }
+        detached() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+        }
+        setBadges(badges) {
+            this._badges = Array.isArray(badges) ? badges : [];
+            if (this._requestUpdate) this._requestUpdate();
+        }
+        updateAllViews() {}
+        paneViews() {
+            const self = this;
+            return [{
+                zOrder: () => 'top',
+                renderer: () => ({
+                    draw: (target) => {
+                        if (!self._chart || !self._series || !self._badges.length) return;
+                        const timeScale = self._chart.timeScale();
+                        target.useBitmapCoordinateSpace((scope) => {
+                            const ctx = scope.context;
+                            const hR = scope.horizontalPixelRatio;
+                            const vR = scope.verticalPixelRatio;
+                            const r = 9 * Math.min(hR, vR);
+                            const stackCount = {};
+
+                            ctx.save();
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.font = `bold ${Math.round(9 * vR)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+
+                            for (let i = 0; i < self._badges.length; i++) {
+                                const b = self._badges[i];
+                                const x = timeScale.timeToCoordinate(b.time);
+                                const y = self._series.priceToCoordinate(b.price);
+                                if (x === null || y === null) continue;
+
+                                const stackKey = `${b.time}_${b.pos}`;
+                                const sIdx = stackCount[stackKey] || 0;
+                                stackCount[stackKey] = sIdx + 1;
+
+                                const cx = x * hR;
+                                const dir = (b.pos === 'aboveBar') ? -1 : 1;
+                                const cy = (y * vR) + dir * ((14 + sIdx * 20) * vR);
+
+                                ctx.beginPath();
+                                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                                ctx.fillStyle = b.color || '#0ea5e9';
+                                ctx.fill();
+
+                                if (b.ringColor) {
+                                    ctx.lineWidth = 1.8 * Math.min(hR, vR);
+                                    ctx.strokeStyle = b.ringColor;
+                                    ctx.stroke();
+                                } else {
+                                    ctx.lineWidth = 1 * Math.min(hR, vR);
+                                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+                                    ctx.stroke();
+                                }
+
+                                ctx.fillStyle = '#ffffff';
+                                ctx.fillText(String(b.text || ''), cx, cy + 0.5 * vR);
+                            }
+                            ctx.restore();
+                        });
+                    }
+                })
+            }];
+        }
+    }
+
+    function setSeriesCircleBadges(series, chart, badges) {
+        if (!series || typeof series.attachPrimitive !== 'function') return;
+        if (!series._circleBadgePrimitive) {
+            series._circleBadgePrimitive = new CircleBadgeSeriesPrimitive();
+            series.attachPrimitive(series._circleBadgePrimitive);
+        }
+        series._circleBadgePrimitive.setBadges(badges);
     }
 
     // ── 8. Render Column 2 (Right 25%): 3 Rows ────────────────────────────────────
@@ -11824,6 +11876,17 @@
                             tension: 0.1,
                             yAxisID: 'y1',
                             hidden: toiSeriesVisibility.spot === false,
+                        },
+                        {
+                            label: 'OI Skew %',
+                            data: computeToiSkewSeries(callOi, putOi),
+                            borderColor: '#a855f7',
+                            borderDash: [4, 2],
+                            borderWidth: 1.8,
+                            pointRadius: 1.5,
+                            tension: 0.2,
+                            yAxisID: 'y2',
+                            hidden: toiSeriesVisibility.skew === false,
                         }
                     ]
                 },
@@ -11846,6 +11909,10 @@
                             callbacks: {
                                 label: function(ctx) {
                                     if (ctx.dataset.yAxisID === 'y1') return `Spot Price: ${Number(ctx.parsed.y).toFixed(2)}`;
+                                    if (ctx.dataset.yAxisID === 'y2') {
+                                        const v = Number(ctx.parsed.y);
+                                        return `OI Skew %: ${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+                                    }
                                     if (ctx.dataset.label.includes('Sentiment')) return `Sentiment (Diff): ${fmt(ctx.parsed.y)}`;
                                     return `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`;
                                 }
@@ -11879,6 +11946,20 @@
                                 color: '#06b6d4',
                                 callback: val => Number(val).toFixed(0)
                             }
+                        },
+                        y2: {
+                            type: 'linear',
+                            display: toiSeriesVisibility.skew !== false,
+                            position: 'right',
+                            min: -100,
+                            max: 100,
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                font: { size: 8, family: 'monospace' },
+                                color: '#c084fc',
+                                stepSize: 50,
+                                callback: val => (val > 0 ? '+' : '') + Number(val).toFixed(0) + '%'
+                            }
                         }
                     }
                 }
@@ -11899,6 +11980,18 @@
         }
     }
 
+    function computeToiSkewSeries(callOiArr, putOiArr) {
+        const len = Math.max((callOiArr || []).length, (putOiArr || []).length);
+        const out = [];
+        for (let i = 0; i < len; i++) {
+            const ce = Number((callOiArr || [])[i] || 0);
+            const pe = Number((putOiArr || [])[i] || 0);
+            const maxOi = Math.max(Math.abs(pe), Math.abs(ce));
+            out.push(maxOi > 0 ? Number((((pe - ce) / maxOi) * 100).toFixed(1)) : 0);
+        }
+        return out;
+    }
+
     // ── 8b. Dynamically Slice Trending OI & Sentiment Chart to Active Candle Time ─
     function sliceTrendingOiChartToTime(timeStr = null) {
         if (!toiChartInstance || !trendingOiData?.chart?.labels) return;
@@ -11908,6 +12001,7 @@
         const fullPutOi = chartData.put_oi || [];
         const fullSentiment = chartData.sentiment || [];
         const fullSpot = chartData.spot || [];
+        const fullSkew = computeToiSkewSeries(fullCallOi, fullPutOi);
 
         if (!timeStr) {
             // Restore full available series
@@ -11916,6 +12010,7 @@
             if (toiChartInstance.data.datasets[1]) toiChartInstance.data.datasets[1].data = [...fullPutOi];
             if (toiChartInstance.data.datasets[2]) toiChartInstance.data.datasets[2].data = [...fullSentiment];
             if (toiChartInstance.data.datasets[3]) toiChartInstance.data.datasets[3].data = [...fullSpot];
+            if (toiChartInstance.data.datasets[4]) toiChartInstance.data.datasets[4].data = [...fullSkew];
             toiChartInstance.update('none');
             updateTrendingOiDiffBadge(fullLabels.length - 1);
             return;
@@ -11943,6 +12038,7 @@
             if (toiChartInstance.data.datasets[1]) toiChartInstance.data.datasets[1].data = fullPutOi.slice(0, sliceCount);
             if (toiChartInstance.data.datasets[2]) toiChartInstance.data.datasets[2].data = fullSentiment.slice(0, sliceCount);
             if (toiChartInstance.data.datasets[3]) toiChartInstance.data.datasets[3].data = fullSpot.slice(0, sliceCount);
+            if (toiChartInstance.data.datasets[4]) toiChartInstance.data.datasets[4].data = fullSkew.slice(0, sliceCount);
             toiChartInstance.update('none');
             updateTrendingOiDiffBadge(matchIdx);
         }
@@ -13458,7 +13554,7 @@
 
         // Stocks Chart: STK: ON, OPT: OFF
         alarmSettings.chart1ShowStocks = true;
-        alarmSettings.chart1ShowOptions = false;
+        alarmSettings.chart1ShowOptions = true;
 
         // Options Chart: STK: ON, OPT: ON
         alarmSettings.chart2ShowStocks = true;
@@ -17204,7 +17300,7 @@
         const buildupSlots = { LB: [], SB: [], SC: [], LU: [] };
 
         slotList.forEach(tStr => {
-            if (!tStr || tStr <= '09:25') return; // Ignore <= 09:25 open volatility
+            if (!tStr || tStr <= '09:15') return; // Ignore <= 09:15 open volatility
             const [hh, mm] = tStr.split(':').map(Number);
             const curMin = hh * 60 + mm;
             let matchedCol = null;
@@ -17261,12 +17357,12 @@
         if (!tStr || typeof get5mBuildupForTime !== 'function') return null;
         if (!opts.silent && window._activePanicTimeStr && tStr !== window._activePanicTimeStr) return null;
 
-        // Ignore <= 09:25 volatile open
-        if (tStr <= '09:25') {
+        // Ignore <= 09:15 volatile open
+        if (tStr <= '09:15') {
             const ignoredSig = {
                 state: 'NONE', regime: 'OPEN_VOLATILITY', tier: 'NONE', majCount: 0,
                 domVal: 0, domPct: 0, probPct: 0, roleTag: '', has500: false, isDayTop3: false,
-                shortTitle: 'OPEN VOL', detail: 'Ignored (≤ 09:25 open volatility)', bullPct: 0, bearPct: 0
+                shortTitle: 'OPEN VOL', detail: 'Ignored (≤ 09:15 open volatility)', bullPct: 0, bearPct: 0
             };
             if (!opts.silent) handleSellerPanicUpdate(tStr, ignoredSig, opts);
             return ignoredSig;
@@ -17554,9 +17650,9 @@
 
         visibleSlots.forEach(tStr => {
             const isActive = (activeTimeStr && tStr === activeTimeStr);
-            if (tStr <= '09:25') {
+            if (tStr <= '09:15') {
                 html += `
-                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex items-center justify-between px-2 py-1 rounded-md border border-gray-800/60 bg-gray-900/35 opacity-60 cursor-pointer ${isActive ? 'ring-2 ring-cyan-400 bg-cyan-950/45 opacity-100' : ''}">
+                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="shrink-0 flex items-center justify-between px-2 py-1 rounded-md border border-gray-800/60 bg-gray-900/35 opacity-60 cursor-pointer ${isActive ? 'ring-2 ring-cyan-400 bg-cyan-950/45 opacity-100' : ''}">
                         <span class="text-[10.5px] font-bold text-slate-300">${tStr}</span>
                         <span class="text-[9.5px] text-slate-500 uppercase">OPEN VOLATILITY</span>
                     </div>
@@ -17582,7 +17678,7 @@
             if (top8.length === 0) {
                 gapCount++;
                 html += `
-                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-dashed border-gray-700/70 bg-gray-900/40 cursor-pointer hover:bg-gray-800/60 ${isActive ? 'ring-2 ring-cyan-400 bg-cyan-950/45' : ''}">
+                    <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="shrink-0 flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-dashed border-gray-700/70 bg-gray-900/40 cursor-pointer hover:bg-gray-800/60 ${isActive ? 'ring-2 ring-cyan-400 bg-cyan-950/45' : ''}">
                         <span class="text-[10.5px] font-bold text-gray-500 w-10 shrink-0">${tStr}</span>
                         <div class="flex-1 text-center text-[10px] text-gray-500 tracking-wider">NO OI DATA</div>
                     </div>
@@ -17601,14 +17697,14 @@
             let barHtml = '';
             if (ceVal > 0 && peVal > 0) {
                 const totVal = Math.max(0.1, ceVal + peVal);
-                const ceW = Math.max(26, Math.min(74, (ceVal / totVal) * 100));
+                const ceW = Math.max(36, Math.min(64, (ceVal / totVal) * 100));
                 const peW = 100 - ceW;
                 barHtml = `
-                    <div style="width:${ceW.toFixed(1)}%;background:${TOP8_COLOR_MAP[ceDom.key]}" class="h-full flex items-center justify-center border-r-2 border-slate-950 px-1" title="CE Dominant ${ceDom.key}: ${ceVal.toFixed(1)}L (${ceDom.cnt} strikes)">
-                        <span class="text-[9.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate">CE ${ceVal.toFixed(0)}L(${ceDom.cnt}) ${ceDom.key}</span>
+                    <div style="width:${ceW.toFixed(1)}%;background:${TOP8_COLOR_MAP[ceDom.key]}" class="h-full flex items-center justify-center border-r-2 border-slate-950 px-0.5 overflow-hidden" title="CE Dominant ${ceDom.key}: ${ceVal.toFixed(1)}L (${ceDom.cnt} strikes)">
+                        <span class="text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">CE ${ceVal.toFixed(0)}L(${ceDom.cnt}) ${ceDom.key}</span>
                     </div>
-                    <div style="width:${peW.toFixed(1)}%;background:${TOP8_COLOR_MAP[peDom.key]}" class="h-full flex items-center justify-center px-1" title="PE Dominant ${peDom.key}: ${peVal.toFixed(1)}L (${peDom.cnt} strikes)">
-                        <span class="text-[9.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate">PE ${peVal.toFixed(0)}L(${peDom.cnt}) ${peDom.key}</span>
+                    <div style="width:${peW.toFixed(1)}%;background:${TOP8_COLOR_MAP[peDom.key]}" class="h-full flex items-center justify-center px-0.5 overflow-hidden" title="PE Dominant ${peDom.key}: ${peVal.toFixed(1)}L (${peDom.cnt} strikes)">
+                        <span class="text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">PE ${peVal.toFixed(0)}L(${peDom.cnt}) ${peDom.key}</span>
                     </div>
                 `;
             } else {
@@ -17616,11 +17712,11 @@
                 const topTwo = getTopTwoSideBuildups(onlySide === 'CE' ? b?.CE : b?.PE);
                 const sideTotal = Math.max(0.1, topTwo.reduce((s, x) => s + x.val, 0));
                 barHtml = topTwo.map((seg, idx) => {
-                    const w = topTwo.length === 1 ? 100 : Math.max(28, Math.min(72, (seg.val / sideTotal) * 100));
+                    const w = topTwo.length === 1 ? 100 : Math.max(36, Math.min(64, (seg.val / sideTotal) * 100));
                     const borderCls = (topTwo.length === 2 && idx === 0) ? 'border-r-2 border-slate-950' : '';
                     return `
-                        <div style="width:${w.toFixed(1)}%;background:${TOP8_COLOR_MAP[seg.key]}" class="h-full flex items-center justify-center ${borderCls} px-1" title="${onlySide} ${seg.key}: ${seg.val.toFixed(1)}L (${seg.cnt} strikes)">
-                            <span class="text-[9.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] truncate">${onlySide} ${seg.val.toFixed(0)}L(${seg.cnt}) ${seg.key}</span>
+                        <div style="width:${w.toFixed(1)}%;background:${TOP8_COLOR_MAP[seg.key]}" class="h-full flex items-center justify-center ${borderCls} px-0.5 overflow-hidden" title="${onlySide} ${seg.key}: ${seg.val.toFixed(1)}L (${seg.cnt} strikes)">
+                            <span class="text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">${onlySide} ${seg.val.toFixed(0)}L(${seg.cnt}) ${seg.key}</span>
                         </div>
                     `;
                 }).join('');
@@ -17673,22 +17769,22 @@
             const roleText = sig?.roleTag === 'BUYERS' ? 'BUYERS' : 'SELLERS';
 
             html += `
-                <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="flex flex-col gap-1 px-2 py-1.5 rounded-md cursor-pointer hover:brightness-110 transition ${rowBorder} ${activeRing}">
-                    <div class="flex items-center justify-between leading-none gap-1">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[11.5px] font-extrabold ${isActive ? 'text-cyan-300' : 'text-white'}">${tStr}</span>
-                            ${isActive ? '<span class="px-1 py-0.5 rounded bg-cyan-500/30 border border-cyan-400 text-cyan-200 text-[8.5px] font-black">SELECTED</span>' : ''}
-                            <span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${probCls}">${prob}%</span>
+                <div onclick="jumpToTop8SlotTime('${tStr}')" data-slot-time="${tStr}" class="shrink-0 flex flex-col gap-1 px-1.5 py-1.5 rounded-md cursor-pointer hover:brightness-110 transition overflow-hidden ${rowBorder} ${activeRing}">
+                    <div class="flex items-center justify-between leading-none gap-1 min-w-0">
+                        <div class="flex items-center gap-1 min-w-0">
+                            ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 animate-pulse" title="Selected Candle"></span>' : ''}
+                            <span class="text-[10.5px] font-extrabold shrink-0 ${isActive ? 'text-cyan-300' : 'text-white'}">${tStr}</span>
+                            <span class="px-1 py-0.5 rounded border text-[9px] font-black shrink-0 ${probCls}">${prob}%</span>
                             ${tags.join('')}
                         </div>
-                        <span class="px-1.5 py-0.5 rounded border text-[10px] font-black tracking-wide ${dirBadgeCls}">${dirLabel}</span>
+                        <span class="px-1.5 py-0.5 rounded border text-[9.5px] font-black tracking-wide shrink-0 ${dirBadgeCls}">${dirLabel}</span>
                     </div>
-                    <div class="relative w-full h-5 rounded overflow-hidden flex bg-slate-900 border border-slate-800">
+                    <div class="relative w-full h-5 shrink-0 rounded overflow-hidden flex bg-slate-900 border border-slate-800">
                         ${barHtml}
                     </div>
-                    <div class="flex items-center justify-between leading-none gap-1 pt-0.5">
-                        <span class="${bottomCallCls} tracking-wide">${bottomCallText}</span>
-                        <span class="text-[9.5px] font-bold ${sig?.roleTag === 'BUYERS' ? 'text-emerald-400/90' : 'text-rose-400/90'} shrink-0">${roleText}</span>
+                    <div class="flex items-center justify-between leading-none gap-1 pt-0.5 min-w-0">
+                        <span class="${bottomCallCls} tracking-wide truncate">${bottomCallText}</span>
+                        <span class="text-[9px] font-bold ${sig?.roleTag === 'BUYERS' ? 'text-emerald-400/90' : 'text-rose-400/90'} shrink-0">${roleText}</span>
                     </div>
                 </div>
             `;
@@ -18081,6 +18177,10 @@
                         openLots: entryLots,
                         bookedLots: 0,
                         bookedPnlRupees: 0,
+                        maxPnlRupees: 0,
+                        minPnlRupees: 0,
+                        maxPnlPoints: 0,
+                        minPnlPoints: 0,
                         openPnlRupees: 0,
                         baseSl: baseSl,
                         currentSl: baseSl,
@@ -18218,16 +18318,36 @@
                 currentTrade.pnlPoints = Math.round((currentTrade.pnlRupees / (currentTrade.entryLots * currentTrade.lotSize)) * 10) / 10;
                 currentTrade.mfePoints = Math.max(currentTrade.mfePoints, m2mCalc.pointsGain);
                 currentTrade.maePoints = Math.min(currentTrade.maePoints, m2mCalc.pointsGain);
+                currentTrade.maxPnlRupees = Math.max(currentTrade.maxPnlRupees ?? currentTrade.pnlRupees, currentTrade.pnlRupees);
+                currentTrade.minPnlRupees = Math.min(currentTrade.minPnlRupees ?? currentTrade.pnlRupees, currentTrade.pnlRupees);
+                currentTrade.maxPnlPoints = Math.max(currentTrade.maxPnlPoints ?? currentTrade.pnlPoints, currentTrade.pnlPoints);
+                currentTrade.minPnlPoints = Math.min(currentTrade.minPnlPoints ?? currentTrade.pnlPoints, currentTrade.pnlPoints);
 
-                // Calculate Dual Leg Metrics (Seller vs Buyer)
+                // Calculate Dual Leg Metrics (Seller vs Buyer) using real option snapshots + live WebSocket LTP
                 const legMetrics = calcLegMetrics(currentTrade.direction, currentTrade.entrySpot, cClose, i, currentTrade.entryIndex);
-                const sellEntryReal = (currentTrade.action === 'SELL' && currentTrade.entryOptPrice > 0) ? currentTrade.entryOptPrice : legMetrics.seller.entryOpt;
-                const sellCurReal = (currentTrade.action === 'SELL' && currentTrade.currentOptPrice > 0) ? currentTrade.currentOptPrice : legMetrics.seller.curOpt;
+                const atmRounded = currentTrade.atmStrike || Math.round(currentTrade.entrySpot / 100) * 100;
+                const sellStrike = isBull ? (atmRounded - 100) : (atmRounded + 100);
+                const sellOptType = isBull ? 'PE' : 'CE';
+                const buyStrike = atmRounded;
+                const buyOptType = isBull ? 'CE' : 'PE';
+
+                const sellEntrySnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(currentTrade.entryTime, sellStrike, sellOptType) : null;
+                if (!sellEntrySnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(currentTrade.entryTime);
+                const sellCurSnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(tStr, sellStrike, sellOptType) : null;
+                if (!sellCurSnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(tStr);
+                const sellLiveWs = (i === upToIndex && typeof getLiveOptionLtp === 'function') ? getLiveOptionLtp(sellStrike, sellOptType) : null;
+
+                const sellEntryReal = (currentTrade.action === 'SELL' && currentTrade.entryOptPrice > 0)
+                    ? currentTrade.entryOptPrice
+                    : ((sellEntrySnap && Number(sellEntrySnap.ltp) > 0) ? Math.round(Number(sellEntrySnap.ltp) * 10) / 10 : legMetrics.seller.entryOpt);
+                const sellCurReal = (currentTrade.action === 'SELL' && currentTrade.currentOptPrice > 0)
+                    ? currentTrade.currentOptPrice
+                    : (sellLiveWs !== null ? Math.round(sellLiveWs * 10) / 10 : ((sellCurSnap && Number(sellCurSnap.ltp) > 0) ? Math.round(Number(sellCurSnap.ltp) * 10) / 10 : legMetrics.seller.curOpt));
                 const sellPtsReal = Math.round((sellEntryReal - sellCurReal) * 10) / 10;
                 currentTrade.sellerLeg = {
                     action: 'SELL',
-                    strike: isBull ? ((currentTrade.atmStrike || Math.round(currentTrade.entrySpot / 100) * 100) - 100) : ((currentTrade.atmStrike || Math.round(currentTrade.entrySpot / 100) * 100) + 100),
-                    optType: isBull ? 'PE' : 'CE',
+                    strike: sellStrike,
+                    optType: sellOptType,
                     entryOpt: sellEntryReal,
                     curOpt: sellCurReal,
                     pnlPoints: sellPtsReal,
@@ -18235,13 +18355,24 @@
                     delta: 0.35,
                     thetaRate: legMetrics.seller.thetaRate
                 };
-                const buyEntryReal = (currentTrade.action === 'BUY' && currentTrade.entryOptPrice > 0) ? currentTrade.entryOptPrice : legMetrics.buyer.entryOpt;
-                const buyCurReal = (currentTrade.action === 'BUY' && currentTrade.currentOptPrice > 0) ? currentTrade.currentOptPrice : legMetrics.buyer.curOpt;
+
+                const buyEntrySnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(currentTrade.entryTime, buyStrike, buyOptType) : null;
+                if (!buyEntrySnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(currentTrade.entryTime);
+                const buyCurSnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(tStr, buyStrike, buyOptType) : null;
+                if (!buyCurSnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(tStr);
+                const buyLiveWs = (i === upToIndex && typeof getLiveOptionLtp === 'function') ? getLiveOptionLtp(buyStrike, buyOptType) : null;
+
+                const buyEntryReal = (currentTrade.action === 'BUY' && currentTrade.entryOptPrice > 0)
+                    ? currentTrade.entryOptPrice
+                    : ((buyEntrySnap && Number(buyEntrySnap.ltp) > 0) ? Math.round(Number(buyEntrySnap.ltp) * 10) / 10 : legMetrics.buyer.entryOpt);
+                const buyCurReal = (currentTrade.action === 'BUY' && currentTrade.currentOptPrice > 0)
+                    ? currentTrade.currentOptPrice
+                    : (buyLiveWs !== null ? Math.round(buyLiveWs * 10) / 10 : ((buyCurSnap && Number(buyCurSnap.ltp) > 0) ? Math.round(Number(buyCurSnap.ltp) * 10) / 10 : legMetrics.buyer.curOpt));
                 const buyPtsReal = Math.round((buyCurReal - buyEntryReal) * 10) / 10;
                 currentTrade.buyerLeg = {
                     action: 'BUY',
-                    strike: currentTrade.atmStrike || Math.round(currentTrade.entrySpot / 100) * 100,
-                    optType: isBull ? 'CE' : 'PE',
+                    strike: buyStrike,
+                    optType: buyOptType,
                     entryOpt: buyEntryReal,
                     curOpt: buyCurReal,
                     pnlPoints: buyPtsReal,
@@ -18671,6 +18802,10 @@
                                     openLots: entryLots,
                                     bookedLots: 0,
                                     bookedPnlRupees: 0,
+                                    maxPnlRupees: 0,
+                                    minPnlRupees: 0,
+                                    maxPnlPoints: 0,
+                                    minPnlPoints: 0,
                                     openPnlRupees: 0,
                                     baseSl: baseSl,
                                     currentSl: baseSl,
@@ -18922,6 +19057,15 @@
             activeTrade.openPnlRupees = Math.round(activeTrade.openLots * ptsGain * activeTrade.lotSize);
             activeTrade.pnlRupees = activeTrade.bookedPnlRupees + activeTrade.openPnlRupees;
             activeTrade.pnlPoints = Math.round((activeTrade.pnlRupees / (activeTrade.entryLots * activeTrade.lotSize)) * 10) / 10;
+            activeTrade.maxPnlRupees = Math.max(activeTrade.maxPnlRupees ?? activeTrade.pnlRupees, activeTrade.pnlRupees);
+            activeTrade.minPnlRupees = Math.min(activeTrade.minPnlRupees ?? activeTrade.pnlRupees, activeTrade.pnlRupees);
+            activeTrade.maxPnlPoints = Math.max(activeTrade.maxPnlPoints ?? activeTrade.pnlPoints, activeTrade.pnlPoints);
+            activeTrade.minPnlPoints = Math.min(activeTrade.minPnlPoints ?? activeTrade.pnlPoints, activeTrade.pnlPoints);
+
+            const atMaxPnl = document.getElementById('at-max-pnl');
+            if (atMaxPnl) atMaxPnl.textContent = `${activeTrade.maxPnlRupees >= 0 ? '+' : ''}₹${activeTrade.maxPnlRupees.toLocaleString('en-IN')}`;
+            const atMinPnl = document.getElementById('at-min-pnl');
+            if (atMinPnl) atMinPnl.textContent = `${activeTrade.minPnlRupees >= 0 ? '+' : ''}₹${activeTrade.minPnlRupees.toLocaleString('en-IN')}`;
 
             const atCurrOpt = document.getElementById('at-curr-opt');
             if (atCurrOpt) atCurrOpt.textContent = `₹${liveChosenLtp.toFixed(2)}`;
@@ -19812,6 +19956,13 @@
 
             const atMae = document.getElementById('at-mae');
             if (atMae) atMae.textContent = `${trade.maePoints.toFixed(1)} pts`;
+
+            const maxRs = Number(trade.maxPnlRupees ?? trade.pnlRupees ?? 0);
+            const minRs = Number(trade.minPnlRupees ?? trade.pnlRupees ?? 0);
+            const atMaxPnl = document.getElementById('at-max-pnl');
+            if (atMaxPnl) atMaxPnl.textContent = `${maxRs >= 0 ? '+' : ''}₹${maxRs.toLocaleString('en-IN')}`;
+            const atMinPnl = document.getElementById('at-min-pnl');
+            if (atMinPnl) atMinPnl.textContent = `${minRs >= 0 ? '+' : ''}₹${minRs.toLocaleString('en-IN')}`;
 
             const atCurrSpot = document.getElementById('at-curr-spot');
             if (atCurrSpot) atCurrSpot.textContent = Number(trade.currentSpot).toFixed(2);

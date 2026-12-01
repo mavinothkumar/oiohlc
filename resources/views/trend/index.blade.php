@@ -88,7 +88,7 @@
                         </td>
 {{--                        Expiry--}}
                         <td class="px-3 py-2 align-middle border-r border-slate-200">
-                            {{\Carbon\Carbon::parse($row['expiry_date'])->format('Y-d-m')}}
+                            {{\Carbon\Carbon::parse($row['expiry_date'])->format('Y-m-d')}}
                         </td>
 
                         {{-- Strike (merged) --}}

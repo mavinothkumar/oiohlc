@@ -1346,6 +1346,9 @@ class OrderFlowStrategyController extends Controller
         $runningCvd = 0;
         $peakBucket = null;
         $maxBucketVol = 0;
+        $activeBullAbs = null;
+        $activeBearAbs = null;
+        $bucketIdx = 0;
 
         foreach ($rawBuckets as $row) {
             $buy = (int) $row->buy_qty;
@@ -1416,22 +1419,49 @@ class OrderFlowStrategyController extends Controller
             $priceChange = round($closePrice - $openPrice, 2);
             $priceRange = round($highPrice - $lowPrice, 2);
 
-            // Wyckoff / Order Flow Effort vs Result (Divergence & Absorption)
+            // Wyckoff / Order Flow Effort vs Result (Divergence, Absorption & Failed Absorption)
             $dynamics = 'NORMAL';
             $dynamicsTag = '';
             $dynamicsColor = '';
+            $absRefTime = null;
+            $absRefLevel = null;
 
-            if ($tot >= 25000) {
+            // Expire stale absorption trackers after 6 bars (30 mins)
+            if ($activeBullAbs && ($bucketIdx - $activeBullAbs['idx']) > 6) {
+                $activeBullAbs = null;
+            }
+            if ($activeBearAbs && ($bucketIdx - $activeBearAbs['idx']) > 6) {
+                $activeBearAbs = null;
+            }
+
+            // Check Failed Absorption first (broken absorption candle = trapped traders fuel continuation)
+            if ($activeBullAbs && ($bucketIdx - $activeBullAbs['idx']) >= 1 && $closePrice < $activeBullAbs['low'] && ($delta <= -15000 || $sellRatio >= 1.5)) {
+                $dynamics = 'FAILED_BULL_ABSORPTION';
+                $dynamicsTag = '🔥 Failed Bull Abs (' . $activeBullAbs['time'] . ' Low Broken)';
+                $dynamicsColor = 'text-rose-200 bg-rose-950/90 border-rose-500';
+                $absRefTime = $activeBullAbs['time'];
+                $absRefLevel = $activeBullAbs['low'];
+                $activeBullAbs = null;
+            } elseif ($activeBearAbs && ($bucketIdx - $activeBearAbs['idx']) >= 1 && $closePrice > $activeBearAbs['high'] && ($delta >= 15000 || $buyRatio >= 1.5)) {
+                $dynamics = 'FAILED_BEAR_ABSORPTION';
+                $dynamicsTag = '🔥 Failed Bear Abs (' . $activeBearAbs['time'] . ' High Broken)';
+                $dynamicsColor = 'text-emerald-200 bg-emerald-950/90 border-emerald-500';
+                $absRefTime = $activeBearAbs['time'];
+                $absRefLevel = $activeBearAbs['high'];
+                $activeBearAbs = null;
+            } elseif ($tot >= 25000) {
                 if ($delta <= -15000 && $priceChange >= 1.0) {
                     // Heavy aggressive sell volume but price CLOSED UP: Buyers absorbed all selling!
                     $dynamics = 'BULL_ABSORPTION';
                     $dynamicsTag = '🛡️ Bull Absorption (Passive Bids)';
                     $dynamicsColor = 'text-emerald-300 bg-emerald-950/80 border-emerald-500/50';
+                    $activeBullAbs = ['time' => $row->time_bucket, 'low' => $lowPrice, 'idx' => $bucketIdx];
                 } elseif ($delta >= 15000 && $priceChange <= -1.0) {
                     // Heavy aggressive buy volume but price CLOSED DOWN: Sellers absorbed all buying!
                     $dynamics = 'BEAR_ABSORPTION';
                     $dynamicsTag = '🧱 Bear Absorption (Passive Asks)';
                     $dynamicsColor = 'text-rose-300 bg-rose-950/80 border-rose-500/50';
+                    $activeBearAbs = ['time' => $row->time_bucket, 'high' => $highPrice, 'idx' => $bucketIdx];
                 } elseif ($tot >= $alertThreshold && abs($priceChange) <= 3.5 && $priceRange <= 12.0) {
                     // Huge volume compressed into tiny range: Pressure coiling
                     $dynamics = 'VOL_COMPRESSION';
@@ -1447,6 +1477,7 @@ class OrderFlowStrategyController extends Controller
                     $dynamicsColor = 'text-orange-300 bg-orange-950/80 border-orange-500/50';
                 }
             }
+            $bucketIdx++;
 
             $buckets[] = [
                 'time' => $row->time_bucket,
@@ -1473,6 +1504,9 @@ class OrderFlowStrategyController extends Controller
                 'price_range' => $priceRange,
                 'dynamics' => $dynamics,
                 'dynamics_tag' => $dynamicsTag,
+                'dynamics_color' => $dynamicsColor,
+                'absorption_ref_time' => $absRefTime,
+                'absorption_ref_level' => $absRefLevel,
                 'dynamics_color' => $dynamicsColor,
             ];
         }

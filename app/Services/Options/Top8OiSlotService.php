@@ -87,7 +87,7 @@ class Top8OiSlotService
             $tCurr = $ts5mList[$i];
             $slotTime = Carbon::parse($tCurr)->format('H:i');
 
-            if ($slotTime <= '09:25') {
+            if ($slotTime <= '09:15') {
                 continue;
             }
 

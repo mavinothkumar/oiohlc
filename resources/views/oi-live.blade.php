@@ -41,7 +41,7 @@
                 <label class="text-gray-400 text-[11px] font-semibold uppercase tracking-wider">Date</label>
                 <input type="date" id="dateInput"
                     class="bg-gray-800 border border-gray-600 text-white rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
-                    value="{{ date('Y-m-d') }}"/>
+                    value="{{ $defaultDate ?? date('Y-m-d') }}"/>
             </div>
 
             <div class="flex flex-col gap-1">
@@ -469,7 +469,7 @@
 
         document.getElementById('resetBtn').addEventListener('click', () => {
             document.getElementById('symbolSelect').value  = 'NIFTY';
-            document.getElementById('dateInput').value     = new Date().toISOString().slice(0, 10);
+            document.getElementById('dateInput').value     = '{{ $defaultDate ?? date("Y-m-d") }}';
             document.getElementById('strikesSelect').value = '2';
             document.getElementById('expirySelect').innerHTML = '<option value="">-- Auto --</option>';
             document.getElementById('chain-thead').innerHTML = '';
