@@ -356,46 +356,51 @@ class MarketRegimeService
             ->where('expiry', $expiry)
             ->where('strike_price', $atm)
             ->whereIn('captured_at', $tsList)
-            ->get(['captured_at', 'option_type', 'ltp']);
+            ->get(['captured_at', 'option_type', 'ltp', 'volume']);
 
         $byTs = [];
         foreach ($rows as $r) {
-            $byTs[$r->captured_at][$r->option_type] = (float) $r->ltp;
+            $byTs[$r->captured_at][$r->option_type] = [
+                'ltp' => (float) $r->ltp,
+                'vol' => max(0.0, (float) ($r->volume ?? 0)),
+            ];
         }
 
-        $straddleSeries = [];
+        $cumPriceVol = 0.0;
+        $cumVol = 0.0;
+        $sumPrice = 0.0;
+        $count = 0;
+        $currentPrice = null;
+
         foreach ($tsList as $ts) {
             if (isset($byTs[$ts]['CE'], $byTs[$ts]['PE'])) {
-                $ce = $byTs[$ts]['CE'];
-                $pe = $byTs[$ts]['PE'];
+                $ce = $byTs[$ts]['CE']['ltp'];
+                $pe = $byTs[$ts]['PE']['ltp'];
                 if ($ce > 0 && $pe > 0) {
-                    $straddleSeries[] = $ce + $pe;
+                    $price = $ce + $pe;
+                    $vol = $byTs[$ts]['CE']['vol'] + $byTs[$ts]['PE']['vol'];
+                    $cumPriceVol += ($price * $vol);
+                    $cumVol += $vol;
+                    $sumPrice += $price;
+                    $count++;
+                    $currentPrice = $price;
                 }
             }
         }
 
-        if (empty($straddleSeries)) {
-            return ['price' => null, 'ema5' => null, 'state' => 'UNAVAILABLE', 'atm' => $atm];
+        if ($count === 0 || $currentPrice === null) {
+            return ['price' => null, 'vwap' => null, 'state' => 'UNAVAILABLE', 'atm' => $atm];
         }
 
-        // 5-period EMA
-        $k = 2.0 / (5.0 + 1.0);
-        $ema = $straddleSeries[0];
-        foreach ($straddleSeries as $idx => $val) {
-            if ($idx === 0) {
-                continue;
-            }
-            $ema = ($val * $k) + ($ema * (1.0 - $k));
-        }
-
-        $currentPrice = end($straddleSeries);
-        $diff = $currentPrice - $ema;
+        // Intraday Straddle VWAP (fallback to equal-weighted average if volume is 0)
+        $vwap = $cumVol > 0 ? ($cumPriceVol / $cumVol) : ($sumPrice / $count);
+        $diff = $currentPrice - $vwap;
         $state = $diff > 0.5 ? 'EXPANDING' : ($diff < -0.5 ? 'DECAYING' : 'FLAT');
 
         return [
             'atm'   => $atm,
             'price' => round($currentPrice, 2),
-            'ema5'  => round($ema, 2),
+            'vwap'  => round($vwap, 2),
             'diff'  => round($diff, 2),
             'state' => $state,
         ];
@@ -448,7 +453,7 @@ class MarketRegimeService
                 'code'  => 'SHORT_STRADDLE',
                 'label' => 'SHORT STRADDLE / SPREAD',
                 'tone'  => 'amber',
-                'hint'  => 'Positive GEX + Straddle below 5-EMA (theta decay favored).',
+                'hint'  => 'Positive GEX + Straddle below VWAP (theta decay favored).',
             ];
         }
 
@@ -480,7 +485,7 @@ class MarketRegimeService
                 'code'  => 'LONG_STRADDLE',
                 'label' => 'LONG STRADDLE / STRANGLE',
                 'tone'  => 'purple',
-                'hint'  => 'Straddle above 5-EMA with Top-3 divergence.',
+                'hint'  => 'Straddle above VWAP with Top-3 divergence.',
             ];
         }
 

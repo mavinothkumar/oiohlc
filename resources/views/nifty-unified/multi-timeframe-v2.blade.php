@@ -18141,10 +18141,13 @@
         ['v2-straddle-pill', 'v2-straddle-pill-o'].forEach(id => {
             const strEl = document.getElementById(id);
             if (strEl && mr.straddle) {
+                const atm = mr.straddle.atm ? `${mr.straddle.atm} ` : '';
                 const p = mr.straddle.price !== null ? mr.straddle.price : '--';
+                const vwap = mr.straddle.vwap !== null && mr.straddle.vwap !== undefined ? mr.straddle.vwap : '--';
                 const st = mr.straddle.state || 'FLAT';
-                const arrow = st === 'EXPANDING' ? '▲ >5EMA' : (st === 'DECAYING' ? '▼ <5EMA' : '•');
-                strEl.textContent = `Straddle: ${p} ${arrow}`;
+                const arrow = st === 'EXPANDING' ? `▲ >VWAP(${vwap})` : (st === 'DECAYING' ? `▼ <VWAP(${vwap})` : `• VWAP(${vwap})`);
+                strEl.textContent = `${atm}Strad: ${p} ${arrow}`;
+                strEl.title = `${atm}ATM Straddle (CE+PE) | Price: ${p} | Intraday VWAP: ${vwap}`;
                 strEl.className = 'px-1.5 py-0.5 rounded font-bold truncate border ' + (
                     st === 'EXPANDING' ? 'bg-purple-500/15 text-purple-300 border-purple-500/40' :
                     st === 'DECAYING' ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' :

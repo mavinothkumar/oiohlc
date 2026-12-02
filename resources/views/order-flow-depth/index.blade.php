@@ -12317,9 +12317,11 @@
         const gexEl = document.getElementById('of-gex-straddle-pill');
         if (gexEl && mr.gex && mr.straddle) {
             const gexSign = mr.gex.sign === 'NEGATIVE' ? '-VE GEX' : (mr.gex.sign === 'POSITIVE' ? '+VE GEX' : 'FLAT GEX');
-            const strState = mr.straddle.state || '--';
+            const atmTxt = mr.straddle.atm ? `${mr.straddle.atm} ` : '';
+            const strState = mr.straddle.state === 'EXPANDING' ? '>VWAP' : (mr.straddle.state === 'DECAYING' ? '<VWAP' : 'FLAT');
             const vixTxt = mr.vix && mr.vix.value !== null ? ` · VIX ${mr.vix.value}` : '';
-            gexEl.textContent = `${gexSign} · Straddle ${strState}${vixTxt}`;
+            gexEl.textContent = `${gexSign} · ${atmTxt}Strad ${strState}${vixTxt}`;
+            gexEl.title = `${atmTxt}ATM Straddle: ${mr.straddle.price ?? '--'} vs VWAP: ${mr.straddle.vwap ?? '--'}`;
         }
         const top3El = document.getElementById('of-top3-pill');
         if (top3El && mr.top3) {
