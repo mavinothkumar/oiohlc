@@ -250,14 +250,23 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 ->get();
 
             $sellerPanic = $this->computeSellerPanic($rows, $spotPrice, $expiry);
+            $timeStr = substr($capturedAt, 11, 5);
+            $marketRegime = null;
+            try {
+                $marketRegime = app(\App\Services\MarketRegimeService::class)
+                    ->getRegimeTelemetry($date, $timeStr, $expiry, $spotPrice);
+            } catch (\Throwable $e) {
+                $marketRegime = null;
+            }
 
             return response()->json([
-                'success'      => true,
-                'captured_at'  => $capturedAt,
-                'time_str'     => substr($capturedAt, 11, 5),
-                'count'        => $rows->count(),
-                'rows'         => $rows,
-                'seller_panic' => $sellerPanic,
+                'success'       => true,
+                'captured_at'   => $capturedAt,
+                'time_str'      => $timeStr,
+                'count'         => $rows->count(),
+                'rows'          => $rows,
+                'seller_panic'  => $sellerPanic,
+                'market_regime' => $marketRegime,
             ]);
         } catch (\Throwable $e) {
             return response()->json([

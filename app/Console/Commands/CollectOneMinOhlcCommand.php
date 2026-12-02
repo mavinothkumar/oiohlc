@@ -15,6 +15,7 @@ class  CollectOneMinOhlcCommand extends Command {
     private array $instruments = [
         [ 'key' => 'NSE_INDEX|Nifty 50', 'symbol' => 'NIFTY', 'exchange' => 'NSE' ],
         [ 'key' => 'NSE_INDEX|Nifty Bank', 'symbol' => 'BANKNIFTY', 'exchange' => 'NSE' ],
+        [ 'key' => 'NSE_INDEX|India VIX', 'symbol' => 'INDIAVIX', 'exchange' => 'NSE' ],
     ];
 
     /**
@@ -254,7 +255,9 @@ class  CollectOneMinOhlcCommand extends Command {
 
             $isIndex = ( $meta['instrument_type'] === 'INDEX' );
             $isEq    = ( $meta['instrument_type'] === 'EQ' );
-            $tradingSymbol = $isIndex ? ($inst['symbol'] === 'BANKNIFTY' ? 'Nifty Bank' : 'Nifty 50') : ($isEq ? ($meta['symbol'] ?? $inst['symbol']) : $inst['symbol']);
+            $tradingSymbol = $isIndex
+                ? ($inst['symbol'] === 'BANKNIFTY' ? 'Nifty Bank' : ($inst['symbol'] === 'INDIAVIX' ? 'India VIX' : 'Nifty 50'))
+                : ($isEq ? ($meta['symbol'] ?? $inst['symbol']) : $inst['symbol']);
 
             $rows[] = [
                 'instrument_key'  => $instrumentKey,

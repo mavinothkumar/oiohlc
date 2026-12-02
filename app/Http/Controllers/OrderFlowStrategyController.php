@@ -486,10 +486,18 @@ class OrderFlowStrategyController extends Controller
         $spot = (float) $request->input('spot', 24500.0);
 
         $signals = $this->computeStrategyConfluenceSignals($symbol, $date, $expiry, $atm, $spot);
+        $marketRegime = null;
+        try {
+            $marketRegime = app(\App\Services\MarketRegimeService::class)
+                ->getRegimeTelemetry($date, $request->input('time'), $expiry, $spot);
+        } catch (\Throwable $e) {
+            $marketRegime = null;
+        }
 
         return response()->json([
             'success' => true,
             'data' => $signals,
+            'market_regime' => $marketRegime,
         ]);
     }
 
@@ -1463,10 +1471,16 @@ class OrderFlowStrategyController extends Controller
                     $dynamicsColor = 'text-rose-300 bg-rose-950/80 border-rose-500/50';
                     $activeBearAbs = ['time' => $row->time_bucket, 'high' => $highPrice, 'idx' => $bucketIdx];
                 } elseif ($tot >= $alertThreshold && abs($priceChange) <= 6.0 && $priceRange <= 18.0) {
-                    // Huge volume compressed into tiny range: Pressure coiling
+                    // Huge volume compressed into tiny range: Pressure coiling + directional breakout bias
                     $dynamics = 'VOL_COMPRESSION';
-                    $dynamicsTag = '⚡ Volume Coiling (Breakout Prep)';
-                    $dynamicsColor = 'text-amber-300 bg-amber-950/80 border-amber-500/50';
+                    if ($buy > $sell && $buyRatio >= 1.5) {
+                        $dynamicsTag = '⚡ Volume Coiling · ↑ Upward Breakout (' . number_format($buyRatio, 1) . 'x BUY)';
+                    } elseif ($sell > $buy && $sellRatio >= 1.5) {
+                        $dynamicsTag = '⚡ Volume Coiling · ↓ Downward Breakout (' . number_format($sellRatio, 1) . 'x SELL)';
+                    } else {
+                        $dynamicsTag = '⚡ Volume Coiling · ↔ Two-Way Squeeze (Watch Break)';
+                    }
+                    $dynamicsColor = 'text-purple-300 bg-purple-950/80 border-purple-500/50';
                 } elseif ($delta >= 35000 && $priceChange >= 8.0) {
                     $dynamics = 'BULL_EXPANSION';
                     $dynamicsTag = '🚀 Bull Trend Expansion';

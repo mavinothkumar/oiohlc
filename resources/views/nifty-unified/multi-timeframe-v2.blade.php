@@ -667,6 +667,10 @@
                                 <span class="truncate">H:<strong id="w-telem-high" class="text-gray-200">--</strong> L:<strong id="w-telem-low" class="text-gray-200">--</strong></span>
                                 <span class="whitespace-nowrap">Rng <strong id="w-telem-range" class="text-sky-300">--</strong> · <span id="w-telem-vol-wrap">Vol <strong id="w-telem-vol" class="text-gray-200">--</strong></span></span>
                             </div>
+                            <div class="flex items-center justify-between gap-1 text-[9px] border-t border-gray-800/70 pt-1">
+                                <span id="v2-top3-veto-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="Top-3 Heavyweights (HDFC, ICICI, Reliance)">Top-3: --</span>
+                                <span id="v2-vix-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="India VIX &amp; Rolling IV Percentile">VIX: --</span>
+                            </div>
                         </div>
 
                         <!-- ══ DECK 1: NIFTY 50 STOCKS (CHART 1 TIMEFRAME) ══ -->
@@ -1080,6 +1084,10 @@
                             <div class="flex items-center justify-between gap-1 text-[9.5px] text-gray-400 border-t border-gray-800/70 pt-1">
                                 <span class="truncate">H:<strong id="o-telem-high" class="text-gray-200">--</strong> L:<strong id="o-telem-low" class="text-gray-200">--</strong></span>
                                 <span class="whitespace-nowrap">Rng <strong id="o-telem-range" class="text-sky-300">--</strong> · <span id="o-telem-vol-wrap">Vol <strong id="o-telem-vol" class="text-gray-200">--</strong></span></span>
+                            </div>
+                            <div class="flex items-center justify-between gap-1 text-[9px] border-t border-gray-800/70 pt-1">
+                                <span id="v2-straddle-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="ATM Straddle (CE+PE) vs 5-EMA">Straddle: --</span>
+                                <span id="v2-regime-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="3-Way Strategy Regime Classifier">Regime: --</span>
                             </div>
                         </div>
 
@@ -3389,6 +3397,36 @@
                     </div>
                 </div>
                 <div class="text-[10px] text-gray-400 mt-1">T1 (1.0R) locks SL to Cost; T2 (2.0R) locks SL to T1.</div>
+            </div>
+
+            <!-- Option-Premium Exit Mode (Fixed ₹ SL & Targets) -->
+            <div class="bg-[#141b2d] p-2 rounded border border-amber-800/60">
+                <div class="font-bold text-amber-300 mb-1 flex items-center justify-between">
+                    <span class="flex items-center gap-1">💎 Option-Premium Exit:</span>
+                    <label class="flex items-center gap-1 cursor-pointer text-[10px]">
+                        <input type="checkbox" id="trade-cfg-opt-exit-enabled" onchange="updateTradeConfig('optExitEnabled', this.checked)" class="accent-amber-500">
+                        <span class="text-amber-200 font-bold">Enable</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-4 gap-1 text-[11px] font-mono">
+                    <div>
+                        <span class="text-rose-400 text-[9px]">SL (-₹):</span>
+                        <input id="trade-cfg-opt-sl-pts" type="number" step="5" min="5" value="30" onchange="updateTradeConfig('optSlPts', parseFloat(this.value))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1 py-0.5 text-center text-rose-300">
+                    </div>
+                    <div>
+                        <span class="text-emerald-400 text-[9px]">T1 (+₹):</span>
+                        <input id="trade-cfg-opt-t1-pts" type="number" step="5" min="5" value="30" onchange="updateTradeConfig('optT1Pts', parseFloat(this.value))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1 py-0.5 text-center text-emerald-300">
+                    </div>
+                    <div>
+                        <span class="text-emerald-400 text-[9px]">T2 (+₹):</span>
+                        <input id="trade-cfg-opt-t2-pts" type="number" step="5" min="5" value="50" onchange="updateTradeConfig('optT2Pts', parseFloat(this.value))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1 py-0.5 text-center text-emerald-300">
+                    </div>
+                    <div>
+                        <span class="text-emerald-400 text-[9px]">T3 (+₹):</span>
+                        <input id="trade-cfg-opt-t3-pts" type="number" step="5" min="5" value="80" onchange="updateTradeConfig('optT3Pts', parseFloat(this.value))" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1 py-0.5 text-center text-emerald-300">
+                    </div>
+                </div>
+                <div class="text-[9.5px] text-gray-400 mt-1">T1 (+30) locks Cost ₹0 • After +40 SL moves to +30 • T2 (+50) books 1L & trails runner after +50.</div>
             </div>
 
             <!-- Trending OI Entry Filter Setup -->
@@ -16193,6 +16231,34 @@
 
     // ── Active Candle Close Countdown Timer (Per-Chart & Dual Summary) ──
     let candleCloseTimerId = null;
+    let _last5mBeepSlot = null;
+
+    function play5mCompletionBeep() {
+        try {
+            const ctx = (typeof getAudioContext === 'function')
+                ? getAudioContext()
+                : (() => {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return null;
+                    window._candleBeepCtx = window._candleBeepCtx || new AC();
+                    if (window._candleBeepCtx.state === 'suspended') window._candleBeepCtx.resume();
+                    return window._candleBeepCtx;
+                })();
+            if (!ctx) return;
+            [0, 0.16].forEach((offset, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(idx === 0 ? 880 : 1174.66, ctx.currentTime + offset);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.14);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + offset);
+                osc.stop(ctx.currentTime + offset + 0.15);
+            });
+        } catch (_) {}
+    }
 
     function calcTfRemainingSecs(tfKey, currentSecsOfDay, marketOpenSecs, marketCloseSecs) {
         const tfMinutes = (typeof getTfMinutes === 'function') ? getTfMinutes(tfKey) : (TF_MINUTES_MAP[tfKey] || 5);
@@ -16319,6 +16385,12 @@
         }
 
         // Live Market Hours (09:15 to 15:30)
+        const current5mSlot = Math.floor((currentSecsOfDay - marketOpenSecs) / 300);
+        if (_last5mBeepSlot !== null && current5mSlot > _last5mBeepSlot) {
+            play5mCompletionBeep();
+        }
+        _last5mBeepSlot = current5mSlot;
+
         const rem1 = calcTfRemainingSecs(tf1Key, currentSecsOfDay, marketOpenSecs, marketCloseSecs);
         const rem2 = calcTfRemainingSecs(tf2Key, currentSecsOfDay, marketOpenSecs, marketCloseSecs);
 
@@ -16678,7 +16750,12 @@
         vwapReversalMinPts: 60,        // Min |Spot - VWAP| pts to allow counter-VWAP mean-reversion
         vwapCounterConfPct: 85,        // Confidence % required for counter-VWAP mean-reversion
         vwapExtremePts: 150,           // Extension pts to flag reversal-risk caution
-        vwapMaxWithTrendPts: 120       // Max |Spot - VWAP| pts for with-trend entries (blocks exhaustion chasing)
+        vwapMaxWithTrendPts: 120,      // Max |Spot - VWAP| pts for with-trend entries (blocks exhaustion chasing)
+        optExitEnabled: false,         // Toggle: use fixed Option-Premium ₹ SL & T1/T2/T3 instead of index R:R
+        optSlPts: 30,                  // Max Option SL (-₹30/unit)
+        optT1Pts: 30,                  // Option T1 (+₹30/unit -> book 1L, trail to Cost)
+        optT2Pts: 50,                  // Option T2 (+₹50/unit -> book 1L, trail to T1)
+        optT3Pts: 80                   // Option T3 (+₹80/unit -> full runner exit)
     };
 
     let activeTrade = null;
@@ -16727,6 +16804,17 @@
         if (t2Inp && tradeEngineConfig.t2Rr) t2Inp.value = String(tradeEngineConfig.t2Rr);
         const t3Inp = document.getElementById('trade-cfg-t3-rr');
         if (t3Inp && tradeEngineConfig.t3Rr) t3Inp.value = String(tradeEngineConfig.t3Rr);
+
+        const optExitEl = document.getElementById('trade-cfg-opt-exit-enabled');
+        if (optExitEl && typeof tradeEngineConfig.optExitEnabled === 'boolean') optExitEl.checked = tradeEngineConfig.optExitEnabled;
+        const optSlEl = document.getElementById('trade-cfg-opt-sl-pts');
+        if (optSlEl && tradeEngineConfig.optSlPts) optSlEl.value = String(tradeEngineConfig.optSlPts);
+        const optT1El = document.getElementById('trade-cfg-opt-t1-pts');
+        if (optT1El && tradeEngineConfig.optT1Pts) optT1El.value = String(tradeEngineConfig.optT1Pts);
+        const optT2El = document.getElementById('trade-cfg-opt-t2-pts');
+        if (optT2El && tradeEngineConfig.optT2Pts) optT2El.value = String(tradeEngineConfig.optT2Pts);
+        const optT3El = document.getElementById('trade-cfg-opt-t3-pts');
+        if (optT3El && tradeEngineConfig.optT3Pts) optT3El.value = String(tradeEngineConfig.optT3Pts);
 
         const maxTradesSel = document.getElementById('trade-cfg-max-trades');
         if (maxTradesSel && tradeEngineConfig.maxDailyTrades !== undefined) {
@@ -18002,6 +18090,9 @@
             .then(res => {
                 if (res && res.success && Array.isArray(res.rows)) {
                     v2OptionSnapCache.set(key, res.rows);
+                    if (res.market_regime && typeof window.renderV2MarketRegimePills === 'function') {
+                        window.renderV2MarketRegimePills(res.market_regime);
+                    }
                 } else {
                     v2OptionSnapCache.set(key, []);
                 }
@@ -18009,6 +18100,56 @@
             .catch(() => { v2OptionSnapCache.set(key, []); })
             .finally(() => { v2OptionSnapInFlight.delete(key); });
     }
+
+    window.renderV2MarketRegimePills = function(mr) {
+        if (!mr) return;
+        const top3El = document.getElementById('v2-top3-veto-pill');
+        if (top3El && mr.top3) {
+            const c = mr.top3.consensus;
+            top3El.textContent = `Top-3: ${mr.top3.label || '--'}`;
+            top3El.className = 'px-1.5 py-0.5 rounded font-bold truncate border ' + (
+                c === 'BULL' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' :
+                c === 'BEAR' ? 'bg-rose-500/15 text-rose-300 border-rose-500/40' :
+                'bg-amber-500/15 text-amber-300 border-amber-500/40'
+            );
+        }
+        const vixEl = document.getElementById('v2-vix-pill');
+        if (vixEl && mr.vix) {
+            const val = mr.vix.value !== null ? mr.vix.value : '--';
+            const ivp = mr.vix.iv_percentile !== null ? ` · ${mr.vix.iv_percentile}%` : '';
+            vixEl.textContent = `VIX: ${val}${ivp}`;
+            vixEl.className = 'px-1.5 py-0.5 rounded font-bold whitespace-nowrap border ' + (
+                mr.vix.band === 'LOW' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' :
+                mr.vix.band === 'HIGH' ? 'bg-rose-500/15 text-rose-300 border-rose-500/40' :
+                'bg-gray-800/80 text-gray-300 border-gray-700'
+            );
+        }
+        const strEl = document.getElementById('v2-straddle-pill');
+        if (strEl && mr.straddle) {
+            const p = mr.straddle.price !== null ? mr.straddle.price : '--';
+            const st = mr.straddle.state || 'FLAT';
+            const arrow = st === 'EXPANDING' ? '▲ >5EMA' : (st === 'DECAYING' ? '▼ <5EMA' : '•');
+            strEl.textContent = `Straddle: ${p} ${arrow}`;
+            strEl.className = 'px-1.5 py-0.5 rounded font-bold truncate border ' + (
+                st === 'EXPANDING' ? 'bg-purple-500/15 text-purple-300 border-purple-500/40' :
+                st === 'DECAYING' ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' :
+                'bg-gray-800/80 text-gray-300 border-gray-700'
+            );
+        }
+        const regEl = document.getElementById('v2-regime-pill');
+        if (regEl && mr.regime) {
+            const toneMap = {
+                purple: 'bg-purple-500/20 text-purple-200 border-purple-500/50',
+                emerald: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50',
+                rose: 'bg-rose-500/20 text-rose-200 border-rose-500/50',
+                amber: 'bg-amber-500/20 text-amber-200 border-amber-500/50',
+                slate: 'bg-gray-800/80 text-gray-300 border-gray-700',
+            };
+            regEl.textContent = mr.regime.label || 'WAIT';
+            regEl.title = mr.regime.hint || '3-Way Strategy Regime';
+            regEl.className = 'px-1.5 py-0.5 rounded font-bold whitespace-nowrap border ' + (toneMap[mr.regime.tone] || toneMap.slate);
+        }
+    };
 
     function calcOptPriceAndPoints(trade, spotPrice, candleIdx) {
         const rawCandles = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles;
@@ -18287,13 +18428,27 @@
             // 1. If currently in a trade, evaluate progression on candle i
             if (currentTrade) {
                 const isBull = (currentTrade.direction === 'BULL');
+                const useOptExit = (tradeEngineConfig.optExitEnabled === true);
+                const optSlPts = Number(tradeEngineConfig.optSlPts) || 30;
+                const optT1Pts = Number(tradeEngineConfig.optT1Pts) || 30;
+                const optT2Pts = Number(tradeEngineConfig.optT2Pts) || 50;
+                const optT3Pts = Number(tradeEngineConfig.optT3Pts) || 80;
+                const barOptClose = useOptExit ? calcOptPriceAndPoints(currentTrade, cClose, i) : null;
+                const barOptHighSpot = isBull ? cHigh : cLow;
+                const barOptBest = useOptExit ? calcOptPriceAndPoints(currentTrade, barOptHighSpot, i) : null;
+                if (useOptExit && barOptBest) {
+                    currentTrade.peakOptGain = Math.max(currentTrade.peakOptGain ?? 0, barOptBest.pointsGain);
+                }
 
                 // Check Multi-Target Hits & Partial Bookings
                 if (!currentTrade.t1Hit) {
-                    if ((isBull && cHigh >= currentTrade.t1) || (!isBull && cLow <= currentTrade.t1)) {
+                    const hitT1 = useOptExit
+                        ? (barOptBest && barOptBest.pointsGain >= optT1Pts)
+                        : ((isBull && cHigh >= currentTrade.t1) || (!isBull && cLow <= currentTrade.t1));
+                    if (hitT1) {
                         currentTrade.t1Hit = true;
                         if (currentTrade.openLots > 1) {
-                            const t1Calc = calcOptPriceAndPoints(currentTrade, currentTrade.t1, i);
+                            const t1Calc = useOptExit ? { pointsGain: optT1Pts } : calcOptPriceAndPoints(currentTrade, currentTrade.t1, i);
                             const t1GainRs = Math.round(1 * t1Calc.pointsGain * currentTrade.lotSize);
                             currentTrade.bookedLots += 1;
                             currentTrade.openLots -= 1;
@@ -18301,18 +18456,28 @@
                             currentTrade.t1PnlRs = t1GainRs;
                         }
                         currentTrade.currentSl = currentTrade.entrySpot;
+                        currentTrade.optSlTrailed = 0;
                         currentTrade.slType = 'COST_BREAKEVEN';
                         candleState = 'TARGET_HIT';
                         verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-purple-950 text-purple-300 border border-purple-700 font-bold">🎯 TARGET 1 HIT</span>';
-                        diagnosticReason = `Target 1 hit at ${currentTrade.t1.toFixed(1)}. 1 Lot partial booked (+₹${currentTrade.t1PnlRs.toLocaleString('en-IN')}). Trailed SL shifted to Cost Breakeven (${currentTrade.entrySpot.toFixed(1)}).`;
+                        diagnosticReason = useOptExit
+                            ? `Option T1 (+₹${optT1Pts}) hit! 1 Lot partial booked (+₹${currentTrade.t1PnlRs.toLocaleString('en-IN')}). SL shifted to Cost (₹0).`
+                            : `Target 1 hit at ${currentTrade.t1.toFixed(1)}. 1 Lot partial booked (+₹${currentTrade.t1PnlRs.toLocaleString('en-IN')}). Trailed SL shifted to Cost Breakeven (${currentTrade.entrySpot.toFixed(1)}).`;
                     }
                 }
 
                 if (currentTrade.t1Hit && !currentTrade.t2Hit && candleState !== 'TARGET_HIT') {
-                    if ((isBull && cHigh >= currentTrade.t2) || (!isBull && cLow <= currentTrade.t2)) {
+                    // After +40 (optT1Pts + 10) before T2 (+50), tighten option SL from Cost (0) to +30 (optT1Pts)
+                    if (useOptExit && (currentTrade.peakOptGain ?? 0) >= (optT1Pts + 10)) {
+                        currentTrade.optSlTrailed = Math.max(currentTrade.optSlTrailed ?? 0, optT1Pts);
+                    }
+                    const hitT2 = useOptExit
+                        ? (barOptBest && barOptBest.pointsGain >= optT2Pts)
+                        : ((isBull && cHigh >= currentTrade.t2) || (!isBull && cLow <= currentTrade.t2));
+                    if (hitT2) {
                         currentTrade.t2Hit = true;
                         if (currentTrade.openLots > 1) {
-                            const t2Calc = calcOptPriceAndPoints(currentTrade, currentTrade.t2, i);
+                            const t2Calc = useOptExit ? { pointsGain: optT2Pts } : calcOptPriceAndPoints(currentTrade, currentTrade.t2, i);
                             const t2GainRs = Math.round(1 * t2Calc.pointsGain * currentTrade.lotSize);
                             currentTrade.bookedLots += 1;
                             currentTrade.openLots -= 1;
@@ -18320,17 +18485,25 @@
                             currentTrade.t2PnlRs = t2GainRs;
                         }
                         currentTrade.currentSl = currentTrade.t1;
+                        currentTrade.optSlTrailed = optT1Pts;
                         currentTrade.slType = 'TRAILED_TO_T1';
                         candleState = 'TARGET_HIT';
                         verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-purple-950 text-purple-300 border border-purple-700 font-bold">🎯 TARGET 2 HIT</span>';
-                        diagnosticReason = `Target 2 hit at ${currentTrade.t2.toFixed(1)}. 1 Lot partial booked (+₹${currentTrade.t2PnlRs.toLocaleString('en-IN')}). Trailed SL locked at Target 1 (${currentTrade.t1.toFixed(1)}).`;
+                        diagnosticReason = useOptExit
+                            ? `Option T2 (+₹${optT2Pts}) hit! 1 Lot partial booked (+₹${currentTrade.t2PnlRs.toLocaleString('en-IN')}). SL locked at +₹${optT1Pts}.`
+                            : `Target 2 hit at ${currentTrade.t2.toFixed(1)}. 1 Lot partial booked (+₹${currentTrade.t2PnlRs.toLocaleString('en-IN')}). Trailed SL locked at Target 1 (${currentTrade.t1.toFixed(1)}).`;
                     }
                 }
 
                 if (currentTrade.t2Hit && !currentTrade.t3Hit && candleState !== 'TARGET_HIT') {
-                    if ((isBull && cHigh >= currentTrade.t3) || (!isBull && cLow <= currentTrade.t3)) {
+                    const hitT3 = useOptExit
+                        ? (barOptBest && barOptBest.pointsGain >= optT3Pts)
+                        : ((isBull && cHigh >= currentTrade.t3) || (!isBull && cLow <= currentTrade.t3));
+                    if (hitT3) {
                         currentTrade.t3Hit = true;
-                        const t3Calc = calcOptPriceAndPoints(currentTrade, currentTrade.t3, i);
+                        const t3Calc = useOptExit
+                            ? { pointsGain: optT3Pts, optPrice: currentTrade.action === 'BUY' ? currentTrade.entryOptPrice + optT3Pts : Math.max(1, currentTrade.entryOptPrice - optT3Pts) }
+                            : calcOptPriceAndPoints(currentTrade, currentTrade.t3, i);
                         const t3GainRs = Math.round(currentTrade.openLots * t3Calc.pointsGain * currentTrade.lotSize);
                         currentTrade.bookedPnlRupees += t3GainRs;
                         currentTrade.t3PnlRs = t3GainRs;
@@ -18489,7 +18662,22 @@
                     }
                 }
 
-                // F1: Signal Candle SL or Trailed SL (Confirmed Candle-Close Basis)
+                // F1: Signal Candle SL, Trailed SL, or Option-Premium Cap SL (Confirmed Candle-Close Basis)
+                if (!isLiveFormingCandle && !exitTriggered && useOptExit && barOptClose) {
+                    // After T2 (+50), dynamically trail runner lot behind peak option gain (10pt trail, min floor +30)
+                    if (currentTrade.t2Hit && (currentTrade.peakOptGain ?? 0) > optT2Pts) {
+                        const runnerTrail = Math.max(optT1Pts, Math.round(((currentTrade.peakOptGain ?? 0) - 10) * 10) / 10);
+                        currentTrade.optSlTrailed = Math.max(currentTrade.optSlTrailed ?? optT1Pts, runnerTrail);
+                    }
+                    const optSlLevel = currentTrade.t1Hit ? (currentTrade.optSlTrailed ?? 0) : -optSlPts;
+                    if (barOptClose.pointsGain <= optSlLevel) {
+                        exitTriggered = true;
+                        exitPrice = cClose;
+                        exitReason = currentTrade.t2Hit
+                            ? `Option Runner Trail Hit (+₹${optSlLevel})`
+                            : (optSlLevel > 0 ? `Option +40 Trail SL Hit (+₹${optSlLevel})` : (currentTrade.t1Hit ? 'Option Cost Trail Hit (₹0)' : `Option Premium SL Hit (-₹${optSlPts})`));
+                    }
+                }
                 if (!isLiveFormingCandle && !exitTriggered && (tradeEngineConfig.f1_sl || currentTrade.slType === 'STAGNATION_1TO1_TRAIL')) {
                     if ((isBull && cClose < currentTrade.currentSl) || (!isBull && cClose > currentTrade.currentSl)) {
                         exitTriggered = true;
@@ -19095,20 +19283,31 @@
         }, 1500);
     }
 
+    const DEFAULT_CHART_RIGHT_OFFSET = 16;
+    const TRADE_ACTIVE_RIGHT_OFFSET = 24;
+
     function updateTradePriceLines(trade, pendingBreakout = null) {
         clearTradePriceLines();
         if (!wCandleSeries) return;
 
+        const hasTradeOverlay = Boolean(pendingBreakout || (trade && trade.status === 'ACTIVE'));
+        if (typeof wChart !== 'undefined' && wChart) {
+            try {
+                wChart.timeScale().applyOptions({
+                    rightOffset: hasTradeOverlay ? TRADE_ACTIVE_RIGHT_OFFSET : DEFAULT_CHART_RIGHT_OFFSET,
+                });
+            } catch (_) {}
+        }
+
         // 1. Pending Breakout Trigger & Base SL Lines
         if (pendingBreakout && (!trade || trade.status !== 'ACTIVE')) {
-            const isBull = (pendingBreakout.direction === 'BULL');
             const trigLine = wCandleSeries.createPriceLine({
                 price: pendingBreakout.triggerPrice,
                 color: '#f59e0b', // Amber
                 lineWidth: 2,
                 lineStyle: 2, // Dashed
                 axisLabelVisible: true,
-                title: `⚡ BREAKOUT TRIGGER: ${pendingBreakout.triggerPrice.toFixed(2)} (${isBull ? 'Break Above' : 'Break Below'} to Confirm)`,
+                title: 'TRIG',
             });
             tradePriceLines.push(trigLine);
 
@@ -19118,14 +19317,13 @@
                 lineWidth: 2,
                 lineStyle: 2, // Dashed
                 axisLabelVisible: true,
-                title: `BASE SL: ${pendingBreakout.baseSl.toFixed(2)} (${isBull ? 'Signal Low' : 'Signal High'})`,
+                title: 'SL',
             });
             tradePriceLines.push(baseSlLine);
             return;
         }
 
         if (trade && trade.status === 'ACTIVE') {
-            const isBull = (trade.direction === 'BULL');
             // 1. Entry Line (Cyan)
             const entryLine = wCandleSeries.createPriceLine({
                 price: trade.entrySpot,
@@ -19133,21 +19331,21 @@
                 lineWidth: 2,
                 lineStyle: 0, // Solid
                 axisLabelVisible: true,
-                title: `ENTRY: ${trade.action} ${trade.strike} ${trade.optType} (${trade.openLots || trade.entryLots}/${trade.entryLots}L) @ ${trade.entrySpot.toFixed(2)}`,
+                title: 'ENTRY',
             });
             tradePriceLines.push(entryLine);
 
             // 2. SL Line (Rose / Amber / Green / Cyan)
-            let slLabel = `SL: ${trade.currentSl.toFixed(2)} (Signal Low/High)`;
+            let slLabel = 'SL';
             let slColor = '#f43f5e';
             if (trade.slType === 'TRAILED_TO_T1') {
-                slLabel = `TRAILED SL: ${trade.currentSl.toFixed(2)} (Locked at T1)`;
+                slLabel = 'SL-T1';
                 slColor = '#10b981';
             } else if (trade.slType === 'STAGNATION_1TO1_TRAIL') {
-                slLabel = `STAGNATION 1:1 SL: ${trade.currentSl.toFixed(2)} (${tradeEngineConfig.stagnationTrailBuffer || 5}pt buffer)`;
+                slLabel = 'SL1:1';
                 slColor = '#f59e0b';
             } else if (trade.t1Hit) {
-                slLabel = `TRAILED SL: ${trade.currentSl.toFixed(2)} (Cost Breakeven Locked)`;
+                slLabel = 'SL-BE';
                 slColor = '#06b6d4';
             }
             const slLine = wCandleSeries.createPriceLine({
@@ -19161,36 +19359,33 @@
             tradePriceLines.push(slLine);
 
             // 3. Targets (1.0R Quick Scalp, 2.0R Partial, 3.0R Full Runner)
-            const t1Dist = Math.abs(trade.t1 - trade.entrySpot).toFixed(1);
             const t1Line = wCandleSeries.createPriceLine({
                 price: trade.t1,
                 color: trade.t1Hit ? '#10b981' : '#34d399',
                 lineWidth: trade.t1Hit ? 2 : 1,
                 lineStyle: trade.t1Hit ? 0 : 1, // Dotted
                 axisLabelVisible: true,
-                title: `🎯 T1: ${trade.t1.toFixed(2)} (+${t1Dist}p | 1.0R Scalp Lock) ${trade.t1Hit ? '🎯 HIT' : ''}`,
+                title: trade.t1Hit ? 'T1 ✓' : 'T1',
             });
             tradePriceLines.push(t1Line);
 
-            const t2Dist = Math.abs(trade.t2 - trade.entrySpot).toFixed(1);
             const t2Line = wCandleSeries.createPriceLine({
                 price: trade.t2,
                 color: trade.t2Hit ? '#10b981' : '#34d399',
                 lineWidth: trade.t2Hit ? 2 : 1,
                 lineStyle: trade.t2Hit ? 0 : 1,
                 axisLabelVisible: true,
-                title: `🎯 T2: ${trade.t2.toFixed(2)} (+${t2Dist}p | 2.0R Profit) ${trade.t2Hit ? '🎯 HIT' : ''}`,
+                title: trade.t2Hit ? 'T2 ✓' : 'T2',
             });
             tradePriceLines.push(t2Line);
 
-            const t3Dist = Math.abs(trade.t3 - trade.entrySpot).toFixed(1);
             const t3Line = wCandleSeries.createPriceLine({
                 price: trade.t3,
                 color: '#10b981',
                 lineWidth: 1,
                 lineStyle: 1,
                 axisLabelVisible: true,
-                title: `🎯 T3: ${trade.t3.toFixed(2)} (+${t3Dist}p | 3.0R Runner) ${trade.t3Hit ? '🎯 HIT' : ''}`,
+                title: trade.t3Hit ? 'T3 ✓' : 'T3',
             });
             tradePriceLines.push(t3Line);
         }

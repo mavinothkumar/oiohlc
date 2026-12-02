@@ -1062,6 +1062,9 @@
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span id="flow-intel-timestamp" class="px-1.5 py-0.5 rounded text-[9px] font-mono text-slate-400 bg-slate-950 border border-slate-800" title="Last State Update Timestamp">⏱️ LIVE</span>
                         <span id="flow-intel-conviction-pill" class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">🟢 80% BULLISH SQUEEZE</span>
+                        <span id="of-regime-pill" class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-slate-800 text-slate-300 border border-slate-700" title="3-Way Strategy Regime (Directional / Long Straddle / Short Vol)">REGIME: --</span>
+                        <span id="of-gex-straddle-pill" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-950 text-slate-300 border border-slate-800" title="Net GEX Sign + ATM Straddle vs 5-EMA">GEX: -- · Straddle: --</span>
+                        <span id="of-top3-pill" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-950 text-slate-300 border border-slate-800" title="Top-3 Heavyweights (HDFC, ICICI, Reliance)">Top-3: --</span>
                         <button type="button" onclick="toggleFlowCalibrationDrawer()" id="btn-flow-calibration-toggle" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] border border-slate-700 transition cursor-pointer flex items-center gap-1" title="Adjust Win Probability Threshold (70%, 80%, 90%), Whale Size, and Audio Alarm">
                             <span>⚙️</span>
                             <span id="flow-calib-btn-label">Alarm: 80%</span>
@@ -11970,7 +11973,8 @@
                 if (cx - lastEventBadgeX < 52) return;
                 lastEventBadgeX = cx;
 
-                const badgeTxt = isFailedBullAbs ? '🔥FAIL B' : (isFailedBearAbs ? '🔥FAIL S' : (isBullAbs ? '🛡️BULL' : (isBearAbs ? '🧱BEAR' : '⚡COIL')));
+                const coilDir = (b.buy_qty > b.sell_qty && Number(b.buy_ratio || 1) >= 1.5) ? ' ↑' : ((b.sell_qty > b.buy_qty && Number(b.sell_ratio || 1) >= 1.5) ? ' ↓' : '');
+                const badgeTxt = isFailedBullAbs ? '🔥FAIL B' : (isFailedBearAbs ? '🔥FAIL S' : (isBullAbs ? '🛡️BULL' : (isBearAbs ? '🧱BEAR' : `⚡COIL${coilDir}`)));
                 const badgeFg = isFailedBullAbs ? '#fb7185' : (isFailedBearAbs ? '#34d399' : (isBullAbs ? '#22d3ee' : (isBearAbs ? '#fbbf24' : '#c084fc')));
                 const badgeBg = isFailedBullAbs ? 'rgba(136,19,55,0.55)' : (isFailedBearAbs ? 'rgba(6,78,59,0.55)' : (isBullAbs ? 'rgba(8,51,68,0.6)' : (isBearAbs ? 'rgba(120,53,15,0.6)' : 'rgba(88,28,135,0.6)')));
 
@@ -12286,9 +12290,46 @@
                 const inspector = document.getElementById('raw-json-inspector');
                 if (inspector) inspector.textContent = JSON.stringify(res.data, null, 2);
                 evaluateConfluenceRadar();
+                if (res.market_regime && typeof window.renderOrderFlowRegimePills === 'function') {
+                    window.renderOrderFlowRegimePills(res.market_regime);
+                }
             }
         } catch (e) {
             console.error('Failed refreshing signals:', e);
+        }
+    };
+
+    window.renderOrderFlowRegimePills = function(mr) {
+        if (!mr) return;
+        const regEl = document.getElementById('of-regime-pill');
+        if (regEl && mr.regime) {
+            const toneMap = {
+                purple: 'bg-purple-500/20 text-purple-200 border-purple-500/50',
+                emerald: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50',
+                rose: 'bg-rose-500/20 text-rose-200 border-rose-500/50',
+                amber: 'bg-amber-500/20 text-amber-200 border-amber-500/50',
+                slate: 'bg-slate-800 text-slate-300 border-slate-700',
+            };
+            regEl.textContent = mr.regime.label || 'WAIT';
+            regEl.title = mr.regime.hint || '3-Way Strategy Regime';
+            regEl.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-black border ' + (toneMap[mr.regime.tone] || toneMap.slate);
+        }
+        const gexEl = document.getElementById('of-gex-straddle-pill');
+        if (gexEl && mr.gex && mr.straddle) {
+            const gexSign = mr.gex.sign === 'NEGATIVE' ? '-VE GEX' : (mr.gex.sign === 'POSITIVE' ? '+VE GEX' : 'FLAT GEX');
+            const strState = mr.straddle.state || '--';
+            const vixTxt = mr.vix && mr.vix.value !== null ? ` · VIX ${mr.vix.value}` : '';
+            gexEl.textContent = `${gexSign} · Straddle ${strState}${vixTxt}`;
+        }
+        const top3El = document.getElementById('of-top3-pill');
+        if (top3El && mr.top3) {
+            const c = mr.top3.consensus;
+            top3El.textContent = `Top-3: ${mr.top3.label || '--'}`;
+            top3El.className = 'px-2 py-0.5 rounded-full text-[9px] font-bold border ' + (
+                c === 'BULL' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' :
+                c === 'BEAR' ? 'bg-rose-500/15 text-rose-300 border-rose-500/40' :
+                'bg-amber-500/15 text-amber-300 border-amber-500/40'
+            );
         }
     };
 

@@ -74,9 +74,30 @@ class NiftyConstituentManager
      */
     protected static array $periods = [
         [
-            'name'           => 'Sep 2024 – Present',
-            'effective_from' => '2024-09-30',
+            'name'           => 'Nov 2026 – Present',
+            'effective_from' => '2026-11-30',
             'effective_to'   => '9999-12-31',
+            'notes'          => 'Updated NSE Nifty 50 factsheet weights (top 10 = 54.66%, remaining 40 normalized to 45.34%).',
+            'weights'        => [
+                'HDFCBANK'   => 11.09, 'ICICIBANK'  => 9.99,  'RELIANCE'   => 7.65,  'BHARTIARTL' => 5.40,
+                'LT'         => 4.07,  'SBIN'       => 3.98,  'INFY'       => 3.46,  'AXISBANK'   => 3.31,
+                'KOTAKBANK'  => 3.12,  'M&M'        => 2.59,  'ITC'        => 3.81,  'TCS'        => 3.60,
+                'HINDUNILVR' => 1.95,  'MARUTI'     => 1.52,  'BAJFINANCE' => 1.48,  'SUNPHARMA'  => 1.43,
+                'TATAMOTORS' => 1.40,  'NTPC'       => 1.32,  'TITAN'      => 1.24,  'POWERGRID'  => 1.20,
+                'TATASTEEL'  => 1.14,  'ASIANPAINT' => 1.12,  'ADANIENT'   => 1.09,  'ADANIPORTS' => 1.06,
+                'COALINDIA'  => 1.02,  'BAJAJFINSV' => 0.99,  'ULTRACEMCO' => 0.94,  'ONGC'       => 0.92,
+                'HCLTECH'    => 0.89,  'NESTLEIND'  => 0.83,  'JSWSTEEL'   => 0.81,  'GRASIM'     => 0.79,
+                'TECHM'      => 0.75,  'WIPRO'      => 0.73,  'CIPLA'      => 0.71,  'DRREDDY'    => 0.67,
+                'EICHERMOT'  => 0.66,  'TATACONSUM' => 0.65,  'BPCL'       => 0.63,  'HEROMOTOCO' => 0.60,
+                'BRITANNIA'  => 0.59,  'HINDALCO'   => 0.58,  'APOLLOHOSP' => 0.57,  'SBILIFE'    => 0.55,
+                'HDFCLIFE'   => 0.57,  'INDUSINDBK' => 0.94,  'SHRIRAMFIN' => 1.30,  'BEL'        => 1.21,
+                'TRENT'      => 1.28,  'BAJAJ-AUTO' => 0.85,
+            ]
+        ],
+        [
+            'name'           => 'Sep 2024 – Nov 2026',
+            'effective_from' => '2024-09-30',
+            'effective_to'   => '2026-11-29',
             'notes'          => 'Trent & Bharat Electronics (BEL) included; Divis Lab & LTIMindtree excluded.',
             'weights'        => [
                 'HDFCBANK'   => 12.98, 'RELIANCE'   => 9.52,  'ICICIBANK'  => 7.66,  'INFY'       => 5.62,
