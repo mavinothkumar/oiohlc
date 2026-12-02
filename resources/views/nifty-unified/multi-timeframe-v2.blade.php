@@ -671,6 +671,10 @@
                                 <span id="v2-top3-veto-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="Top-3 Heavyweights (HDFC, ICICI, Reliance)">Top-3: --</span>
                                 <span id="v2-vix-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="India VIX &amp; Rolling IV Percentile">VIX: --</span>
                             </div>
+                            <div class="flex items-center justify-between gap-1 text-[9px] pt-0.5">
+                                <span id="v2-straddle-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="ATM Straddle (CE+PE) vs 5-EMA">Straddle: --</span>
+                                <span id="v2-regime-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="3-Way Strategy Regime Classifier">Regime: --</span>
+                            </div>
                         </div>
 
                         <!-- ══ DECK 1: NIFTY 50 STOCKS (CHART 1 TIMEFRAME) ══ -->
@@ -1086,8 +1090,8 @@
                                 <span class="whitespace-nowrap">Rng <strong id="o-telem-range" class="text-sky-300">--</strong> · <span id="o-telem-vol-wrap">Vol <strong id="o-telem-vol" class="text-gray-200">--</strong></span></span>
                             </div>
                             <div class="flex items-center justify-between gap-1 text-[9px] border-t border-gray-800/70 pt-1">
-                                <span id="v2-straddle-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="ATM Straddle (CE+PE) vs 5-EMA">Straddle: --</span>
-                                <span id="v2-regime-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="3-Way Strategy Regime Classifier">Regime: --</span>
+                                <span id="v2-straddle-pill-o" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="ATM Straddle (CE+PE) vs 5-EMA">Straddle: --</span>
+                                <span id="v2-regime-pill-o" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="3-Way Strategy Regime Classifier">Regime: --</span>
                             </div>
                         </div>
 
@@ -14315,6 +14319,9 @@
                 wStatTimeEl.innerHTML = `${candle.time_str} · ${wTfSuffix} ${tag}`;
             }
             updateCockpitTelemetry('w', candles, candle);
+            if (typeof prefetchV2OptionSnapshot === 'function' && candle.time_str) {
+                prefetchV2OptionSnapshot(candle.time_str);
+            }
         }
 
         if (bStk) {
@@ -18079,9 +18086,13 @@
         _lastPanicState = panic.regime || 'NONE';
     }
 
+    const v2MarketRegimeCache = new Map();
     function prefetchV2OptionSnapshot(tStr) {
         if (!tStr || typeof selectedDate === 'undefined' || !selectedDate) return;
         const key = getV2OptionSnapKey(tStr);
+        if (v2MarketRegimeCache.has(key) && typeof window.renderV2MarketRegimePills === 'function') {
+            window.renderV2MarketRegimePills(v2MarketRegimeCache.get(key));
+        }
         if (v2OptionSnapCache.has(key) || v2OptionSnapInFlight.has(key)) return;
         v2OptionSnapInFlight.add(key);
         const expParam = (typeof selectedExpiry !== 'undefined' && selectedExpiry) ? `&expiry=${encodeURIComponent(selectedExpiry)}` : '';
@@ -18090,8 +18101,11 @@
             .then(res => {
                 if (res && res.success && Array.isArray(res.rows)) {
                     v2OptionSnapCache.set(key, res.rows);
-                    if (res.market_regime && typeof window.renderV2MarketRegimePills === 'function') {
-                        window.renderV2MarketRegimePills(res.market_regime);
+                    if (res.market_regime) {
+                        v2MarketRegimeCache.set(key, res.market_regime);
+                        if (typeof window.renderV2MarketRegimePills === 'function') {
+                            window.renderV2MarketRegimePills(res.market_regime);
+                        }
                     }
                 } else {
                     v2OptionSnapCache.set(key, []);
@@ -18124,31 +18138,35 @@
                 'bg-gray-800/80 text-gray-300 border-gray-700'
             );
         }
-        const strEl = document.getElementById('v2-straddle-pill');
-        if (strEl && mr.straddle) {
-            const p = mr.straddle.price !== null ? mr.straddle.price : '--';
-            const st = mr.straddle.state || 'FLAT';
-            const arrow = st === 'EXPANDING' ? '▲ >5EMA' : (st === 'DECAYING' ? '▼ <5EMA' : '•');
-            strEl.textContent = `Straddle: ${p} ${arrow}`;
-            strEl.className = 'px-1.5 py-0.5 rounded font-bold truncate border ' + (
-                st === 'EXPANDING' ? 'bg-purple-500/15 text-purple-300 border-purple-500/40' :
-                st === 'DECAYING' ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' :
-                'bg-gray-800/80 text-gray-300 border-gray-700'
-            );
-        }
-        const regEl = document.getElementById('v2-regime-pill');
-        if (regEl && mr.regime) {
-            const toneMap = {
-                purple: 'bg-purple-500/20 text-purple-200 border-purple-500/50',
-                emerald: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50',
-                rose: 'bg-rose-500/20 text-rose-200 border-rose-500/50',
-                amber: 'bg-amber-500/20 text-amber-200 border-amber-500/50',
-                slate: 'bg-gray-800/80 text-gray-300 border-gray-700',
-            };
-            regEl.textContent = mr.regime.label || 'WAIT';
-            regEl.title = mr.regime.hint || '3-Way Strategy Regime';
-            regEl.className = 'px-1.5 py-0.5 rounded font-bold whitespace-nowrap border ' + (toneMap[mr.regime.tone] || toneMap.slate);
-        }
+        ['v2-straddle-pill', 'v2-straddle-pill-o'].forEach(id => {
+            const strEl = document.getElementById(id);
+            if (strEl && mr.straddle) {
+                const p = mr.straddle.price !== null ? mr.straddle.price : '--';
+                const st = mr.straddle.state || 'FLAT';
+                const arrow = st === 'EXPANDING' ? '▲ >5EMA' : (st === 'DECAYING' ? '▼ <5EMA' : '•');
+                strEl.textContent = `Straddle: ${p} ${arrow}`;
+                strEl.className = 'px-1.5 py-0.5 rounded font-bold truncate border ' + (
+                    st === 'EXPANDING' ? 'bg-purple-500/15 text-purple-300 border-purple-500/40' :
+                    st === 'DECAYING' ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' :
+                    'bg-gray-800/80 text-gray-300 border-gray-700'
+                );
+            }
+        });
+        ['v2-regime-pill', 'v2-regime-pill-o'].forEach(id => {
+            const regEl = document.getElementById(id);
+            if (regEl && mr.regime) {
+                const toneMap = {
+                    purple: 'bg-purple-500/20 text-purple-200 border-purple-500/50',
+                    emerald: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50',
+                    rose: 'bg-rose-500/20 text-rose-200 border-rose-500/50',
+                    amber: 'bg-amber-500/20 text-amber-200 border-amber-500/50',
+                    slate: 'bg-gray-800/80 text-gray-300 border-gray-700',
+                };
+                regEl.textContent = mr.regime.label || 'WAIT';
+                regEl.title = mr.regime.hint || '3-Way Strategy Regime';
+                regEl.className = 'px-1.5 py-0.5 rounded font-bold whitespace-nowrap border ' + (toneMap[mr.regime.tone] || toneMap.slate);
+            }
+        });
     };
 
     function calcOptPriceAndPoints(trade, spotPrice, candleIdx) {
