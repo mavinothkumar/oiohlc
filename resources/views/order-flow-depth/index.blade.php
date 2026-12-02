@@ -356,34 +356,10 @@
                 </div>
             </div>
         </div>
-
-        {{-- 🕵️ HIDDEN & FAKE LIQUIDITY RADAR (Iceberg, Spoof Pulls & Stealth Slicing) --}}
-        <div id="stealth-liquidity-radar" class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-xl space-y-2">
-            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="text-sm shrink-0">🕵️</span>
-                    <div class="min-w-0">
-                        <h3 class="text-[10.5px] font-black text-white uppercase tracking-wider truncate">Hidden &amp; Fake Liquidity Radar</h3>
-                        <span class="text-[8.5px] text-slate-400 font-sans block leading-none">High-Prob Iceberg · Spoof Pulls · Stealth Slicing</span>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span id="stealth-radar-badge" class="px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-emerald-950/60 text-emerald-300 border border-emerald-500/40">SCANNING</span>
-                    <button type="button" onclick="clearStealthRadarAlerts()" class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition cursor-pointer" title="Clear radar alerts">Clear</button>
-                    <button type="button" onclick="openAlertModal()" class="px-1.5 py-0.5 rounded text-[8.5px] bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer" title="Adjust Radar Sensitivity">⚙️</button>
-                </div>
-            </div>
-
-            <div id="stealth-radar-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
-                <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 text-slate-500 text-center text-[9.5px] font-sans">
-                    Monitoring 30-depth walls &amp; tape for high-probability Icebergs, Spoof pulls, and Stealth slicing...
-                </div>
-            </div>
-        </div>
         </div>
 
                         {{-- ───────────────────── COLUMN 2: RIGHT SIDE (RADAR + ACCUMULATED VOLUME + HIGHEST TRADED) ───────────────────── --}}
-        <div id="col-intel-container" class="lg:col-span-7 xl:col-span-8 space-y-2.5">
+        <div id="col-intel-container" class="lg:col-span-7 xl:col-span-8 space-y-1.5">
             
             {{-- 1. MICROSTRUCTURE RADAR (30%) + SESSION ORDER FLOW DOMINANCE (70%) --}}
             @php
@@ -410,7 +386,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-10 gap-2.5 items-stretch">
                 {{-- Col 1 (30% width): Microstructure & Directional Liquidity Alert Banner --}}
                 <div class="lg:col-span-3 xl:col-span-3 flex flex-col justify-stretch">
-                    <div id="liquidity-alert-banner" class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
+                    <div id="liquidity-alert-banner" class="bg-slate-900 border border-slate-800 rounded-xl p-2 shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
                         <div class="flex items-center justify-between gap-1">
                             <div class="flex items-center gap-1.5 min-w-0">
                                 <span class="relative flex h-2 w-2 shrink-0">
@@ -468,7 +444,7 @@
                     }
                 @endphp
                 <div class="lg:col-span-7 xl:col-span-7 flex flex-col justify-stretch">
-                    <div id="session-dominance-radar" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-indigo-900/60 rounded-xl p-2.5 shadow-xl transition-all duration-300 h-full">
+                    <div id="session-dominance-radar" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-indigo-900/60 rounded-xl p-2 shadow-xl transition-all duration-300 h-full">
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 h-full items-stretch">
                             {{-- 75% Left Section: Header + Total Buy / Sell Bars + Volume/Trades Strip --}}
                             <div class="md:col-span-9 flex flex-col justify-between gap-1.5 min-w-0">
@@ -581,88 +557,118 @@
             </div>
 
             {{-- 2. 5-MIN AGGRESSIVE VOLUME & DELTA COCKPIT --}}
-            <div id="flow-5m-cockpit-card" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-indigo-900/50 rounded-xl p-3 shadow-xl space-y-2.5 relative transition-all duration-200">
-                {{-- Header Row --}}
-                <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-800/80">
-                    <div class="flex items-center gap-2">
-                        <span class="text-base text-cyan-400">⚡</span>
-                        <div>
-                            <span class="text-[9px] font-black uppercase text-slate-400 tracking-wider block">5-Min Tape Momentum &amp; Volume Delta</span>
-                            <h2 class="text-xs sm:text-sm font-black text-white leading-tight flex items-center gap-1.5 flex-wrap">
-                                <span>5-MIN AGGRESSIVE VOLUME &amp; DELTA</span>
-                                <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">REAL-TIME TAPE</span>
-                            </h2>
-                        </div>
-                    </div>
-
-                    {{-- Live Pills & Controls --}}
-                    <div class="flex items-center gap-1.5 flex-wrap">
+            <div id="flow-5m-cockpit-card" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-indigo-900/50 rounded-xl p-2 shadow-xl space-y-1.5 relative transition-all duration-200">
+                {{-- Single-Row Header: Title + Live Pills + Modes + Legend & Settings Popovers --}}
+                <div class="flex items-center justify-between flex-wrap gap-1.5 pb-1 border-b border-slate-800/80">
+                    <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span class="text-sm text-cyan-400 shrink-0">⚡</span>
+                        <h2 class="text-[11px] sm:text-xs font-black text-white leading-tight flex items-center gap-1.5 whitespace-nowrap">
+                            <span>5-MIN VOLUME &amp; DELTA</span>
+                            <span class="px-1 py-0.2 rounded text-[7.5px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">LIVE</span>
+                        </h2>
                         {{-- Live CVD Badge --}}
-                        <div id="v5m-cvd-pill" class="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9.5px] font-mono font-black bg-slate-950 border border-slate-800 text-slate-300" title="Cumulative Volume Delta (Total Market Buys minus Market Sells)">
+                        <div id="v5m-cvd-pill" class="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9.5px] font-mono font-black bg-slate-950 border border-slate-800 text-slate-300" title="Cumulative Volume Delta (Total Market Buys minus Market Sells)">
                             <span class="text-slate-500 font-sans text-[8.5px] font-bold">CVD:</span>
                             <span id="v5m-cvd-val" class="text-emerald-400">+0.0k</span>
                         </div>
-
                         {{-- Live Resting Depth Ratio (TBQ vs TSQ) --}}
-                        <div id="v5m-depth-pill" class="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9.5px] font-mono font-black bg-slate-950 border border-slate-800 text-slate-300" title="Resting Limit Order Book Imbalance (30-Depth TBQ vs TSQ)">
+                        <div id="v5m-depth-pill" class="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9.5px] font-mono font-black bg-slate-950 border border-slate-800 text-slate-300" title="Resting Limit Order Book Imbalance (30-Depth TBQ vs TSQ)">
                             <span class="text-slate-500 font-sans text-[8.5px] font-bold">30D:</span>
                             <span id="v5m-depth-val" class="text-sky-300">1.0x</span>
                         </div>
+                    </div>
 
+                    {{-- Right Controls: View Mode, Scroll/Fit, Legend Popover, Settings Dropdown, Refresh --}}
+                    <div class="flex items-center gap-1.5 flex-wrap">
                         {{-- View Style Toggle: Dual Bars | Net Delta | Table --}}
                         <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[9px] font-bold">
-                            <button type="button" onclick="set5mViewMode('dual')" id="btn-v5m-view-dual" class="px-2 py-0.5 rounded bg-indigo-600 text-white transition cursor-pointer" title="Dual Green/Red Bars">📊 Bars</button>
-                            <button type="button" onclick="set5mViewMode('delta')" id="btn-v5m-view-delta" class="px-2 py-0.5 rounded text-slate-400 hover:text-white transition cursor-pointer" title="Net Delta Bars">📈 Delta</button>
-                            <button type="button" onclick="set5mViewMode('table')" id="btn-v5m-view-table" class="px-2 py-0.5 rounded text-slate-400 hover:text-white transition cursor-pointer" title="Data Table Focus">📋 Table</button>
+                            <button type="button" onclick="set5mViewMode('dual')" id="btn-v5m-view-dual" class="px-1.5 py-0.5 rounded bg-indigo-600 text-white transition cursor-pointer" title="Dual Green/Red Bars">📊 Bars</button>
+                            <button type="button" onclick="set5mViewMode('delta')" id="btn-v5m-view-delta" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-white transition cursor-pointer" title="Net Delta Bars">📈 Delta</button>
+                            <button type="button" onclick="set5mViewMode('table')" id="btn-v5m-view-table" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-white transition cursor-pointer" title="Data Table Focus">📋 Table</button>
                         </div>
 
                         {{-- Bar View Mode: Scroll vs Fit --}}
                         <div id="v5m-bar-viewmode-container" class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[9px] font-bold">
-                            <button type="button" id="btn-v5m-scroll" onclick="setV5mBarMode('scroll')" class="px-2 py-0.5 rounded transition cursor-pointer bg-sky-600 text-white shadow-xs" title="Horizontal Scroll Mode (Generous detailed bars)">↔ Scroll</button>
-                            <button type="button" id="btn-v5m-fit" onclick="setV5mBarMode('fit')" class="px-2 py-0.5 rounded transition cursor-pointer text-slate-400 hover:text-white" title="Fit Mode (Squash all bars into view)">↕ Fit</button>
+                            <button type="button" id="btn-v5m-scroll" onclick="setV5mBarMode('scroll')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-sky-600 text-white shadow-xs" title="Horizontal Scroll Mode">↔ Scroll</button>
+                            <button type="button" id="btn-v5m-fit" onclick="setV5mBarMode('fit')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-slate-400 hover:text-white" title="Fit Mode">↕ Fit</button>
                         </div>
 
-                        {{-- Chart Height Selector --}}
-                        <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg px-2 py-0.5 text-xs gap-1 shrink-0" title="Chart Height">
-                            <span class="text-slate-400 text-[8.5px] font-bold">H:</span>
-                            <select id="v5m-height-select" onchange="setV5mChartHeight(this.value)" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[9.5px]" title="Customize Chart Height">
-                                <option value="220" class="bg-slate-900 text-white">220px</option>
-                                <option value="260" class="bg-slate-900 text-white">260px</option>
-                                <option value="300" selected class="bg-slate-900 text-amber-300">300px</option>
-                                <option value="360" class="bg-slate-900 text-white">360px</option>
-                                <option value="420" class="bg-slate-900 text-white">420px</option>
-                            </select>
-                        </div>
-
-                        {{-- Volume Alert Threshold Filter --}}
-                        <div class="flex items-center gap-1 text-[9px] bg-slate-950 px-1.5 py-0.5 rounded-lg border border-slate-800" title="Highlight bars with volume exceeding this threshold">
-                            <span class="text-slate-400 font-bold uppercase text-[8.5px]">Alert:</span>
-                            <select id="sel-v5m-alert-thresh" onchange="on5mAlertThreshChange(this.value)" class="bg-transparent text-amber-300 font-mono font-bold text-[9.5px] focus:outline-none cursor-pointer">
-                                <option value="50000" class="bg-slate-900 text-slate-200">&gt; 50k</option>
-                                <option value="100000" selected class="bg-slate-900 text-amber-300">&gt; 100k (Rec)</option>
-                                <option value="150000" class="bg-slate-900 text-slate-200">&gt; 150k</option>
-                                <option value="200000" class="bg-slate-900 text-slate-200">&gt; 200k (Strict)</option>
-                            </select>
-                        </div>
-
-                        {{-- Absorption Highlight Toggle & Saturation Level --}}
-                        <div class="flex items-center gap-1 text-[9px] bg-slate-950 px-1.5 py-0.5 rounded-lg border border-cyan-500/40" title="Highlight Absorption & Effort-vs-Result candles with distinct colors & saturation">
-                            <button type="button" id="btn-v5m-abs-toggle" onclick="toggleV5mAbsHighlight()" class="px-1.5 py-0.2 rounded bg-cyan-600/30 text-cyan-300 border border-cyan-400/50 font-black cursor-pointer transition">
-                                🛡️ Abs: ON
+                        {{-- Compact Color Legend Popover (Hover or Click) --}}
+                        <div id="v5m-legend-popover-wrap" class="relative group">
+                            <button type="button" onclick="toggleV5mPopover('legend', event)" class="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950 hover:bg-slate-900 border border-slate-800 text-[9px] font-bold text-slate-300 hover:text-white transition cursor-pointer" title="Hover or click to view bar color legend">
+                                <span class="flex items-center gap-0.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                                </span>
+                                <span>Legend ▾</span>
                             </button>
-                            <select id="sel-v5m-abs-sat" onchange="onV5mAbsSatChange(this.value)" class="bg-transparent text-cyan-300 font-mono font-bold text-[9px] focus:outline-none cursor-pointer" title="Absorption Saturation Sensitivity (Min Net Delta Absorbed)">
-                                <option value="15000" class="bg-slate-900 text-slate-200">Sat: Low (15k)</option>
-                                <option value="35000" selected class="bg-slate-900 text-cyan-300">Sat: Med (35k)</option>
-                                <option value="75000" class="bg-slate-900 text-amber-300">Sat: High (75k)</option>
-                                <option value="150000" class="bg-slate-900 text-rose-300">Sat: Max (1.5L)</option>
-                            </select>
+                            <div id="v5m-abs-legend" class="hidden group-hover:block absolute right-0 top-full mt-1 w-72 bg-slate-950/95 backdrop-blur-md border border-slate-700 rounded-xl p-2.5 shadow-2xl z-40 text-[10px] font-mono space-y-1.5">
+                                <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+                                    <span class="font-black text-white uppercase text-[9.5px]">Bar Color Legend</span>
+                                    <span id="v5m-abs-sat-label" class="text-cyan-400 font-bold text-[9px]">Saturation: ≥35k Δ</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-emerald-300"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 shrink-0"></span> <span>Normal Buy (Ask Hit)</span></div>
+                                <div class="flex items-center gap-2 text-rose-300"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500 shrink-0"></span> <span>Normal Sell (Bid Hit)</span></div>
+                                <div class="flex items-center gap-2 text-cyan-300 font-bold"><span class="w-2.5 h-2.5 rounded-xs bg-cyan-400 shrink-0 shadow-[0_0_6px_#22d3ee]"></span> <span>🛡️ Bull Absorption (Sells Absorbed → Up)</span></div>
+                                <div class="flex items-center gap-2 text-amber-300 font-bold"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400 shrink-0 shadow-[0_0_6px_#fbbf24]"></span> <span>🧱 Bear Absorption (Buys Absorbed → Down)</span></div>
+                                <div class="flex items-center gap-2 text-purple-300 font-bold"><span class="w-2.5 h-2.5 rounded-xs bg-purple-400 shrink-0 shadow-[0_0_6px_#c084fc]"></span> <span>⚡ Vol Coiling (Tight Range Breakout Prep)</span></div>
+                            </div>
                         </div>
 
-                        {{-- 5M Volume Audio Alert Toggle & Test --}}
-                        <button type="button" id="btn-v5m-sound-toggle" onclick="toggleV5mSound()" class="flex items-center gap-1 text-[9px] bg-slate-950 px-2 py-0.5 rounded-lg border border-amber-500/50 text-amber-300 hover:text-white font-bold transition cursor-pointer shadow-xs" title="5-Min Volume Alert Audio (Click to test chime or toggle)">
-                            <span id="v5m-sound-icon">🔔</span>
-                            <span id="v5m-sound-label">Audio ON</span>
-                        </button>
+                        {{-- Compact Settings Dropdown Popover --}}
+                        <div id="v5m-settings-popover-wrap" class="relative">
+                            <button type="button" onclick="toggleV5mPopover('settings', event)" class="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950 hover:bg-slate-900 border border-slate-700/80 text-[9px] font-bold text-amber-300 hover:text-white transition cursor-pointer" title="Chart Height, Alert Threshold, Absorption & Audio Settings">
+                                <span>⚙️ Settings ▾</span>
+                            </button>
+                            <div id="v5m-settings-popover" class="hidden absolute right-0 top-full mt-1 w-64 bg-slate-950/95 backdrop-blur-md border border-slate-700 rounded-xl p-2.5 shadow-2xl z-40 space-y-2 text-[10px]">
+                                <div class="font-black text-white uppercase text-[9.5px] border-b border-slate-800 pb-1">5-Min Chart Settings</div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 font-bold">Chart Height:</span>
+                                    <select id="v5m-height-select" onchange="setV5mChartHeight(this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[9.5px]">
+                                        <option value="180" class="bg-slate-900 text-white">180px</option>
+                                        <option value="220" class="bg-slate-900 text-white">220px</option>
+                                        <option value="260" selected class="bg-slate-900 text-amber-300">260px</option>
+                                        <option value="300" class="bg-slate-900 text-white">300px</option>
+                                        <option value="360" class="bg-slate-900 text-white">360px</option>
+                                        <option value="420" class="bg-slate-900 text-white">420px</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 font-bold">Alert Threshold:</span>
+                                    <select id="sel-v5m-alert-thresh" onchange="on5mAlertThreshChange(this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-amber-300 font-mono font-bold text-[9.5px] focus:outline-none cursor-pointer">
+                                        <option value="50000" class="bg-slate-900 text-slate-200">&gt; 50k</option>
+                                        <option value="100000" selected class="bg-slate-900 text-amber-300">&gt; 100k (Rec)</option>
+                                        <option value="150000" class="bg-slate-900 text-slate-200">&gt; 150k</option>
+                                        <option value="200000" class="bg-slate-900 text-slate-200">&gt; 200k (Strict)</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 font-bold">Abs Highlight:</span>
+                                    <button type="button" id="btn-v5m-abs-toggle" onclick="toggleV5mAbsHighlight()" class="px-2 py-0.5 rounded bg-cyan-600/30 text-cyan-300 border border-cyan-400/50 font-black cursor-pointer transition text-[9.5px]">
+                                        🛡️ Abs: ON
+                                    </button>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 font-bold">Abs Saturation:</span>
+                                    <select id="sel-v5m-abs-sat" onchange="onV5mAbsSatChange(this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-cyan-300 font-mono font-bold text-[9.5px] focus:outline-none cursor-pointer">
+                                        <option value="15000" class="bg-slate-900 text-slate-200">Low (15k)</option>
+                                        <option value="35000" selected class="bg-slate-900 text-cyan-300">Med (35k)</option>
+                                        <option value="75000" class="bg-slate-900 text-amber-300">High (75k)</option>
+                                        <option value="150000" class="bg-slate-900 text-rose-300">Max (1.5L)</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800">
+                                    <span class="text-slate-400 font-bold">Volume Audio:</span>
+                                    <button type="button" id="btn-v5m-sound-toggle" onclick="toggleV5mSound()" class="flex items-center gap-1 text-[9.5px] bg-slate-900 px-2 py-0.5 rounded border border-amber-500/50 text-amber-300 hover:text-white font-bold transition cursor-pointer">
+                                        <span id="v5m-sound-icon">🔔</span>
+                                        <span id="v5m-sound-label">Audio ON</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
                         <button type="button" onclick="fetch5mVolumeFlow(true)" class="px-1.5 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[10px] font-bold transition flex items-center gap-1 cursor-pointer" title="Refresh 5M Volume Flow">
                             🔄
@@ -670,20 +676,8 @@
                     </div>
                 </div>
 
-                {{-- Absorption Color Legend (Visible when Abs Highlight is ON) --}}
-                <div id="v5m-abs-legend" class="flex items-center justify-between flex-wrap gap-2 px-2 py-1 rounded bg-slate-950/90 border border-slate-800/80 text-[9.5px] font-mono">
-                    <div class="flex items-center gap-3 flex-wrap">
-                        <span class="flex items-center gap-1 text-emerald-300"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Normal Buy</span>
-                        <span class="flex items-center gap-1 text-rose-300"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> Normal Sell</span>
-                        <span class="flex items-center gap-1 text-cyan-300 font-bold" title="Heavy aggressive selling absorbed by passive buyers while price rises"><span class="w-2.5 h-2.5 rounded-xs bg-cyan-400 inline-block shadow-[0_0_6px_#22d3ee]"></span> 🛡️ Bull Absorption (Sells Absorbed → Up)</span>
-                        <span class="flex items-center gap-1 text-amber-300 font-bold" title="Heavy aggressive buying absorbed by passive sellers while price drops"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block shadow-[0_0_6px_#fbbf24]"></span> 🧱 Bear Absorption (Buys Absorbed → Down)</span>
-                        <span class="flex items-center gap-1 text-purple-300 font-bold" title="High volume compressed into tight price range"><span class="w-2.5 h-2.5 rounded-xs bg-purple-400 inline-block shadow-[0_0_6px_#c084fc]"></span> ⚡ Vol Coiling</span>
-                    </div>
-                    <span id="v5m-abs-sat-label" class="text-cyan-400 font-bold">Saturation: ≥35k Δ</span>
-                </div>
-
                 {{-- Interactive Canvas Chart Wrapper with Pinned Rail & Scrollable Body --}}
-                <div id="v5m-chart-container" class="relative w-full flex items-stretch overflow-hidden bg-[#0a0d14] rounded-lg border border-slate-800/90" style="height: 300px;">
+                <div id="v5m-chart-container" class="relative w-full flex items-stretch overflow-hidden bg-[#0a0d14] rounded-lg border border-slate-800/90" style="height: 260px;">
                     <!-- Fixed Y-Axis Scale Rail on Left (Pinned, Never Scrolls Away in Scroll mode) -->
                     <div id="v5m-yaxis-rail" class="w-12 shrink-0 h-full relative select-none border-r border-slate-800/80 bg-[#0a0d14] z-10 block">
                         <canvas id="chart-5m-yaxis" class="w-full h-full block"></canvas>
@@ -700,34 +694,67 @@
 
                 {{-- 5-Minute Flow & Events Data Table (User's Favorite Proof Table) --}}
                 <div id="v5m-table-container" class="space-y-1">
-                    <div class="flex items-center justify-between text-[9.5px] font-bold px-1 text-slate-400">
-                        <span class="uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                    <div class="flex items-center justify-between text-[9.5px] font-bold px-1 text-slate-400 flex-wrap gap-1.5">
+                        <span class="uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                             <span>📋</span> SESSION 5-MIN TAPE FLOW WITH INSTITUTIONAL EVENTS
+                            <span id="stealth-radar-badge" class="px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-emerald-950/60 text-emerald-300 border border-emerald-500/40" title="Hidden & Fake Liquidity Radar Status">RADAR: SCANNING</span>
+                            <span id="v5m-sync-status-pill" class="px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-slate-950 text-slate-400 border border-slate-800" title="Live DB/Stream Sync Status for 5-Min Tape">⏳ SYNCING...</span>
                         </span>
-                        <div class="flex items-center gap-2">
-                            {{-- Hide Balanced Chop Toggle --}}
-                            <button type="button" id="btn-v5m-hide-chop" onclick="toggleV5mHideChop()" class="px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-white text-[8.5px] font-bold transition cursor-pointer" title="Hide uneventful Balanced Chop rows (keeps live candle & any candle with events/absorptions)">
-                                🧹 Hide Chop
-                            </button>
-                            {{-- Mini Event Filter --}}
-                            <div class="flex items-center gap-1 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-[8.5px]" title="Filter 5M Tape Rows">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            {{-- Unified Hide Multi-Select Dropdown (Chop, Iceberg, Spoof, Stealth, History) --}}
+                            <div id="v5m-hide-popover-wrap" class="relative">
+                                <button type="button" id="btn-v5m-hide-menu" onclick="toggleV5mPopover('hide', event)" class="px-2 py-0.5 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-white text-[8.5px] font-bold transition cursor-pointer flex items-center gap-1" title="Select event types to hide from the 5M table">
+                                    <span>👁️ Hide ▾</span>
+                                </button>
+                                <div id="v5m-hide-popover" class="hidden absolute right-0 top-full mt-1 w-52 bg-slate-950/95 backdrop-blur-md border border-slate-700 rounded-xl p-2 shadow-2xl z-40 space-y-1.5 text-[10px]">
+                                    <div class="font-black text-white uppercase text-[9px] border-b border-slate-800 pb-1">Hide in Table</div>
+                                    <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                                        <input type="checkbox" id="chk-v5m-hide-chop" onchange="toggleV5mHideType('chop', this.checked)" class="accent-indigo-500 w-3.5 h-3.5 cursor-pointer">
+                                        <span>🧹 Balanced Chop</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-cyan-300 hover:text-white">
+                                        <input type="checkbox" id="chk-v5m-hide-iceberg" onchange="toggleV5mHideType('iceberg', this.checked)" class="accent-cyan-500 w-3.5 h-3.5 cursor-pointer">
+                                        <span>🧊 Iceberg Reload</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-amber-300 hover:text-white">
+                                        <input type="checkbox" id="chk-v5m-hide-spoof" onchange="toggleV5mHideType('spoof', this.checked)" class="accent-amber-500 w-3.5 h-3.5 cursor-pointer">
+                                        <span>👻 Spoof Wall Pulled</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-indigo-300 hover:text-white">
+                                        <input type="checkbox" id="chk-v5m-hide-stealth" onchange="toggleV5mHideType('stealth', this.checked)" class="accent-indigo-500 w-3.5 h-3.5 cursor-pointer">
+                                        <span>🥷 Stealth Slicing</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-purple-300 hover:text-white">
+                                        <input type="checkbox" id="chk-v5m-hide-history" onchange="toggleV5mHideType('history', this.checked)" class="accent-purple-500 w-3.5 h-3.5 cursor-pointer">
+                                        <span>⚡ Vol Coiling / History</span>
+                                    </label>
+                                </div>
+                            </div>
+                            {{-- Mini Event & Liquidity Radar Filter --}}
+                            <div class="flex items-center gap-1 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-[8.5px]" title="Filter 5M Tape & Liquidity Radar Rows">
                                 <span class="text-slate-500 font-bold uppercase text-[8px]">Filter:</span>
                                 <select id="sel-v5m-table-filter" onchange="setV5mTableFilter(this.value)" class="bg-transparent text-cyan-300 font-mono font-bold text-[9px] focus:outline-none cursor-pointer">
                                     <option value="all" class="bg-slate-900 text-slate-200">All Candles</option>
                                     <option value="events_only" class="bg-slate-900 text-amber-300">⚡ Institutional Only</option>
                                     <option value="absorption_only" class="bg-slate-900 text-teal-300">🛡️ Absorptions Only</option>
+                                    <option value="liquidity_any" class="bg-slate-900 text-cyan-300">🕵️ Any Liquidity Radar</option>
+                                    <option value="spoof_only" class="bg-slate-900 text-amber-300">👻 Spoof Wall Pulled</option>
+                                    <option value="iceberg_only" class="bg-slate-900 text-cyan-300">🧊 Iceberg Reload</option>
+                                    <option value="stealth_only" class="bg-slate-900 text-indigo-300">🥷 Stealth Slicing</option>
                                     <option value="buy_only" class="bg-slate-900 text-emerald-400">🟢 Buy Dominant</option>
                                     <option value="sell_only" class="bg-slate-900 text-rose-400">🔴 Sell Dominant</option>
                                     <option value="top_only" class="bg-slate-900 text-yellow-300">🏆 Top 5 Ranked</option>
                                 </select>
                             </div>
+                            <button type="button" onclick="clearStealthRadarAlerts()" class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition cursor-pointer" title="Clear Liquidity Radar alerts">Clear Radar</button>
+                            <button type="button" onclick="openAlertModal()" class="px-1.5 py-0.5 rounded text-[8.5px] bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer" title="Adjust Liquidity Radar Sensitivity">⚙️</button>
                             <span id="v5m-table-count" class="font-mono text-slate-500 font-bold">0 Candles</span>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto overflow-y-auto max-h-[420px] custom-scrollbar rounded-lg border border-slate-800/80 bg-slate-950/90 select-none">
-                        <table class="w-full text-left border-collapse text-xs font-mono">
-                            <thead class="sticky top-0 bg-slate-950 text-slate-300 uppercase text-[10px] font-bold border-b border-slate-800 z-10">
+                    <div class="overflow-x-auto overflow-y-auto max-h-[580px] custom-scrollbar rounded-lg border border-slate-800/80 bg-slate-950/90 select-none">
+                        <table class="w-full text-left border-collapse text-sm font-mono">
+                            <thead class="sticky top-0 bg-slate-950 text-slate-300 uppercase text-[11px] font-bold border-b border-slate-800 z-10">
                                 <tr>
                                     <th class="py-1.5 px-2.5">Window</th>
                                     <th class="py-1.5 px-2.5 text-right text-emerald-400">Market Buy (Ask)</th>
@@ -738,7 +765,7 @@
                                     <th class="py-1.5 px-2.5">Dominance &amp; Effort vs Result (Absorption)</th>
                                 </tr>
                             </thead>
-                            <tbody id="v5m-table-body" class="divide-y divide-slate-800/40">
+                            <tbody id="v5m-table-body" class="divide-y divide-slate-700/60">
                                 <tr>
                                     <td colspan="7" class="py-4 text-center text-slate-500 italic">Syncing 5-minute trade prints...</td>
                                 </tr>
@@ -7653,8 +7680,18 @@
     }
 
     // ── HIDDEN & FAKE LIQUIDITY RADAR ENGINE (ICEBERG, SPOOF PULLS, STEALTH SLICING) ──
+    const STEALTH_RADAR_STORAGE_KEY = 'of_stealth_radar_alerts_{{ $workingDate }}';
+    let savedStealthAlerts = [];
+    try {
+        const rawSaved = localStorage.getItem(STEALTH_RADAR_STORAGE_KEY);
+        if (rawSaved) {
+            const parsed = JSON.parse(rawSaved);
+            if (Array.isArray(parsed)) savedStealthAlerts = parsed;
+        }
+    } catch (e) {}
+
     window.stealthRadarState = {
-        alerts: [],
+        alerts: savedStealthAlerts,
         cooldowns: {},
         priceVol: {},
         watchedWalls: {},
@@ -7662,6 +7699,47 @@
         spoofCount: 0,
         lastSlicingCandle: null
     };
+
+    function saveStealthAlertsToStorage() {
+        try {
+            localStorage.setItem(STEALTH_RADAR_STORAGE_KEY, JSON.stringify((window.stealthRadarState?.alerts || []).slice(0, 200)));
+        } catch (e) {}
+    }
+
+    async function loadStealthAlertsFromDb() {
+        try {
+            const res = await fetch(`/api/order-flow/liquidity-alerts?date={{ $workingDate }}`, {
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.alerts)) {
+                window.stealthRadarState.alerts = data.alerts;
+                saveStealthAlertsToStorage();
+                renderStealthRadarPanel();
+            }
+        } catch (e) {
+            console.warn('Failed to load DB liquidity alerts:', e);
+        }
+    }
+
+    function persistStealthAlertToDb(alertObj) {
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            fetch('/api/order-flow/liquidity-alerts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({
+                    date: '{{ $workingDate }}',
+                    ...alertObj
+                })
+            }).catch(() => {});
+        } catch (e) {}
+    }
 
     function pushStealthAlert(type, side, title, detail, price = null) {
         if (alertSettings.enableStealthRadar === false) return;
@@ -7671,9 +7749,14 @@
         if (st.cooldowns[cdKey] && (now - st.cooldowns[cdKey]) < 45000) return;
         st.cooldowns[cdKey] = now;
 
-        const timeStr = new Date().toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        st.alerts.unshift({ type, side, title, detail, time: timeStr });
-        if (st.alerts.length > 20) st.alerts.pop();
+        const nowDt = new Date();
+        const timeStr = nowDt.toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const bucketTime = `${String(nowDt.getHours()).padStart(2, '0')}:${String(Math.floor(nowDt.getMinutes() / 5) * 5).padStart(2, '0')}`;
+        const alertObj = { type, side, price, title, detail, time: timeStr, bucketTime };
+        st.alerts.unshift(alertObj);
+        if (st.alerts.length > 200) st.alerts.pop();
+        saveStealthAlertsToStorage();
+        persistStealthAlertToDb(alertObj);
         renderStealthRadarPanel();
     }
 
@@ -7682,57 +7765,44 @@
         st.alerts = [];
         st.spoofCount = 0;
         st.activeIcebergs.clear();
+        saveStealthAlertsToStorage();
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            fetch(`/api/order-flow/liquidity-alerts?date={{ $workingDate }}`, {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }
+            }).catch(() => {});
+        } catch (e) {}
         renderStealthRadarPanel();
     }
     window.clearStealthRadarAlerts = clearStealthRadarAlerts;
+    loadStealthAlertsFromDb();
+
+    function getStealthAlertsForBucket(bucketTime) {
+        const alerts = window.stealthRadarState?.alerts || [];
+        return alerts.filter(a => a.bucketTime === bucketTime || String(a.time || '').slice(0, 5) === bucketTime);
+    }
 
     function renderStealthRadarPanel() {
-        const listEl = document.getElementById('stealth-radar-list');
         const badgeEl = document.getElementById('stealth-radar-badge');
         const st = window.stealthRadarState;
-        if (!listEl) return;
 
         if (badgeEl) {
             if (alertSettings.enableStealthRadar === false) {
-                badgeEl.textContent = 'OFF';
+                badgeEl.textContent = 'RADAR: OFF';
                 badgeEl.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-slate-950 text-slate-500 border border-slate-800';
             } else if (st.alerts.length > 0) {
-                badgeEl.textContent = `${st.alerts.length} ALERT${st.alerts.length > 1 ? 'S' : ''}`;
+                badgeEl.textContent = `RADAR: ${st.alerts.length} ALERT${st.alerts.length > 1 ? 'S' : ''}`;
                 badgeEl.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse';
             } else {
-                badgeEl.textContent = 'SCANNING';
+                badgeEl.textContent = 'RADAR: SCANNING';
                 badgeEl.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-emerald-950/60 text-emerald-300 border border-emerald-500/40';
             }
         }
 
-        if (st.alerts.length === 0) {
-            listEl.innerHTML = `
-                <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 text-slate-500 text-center text-[9.5px] font-sans">
-                    ${alertSettings.enableStealthRadar === false
-                        ? 'Radar paused in Alert Rules settings.'
-                        : 'Monitoring 30-depth walls &amp; tape for high-probability Icebergs, Spoof pulls, and Stealth slicing...'}
-                </div>
-            `;
-            return;
+        if (typeof render5mEventsTable === 'function' && typeof v5mState !== 'undefined' && v5mState?.data?.buckets) {
+            render5mEventsTable();
         }
-
-        listEl.innerHTML = st.alerts.slice(0, 6).map(a => {
-            const tone = a.type === 'ICEBERG'
-                ? 'bg-cyan-950/40 border-cyan-500/40 text-cyan-300'
-                : (a.type === 'SPOOF'
-                    ? 'bg-amber-950/40 border-amber-500/40 text-amber-300'
-                    : 'bg-indigo-950/40 border-indigo-500/40 text-indigo-300');
-            const sideColor = a.side === 'BID' || a.side === 'BUY' ? 'text-emerald-300' : 'text-rose-300';
-            return `
-                <div class="px-2 py-1.5 rounded-lg border ${tone} flex flex-col gap-0.5 text-[9.5px]">
-                    <div class="flex items-center justify-between gap-2 font-black leading-tight">
-                        <span>${a.title} <span class="${sideColor} font-mono text-[8.5px]">(${a.side})</span></span>
-                        <span class="text-[8.5px] text-slate-400 font-mono font-normal shrink-0">${a.time}</span>
-                    </div>
-                    <div class="text-[9px] text-slate-300 font-mono leading-tight">${a.detail}</div>
-                </div>
-            `;
-        }).join('');
     }
 
     function trackStealthTrade(side, price, qty) {
@@ -10126,10 +10196,18 @@
         data: null,
         viewMode: localStorage.getItem('order_flow_v5m_view') || 'dual', // 'dual', 'delta', 'table'
         barMode: localStorage.getItem('order_flow_v5m_barmode') || 'scroll', // 'scroll', 'fit'
-        height: parseInt(localStorage.getItem('order_flow_v5m_height') || '300', 10),
+        height: parseInt(localStorage.getItem('order_flow_v5m_height') || '260', 10),
         alertThresh: parseInt(localStorage.getItem('order_flow_v5m_alert_thresh') || '100000', 10),
         tableFilter: localStorage.getItem('order_flow_v5m_table_filter') || 'all',
         hideChop: localStorage.getItem('order_flow_v5m_hide_chop') === 'true',
+        expandedAlertGroups: {},
+        lastTotalVolSig: null,
+        lastVolChangeAt: Date.now(),
+        hideTypes: (() => {
+            try {
+                return JSON.parse(localStorage.getItem('order_flow_v5m_hide_types') || '{}') || {};
+            } catch (e) { return {}; }
+        })(),
         soundEnabled: localStorage.getItem('order_flow_v5m_sound_enabled') !== 'false',
         absHighlight: localStorage.getItem('order_flow_v5m_abs_highlight') !== 'false',
         absSatThresh: parseInt(localStorage.getItem('order_flow_v5m_abs_sat') || '35000', 10),
@@ -10170,6 +10248,16 @@
             if (!hist[b.time]) hist[b.time] = { events: {}, lastDyn: 'NORMAL' };
             const entry = hist[b.time];
             if (!entry.events) entry.events = {};
+
+            // Merge DB-backed intra_bar_history if local entry lacks it
+            if (b.intra_bar_history && b.intra_bar_history.events) {
+                Object.entries(b.intra_bar_history.events).forEach(([k, dbEv]) => {
+                    const localEv = entry.events[k];
+                    if (!localEv || (dbEv.count || 0) > (localEv.count || 0)) {
+                        entry.events[k] = { ...dbEv };
+                    }
+                });
+            }
 
             if (dyn !== 'NORMAL') {
                 const ev = entry.events[dyn] || { count: 0, lastSeen: nowStr, peakVol: 0, peakDelta: 0, priceRange: 0, priceChange: 0 };
@@ -10254,22 +10342,48 @@
     }
     window.onV5mAbsSatChange = onV5mAbsSatChange;
 
+    function toggleV5mPopover(which, ev) {
+        if (ev) ev.stopPropagation();
+        const legendEl = document.getElementById('v5m-abs-legend');
+        const settingsEl = document.getElementById('v5m-settings-popover');
+        const hideEl = document.getElementById('v5m-hide-popover');
+        if (which !== 'legend' && legendEl) legendEl.classList.add('hidden');
+        if (which !== 'settings' && settingsEl) settingsEl.classList.add('hidden');
+        if (which !== 'hide' && hideEl) hideEl.classList.add('hidden');
+
+        if (which === 'legend' && legendEl) legendEl.classList.toggle('hidden');
+        else if (which === 'settings' && settingsEl) settingsEl.classList.toggle('hidden');
+        else if (which === 'hide' && hideEl) hideEl.classList.toggle('hidden');
+    }
+    window.toggleV5mPopover = toggleV5mPopover;
+
+    document.addEventListener('click', (e) => {
+        const legWrap = document.getElementById('v5m-legend-popover-wrap');
+        const setWrap = document.getElementById('v5m-settings-popover-wrap');
+        const hideWrap = document.getElementById('v5m-hide-popover-wrap');
+        if (legWrap && !legWrap.contains(e.target)) {
+            document.getElementById('v5m-abs-legend')?.classList.add('hidden');
+        }
+        if (setWrap && !setWrap.contains(e.target)) {
+            document.getElementById('v5m-settings-popover')?.classList.add('hidden');
+        }
+        if (hideWrap && !hideWrap.contains(e.target)) {
+            document.getElementById('v5m-hide-popover')?.classList.add('hidden');
+        }
+    });
+
     function updateV5mAbsUI() {
         const btn = document.getElementById('btn-v5m-abs-toggle');
         const sel = document.getElementById('sel-v5m-abs-sat');
-        const legend = document.getElementById('v5m-abs-legend');
         const satLbl = document.getElementById('v5m-abs-sat-label');
         if (btn) {
             btn.textContent = v5mState.absHighlight ? '🛡️ Abs: ON' : '🛡️ Abs: OFF';
             btn.className = v5mState.absHighlight
-                ? 'px-1.5 py-0.2 rounded bg-cyan-600/30 text-cyan-300 border border-cyan-400/50 font-black cursor-pointer transition'
-                : 'px-1.5 py-0.2 rounded bg-slate-900 text-slate-400 border border-slate-700 font-bold cursor-pointer transition';
+                ? 'px-2 py-0.5 rounded bg-cyan-600/30 text-cyan-300 border border-cyan-400/50 font-black cursor-pointer transition text-[9.5px]'
+                : 'px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 font-bold cursor-pointer transition text-[9.5px]';
         }
         if (sel && sel.value !== String(v5mState.absSatThresh)) {
             sel.value = String(v5mState.absSatThresh);
-        }
-        if (legend) {
-            legend.classList.toggle('hidden', !v5mState.absHighlight);
         }
         if (satLbl) {
             satLbl.textContent = `Saturation: ≥${formatV5mQty(v5mState.absSatThresh)} Δ`;
@@ -10336,24 +10450,57 @@
     window.setV5mTableFilter = setV5mTableFilter;
 
     function updateV5mHideChopUI() {
-        const btn = document.getElementById('btn-v5m-hide-chop');
-        if (!btn) return;
-        if (v5mState.hideChop) {
-            btn.textContent = '🧹 Chop Hidden';
-            btn.className = 'px-1.5 py-0.5 rounded border border-indigo-400/60 bg-indigo-600/30 text-indigo-200 text-[8.5px] font-black transition cursor-pointer shadow-xs';
-        } else {
-            btn.textContent = '🧹 Hide Chop';
-            btn.className = 'px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-white text-[8.5px] font-bold transition cursor-pointer';
+        const btn = document.getElementById('btn-v5m-hide-menu');
+        const ht = v5mState.hideTypes || {};
+        const chkChop = document.getElementById('chk-v5m-hide-chop');
+        const chkIce = document.getElementById('chk-v5m-hide-iceberg');
+        const chkSpoof = document.getElementById('chk-v5m-hide-spoof');
+        const chkStealth = document.getElementById('chk-v5m-hide-stealth');
+        const chkHist = document.getElementById('chk-v5m-hide-history');
+
+        if (chkChop) chkChop.checked = !!v5mState.hideChop;
+        if (chkIce) chkIce.checked = !!ht.iceberg;
+        if (chkSpoof) chkSpoof.checked = !!ht.spoof;
+        if (chkStealth) chkStealth.checked = !!ht.stealth;
+        if (chkHist) chkHist.checked = !!ht.history;
+
+        const activeCount = (v5mState.hideChop ? 1 : 0) + (ht.iceberg ? 1 : 0) + (ht.spoof ? 1 : 0) + (ht.stealth ? 1 : 0) + (ht.history ? 1 : 0);
+        if (btn) {
+            if (activeCount > 0) {
+                btn.textContent = `👁️ Hidden (${activeCount}) ▾`;
+                btn.className = 'px-2 py-0.5 rounded border border-indigo-400/60 bg-indigo-600/30 text-indigo-200 text-[8.5px] font-black transition cursor-pointer shadow-xs flex items-center gap-1';
+            } else {
+                btn.textContent = '👁️ Hide ▾';
+                btn.className = 'px-2 py-0.5 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-white text-[8.5px] font-bold transition cursor-pointer flex items-center gap-1';
+            }
         }
     }
 
-    function toggleV5mHideChop() {
-        v5mState.hideChop = !v5mState.hideChop;
-        try { localStorage.setItem('order_flow_v5m_hide_chop', String(v5mState.hideChop)); } catch (e) {}
+    function toggleV5mHideType(key, checked) {
+        if (key === 'chop') {
+            v5mState.hideChop = !!checked;
+            try { localStorage.setItem('order_flow_v5m_hide_chop', String(v5mState.hideChop)); } catch (e) {}
+        } else {
+            if (!v5mState.hideTypes) v5mState.hideTypes = {};
+            v5mState.hideTypes[key] = !!checked;
+            try { localStorage.setItem('order_flow_v5m_hide_types', JSON.stringify(v5mState.hideTypes)); } catch (e) {}
+        }
         updateV5mHideChopUI();
         render5mEventsTable();
     }
+    window.toggleV5mHideType = toggleV5mHideType;
+
+    function toggleV5mHideChop() {
+        toggleV5mHideType('chop', !v5mState.hideChop);
+    }
     window.toggleV5mHideChop = toggleV5mHideChop;
+
+    function toggleV5mAlertGroup(groupKey, currentOpen) {
+        if (!v5mState.expandedAlertGroups) v5mState.expandedAlertGroups = {};
+        v5mState.expandedAlertGroups[groupKey] = !currentOpen;
+        render5mEventsTable();
+    }
+    window.toggleV5mAlertGroup = toggleV5mAlertGroup;
 
     function setV5mBarMode(mode) {
         if (mode !== 'scroll' && mode !== 'fit') mode = 'scroll';
@@ -10479,9 +10626,22 @@
             const thresh = v5mState.alertThresh || 100000;
 
             const resp = await fetch(`/api/order-flow/5m-volume-flow?date=${dateStr}&symbol=${sym}&alert_threshold=${thresh}`);
-            if (!resp.ok) return;
+            if (!resp.ok) {
+                updateV5mSyncStatusPill(false, dateStr);
+                return;
+            }
             const data = await resp.json();
-            if (!data || !data.success) return;
+            if (!data || !data.success) {
+                updateV5mSyncStatusPill(false, dateStr);
+                return;
+            }
+
+            const volSig = `${data.total_volume || 0}_${data.total_trades || 0}`;
+            if (v5mState.lastTotalVolSig !== volSig) {
+                v5mState.lastTotalVolSig = volSig;
+                v5mState.lastVolChangeAt = Date.now();
+            }
+            updateV5mSyncStatusPill(true, dateStr);
 
             v5mState.data = data;
             recordV5mDynamicsHistory(data.buckets, dateStr, sym);
@@ -10508,11 +10668,190 @@
             // Update Session Cumulative Flow & Dominance Radar (70% column)
             updateSessionCumulativeRadar(data);
 
+            // Persist computed 5m candles, intra-bar history & session summary to Hot/Cold DB tables (every 20s)
+            syncOrderFlowAnalyticsToDb();
+
         } catch (e) {
             console.warn('Error fetching 5m volume flow:', e);
+            updateV5mSyncStatusPill(false, "{{ $workingDate }}");
         }
     }
     window.fetch5mVolumeFlow = fetch5mVolumeFlow;
+
+    function updateV5mSyncStatusPill(isOk, dateStr) {
+        const pill = document.getElementById('v5m-sync-status-pill');
+        if (!pill) return;
+        const now = new Date();
+        const timeTxt = now.toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const isMarketLive = (dateStr === todayStr) && hhmm >= '09:15' && hhmm <= '15:30';
+
+        if (!isOk) {
+            pill.textContent = `🔴 SYNC ERR · ${timeTxt}`;
+            pill.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-rose-950/70 text-rose-300 border border-rose-500/50';
+            return;
+        }
+        const staleSec = Math.floor((Date.now() - (v5mState.lastVolChangeAt || Date.now())) / 1000);
+        if (isMarketLive && staleSec >= 45) {
+            pill.textContent = `🟡 NO NEW PRINTS (${staleSec}s) · ${timeTxt}`;
+            pill.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-amber-950/70 text-amber-300 border border-amber-500/50';
+        } else {
+            pill.textContent = `🟢 LIVE SYNC · ${timeTxt}`;
+            pill.className = 'px-1.5 py-0.5 rounded text-[8px] font-mono font-black bg-emerald-950/60 text-emerald-300 border border-emerald-500/40';
+        }
+    }
+
+    let lastAnalyticsSyncAt = 0;
+    async function syncOrderFlowAnalyticsToDb(force = false) {
+        const nowMs = Date.now();
+        if (!force && (nowMs - lastAnalyticsSyncAt) < 20000) return;
+        if (!v5mState.data || !Array.isArray(v5mState.data.buckets) || v5mState.data.buckets.length === 0) return;
+        lastAnalyticsSyncAt = nowMs;
+
+        try {
+            const dateStr = "{{ $workingDate }}";
+            const sym = state.symbol || 'NIFTY';
+            const data = v5mState.data;
+            const bQty = Number(sessionDominanceState.buyQty || data.total_buy_qty || 0);
+            const sQty = Number(sessionDominanceState.sellQty || data.total_sell_qty || 0);
+            const bTrd = Number(sessionDominanceState.buyTrades || data.total_buy_trades || 0);
+            const sTrd = Number(sessionDominanceState.sellTrades || data.total_sell_trades || 0);
+            const netCvd = bQty - sQty;
+            const ratio = sQty > 0 ? (bQty / sQty) : (bQty > 0 ? 99.0 : 1.0);
+            const sellRatio = bQty > 0 ? (sQty / bQty) : (sQty > 0 ? 99.0 : 1.0);
+            const isBuyDom = bQty > sQty * 1.15;
+            const isSellDom = sQty > bQty * 1.15;
+            let biasLabel = 'BALANCED';
+            if (isBuyDom && ratio >= 2.0) biasLabel = 'BUY ON DIP';
+            else if (isBuyDom) biasLabel = 'BULLISH EDGE';
+            else if (isSellDom && sellRatio >= 2.0) biasLabel = 'SELL ON RALLY';
+            else if (isSellDom) biasLabel = 'BEARISH EDGE';
+
+            const bids = state.depthData?.bids || [];
+            const asks = state.depthData?.asks || [];
+            const total30Bid = bids.reduce((acc, lv) => acc + (lv.qty || 0), 0);
+            const total30Ask = asks.reduce((acc, lv) => acc + (lv.qty || 0), 0);
+            let pocPrice = null, pocQty = 0;
+            [...bids, ...asks].forEach(lv => {
+                if ((lv.qty || 0) > pocQty) { pocQty = lv.qty; pocPrice = lv.price; }
+            });
+
+            const candlesPayload = data.buckets.map(b => {
+                const histEntry = v5mState.dynamicsHistory?.[b.time] || null;
+                const ev = histEntry?.events || {};
+                const radarAlerts = typeof getStealthAlertsForBucket === 'function' ? getStealthAlertsForBucket(b.time) : [];
+                const totTrd = (b.buy_trades || 0) + (b.sell_trades || 0);
+                const avgQ = totTrd > 0 ? Math.round((b.total_qty || 0) / totTrd) : 0;
+                const isStealth = totTrd >= (alertSettings.stealthMinTrades || 80) && avgQ > 0 && avgQ <= 130 && Number(b.dominance_ratio || 1) >= 2.0;
+
+                return {
+                    window_time: b.time,
+                    buy_qty: b.buy_qty || 0,
+                    sell_qty: b.sell_qty || 0,
+                    total_qty: b.total_qty || 0,
+                    net_delta: b.net_delta || 0,
+                    cvd: b.cvd || 0,
+                    buy_trades: b.buy_trades || 0,
+                    sell_trades: b.sell_trades || 0,
+                    dominance_ratio: b.dominance_ratio || 1,
+                    dominant_side: b.dominant_side || 'BUY',
+                    open_price: b.open_price || 0,
+                    high_price: b.high_price || 0,
+                    low_price: b.low_price || 0,
+                    close_price: b.close_price || 0,
+                    price_change: b.price_change || 0,
+                    price_range: b.price_range || 0,
+                    event_short: b.event_short || 'CHOP',
+                    event_tag: b.event || null,
+                    final_dynamics: b.dynamics || 'NORMAL',
+                    is_alert: !!b.is_alert,
+                    is_stealth_slicing: isStealth,
+                    vol_coil_count: Number(ev.VOL_COMPRESSION?.count || 0),
+                    bear_abs_count: Number(ev.BEAR_ABSORPTION?.count || 0),
+                    bull_abs_count: Number(ev.BULL_ABSORPTION?.count || 0),
+                    iceberg_count: radarAlerts.filter(a => a.type === 'ICEBERG').length,
+                    spoof_count: radarAlerts.filter(a => a.type === 'SPOOF').length,
+                    intra_bar_history: histEntry
+                };
+            });
+
+            const payload = {
+                trade_date: dateStr,
+                symbol: sym,
+                candles: candlesPayload,
+                session_summary: {
+                    total_buy_qty: bQty,
+                    total_sell_qty: sQty,
+                    total_vol: bQty + sQty,
+                    total_buy_trades: bTrd,
+                    total_sell_trades: sTrd,
+                    total_trades: bTrd + sTrd,
+                    net_cvd: netCvd,
+                    session_ratio: Number((bQty >= sQty ? ratio : sellRatio).toFixed(2)),
+                    dominant_side: bQty >= sQty ? 'BUY' : 'SELL',
+                    bias_label: biasLabel,
+                    total_30_bid: total30Bid,
+                    total_30_ask: total30Ask,
+                    vpoc_price: state.depthData?.vpoc?.price || null,
+                    vpoc_qty: state.depthData?.vpoc?.volume || 0,
+                    poc_price: pocPrice,
+                    poc_qty: pocQty,
+                    top5_buys: (state.todayClusters?.topAsk || []).slice(0, 5),
+                    top5_sells: (state.todayClusters?.topBid || []).slice(0, 5),
+                    highest_traded_ask: (state.topTradedVolume?.allAsk || []).slice(0, 10),
+                    highest_traded_bid: (state.topTradedVolume?.allBid || []).slice(0, 10),
+                }
+            };
+
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            await fetch('/api/order-flow/sync-analytics', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                },
+                body: JSON.stringify(payload)
+            });
+        } catch (e) {
+            console.warn('OrderFlow analytics sync error:', e);
+        }
+    }
+
+    (async function backfillLocalStorageDynamicsHistory() {
+        try {
+            if (localStorage.getItem('order_flow_v5m_dyn_backfilled_v1') === '1') return;
+            const prefix = 'order_flow_v5m_dyn_hist_';
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k || !k.startsWith(prefix)) continue;
+                const rest = k.slice(prefix.length); // YYYY-MM-DD_SYMBOL
+                const parts = rest.split('_');
+                if (parts.length < 2) continue;
+                const dDate = parts[0];
+                const dSym = parts.slice(1).join('_');
+                const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+                if (parsed && Object.keys(parsed).length > 0) {
+                    await fetch('/api/order-flow/sync-analytics', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                        },
+                        body: JSON.stringify({
+                            trade_date: dDate,
+                            symbol: dSym,
+                            dynamics_history_only: parsed
+                        })
+                    });
+                }
+            }
+            localStorage.setItem('order_flow_v5m_dyn_backfilled_v1', '1');
+        } catch (e) {}
+    })();
 
     function check5mVolumeAlerts(buckets, thresh) {
         if (!buckets || buckets.length === 0) return;
@@ -10749,17 +11088,54 @@
         const nowDt = new Date();
         const todayStr = `${nowDt.getFullYear()}-${String(nowDt.getMonth() + 1).padStart(2, '0')}-${String(nowDt.getDate()).padStart(2, '0')}`;
         const isToday = ("{{ $workingDate }}" === todayStr);
+        const hhmmNow = `${String(nowDt.getHours()).padStart(2, '0')}:${String(nowDt.getMinutes()).padStart(2, '0')}`;
         const curBucketTime = `${String(nowDt.getHours()).padStart(2, '0')}:${String(Math.floor(nowDt.getMinutes() / 5) * 5).padStart(2, '0')}`;
 
         // Show newest first (reverse chronological)
         const reversed = [...buckets].reverse();
+        if (isToday && hhmmNow >= '09:15' && hhmmNow <= '15:30' && !reversed.some(b => b.time === curBucketTime)) {
+            reversed.unshift({
+                time: curBucketTime,
+                buy_qty: 0,
+                sell_qty: 0,
+                total_qty: 0,
+                net_delta: 0,
+                buy_trades: 0,
+                sell_trades: 0,
+                dominance_ratio: '1.00',
+                dominant_side: 'BUY',
+                price_change: 0,
+                open_price: 0,
+                close_price: 0,
+                price_range: 0,
+                event: '⏳ AWAITING PRINTS',
+                badge_color: 'text-slate-400 bg-slate-900 border-slate-700',
+                dynamics: 'NORMAL',
+                dynamics_tag: '',
+                is_alert: false
+            });
+        }
         const filter = v5mState.tableFilter || 'all';
+
+        const isBucketStealth = (b) => {
+            const totTrd = (b.buy_trades || 0) + (b.sell_trades || 0);
+            const avgQ = totTrd > 0 ? Math.round((b.total_qty || 0) / totTrd) : 0;
+            return alertSettings.enableStealthRadar !== false && totTrd >= (alertSettings.stealthMinTrades || 80) && avgQ > 0 && avgQ <= 130 && Number(b.dominance_ratio || 1) >= 2.0;
+        };
 
         let filtered = reversed;
         if (filter === 'events_only') {
             filtered = reversed.filter(b => b.is_alert || (b.event && !b.event.includes('BALANCED CHOP')));
         } else if (filter === 'absorption_only') {
             filtered = reversed.filter(b => (b.dynamics && b.dynamics !== 'NORMAL') || getV5mHistoryEntries(b.time, b.dynamics).length > 0);
+        } else if (filter === 'liquidity_any') {
+            filtered = reversed.filter(b => getStealthAlertsForBucket(b.time).length > 0 || isBucketStealth(b));
+        } else if (filter === 'spoof_only') {
+            filtered = reversed.filter(b => getStealthAlertsForBucket(b.time).some(a => a.type === 'SPOOF'));
+        } else if (filter === 'iceberg_only') {
+            filtered = reversed.filter(b => getStealthAlertsForBucket(b.time).some(a => a.type === 'ICEBERG'));
+        } else if (filter === 'stealth_only') {
+            filtered = reversed.filter(b => getStealthAlertsForBucket(b.time).some(a => a.type === 'STEALTH') || isBucketStealth(b));
         } else if (filter === 'buy_only') {
             filtered = reversed.filter(b => b.dominant_side === 'BUY');
         } else if (filter === 'sell_only') {
@@ -10768,13 +11144,25 @@
             filtered = reversed.filter(b => ranks.buy.has(b.time) || ranks.sell.has(b.time) || ranks.delta.has(b.time) || ranks.ratio.has(b.time));
         }
 
+        const ht = v5mState.hideTypes || {};
+        const getVisibleRadarAlerts = (timeKey) => {
+            return getStealthAlertsForBucket(timeKey).filter(a => {
+                if (a.type === 'ICEBERG' && ht.iceberg) return false;
+                if (a.type === 'SPOOF' && ht.spoof) return false;
+                if (a.type === 'STEALTH' && ht.stealth) return false;
+                return true;
+            });
+        };
+
         if (v5mState.hideChop) {
             filtered = filtered.filter(b => {
                 const isLive = isToday && b.time === curBucketTime;
                 const isAlert = b.is_alert || (b.total_qty >= v5mState.alertThresh);
-                const hasDyn = (b.dynamics && b.dynamics !== 'NORMAL') || getV5mHistoryEntries(b.time, b.dynamics).length > 0;
+                const hasHist = !ht.history && getV5mHistoryEntries(b.time, b.dynamics).length > 0;
+                const hasDyn = (b.dynamics && b.dynamics !== 'NORMAL') || hasHist;
+                const hasRadar = getVisibleRadarAlerts(b.time).length > 0 || (!ht.stealth && isBucketStealth(b));
                 const isChopOnly = b.event && b.event.includes('BALANCED CHOP');
-                return isLive || isAlert || hasDyn || !isChopOnly;
+                return isLive || isAlert || hasDyn || hasRadar || !isChopOnly;
             });
         }
 
@@ -10788,18 +11176,20 @@
         }
 
         let rowsHtml = '';
-        filtered.forEach(b => {
+        filtered.forEach((b, rowIdx) => {
             const isLiveRow = isToday && b.time === curBucketTime;
             const isAlert = b.is_alert || (b.total_qty >= v5mState.alertThresh);
             const hasTopRank = ranks.buy.has(b.time) || ranks.sell.has(b.time) || ranks.delta.has(b.time);
             const hasAbsorption = (b.dynamics && b.dynamics !== 'NORMAL');
+            const isEvenRow = (rowIdx % 2 === 0);
+            const zebraBase = isEvenRow ? 'bg-slate-900/80 hover:bg-slate-800/70' : 'bg-[#070b14] hover:bg-slate-800/60';
             const rowBg = isLiveRow
-                ? 'bg-sky-950/35 ring-1 ring-inset ring-sky-400/50 hover:bg-sky-950/45'
+                ? 'bg-sky-950/45 ring-1 ring-inset ring-sky-400/60 hover:bg-sky-950/55'
                 : (hasAbsorption
-                    ? 'bg-teal-950/20 hover:bg-teal-950/30'
+                    ? (isEvenRow ? 'bg-teal-950/35 hover:bg-teal-950/45' : 'bg-teal-950/20 hover:bg-teal-950/35')
                     : (hasTopRank
-                        ? 'bg-amber-950/15 hover:bg-amber-950/25'
-                        : (isAlert ? 'bg-indigo-950/25 hover:bg-indigo-950/40' : 'hover:bg-slate-900/50')));
+                        ? (isEvenRow ? 'bg-amber-950/25 hover:bg-amber-950/35' : 'bg-amber-950/15 hover:bg-amber-950/25')
+                        : (isAlert ? (isEvenRow ? 'bg-indigo-950/35 hover:bg-indigo-950/45' : 'bg-indigo-950/20 hover:bg-indigo-950/35') : zebraBase)));
             const alertGlow = isLiveRow
                 ? 'border-l-2 border-l-sky-400 pl-2'
                 : (hasAbsorption
@@ -10828,70 +11218,114 @@
 
             rowsHtml += `
                 <tr class="transition-colors ${rowBg}">
-                    <td class="py-2 ${alertGlow} font-black text-xs sm:text-sm ${isLiveRow ? 'text-sky-300' : 'text-slate-200'} whitespace-nowrap">
+                    <td class="py-1.5 ${alertGlow} font-black text-sm sm:text-base ${isLiveRow ? 'text-sky-300' : 'text-slate-200'} whitespace-nowrap">
                         ${b.time}
-                        ${isLiveRow ? '<span class="ml-1 px-1 py-0.2 rounded text-[7.5px] font-black bg-sky-500/25 text-sky-300 border border-sky-400/60 animate-pulse">LIVE</span>' : ''}
+                        ${isLiveRow ? '<span class="ml-1 px-1.5 py-0.2 rounded text-[9px] font-black bg-sky-500/25 text-sky-300 border border-sky-400/60 animate-pulse">LIVE</span>' : ''}
                         ${isAlert ? '<span class="text-amber-400 ml-0.5" title="Institutional High Volume Wave">⚡</span>' : ''}
                     </td>
-                    <td class="py-2 px-2.5 text-right whitespace-nowrap">
+                    <td class="py-1.5 px-2.5 text-right whitespace-nowrap">
                         <div class="flex items-center justify-end gap-1">
                             ${getV5mRankBadge(buyRank, 'buy')}
-                            <span class="font-extrabold text-xs sm:text-sm text-emerald-400">${formatV5mQty(b.buy_qty)}</span>
+                            <span class="font-extrabold text-sm sm:text-base text-emerald-400">${formatV5mQty(b.buy_qty)}</span>
                         </div>
-                        <span class="text-[9.5px] text-slate-400 font-sans block leading-none text-right font-medium">${b.buy_trades} trd</span>
+                        <span class="text-[10.5px] text-slate-400 font-sans block leading-tight text-right font-medium">${b.buy_trades} trd</span>
                     </td>
-                    <td class="py-2 px-2.5 text-right whitespace-nowrap">
+                    <td class="py-1.5 px-2.5 text-right whitespace-nowrap">
                         <div class="flex items-center justify-end gap-1">
                             ${getV5mRankBadge(sellRank, 'sell')}
-                            <span class="font-extrabold text-xs sm:text-sm text-rose-400">${formatV5mQty(b.sell_qty)}</span>
+                            <span class="font-extrabold text-sm sm:text-base text-rose-400">${formatV5mQty(b.sell_qty)}</span>
                         </div>
-                        <span class="text-[9.5px] text-slate-400 font-sans block leading-none text-right font-medium">${b.sell_trades} trd</span>
+                        <span class="text-[10.5px] text-slate-400 font-sans block leading-tight text-right font-medium">${b.sell_trades} trd</span>
                     </td>
-                    <td class="py-2 px-2.5 text-right whitespace-nowrap">
+                    <td class="py-1.5 px-2.5 text-right whitespace-nowrap">
                         <div class="flex items-center justify-end gap-1">
                             ${getV5mRankBadge(deltaRank, b.net_delta >= 0 ? 'buy' : 'sell')}
-                            <span class="font-extrabold text-xs sm:text-sm ${netColor}">${netSign}${formatV5mQty(b.net_delta)}</span>
+                            <span class="font-extrabold text-sm sm:text-base ${netColor}">${netSign}${formatV5mQty(b.net_delta)}</span>
                         </div>
                     </td>
-                    <td class="py-2 px-2.5 text-center whitespace-nowrap">
+                    <td class="py-1.5 px-2.5 text-center whitespace-nowrap">
                         <div class="inline-flex items-center gap-1">
-                            <span class="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-mono font-black border ${ratioBadge}">
+                            <span class="px-2 py-0.5 rounded text-xs sm:text-[13px] font-mono font-black border ${ratioBadge}">
                                 ${b.dominance_ratio}x ${ratioSide}
                             </span>
                             ${getV5mRankBadge(ratioRank)}
                         </div>
                     </td>
-                    <td class="py-2 px-2.5 text-center whitespace-nowrap">
+                    <td class="py-1.5 px-2.5 text-center whitespace-nowrap">
                         <div class="flex flex-col items-center justify-center">
-                            <span class="font-black text-xs sm:text-sm ${pColor}">${pSign}${pDiff.toFixed(2)} pts</span>
-                            <span class="text-[9.5px] text-slate-400 font-mono tracking-tight block">O: ${oPrice} · C: ${cPrice} <span class="text-slate-500">(${pRange})</span></span>
+                            <span class="font-black text-sm sm:text-base ${pColor}">${pSign}${pDiff.toFixed(2)} pts</span>
+                            <span class="text-[10.5px] text-slate-400 font-mono tracking-tight block">O: ${oPrice} · C: ${cPrice} <span class="text-slate-500">(${pRange})</span></span>
                         </div>
                     </td>
-                    <td class="py-2 px-2.5 whitespace-nowrap">
+                    <td class="py-1.5 px-2.5">
                         <div class="flex flex-col gap-1 items-start">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${b.badge_color}">
-                                ${b.event}
-                            </span>
-                            ${b.dynamics_tag ? `
-                                <span class="px-2 py-0.5 rounded text-[9.5px] font-black border ${b.dynamics_color} animate-in fade-in">
-                                    ${b.dynamics_tag}
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold border ${b.badge_color}">
+                                    ${b.event}
                                 </span>
-                            ` : ''}
+                                ${b.dynamics_tag ? `
+                                    <span class="px-2 py-0.5 rounded text-[11px] sm:text-xs font-black border ${b.dynamics_color} animate-in fade-in">
+                                        ${b.dynamics_tag}
+                                    </span>
+                                ` : ''}
+                            </div>
                             ${(() => {
+                                if (ht.stealth) return '';
                                 const totTrd = (b.buy_trades || 0) + (b.sell_trades || 0);
                                 const avgQ = totTrd > 0 ? Math.round((b.total_qty || 0) / totTrd) : 0;
                                 const isStealth = alertSettings.enableStealthRadar !== false && totTrd >= (alertSettings.stealthMinTrades || 80) && avgQ > 0 && avgQ <= 130 && Number(b.dominance_ratio || 1) >= 2.0;
-                                return isStealth ? `<span class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-black border text-indigo-300 bg-indigo-950/70 border-indigo-500/50">🥷 Stealth Slicing (${totTrd} trd @ ${avgQ} avg)</span>` : '';
+                                return isStealth ? `<span class="px-2 py-0.5 rounded text-[10.5px] sm:text-[11px] font-mono font-black border text-indigo-300 bg-indigo-950/70 border-indigo-500/50">🥷 Stealth Slicing (${totTrd} trd @ ${avgQ} avg)</span>` : '';
                             })()}
-                            ${getV5mHistoryEntries(b.time, b.dynamics).map(h => {
+                            ${(() => {
+                                const visibleAlerts = getVisibleRadarAlerts(b.time);
+                                if (!visibleAlerts.length) return '';
+                                const groups = {};
+                                visibleAlerts.forEach(a => {
+                                    if (!groups[a.type]) groups[a.type] = [];
+                                    groups[a.type].push(a);
+                                });
+                                const groupMeta = {
+                                    ICEBERG: { title: '🧊 ICEBERG RELOAD', tone: 'bg-cyan-950/50 border-cyan-500/45 text-cyan-300', hdr: 'text-cyan-200' },
+                                    SPOOF:   { title: '👻 SPOOF WALL PULLED', tone: 'bg-amber-950/50 border-amber-500/45 text-amber-300', hdr: 'text-amber-200' },
+                                    STEALTH: { title: '🥷 STEALTH ALGO SLICING', tone: 'bg-indigo-950/50 border-indigo-500/45 text-indigo-300', hdr: 'text-indigo-200' },
+                                };
+                                return Object.entries(groups).map(([type, items]) => {
+                                    const gm = groupMeta[type] || groupMeta.STEALTH;
+                                    const groupKey = `${b.time}_${type}`;
+                                    const userPref = v5mState.expandedAlertGroups?.[groupKey];
+                                    const isOpen = (userPref !== undefined) ? !!userPref : isLiveRow;
+                                    const linesHtml = isOpen ? items.map(a => {
+                                        const sideColor = (a.side === 'BID' || a.side === 'BUY') ? 'text-emerald-300' : 'text-rose-300';
+                                        return `
+                                            <div class="flex items-center justify-between gap-2 text-[10.5px] sm:text-[11px] font-mono leading-snug border-t border-white/10 pt-0.5 mt-0.5">
+                                                <span class="text-slate-200"><strong class="${sideColor}">(${a.side})</strong> ${a.detail}</span>
+                                                <span class="text-slate-400 text-[10px] shrink-0">${a.time}</span>
+                                            </div>
+                                        `;
+                                    }).join('') : '';
+                                    return `
+                                        <div class="w-full px-2 py-1 rounded-lg border ${gm.tone}">
+                                            <button type="button" onclick="toggleV5mAlertGroup('${groupKey}', ${isOpen})" class="w-full flex items-center justify-between gap-2 text-[10.5px] sm:text-[11px] font-black ${gm.hdr} hover:bg-white/5 rounded px-1 -mx-1 py-0.2 transition cursor-pointer text-left">
+                                                <span>${gm.title}</span>
+                                                <span class="flex items-center gap-1.5 shrink-0">
+                                                    <span class="px-1.5 py-0.2 rounded bg-black/35 text-[9.5px] font-mono">×${items.length}</span>
+                                                    <span class="text-[10px] opacity-80">${isOpen ? '▾' : '▸'}</span>
+                                                </span>
+                                            </button>
+                                            ${linesHtml}
+                                        </div>
+                                    `;
+                                }).join('');
+                            })()}
+                            ${ht.history ? '' : getV5mHistoryEntries(b.time, b.dynamics).map(h => {
                                 const hCount = h.count > 1 ? `×${h.count}` : '×1';
                                 const hDeltaSign = h.peakDelta >= 0 ? '+' : '';
                                 const hTag = h.key !== (b.dynamics || 'NORMAL') ? 'Prev' : 'Re-trig';
                                 return `
-                                    <span class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold border ${h.meta.badgeClass} flex items-center gap-1" title="Recorded at ${h.lastSeen} | Peak Vol: ${formatV5mQty(h.peakVol)} | Peak Δ: ${hDeltaSign}${formatV5mQty(h.peakDelta)} | Range: ${Number(h.priceRange || 0).toFixed(1)}p">
+                                    <span class="px-2 py-0.5 rounded text-[10.5px] sm:text-[11px] font-mono font-bold border ${h.meta.badgeClass} flex items-center gap-1 flex-wrap" title="Recorded at ${h.lastSeen} | Peak Vol: ${formatV5mQty(h.peakVol)} | Peak Δ: ${hDeltaSign}${formatV5mQty(h.peakDelta)} | Range: ${Number(h.priceRange || 0).toFixed(1)}p">
                                         <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${h.meta.dotColor}"></span>
                                         <span>${h.meta.icon} ${h.meta.short} (${hCount})</span>
-                                        <span class="opacity-75 font-normal">· ${hTag} @ ${h.lastSeen} · Vol ${formatV5mQty(h.peakVol)} · R ${Number(h.priceRange || 0).toFixed(1)}p</span>
+                                        <span class="opacity-80 font-normal">· ${hTag} @ ${h.lastSeen} · Vol ${formatV5mQty(h.peakVol)} · R ${Number(h.priceRange || 0).toFixed(1)}p</span>
                                     </span>
                                 `;
                             }).join('')}

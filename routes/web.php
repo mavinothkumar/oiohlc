@@ -55,6 +55,11 @@ Route::get( '/api/order-flow/5m-volume-flow', [ \App\Http\Controllers\OrderFlowS
 Route::post( '/api/order-flow/intelligence/snapshot', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.snapshot' );
 Route::get( '/api/order-flow/intelligence/latest', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getLatestIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.latest' );
 Route::get( '/api/order-flow/intelligence/snapshots', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getIntelligenceSnapshots' ] )->name( 'api.order-flow.intelligence.snapshots' );
+Route::get( '/api/order-flow/liquidity-alerts', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getLiquidityAlerts' ] )->name( 'api.order-flow.liquidity-alerts.get' );
+Route::post( '/api/order-flow/liquidity-alerts', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveLiquidityAlert' ] )->name( 'api.order-flow.liquidity-alerts.save' );
+Route::delete( '/api/order-flow/liquidity-alerts', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'clearLiquidityAlerts' ] )->name( 'api.order-flow.liquidity-alerts.clear' );
+Route::post( '/api/order-flow/sync-analytics', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'syncOrderFlowAnalytics' ] )->name( 'api.order-flow.sync-analytics' );
+Route::get( '/api/order-flow/analytics', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getOrderFlowAnalytics' ] )->name( 'api.order-flow.analytics' );
 
 // Institutional NIFTY Option Trader Desk (Integrated with 0Click.in)
 Route::get( '/nifty-option-trader', [ \App\Http\Controllers\NiftyOptionTraderController::class, 'index' ] )->name( 'nifty.option.trader' );
@@ -370,6 +375,8 @@ Route::get('/nifty-trade-telemetry-v2', [\App\Http\Controllers\NiftyMultiTimefra
 Route::get('/api/multi-timeframe-v2/option-snapshot', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getOptionSnapshot'])->name('api.multi-timeframe-v2.option-snapshot');
 Route::get('/api/multi-timeframe-v2/settings', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getSettings'])->name('api.multi-timeframe-v2.settings.get');
 Route::post('/api/multi-timeframe-v2/settings', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'saveSettings'])->name('api.multi-timeframe-v2.settings.save');
+Route::post('/api/multi-timeframe-v2/persist-session', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'persistSession'])->name('api.multi-timeframe-v2.persist-session');
+Route::get('/api/multi-timeframe-v2/decision-logs', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'queryDecisionLogs'])->name('api.multi-timeframe-v2.decision-logs');
 
 // Automated Trading Engine (V2 Backtest & Multi-Day Performance Analytics)
 Route::get('/automated-trading-backtest', [\App\Http\Controllers\AutoTradingBacktestController::class, 'index'])->name('automated.trading.backtest');

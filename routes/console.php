@@ -231,3 +231,15 @@ Schedule::command('trade:auto-engine-backtest --days=1')
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/auto-trade-v2-daily.log'));
 
+// Enterprise Hot/Cold Partitioning: Archive completed session at 20:00 IST & catch-up before open at 08:45 IST
+Schedule::command('orderflow:archive-history --include-today')
+        ->dailyAt('20:00')
+        ->timezone('Asia/Kolkata')
+        ->appendOutputTo(storage_path('logs/orderflow-archive.log'));
+
+Schedule::command('orderflow:archive-history')
+        ->weekdays()
+        ->dailyAt('08:45')
+        ->timezone('Asia/Kolkata')
+        ->appendOutputTo(storage_path('logs/orderflow-archive.log'));
+

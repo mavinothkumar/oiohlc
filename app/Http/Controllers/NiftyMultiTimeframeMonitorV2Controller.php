@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\V2CandleDecisionLog;
+use App\Models\V2SessionTrade;
 use App\Services\TimeframeResampler;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -455,5 +457,229 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             'oi_flip_bull'      => $oiFlipBull,
             'oi_flip_bear'      => $oiFlipBear,
         ];
+    }
+
+    /**
+     * Persist evaluated 5M Candle Decision Logs (with Decision Matrix scores & criteria)
+     * and Session Trades for fast SQL criteria/probability filtering & backtesting.
+     */
+    public function persistSession(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('v2_candle_decision_logs') || !Schema::hasTable('v2_session_trades')) {
+            return response()->json(['success' => false, 'message' => 'V2 decision tables not migrated'], 500);
+        }
+
+        $tradeDate = (string) $request->input('trade_date', '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tradeDate)) {
+            return response()->json(['success' => false, 'message' => 'Invalid trade_date'], 422);
+        }
+
+        $timeframe = substr((string) $request->input('timeframe', '5m'), 0, 8) ?: '5m';
+        $candles = $request->input('candles', []);
+        $trades = $request->input('trades', []);
+        $now = now();
+
+        $candleRows = [];
+        if (is_array($candles)) {
+            foreach ($candles as $c) {
+                if (!is_array($c) || empty($c['candle_time'])) {
+                    continue;
+                }
+                $candleRows[] = [
+                    'trade_date'        => $tradeDate,
+                    'timeframe'         => $timeframe,
+                    'candle_time'       => substr((string) $c['candle_time'], 0, 8),
+                    'spot'              => round((float) ($c['spot'] ?? 0), 2),
+                    'vwap'              => isset($c['vwap']) && $c['vwap'] !== null ? round((float) $c['vwap'], 2) : null,
+                    'direction'         => substr((string) ($c['direction'] ?? 'NEUTRAL'), 0, 10),
+                    'total_score'       => max(0, min(100, (int) ($c['total_score'] ?? 0))),
+                    'conf_threshold'    => max(0, min(100, (int) ($c['conf_threshold'] ?? 80))),
+                    'meets_score'       => !empty($c['meets_score']),
+                    'vwap_valid'        => !empty($c['vwap_valid']),
+                    'vwap_state'        => isset($c['vwap_state']) ? substr((string) $c['vwap_state'], 0, 24) : null,
+                    'vwap_dist'         => isset($c['vwap_dist']) && $c['vwap_dist'] !== null ? round((float) $c['vwap_dist'], 2) : null,
+                    'stock_score'       => max(0, min(40, (int) ($c['stock_score'] ?? 0))),
+                    'options_score'     => max(0, min(30, (int) ($c['options_score'] ?? 0))),
+                    'oi_wall_score'     => max(0, min(10, (int) ($c['oi_wall_score'] ?? 0))),
+                    'oi_squeeze_score'  => max(0, min(10, (int) ($c['oi_squeeze_score'] ?? 0))),
+                    'depth_score'       => max(0, min(10, (int) ($c['depth_score'] ?? 0))),
+                    'stk_bull_cnt_pct'  => round((float) ($c['stk_bull_cnt_pct'] ?? 0), 2),
+                    'stk_bull_wt_pct'   => round((float) ($c['stk_bull_wt_pct'] ?? 0), 2),
+                    'stk_bear_cnt_pct'  => round((float) ($c['stk_bear_cnt_pct'] ?? 0), 2),
+                    'stk_bear_wt_pct'   => round((float) ($c['stk_bear_wt_pct'] ?? 0), 2),
+                    'opt_up_wt_pct'     => round((float) ($c['opt_up_wt_pct'] ?? 0), 2),
+                    'opt_down_wt_pct'   => round((float) ($c['opt_down_wt_pct'] ?? 0), 2),
+                    'oi_diff_pct'       => round((float) ($c['oi_diff_pct'] ?? 0), 2),
+                    'oi_skew_label'     => isset($c['oi_skew_label']) ? substr((string) $c['oi_skew_label'], 0, 64) : null,
+                    'depth_ratio'       => isset($c['depth_ratio']) && $c['depth_ratio'] !== null ? round((float) $c['depth_ratio'], 2) : null,
+                    'depth_bias'        => isset($c['depth_bias']) ? substr((string) $c['depth_bias'], 0, 16) : null,
+                    'candle_state'      => substr((string) ($c['candle_state'] ?? 'STANDBY'), 0, 32),
+                    'verdict_text'      => isset($c['verdict_text']) ? substr((string) $c['verdict_text'], 0, 128) : null,
+                    'diagnostic_reason' => $c['diagnostic_reason'] ?? null,
+                    'matrix_json'       => isset($c['matrix_json']) ? json_encode($c['matrix_json']) : null,
+                    'created_at'        => $now,
+                    'updated_at'        => $now,
+                ];
+            }
+        }
+
+        if (!empty($candleRows)) {
+            V2CandleDecisionLog::upsert(
+                $candleRows,
+                ['trade_date', 'timeframe', 'candle_time'],
+                [
+                    'spot', 'vwap', 'direction', 'total_score', 'conf_threshold',
+                    'meets_score', 'vwap_valid', 'vwap_state', 'vwap_dist',
+                    'stock_score', 'options_score', 'oi_wall_score', 'oi_squeeze_score', 'depth_score',
+                    'stk_bull_cnt_pct', 'stk_bull_wt_pct', 'stk_bear_cnt_pct', 'stk_bear_wt_pct',
+                    'opt_up_wt_pct', 'opt_down_wt_pct', 'oi_diff_pct', 'oi_skew_label',
+                    'depth_ratio', 'depth_bias', 'candle_state', 'verdict_text',
+                    'diagnostic_reason', 'matrix_json', 'updated_at',
+                ]
+            );
+        }
+
+        $tradeRows = [];
+        if (is_array($trades)) {
+            foreach ($trades as $idx => $t) {
+                if (!is_array($t) || empty($t['entry_time'])) {
+                    continue;
+                }
+                $dir = substr((string) ($t['direction'] ?? 'BULL'), 0, 10);
+                $entryTime = substr((string) $t['entry_time'], 0, 8);
+                $uid = !empty($t['trade_uid'])
+                    ? substr((string) $t['trade_uid'], 0, 80)
+                    : sprintf('UI_%s_%s_%s_%d', $tradeDate, str_replace(':', '', $entryTime), $dir, $idx + 1);
+
+                $tradeRows[] = [
+                    'trade_date'       => $tradeDate,
+                    'trade_uid'        => $uid,
+                    'direction'        => $dir,
+                    'action'           => substr((string) ($t['action'] ?? 'BUY'), 0, 16),
+                    'instrument'       => isset($t['instrument']) ? substr((string) $t['instrument'], 0, 64) : null,
+                    'strike'           => isset($t['strike']) && $t['strike'] !== null ? (int) $t['strike'] : null,
+                    'opt_type'         => isset($t['opt_type']) ? substr((string) $t['opt_type'], 0, 16) : null,
+                    'setup_type'       => isset($t['setup_type']) ? substr((string) $t['setup_type'], 0, 48) : null,
+                    'entry_time'       => $entryTime,
+                    'entry_spot'       => round((float) ($t['entry_spot'] ?? 0), 2),
+                    'entry_opt_price'  => isset($t['entry_opt_price']) && $t['entry_opt_price'] !== null ? round((float) $t['entry_opt_price'], 2) : null,
+                    'entry_lots'       => max(1, (int) ($t['entry_lots'] ?? 3)),
+                    'exit_time'        => isset($t['exit_time']) && $t['exit_time'] !== null ? substr((string) $t['exit_time'], 0, 8) : null,
+                    'exit_spot'        => isset($t['exit_spot']) && $t['exit_spot'] !== null ? round((float) $t['exit_spot'], 2) : null,
+                    'exit_opt_price'   => isset($t['exit_opt_price']) && $t['exit_opt_price'] !== null ? round((float) $t['exit_opt_price'], 2) : null,
+                    'pnl_points'       => round((float) ($t['pnl_points'] ?? 0), 2),
+                    'pnl_rupees'       => round((float) ($t['pnl_rupees'] ?? 0), 2),
+                    'exit_reason'      => isset($t['exit_reason']) ? substr((string) $t['exit_reason'], 0, 255) : null,
+                    'status'           => substr((string) ($t['status'] ?? 'CLOSED'), 0, 24),
+                    'entry_score'      => isset($t['entry_score']) && $t['entry_score'] !== null ? max(0, min(100, (int) $t['entry_score'])) : null,
+                    'oi_skew_at_entry' => isset($t['oi_skew_at_entry']) && $t['oi_skew_at_entry'] !== null ? round((float) $t['oi_skew_at_entry'], 2) : null,
+                    'meta_json'        => isset($t['meta_json']) ? json_encode($t['meta_json']) : null,
+                    'created_at'       => $now,
+                    'updated_at'       => $now,
+                ];
+            }
+        }
+
+        if (!empty($tradeRows)) {
+            V2SessionTrade::upsert(
+                $tradeRows,
+                ['trade_uid'],
+                [
+                    'direction', 'action', 'instrument', 'strike', 'opt_type', 'setup_type',
+                    'entry_time', 'entry_spot', 'entry_opt_price', 'entry_lots',
+                    'exit_time', 'exit_spot', 'exit_opt_price', 'pnl_points', 'pnl_rupees',
+                    'exit_reason', 'status', 'entry_score', 'oi_skew_at_entry', 'meta_json', 'updated_at',
+                ]
+            );
+        }
+
+        return response()->json([
+            'success'       => true,
+            'trade_date'    => $tradeDate,
+            'candles_saved' => count($candleRows),
+            'trades_saved'  => count($tradeRows),
+        ]);
+    }
+
+    /**
+     * Query stored V2 Candle Decision Logs & Session Trades by criteria & probabilities.
+     */
+    public function queryDecisionLogs(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('v2_candle_decision_logs')) {
+            return response()->json(['success' => false, 'message' => 'Table not migrated'], 500);
+        }
+
+        $q = V2CandleDecisionLog::query();
+
+        if ($request->filled('date')) {
+            $q->where('trade_date', $request->input('date'));
+        }
+        if ($request->filled('from_date')) {
+            $q->where('trade_date', '>=', $request->input('from_date'));
+        }
+        if ($request->filled('to_date')) {
+            $q->where('trade_date', '<=', $request->input('to_date'));
+        }
+        if ($request->filled('timeframe')) {
+            $q->where('timeframe', $request->input('timeframe'));
+        }
+        if ($request->filled('min_score')) {
+            $q->where('total_score', '>=', (int) $request->input('min_score'));
+        }
+        if ($request->filled('max_score')) {
+            $q->where('total_score', '<=', (int) $request->input('max_score'));
+        }
+        if ($request->filled('direction')) {
+            $q->where('direction', strtoupper((string) $request->input('direction')));
+        }
+        if ($request->filled('candle_state')) {
+            $q->where('candle_state', strtoupper((string) $request->input('candle_state')));
+        }
+        if ($request->has('meets_score') && $request->input('meets_score') !== '') {
+            $q->where('meets_score', filter_var($request->input('meets_score'), FILTER_VALIDATE_BOOLEAN));
+        }
+        if ($request->has('vwap_valid') && $request->input('vwap_valid') !== '') {
+            $q->where('vwap_valid', filter_var($request->input('vwap_valid'), FILTER_VALIDATE_BOOLEAN));
+        }
+        if ($request->filled('min_stk_pct')) {
+            $minStk = (float) $request->input('min_stk_pct');
+            $q->where(function ($sub) use ($minStk) {
+                $sub->where('stk_bull_wt_pct', '>=', $minStk)
+                    ->orWhere('stk_bear_wt_pct', '>=', $minStk);
+            });
+        }
+        if ($request->filled('min_opt_pct')) {
+            $minOpt = (float) $request->input('min_opt_pct');
+            $q->where(function ($sub) use ($minOpt) {
+                $sub->where('opt_up_wt_pct', '>=', $minOpt)
+                    ->orWhere('opt_down_wt_pct', '>=', $minOpt);
+            });
+        }
+
+        $limit = max(1, min(1000, (int) $request->input('limit', 200)));
+        $logs = $q->orderByDesc('trade_date')->orderBy('candle_time')->limit($limit)->get();
+
+        $trades = [];
+        if (filter_var($request->input('include_trades', false), FILTER_VALIDATE_BOOLEAN)) {
+            $tq = V2SessionTrade::query();
+            if ($request->filled('date')) {
+                $tq->where('trade_date', $request->input('date'));
+            }
+            if ($request->filled('from_date')) {
+                $tq->where('trade_date', '>=', $request->input('from_date'));
+            }
+            if ($request->filled('to_date')) {
+                $tq->where('trade_date', '<=', $request->input('to_date'));
+            }
+            $trades = $tq->orderByDesc('trade_date')->orderBy('entry_time')->limit($limit)->get();
+        }
+
+        return response()->json([
+            'success' => true,
+            'count'   => $logs->count(),
+            'logs'    => $logs,
+            'trades'  => $trades,
+        ]);
     }
 }

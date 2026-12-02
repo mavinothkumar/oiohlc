@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 
 class HomeController extends Controller
 {
@@ -26,6 +27,7 @@ class HomeController extends Controller
         'ohlc:sync-nifty50-stocks'          => 'Sync NIFTY 50 Stocks OHLC (Single Iteration)',
         'ohlc:aggregate-daily-5m'           => 'Aggregate Daily 5-Min Quotes',
         'option-chains:archive'             => 'Archive Option Chains',
+        'orderflow:archive-history'         => 'Archive Order Flow Analytics (_history)',
         'ohlc:sync-nifty50'                 => 'Sync Nifty 50 5m EOD Candles',
     ];
 
@@ -219,6 +221,7 @@ class HomeController extends Controller
             'nifty50-stocks-sync.log',
             'ohlc-aggregate-daily-5m.log',
             'option-chains-archive.log',
+            'orderflow-archive.log',
             'nifty50-5m-eod-sync.log',
             'laravel.log',
         ];
@@ -521,6 +524,12 @@ class HomeController extends Controller
         $archiveLogTime = File::exists($archiveLog) ? File::lastModified($archiveLog) : null;
         $archiveDoneToday = $archiveLogTime && date('Y-m-d', $archiveLogTime) === $today;
 
+        $ofArchiveLog = storage_path('logs/orderflow-archive.log');
+        $ofArchiveLogTime = File::exists($ofArchiveLog) ? File::lastModified($ofArchiveLog) : null;
+        $ofArchiveDoneToday = $ofArchiveLogTime && date('Y-m-d', $ofArchiveLogTime) === $today;
+        $ofLiveCandles = Schema::hasTable('order_flow_5m_candles') ? DB::table('order_flow_5m_candles')->count() : 0;
+        $ofHistCandles = Schema::hasTable('order_flow_5m_candles_history') ? DB::table('order_flow_5m_candles_history')->count() : 0;
+
         // Structured Pre-Market Jobs List (The Core requirement)
         $preMarketJobs = [
             [
@@ -665,6 +674,18 @@ class HomeController extends Controller
                 'log_file'       => 'option-chains-archive.log',
                 'last_log'       => $this->getLastLogSnippet('option-chains-archive.log'),
                 'verified_value' => $archiveDoneToday ? 'Archived today' : 'Pending',
+            ],
+            [
+                'id'             => 'orderflow_archive',
+                'name'           => 'Order Flow Analytics Archival (_history)',
+                'schedule'       => 'Daily at 20:00 & 08:45 IST',
+                'command'        => 'orderflow:archive-history',
+                'status'         => $ofArchiveDoneToday ? 'success' : ($currentTime > '20:00' ? 'warning' : 'pending'),
+                'status_label'   => $ofArchiveDoneToday ? 'Archived today' : ($currentTime > '20:00' ? 'Pending execution' : 'Scheduled at 20:00'),
+                'description'    => 'Moves completed 5-min candles, session summaries & liquidity alerts into *_history for fast backtesting.',
+                'log_file'       => 'orderflow-archive.log',
+                'last_log'       => $this->getLastLogSnippet('orderflow-archive.log'),
+                'verified_value' => "Live: {$ofLiveCandles} | History: {$ofHistCandles}",
             ],
         ];
 

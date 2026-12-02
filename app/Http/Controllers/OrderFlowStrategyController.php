@@ -1462,7 +1462,7 @@ class OrderFlowStrategyController extends Controller
                     $dynamicsTag = '🧱 Bear Absorption (Passive Asks)';
                     $dynamicsColor = 'text-rose-300 bg-rose-950/80 border-rose-500/50';
                     $activeBearAbs = ['time' => $row->time_bucket, 'high' => $highPrice, 'idx' => $bucketIdx];
-                } elseif ($tot >= $alertThreshold && abs($priceChange) <= 3.5 && $priceRange <= 12.0) {
+                } elseif ($tot >= $alertThreshold && abs($priceChange) <= 6.0 && $priceRange <= 18.0) {
                     // Huge volume compressed into tiny range: Pressure coiling
                     $dynamics = 'VOL_COMPRESSION';
                     $dynamicsTag = '⚡ Volume Coiling (Breakout Prep)';
@@ -1507,8 +1507,28 @@ class OrderFlowStrategyController extends Controller
                 'dynamics_color' => $dynamicsColor,
                 'absorption_ref_time' => $absRefTime,
                 'absorption_ref_level' => $absRefLevel,
-                'dynamics_color' => $dynamicsColor,
             ];
+        }
+
+        // Merge persisted intra-bar history from hot/cold 5m candle tables
+        $todayStr = Carbon::today('Asia/Kolkata')->toDateString();
+        $candleTable = ($tradeDate < $todayStr) ? 'order_flow_5m_candles_history' : 'order_flow_5m_candles';
+        if (Schema::hasTable($candleTable) && !empty($buckets)) {
+            $savedHist = DB::table($candleTable)
+                ->where('trade_date', $tradeDate)
+                ->where('symbol', $symbol)
+                ->whereNotNull('intra_bar_history_json')
+                ->pluck('intra_bar_history_json', 'window_time');
+
+            foreach ($buckets as &$bItem) {
+                if (isset($savedHist[$bItem['time']])) {
+                    $decoded = json_decode($savedHist[$bItem['time']], true);
+                    if (is_array($decoded)) {
+                        $bItem['intra_bar_history'] = $decoded;
+                    }
+                }
+            }
+            unset($bItem);
         }
 
         $sessionRatio = $totalSell > 0 ? round($totalBuy / $totalSell, 2) : 1.0;
@@ -1529,6 +1549,169 @@ class OrderFlowStrategyController extends Controller
             'peak_bucket' => $peakBucket,
             'max_bucket_vol' => $maxBucketVol,
             'buckets' => $buckets,
+        ]);
+    }
+
+    /**
+     * Upsert computed 5-min candles + session summary (Hot for today, *_history for past dates).
+     */
+    public function syncOrderFlowAnalytics(Request $request): JsonResponse
+    {
+        $tradeDate = $request->filled('trade_date')
+            ? Carbon::parse($request->input('trade_date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $symbol = strtoupper(substr((string) $request->input('symbol', 'NIFTY'), 0, 20));
+        $today = Carbon::today('Asia/Kolkata')->toDateString();
+        $isHist = $tradeDate < $today;
+
+        $candleTable = $isHist ? 'order_flow_5m_candles_history' : 'order_flow_5m_candles';
+        $summaryTable = $isHist ? 'order_flow_session_summaries_history' : 'order_flow_session_summaries';
+        $now = now();
+
+        $candles = $request->input('candles', []);
+        if (is_array($candles) && !empty($candles) && Schema::hasTable($candleTable)) {
+            $rows = [];
+            foreach ($candles as $c) {
+                if (empty($c['window_time'])) continue;
+                $rows[] = [
+                    'trade_date' => $tradeDate,
+                    'symbol' => $symbol,
+                    'window_time' => substr((string) $c['window_time'], 0, 5),
+                    'buy_qty' => (int) ($c['buy_qty'] ?? 0),
+                    'sell_qty' => (int) ($c['sell_qty'] ?? 0),
+                    'total_qty' => (int) ($c['total_qty'] ?? 0),
+                    'net_delta' => (int) ($c['net_delta'] ?? 0),
+                    'cvd' => (int) ($c['cvd'] ?? 0),
+                    'buy_trades' => (int) ($c['buy_trades'] ?? 0),
+                    'sell_trades' => (int) ($c['sell_trades'] ?? 0),
+                    'dominance_ratio' => round((float) ($c['dominance_ratio'] ?? 1.0), 2),
+                    'dominant_side' => substr((string) ($c['dominant_side'] ?? 'BUY'), 0, 8),
+                    'open_price' => round((float) ($c['open_price'] ?? 0), 2),
+                    'high_price' => round((float) ($c['high_price'] ?? 0), 2),
+                    'low_price' => round((float) ($c['low_price'] ?? 0), 2),
+                    'close_price' => round((float) ($c['close_price'] ?? 0), 2),
+                    'price_change' => round((float) ($c['price_change'] ?? 0), 2),
+                    'price_range' => round((float) ($c['price_range'] ?? 0), 2),
+                    'event_short' => substr((string) ($c['event_short'] ?? 'CHOP'), 0, 32),
+                    'event_tag' => isset($c['event_tag']) ? substr((string) $c['event_tag'], 0, 80) : null,
+                    'final_dynamics' => substr((string) ($c['final_dynamics'] ?? 'NORMAL'), 0, 32),
+                    'is_alert' => !empty($c['is_alert']),
+                    'is_stealth_slicing' => !empty($c['is_stealth_slicing']),
+                    'vol_coil_count' => (int) ($c['vol_coil_count'] ?? 0),
+                    'bear_abs_count' => (int) ($c['bear_abs_count'] ?? 0),
+                    'bull_abs_count' => (int) ($c['bull_abs_count'] ?? 0),
+                    'iceberg_count' => (int) ($c['iceberg_count'] ?? 0),
+                    'spoof_count' => (int) ($c['spoof_count'] ?? 0),
+                    'intra_bar_history_json' => isset($c['intra_bar_history']) ? json_encode($c['intra_bar_history']) : null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            if (!empty($rows)) {
+                $updateCols = [
+                    'buy_qty', 'sell_qty', 'total_qty', 'net_delta', 'cvd', 'buy_trades', 'sell_trades',
+                    'dominance_ratio', 'dominant_side', 'open_price', 'high_price', 'low_price', 'close_price',
+                    'price_change', 'price_range', 'event_short', 'event_tag', 'final_dynamics',
+                    'is_alert', 'is_stealth_slicing', 'vol_coil_count', 'bear_abs_count', 'bull_abs_count',
+                    'iceberg_count', 'spoof_count', 'intra_bar_history_json', 'updated_at',
+                ];
+                foreach (array_chunk($rows, 100) as $chunk) {
+                    DB::table($candleTable)->upsert($chunk, ['trade_date', 'symbol', 'window_time'], $updateCols);
+                }
+            }
+        }
+
+        $summary = $request->input('session_summary');
+        if (is_array($summary) && !empty($summary) && Schema::hasTable($summaryTable)) {
+            $sumRow = [
+                'trade_date' => $tradeDate,
+                'symbol' => $symbol,
+                'total_buy_qty' => (int) ($summary['total_buy_qty'] ?? 0),
+                'total_sell_qty' => (int) ($summary['total_sell_qty'] ?? 0),
+                'total_vol' => (int) ($summary['total_vol'] ?? 0),
+                'total_buy_trades' => (int) ($summary['total_buy_trades'] ?? 0),
+                'total_sell_trades' => (int) ($summary['total_sell_trades'] ?? 0),
+                'total_trades' => (int) ($summary['total_trades'] ?? 0),
+                'net_cvd' => (int) ($summary['net_cvd'] ?? 0),
+                'session_ratio' => round((float) ($summary['session_ratio'] ?? 1.0), 2),
+                'dominant_side' => substr((string) ($summary['dominant_side'] ?? 'BUY'), 0, 8),
+                'bias_label' => substr((string) ($summary['bias_label'] ?? 'BALANCED'), 0, 24),
+                'total_30_bid' => (int) ($summary['total_30_bid'] ?? 0),
+                'total_30_ask' => (int) ($summary['total_30_ask'] ?? 0),
+                'vpoc_price' => isset($summary['vpoc_price']) ? round((float) $summary['vpoc_price'], 2) : null,
+                'vpoc_qty' => (int) ($summary['vpoc_qty'] ?? 0),
+                'poc_price' => isset($summary['poc_price']) ? round((float) $summary['poc_price'], 2) : null,
+                'poc_qty' => (int) ($summary['poc_qty'] ?? 0),
+                'top5_buys_json' => isset($summary['top5_buys']) ? json_encode($summary['top5_buys']) : null,
+                'top5_sells_json' => isset($summary['top5_sells']) ? json_encode($summary['top5_sells']) : null,
+                'highest_traded_ask_json' => isset($summary['highest_traded_ask']) ? json_encode($summary['highest_traded_ask']) : null,
+                'highest_traded_bid_json' => isset($summary['highest_traded_bid']) ? json_encode($summary['highest_traded_bid']) : null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+
+            DB::table($summaryTable)->upsert($sumRow, ['trade_date', 'symbol'], [
+                'total_buy_qty', 'total_sell_qty', 'total_vol', 'total_buy_trades', 'total_sell_trades',
+                'total_trades', 'net_cvd', 'session_ratio', 'dominant_side', 'bias_label',
+                'total_30_bid', 'total_30_ask', 'vpoc_price', 'vpoc_qty', 'poc_price', 'poc_qty',
+                'top5_buys_json', 'top5_sells_json', 'highest_traded_ask_json', 'highest_traded_bid_json', 'updated_at',
+            ]);
+        }
+
+        // Optional: update intra-bar history only (used for one-time localStorage historical backfill)
+        $dynHistOnly = $request->input('dynamics_history_only');
+        if (is_array($dynHistOnly) && !empty($dynHistOnly) && Schema::hasTable($candleTable)) {
+            foreach ($dynHistOnly as $winTime => $entry) {
+                if (!is_array($entry)) continue;
+                $ev = $entry['events'] ?? [];
+                DB::table($candleTable)
+                    ->where('trade_date', $tradeDate)
+                    ->where('symbol', $symbol)
+                    ->where('window_time', substr((string) $winTime, 0, 5))
+                    ->update([
+                        'vol_coil_count' => (int) ($ev['VOL_COMPRESSION']['count'] ?? 0),
+                        'bear_abs_count' => (int) ($ev['BEAR_ABSORPTION']['count'] ?? 0),
+                        'bull_abs_count' => (int) ($ev['BULL_ABSORPTION']['count'] ?? 0),
+                        'intra_bar_history_json' => json_encode($entry),
+                        'updated_at' => $now,
+                    ]);
+            }
+        }
+
+        return response()->json(['success' => true, 'table_tier' => $isHist ? 'history' : 'live']);
+    }
+
+    /**
+     * Read persisted analytics (routes automatically to live or *_history table by date).
+     */
+    public function getOrderFlowAnalytics(Request $request): JsonResponse
+    {
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $symbol = strtoupper(substr((string) $request->input('symbol', 'NIFTY'), 0, 20));
+        $today = Carbon::today('Asia/Kolkata')->toDateString();
+        $isHist = $tradeDate < $today;
+
+        $candleTable = $isHist ? 'order_flow_5m_candles_history' : 'order_flow_5m_candles';
+        $summaryTable = $isHist ? 'order_flow_session_summaries_history' : 'order_flow_session_summaries';
+
+        $candles = Schema::hasTable($candleTable)
+            ? DB::table($candleTable)->where('trade_date', $tradeDate)->where('symbol', $symbol)->orderBy('window_time')->get()
+            : collect();
+
+        $summary = Schema::hasTable($summaryTable)
+            ? DB::table($summaryTable)->where('trade_date', $tradeDate)->where('symbol', $symbol)->first()
+            : null;
+
+        return response()->json([
+            'success' => true,
+            'date' => $tradeDate,
+            'symbol' => $symbol,
+            'table_tier' => $isHist ? 'history' : 'live',
+            'summary' => $summary,
+            'candles' => $candles,
         ]);
     }
 
@@ -2232,5 +2415,96 @@ class OrderFlowStrategyController extends Controller
             'count' => $snapshots->count(),
             'snapshots' => $snapshots,
         ]);
+    }
+
+    /**
+     * Get stored Hidden & Fake Liquidity Radar alerts (Spoof, Iceberg, Stealth) for a date.
+     */
+    public function getLiquidityAlerts(Request $request): JsonResponse
+    {
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+
+        $rows = DB::table('order_flow_liquidity_alerts')
+            ->where('trade_date', $tradeDate)
+            ->orderByDesc('id')
+            ->limit(250)
+            ->get()
+            ->map(fn ($r) => [
+                'id'         => $r->id,
+                'type'       => $r->alert_type,
+                'side'       => $r->side,
+                'price'      => $r->price !== null ? (float) $r->price : null,
+                'title'      => $r->title,
+                'detail'     => $r->detail,
+                'time'       => $r->alert_time,
+                'bucketTime' => $r->bucket_time,
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'date'    => $tradeDate,
+            'alerts'  => $rows,
+        ]);
+    }
+
+    /**
+     * Store a Hidden & Fake Liquidity Radar alert in DB for session persistence and backtesting.
+     */
+    public function saveLiquidityAlert(Request $request): JsonResponse
+    {
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+
+        $type = strtoupper(substr((string) $request->input('type', 'SPOOF'), 0, 20));
+        $side = strtoupper(substr((string) $request->input('side', ''), 0, 10));
+        $alertTime = substr((string) $request->input('time', now('Asia/Kolkata')->format('H:i:s')), 0, 8);
+        $bucketTime = substr((string) $request->input('bucketTime', substr($alertTime, 0, 5)), 0, 5);
+        $price = $request->filled('price') ? round((float) $request->input('price'), 2) : null;
+        $title = substr((string) $request->input('title', ''), 0, 100);
+        $detail = substr((string) $request->input('detail', ''), 0, 255);
+
+        $exists = DB::table('order_flow_liquidity_alerts')
+            ->where('trade_date', $tradeDate)
+            ->where('alert_time', $alertTime)
+            ->where('alert_type', $type)
+            ->where('side', $side)
+            ->where('title', $title)
+            ->exists();
+
+        if (!$exists && $title !== '') {
+            DB::table('order_flow_liquidity_alerts')->insert([
+                'trade_date'  => $tradeDate,
+                'bucket_time' => $bucketTime,
+                'alert_time'  => $alertTime,
+                'alert_type'  => $type,
+                'side'        => $side,
+                'price'       => $price,
+                'title'       => $title,
+                'detail'      => $detail,
+                'created_at'  => now('Asia/Kolkata'),
+                'updated_at'  => now('Asia/Kolkata'),
+            ]);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Clear stored Liquidity Radar alerts for a given date.
+     */
+    public function clearLiquidityAlerts(Request $request): JsonResponse
+    {
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+
+        DB::table('order_flow_liquidity_alerts')
+            ->where('trade_date', $tradeDate)
+            ->delete();
+
+        return response()->json(['success' => true]);
     }
 }

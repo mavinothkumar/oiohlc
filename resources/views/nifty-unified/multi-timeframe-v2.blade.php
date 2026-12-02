@@ -396,20 +396,20 @@
 
         <!-- 2. Center: Candle Close Remaining Time Countdown Badge (Dual Chart 1 & Chart 2 Remaining Time) -->
         <div class="flex items-center gap-2 sm:gap-3 shrink-0 flex-nowrap">
-            <div id="candle-timer-container" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-gradient-to-r from-amber-950/70 via-slate-900 to-amber-950/70 border border-amber-500/60 shadow-md shrink-0 cursor-default" title="Time remaining until active candle closes for Chart 1 & Chart 2">
+            <div id="candle-timer-container" class="flex items-center gap-2 px-1 py-0 shrink-0 cursor-default" title="Time remaining until active candle closes for Chart 1 & Chart 2">
                 <span class="flex h-2 w-2 relative shrink-0">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
                 </span>
-                <div class="flex items-center gap-1.5 whitespace-nowrap">
-                    <div class="flex items-center gap-1" title="Chart 1 (Top) Active Candle Countdown">
-                        <span id="candle-timer-tf-label" class="text-sky-400 font-black text-[10px] tracking-wider uppercase whitespace-nowrap">C1 (5M):</span>
-                        <span id="candle-timer-countdown" class="font-mono font-black text-sky-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow">--:--</span>
+                <div class="flex items-center gap-2.5 whitespace-nowrap">
+                    <div class="flex items-baseline gap-1.5" title="Chart 1 (Top) Active Candle Countdown">
+                        <span id="candle-timer-tf-label" class="text-sky-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">C1 (5M):</span>
+                        <span id="candle-timer-countdown" class="font-mono font-black text-sky-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--</span>
                     </div>
-                    <span id="candle-timer-divider" class="text-slate-600 font-bold text-xs">|</span>
-                    <div class="flex items-center gap-1" title="Chart 2 (Bottom) Active Candle Countdown">
-                        <span id="candle-timer-tf2-label" class="text-purple-400 font-black text-[10px] tracking-wider uppercase whitespace-nowrap">C2 (15M):</span>
-                        <span id="candle-timer-countdown2" class="font-mono font-black text-purple-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow">--:--</span>
+                    <span id="candle-timer-divider" class="text-slate-600 font-bold text-base leading-none">|</span>
+                    <div class="flex items-baseline gap-1.5" title="Chart 2 (Bottom) Active Candle Countdown">
+                        <span id="candle-timer-tf2-label" class="text-purple-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">C2 (15M):</span>
+                        <span id="candle-timer-countdown2" class="font-mono font-black text-purple-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--</span>
                     </div>
                 </div>
             </div>
@@ -515,10 +515,10 @@
                                     <span id="w-stk-signal-badge" class="font-mono text-emerald-400 font-extrabold">ON</span>
                                 </button>
                                 <button type="button" id="w-opt-signal-btn" onclick="toggleChart1OptionsSignal()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-gray-800 border-gray-600 text-gray-400 hover:text-white"
+                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-purple-950/70 border-purple-500/50 text-purple-300 hover:bg-purple-900"
                                     title="Toggle Option Flow Alerts on Chart 1: ON (Display option parity alerts here too) / OFF">
                                     <span>⚡ OPT:</span>
-                                    <span id="w-opt-signal-badge" class="font-mono text-gray-400 font-bold">OFF</span>
+                                    <span id="w-opt-signal-badge" class="font-mono text-purple-400 font-extrabold">ON</span>
                                 </button>
                                 <button type="button" id="w-trap-signal-btn" onclick="toggleChart1TrapSignal()"
                                     class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-amber-950/70 border-amber-500/50 text-amber-300 hover:bg-amber-900"
@@ -3705,25 +3705,48 @@
             <!-- Left Panel (5 cols): Active Trade & M2M P&L Cockpit -->
             <div class="lg:col-span-5 bg-[#0f1422] border border-gray-800 rounded-lg p-2.5 flex flex-col justify-between shadow-inner">
                 <!-- Pending Breakout Confirmation Card -->
-                <div id="pending-breakout-card" class="hidden bg-[#181d11] border-2 border-amber-500/80 rounded-lg p-2.5 mb-2 shadow-[0_0_15px_rgba(245,158,11,0.25)]">
-                    <div class="flex items-center justify-between pb-1.5 border-b border-amber-500/40">
-                        <span class="font-black text-xs text-amber-300 flex items-center gap-1.5 animate-pulse">
+                <div id="pending-breakout-card" class="hidden bg-[#131710] border-2 border-amber-500/80 rounded-xl p-3 mb-2 shadow-[0_0_20px_rgba(245,158,11,0.25)]">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-500/40">
+                        <span class="font-black text-xs sm:text-sm text-amber-300 flex items-center gap-1.5 animate-pulse">
                             <span>⚡ AWAITING BREAKOUT CONFIRMATION</span>
                         </span>
-                        <span id="pb-setup-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700">🚀 SQUEEZE BREAKOUT</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-1.5 my-2 text-[10.5px] font-mono">
-                        <div class="bg-[#12160d] p-1.5 rounded border border-amber-900/60">
-                            <span class="text-gray-400 text-[9px] block">BREAKOUT TRIGGER SPOT</span>
-                            <span id="pb-trigger-spot" class="text-amber-400 font-bold text-sm">--</span>
-                        </div>
-                        <div class="bg-[#12160d] p-1.5 rounded border border-amber-900/60">
-                            <span class="text-gray-400 text-[9px] block">BASE STOP LOSS</span>
-                            <span id="pb-base-sl" class="text-rose-400 font-bold text-sm">--</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="testBreakoutContinuousAlarm()" title="Test Continuous Sound & Pop-up Alert (also unlocks browser audio)" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/60 cursor-pointer transition">🔔 Test Alarm</button>
+                            <span id="pb-setup-badge" class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700">🚀 SQUEEZE BREAKOUT</span>
                         </div>
                     </div>
-                    <div class="text-[9.5px] text-amber-200/90 leading-relaxed font-sans bg-amber-950/40 p-1.5 rounded border border-amber-900/50">
-                        🛡️ <strong>Rule 1 Active:</strong> Signal formed at <span id="pb-signal-time" class="font-bold text-white">--</span>. The <em>next candle</em> must break trigger level (<span id="pb-trigger-label" class="font-bold text-white">--</span>) to confirm institutional momentum. If price fails to break, trade will be <strong>REJECTED</strong> to prevent false breakout whipsaws!
+
+                    <!-- Enterprise Order Ticket Preview: Big Strike, Lots & Expiry -->
+                    <div class="grid grid-cols-12 gap-2 my-2.5 font-mono">
+                        <div class="col-span-12 sm:col-span-6 bg-[#0b1018] p-2.5 rounded-lg border border-cyan-500/40 flex flex-col justify-between">
+                            <span class="text-gray-400 text-[9.5px] font-bold uppercase tracking-wider">PLANNED ORDER &amp; STRIKE</span>
+                            <div id="pb-strike-plan" class="text-cyan-300 font-black text-xl sm:text-2xl tracking-tight leading-tight mt-0.5">--</div>
+                            <div id="pb-itm-alt" class="text-[10.5px] text-sky-300/90 font-bold mt-1">1-ITM Alt: --</div>
+                        </div>
+                        <div class="col-span-6 sm:col-span-3 bg-[#0b1018] p-2.5 rounded-lg border border-amber-500/40 flex flex-col justify-between">
+                            <span class="text-gray-400 text-[9.5px] font-bold uppercase tracking-wider">SIZE / LOTS</span>
+                            <div id="pb-lots-badge" class="text-amber-300 font-black text-xl sm:text-2xl tracking-tight leading-tight mt-0.5">--</div>
+                            <div id="pb-qty-sub" class="text-[10.5px] text-gray-300 font-bold mt-1">-- Qty</div>
+                        </div>
+                        <div class="col-span-6 sm:col-span-3 bg-[#0b1018] p-2.5 rounded-lg border border-indigo-500/40 flex flex-col justify-between">
+                            <span class="text-gray-400 text-[9.5px] font-bold uppercase tracking-wider">EXPIRY</span>
+                            <div id="pb-expiry-badge" class="text-indigo-200 font-black text-base sm:text-lg tracking-tight leading-tight mt-0.5">--</div>
+                            <div class="text-[10px] text-indigo-300/80 font-semibold mt-1">NIFTY OPT</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mb-2 text-[11px] font-mono">
+                        <div class="bg-[#0e130b] p-2 rounded-lg border border-amber-900/60 flex items-center justify-between">
+                            <span class="text-gray-400 text-[9.5px] font-bold uppercase">BREAKOUT TRIGGER</span>
+                            <span id="pb-trigger-spot" class="text-amber-400 font-black text-sm sm:text-base">--</span>
+                        </div>
+                        <div class="bg-[#0e130b] p-2 rounded-lg border border-rose-900/60 flex items-center justify-between">
+                            <span class="text-gray-400 text-[9.5px] font-bold uppercase">BASE STOP LOSS</span>
+                            <span id="pb-base-sl" class="text-rose-400 font-black text-sm sm:text-base">--</span>
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-amber-200/90 leading-relaxed font-sans bg-amber-950/40 p-2 rounded-lg border border-amber-900/50">
+                        🛡️ <strong>Rule 1 Active:</strong> Signal formed at <span id="pb-signal-time" class="font-bold text-white">--</span>. The <em>next candle</em> must break trigger level (<span id="pb-trigger-label" class="font-bold text-white">--</span>) to trigger continuous entry alarm. If price fails to break, trade will be <strong>REJECTED</strong>.
                     </div>
                 </div>
 
@@ -4682,6 +4705,10 @@
 
 <script>
     function refreshTop8ChartMarkers() {
+        if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode && typeof applyBarReplaySlice === 'function') {
+            applyBarReplaySlice(activeCandleIndex);
+            return;
+        }
         const show = !!(typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.top8ShowChartMarkers);
         if (typeof wCandleSeries !== 'undefined' && wCandleSeries) {
             const merged = show
@@ -7409,6 +7436,7 @@
         if (btn2Trap) btn2Trap.className = c2Trap ? trapOnCls : trapOffCls;
     }
     window.updateChartSignalButtonsUI = updateChartSignalButtonsUI;
+    updateChartSignalButtonsUI();
 
     function toggleStocksHaWickFilter() {
         alarmSettings.stocksHaWickFilter = (alarmSettings.stocksHaWickFilter === false);
@@ -11375,6 +11403,7 @@
             markers.sort((a, b) => a.time - b.time);
             window._wCandleMarkers = markers;
             wCandleSeries.setMarkers(markers);
+            window._wCircleBadges = badges;
             if (typeof setSeriesCircleBadges === 'function') {
                 setSeriesCircleBadges(wCandleSeries, wChart, badges);
             }
@@ -11675,6 +11704,7 @@
             markers.sort((a, b) => a.time - b.time);
             window._oCandleMarkers = markers;
             oCandleSeries.setMarkers(markers);
+            window._oCircleBadges = badges;
             if (typeof setSeriesCircleBadges === 'function') {
                 setSeriesCircleBadges(oCandleSeries, oChart, badges);
             }
@@ -16248,7 +16278,7 @@
         // If viewing a historical date other than today:
         if (typeof selectedDate !== 'undefined' && selectedDate && selectedDate !== todayIstStr) {
             const closedText = 'CLOSED';
-            const closedClass = 'font-mono font-black text-slate-400 text-xs sm:text-sm tracking-wider leading-none select-none';
+            const closedClass = 'font-mono font-black text-slate-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none';
             if (countdown1El) { countdown1El.textContent = closedText; countdown1El.className = closedClass; }
             if (countdown2El) { countdown2El.textContent = closedText; countdown2El.className = closedClass; }
             if (wCountdownEl) { wCountdownEl.textContent = closedText; wCountdownEl.className = 'font-mono font-black text-slate-400 text-xs tracking-wider leading-none select-none'; }
@@ -16263,7 +16293,7 @@
         if (currentSecsOfDay < marketOpenSecs) {
             const remPre = marketOpenSecs - currentSecsOfDay;
             const text = formatCountdownTime(remPre);
-            const preClass = 'font-mono font-black text-sky-300 text-xs sm:text-sm tracking-wider leading-none select-none';
+            const preClass = 'font-mono font-black text-sky-300 text-2xl sm:text-[28px] tracking-wider leading-none select-none';
             if (countdown1El) { countdown1El.textContent = text; countdown1El.className = preClass; }
             if (countdown2El) { countdown2El.textContent = text; countdown2El.className = preClass; }
             if (wCountdownEl) { wCountdownEl.textContent = text; wCountdownEl.className = 'font-mono font-black text-sky-300 text-xs leading-none select-none'; }
@@ -16277,7 +16307,7 @@
         // Post-market (after 15:30:00 IST)
         if (currentSecsOfDay >= marketCloseSecs) {
             const closedText = 'CLOSED';
-            const closedClass = 'font-mono font-black text-slate-400 text-xs sm:text-sm tracking-wider leading-none select-none';
+            const closedClass = 'font-mono font-black text-slate-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none';
             if (countdown1El) { countdown1El.textContent = closedText; countdown1El.className = closedClass; }
             if (countdown2El) { countdown2El.textContent = closedText; countdown2El.className = closedClass; }
             if (wCountdownEl) { wCountdownEl.textContent = closedText; wCountdownEl.className = 'font-mono font-black text-slate-400 text-xs tracking-wider leading-none select-none'; }
@@ -16300,8 +16330,8 @@
         if (countdown1El) {
             countdown1El.textContent = text1;
             countdown1El.className = isUrgent1 
-                ? 'font-mono font-black text-rose-400 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow animate-pulse'
-                : 'font-mono font-black text-sky-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow';
+                ? 'font-mono font-black text-rose-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow animate-pulse'
+                : 'font-mono font-black text-sky-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow';
         }
         if (wCountdownEl) {
             wCountdownEl.textContent = text1;
@@ -16318,8 +16348,8 @@
         if (countdown2El) {
             countdown2El.textContent = text2;
             countdown2El.className = isUrgent2
-                ? 'font-mono font-black text-rose-400 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow animate-pulse'
-                : 'font-mono font-black text-purple-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow';
+                ? 'font-mono font-black text-rose-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow animate-pulse'
+                : 'font-mono font-black text-purple-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow';
         }
         if (oCountdownEl) {
             oCountdownEl.textContent = text2;
@@ -16478,17 +16508,22 @@
                 console.warn('wCandleSeries setData slice error:', e);
             }
 
-            // Slice markers: only show markers on or before the current visible candle timestamp
+            // Slice markers & circle badges: only show on or before the current visible candle timestamp
+            const curTimestamp = (visibleToday.length > 0) ? Number(visibleToday[visibleToday.length - 1].time) : 0;
+            const showTop8Markers = !!(typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.top8ShowChartMarkers);
             const allSpotMarkers = [
                 ...(window._wCandleMarkers || []),
-                ...(window._wPanicMarkers || [])
+                ...(showTop8Markers ? (window._wPanicMarkers || []) : [])
             ].sort((a, b) => Number(a.time) - Number(b.time));
             if (allSpotMarkers.length > 0) {
-                const curTimestamp = (visibleToday.length > 0) ? visibleToday[visibleToday.length - 1].time : 0;
                 const visibleMarkers = allSpotMarkers.filter(m => Number(m.time) <= curTimestamp);
                 try {
                     wCandleSeries.setMarkers(visibleMarkers);
                 } catch (e) {}
+            }
+            if (typeof setSeriesCircleBadges === 'function') {
+                const visibleBadges = (window._wCircleBadges || []).filter(b => Number(b.time) <= curTimestamp);
+                setSeriesCircleBadges(wCandleSeries, wChart, visibleBadges);
             }
 
             // Lock time scale to natural session width so candles never stretch or zoom out of control
@@ -16518,16 +16553,21 @@
                     console.warn('oCandleSeries setData slice error:', e);
                 }
 
+                const curOptTimestamp = Number(visibleOptToday[visibleOptToday.length - 1].time);
+                const showTop8OptMarkers = !!(typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.top8ShowChartMarkers);
                 const allOptMarkers = [
                     ...(window._oCandleMarkers || []),
-                    ...(window._oPanicMarkers || [])
+                    ...(showTop8OptMarkers ? (window._oPanicMarkers || []) : [])
                 ].sort((a, b) => Number(a.time) - Number(b.time));
                 if (allOptMarkers.length > 0) {
-                    const curOptTimestamp = visibleOptToday[visibleOptToday.length - 1].time;
                     const visibleOptMarkers = allOptMarkers.filter(m => Number(m.time) <= curOptTimestamp);
                     try {
                         oCandleSeries.setMarkers(visibleOptMarkers);
                     } catch (e) {}
+                }
+                if (typeof setSeriesCircleBadges === 'function') {
+                    const visibleOptBadges = (window._oCircleBadges || []).filter(b => Number(b.time) <= curOptTimestamp);
+                    setSeriesCircleBadges(oCandleSeries, oChart, visibleOptBadges);
                 }
 
                 if (oChart) {
@@ -16546,12 +16586,16 @@
     }
 
     function restoreFullDayCandles() {
+        const showTop8Markers = !!(typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.top8ShowChartMarkers);
         if (wCandleSeries && window._unifiedAllCandles) {
             const displayCandles = (wCandleStyle === 'heikin_ashi') ? (window._unifiedHaCandles || calculateHeikinAshi(window._unifiedAllCandles)) : window._unifiedAllCandles;
             try {
                 wCandleSeries.setData(displayCandles);
-                const fullSpotMarkers = [...(window._wCandleMarkers || []), ...(window._wPanicMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time));
+                const fullSpotMarkers = [...(window._wCandleMarkers || []), ...(showTop8Markers ? (window._wPanicMarkers || []) : [])].sort((a, b) => Number(a.time) - Number(b.time));
                 if (fullSpotMarkers.length > 0) wCandleSeries.setMarkers(fullSpotMarkers);
+                if (typeof setSeriesCircleBadges === 'function') {
+                    setSeriesCircleBadges(wCandleSeries, wChart, window._wCircleBadges || []);
+                }
                 if (wChart) adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles, wTimeframe);
             } catch (e) {}
         }
@@ -16559,8 +16603,11 @@
             const displayOptCandles = (oCandleStyle === 'heikin_ashi') ? (window._unifiedOptionsHaCandles || calculateHeikinAshi(window._unifiedOptionsCandles)) : window._unifiedOptionsCandles;
             try {
                 oCandleSeries.setData(displayOptCandles);
-                const fullOptMarkers = [...(window._oCandleMarkers || []), ...(window._oPanicMarkers || [])].sort((a, b) => Number(a.time) - Number(b.time));
+                const fullOptMarkers = [...(window._oCandleMarkers || []), ...(showTop8Markers ? (window._oPanicMarkers || []) : [])].sort((a, b) => Number(a.time) - Number(b.time));
                 if (fullOptMarkers.length > 0) oCandleSeries.setMarkers(fullOptMarkers);
+                if (typeof setSeriesCircleBadges === 'function') {
+                    setSeriesCircleBadges(oCandleSeries, oChart, window._oCircleBadges || []);
+                }
                 if (oChart) adjustChartTimeScale(oChart, window._unifiedOptionsTodayCandles, window._unifiedOptionsYesterdayCandles, oTimeframe);
             } catch (e) {}
         }
@@ -17059,11 +17106,24 @@
         const isBullAbs = !isFailedBullAbs && ((dynamics === 'BULL_ABSORPTION') || (netDelta <= -15000 && priceChange >= 1.0));
         const isBearAbs = !isFailedBearAbs && ((dynamics === 'BEAR_ABSORPTION') || (netDelta >= 15000 && priceChange <= -1.0));
 
+        // Check 1-2 bar Absorption follow-through (12-day study: raw absorption needs follow-through; failed absorption flips immediately)
+        let hasBullAbsFollow = false;
+        let hasBearAbsFollow = false;
+        if (bucket && buckets.length > 1) {
+            const bIdx = buckets.indexOf(bucket);
+            for (let lb = 1; lb <= 2 && (bIdx - lb) >= 0; lb++) {
+                const pb = buckets[bIdx - lb];
+                if (pb?.dynamics === 'BULL_ABSORPTION' && netDelta > 0 && ratio >= 1.25) hasBullAbsFollow = true;
+                if (pb?.dynamics === 'BEAR_ABSORPTION' && netDelta < 0 && ratio >= 1.25) hasBearAbsFollow = true;
+            }
+        }
+
         let bias = 'NEUTRAL';
         if (isFailedBullAbs) bias = 'BEAR';
         else if (isFailedBearAbs) bias = 'BULL';
-        else if (isBullAbs) bias = 'BULL';
-        else if (isBearAbs) bias = 'BEAR';
+        else if (hasBullAbsFollow) bias = 'BULL';
+        else if (hasBearAbsFollow) bias = 'BEAR';
+        else if (isBullAbs || isBearAbs) bias = 'NEUTRAL'; // Await follow-through before awarding full 10/10
         else if (netDelta > 0 && ratio >= 1.25) bias = 'BULL';
         else if (netDelta < 0 && ratio >= 1.25) bias = 'BEAR';
         else if (tbqTsqRatio !== null && tbqTsqRatio >= 1.25) bias = 'BULL';
@@ -17892,7 +17952,11 @@
                     text: panic.shortTitle,
                 });
                 if (wCandleSeries && showChartMarkers) {
-                    const merged = [...(window._wCandleMarkers || []), ...window._wPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
+                    let merged = [...(window._wCandleMarkers || []), ...window._wPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
+                    if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode && window._unifiedTodayCandles && activeCandleIndex >= 0 && window._unifiedTodayCandles[activeCandleIndex]) {
+                        const curTs = Number(window._unifiedTodayCandles[activeCandleIndex].time);
+                        merged = merged.filter(m => Number(m.time) <= curTs);
+                    }
                     try { wCandleSeries.setMarkers(merged); } catch (e) {}
                 }
             }
@@ -17908,7 +17972,11 @@
                     text: `🔥 ${panic.shortTitle}`,
                 });
                 if (oCandleSeries && showChartMarkers) {
-                    const mergedOpt = [...(window._oCandleMarkers || []), ...window._oPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
+                    let mergedOpt = [...(window._oCandleMarkers || []), ...window._oPanicMarkers].sort((a, b) => Number(a.time) - Number(b.time));
+                    if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode && window._unifiedTodayCandles && activeCandleIndex >= 0 && window._unifiedTodayCandles[activeCandleIndex]) {
+                        const curTs = Number(window._unifiedTodayCandles[activeCandleIndex].time);
+                        mergedOpt = mergedOpt.filter(m => Number(m.time) <= curTs);
+                    }
                     try { oCandleSeries.setMarkers(mergedOpt); } catch (e) {}
                 }
             }
@@ -18885,6 +18953,42 @@
                 }
             }
 
+            let dbSnap = null;
+            if (i <= upToIndex) {
+                const depthForDb = getOrderFlowDepthAtTime(tStr);
+                const evalForDb = evaluateEntryConfidence({ b, optUpWt, optDownWt, oiSnap, depthSnap: depthForDb, cClose, curVwap, tStr });
+                dbSnap = {
+                    candle_time: tStr,
+                    spot: cClose,
+                    vwap: curVwap,
+                    direction: evalForDb.dir,
+                    total_score: evalForDb.totalScore,
+                    conf_threshold: evalForDb.confThreshold,
+                    meets_score: !!evalForDb.meetsScore,
+                    vwap_valid: !!evalForDb.vwapValid,
+                    vwap_state: evalForDb.vwapState || null,
+                    vwap_dist: evalForDb.vwapDist ?? null,
+                    stock_score: evalForDb.stkPts,
+                    options_score: evalForDb.optPts,
+                    oi_wall_score: evalForDb.oiSkewPts,
+                    oi_squeeze_score: evalForDb.oiSqzPts,
+                    depth_score: evalForDb.depthPts,
+                    stk_bull_cnt_pct: stkBullCount,
+                    stk_bull_wt_pct: stkBullWt,
+                    stk_bear_cnt_pct: stkBearCount,
+                    stk_bear_wt_pct: stkBearWt,
+                    opt_up_wt_pct: optUpWt,
+                    opt_down_wt_pct: optDownWt,
+                    oi_diff_pct: oiDiffPct,
+                    oi_skew_label: oiSnap ? (oiSnap.skewLabel || null) : null,
+                    depth_ratio: depthForDb ? (depthForDb.ratio ?? null) : null,
+                    depth_bias: depthForDb ? (depthForDb.bias || null) : null,
+                    candle_state: candleState,
+                    verdict_text: verdictBadgeHtml ? verdictBadgeHtml.replace(/<[^>]*>/g, '').trim() : '',
+                    diagnostic_reason: diagnosticReason || '',
+                };
+            }
+
             telemetryLogs.push({
                 candleIndex: i,
                 time: tStr,
@@ -18895,7 +18999,8 @@
                 state: candleState,
                 verdictBadgeHtml,
                 diagnosticReason,
-                isFuture: (i > upToIndex)
+                isFuture: (i > upToIndex),
+                dbSnap
             });
         }
 
@@ -18916,11 +19021,79 @@
         }
         updateTradePriceLines(activeTrade, activePendingBreakout);
         renderTelemetryTable();
+        if (typeof checkBreakoutAlertsOnEngineRun === 'function' && typeof rawCandles !== 'undefined' && Array.isArray(rawCandles) && upToIndex >= rawCandles.length - 1) {
+            checkBreakoutAlertsOnEngineRun(activeTrade, activePendingBreakout, upToIndex);
+        }
         if (typeof rawCandles !== 'undefined' && Array.isArray(rawCandles) && upToIndex >= rawCandles.length - 1) {
             syncZeroClickV2Lifecycle(activeTrade, sessionTrades, true);
+            schedulePersistV2Session(telemetryLogs, sessionTrades);
         }
     }
     window.runHighProbabilityTradeEngine = runHighProbabilityTradeEngine;
+
+    let _v2PersistTimer = null;
+    let _v2LastPersistSig = '';
+    function schedulePersistV2Session(telemetryLogs, trades) {
+        const tradeDate = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(tradeDate)) return;
+
+        const candlePayloads = (telemetryLogs || []).filter(l => l && !l.isFuture && l.dbSnap).map(l => l.dbSnap);
+        const tradePayloads = (trades || []).map((t, idx) => ({
+            trade_uid: t.id ? `UI_${tradeDate}_${String(t.id)}` : `UI_${tradeDate}_${String(t.entryTime || '').replace(':', '')}_${t.direction || 'BULL'}_${idx + 1}`,
+            direction: t.direction || 'BULL',
+            action: t.action || 'BUY',
+            instrument: t.instrument || `NIFTY ${t.strike || ''} ${t.optType || ''}`.trim(),
+            strike: t.strike || null,
+            opt_type: t.optType || null,
+            setup_type: t.setupType || null,
+            entry_time: t.entryTime || '',
+            entry_spot: Number(t.entrySpot || 0),
+            entry_opt_price: t.entryOptPrice ?? null,
+            entry_lots: t.entryLots || 3,
+            exit_time: t.exitTime || null,
+            exit_spot: t.exitSpot ?? null,
+            exit_opt_price: t.exitOptPrice ?? null,
+            pnl_points: Number(t.pnlPoints || 0),
+            pnl_rupees: Number(t.pnlRupees || 0),
+            exit_reason: t.exitReason || null,
+            status: t.status || 'CLOSED',
+            entry_score: t.entryScore ?? null,
+            oi_skew_at_entry: t.oiSkewAtEntry ?? null,
+        }));
+
+        if (candlePayloads.length === 0 && tradePayloads.length === 0) return;
+
+        const lastCandle = candlePayloads[candlePayloads.length - 1];
+        const lastTrade = tradePayloads[tradePayloads.length - 1];
+        const sig = `${tradeDate}|${candlePayloads.length}|${lastCandle?.candle_time || ''}|${lastCandle?.total_score || 0}|${tradePayloads.length}|${lastTrade?.status || ''}|${lastTrade?.pnl_points || 0}`;
+        if (sig === _v2LastPersistSig) return;
+
+        if (_v2PersistTimer) clearTimeout(_v2PersistTimer);
+        _v2PersistTimer = setTimeout(async () => {
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch('/api/multi-timeframe-v2/persist-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: JSON.stringify({
+                        trade_date: tradeDate,
+                        timeframe: (typeof wTimeframe !== 'undefined' && wTimeframe) ? wTimeframe : '5m',
+                        candles: candlePayloads,
+                        trades: tradePayloads,
+                    }),
+                });
+                if (res.ok) {
+                    _v2LastPersistSig = sig;
+                }
+            } catch (e) {
+                console.warn('V2 session persist skipped:', e);
+            }
+        }, 1500);
+    }
 
     function updateTradePriceLines(trade, pendingBreakout = null) {
         clearTradePriceLines();
@@ -19036,10 +19209,21 @@
     }
 
     function updateLiveTradeCockpitTicks(spotLtp) {
-        if (typeof activeTrade === 'undefined' || !activeTrade || activeTrade.status !== 'ACTIVE') return;
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
         if (typeof selectedDate !== 'undefined' && selectedDate !== todayStr) return;
         if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode) return;
+
+        // Check live spot tick against Pending Breakout Trigger even before candle close
+        if (spotLtp && !isNaN(spotLtp) && Number(spotLtp) > 0 && (!activeTrade || activeTrade.status !== 'ACTIVE') && typeof activePendingBreakout !== 'undefined' && activePendingBreakout) {
+            const liveSpot = Number(spotLtp);
+            const isBull = (activePendingBreakout.direction === 'BULL');
+            const crossed = isBull ? (liveSpot >= activePendingBreakout.triggerPrice) : (liveSpot <= activePendingBreakout.triggerPrice);
+            if (crossed && typeof notifyBreakoutAlert === 'function') {
+                notifyBreakoutAlert('CONFIRMED_LIVE', activePendingBreakout, liveSpot);
+            }
+        }
+
+        if (typeof activeTrade === 'undefined' || !activeTrade || activeTrade.status !== 'ACTIVE') return;
 
         if (spotLtp && !isNaN(spotLtp) && Number(spotLtp) > 0) {
             activeTrade.currentSpot = Number(spotLtp);
@@ -19770,6 +19954,224 @@
     }
     window.updateScalperLiveSpot = updateScalperLiveSpot;
 
+    // ── Breakout Armed & Confirmed Sound + Pop-up Alert System ──
+    window._breakoutAlertedKeys = window._breakoutAlertedKeys || new Set();
+    window._breakoutInitialLoadDone = false;
+    setTimeout(() => { window._breakoutInitialLoadDone = true; }, 1800);
+
+    function getBreakoutTradePlan(direction, spotPrice, isConf = true) {
+        const isBull = (direction === 'BULL');
+        const mode = (typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.strategyMode) ? tradeEngineConfig.strategyMode : 'auto';
+        let strategy = null, action = null, optType = null;
+        if (isBull) {
+            if (mode === 'combo') { strategy = 'COMBO_BULL'; action = 'COMBO'; optType = '3 PE SELL + 3 CE BUY'; }
+            else if (mode === 'force_sell') { strategy = 'SELL_PE'; action = 'SELL'; optType = 'PE'; }
+            else if (mode === 'force_buy') { strategy = 'BUY_CE'; action = 'BUY'; optType = 'CE'; }
+            else {
+                strategy = isConf ? 'BUY_CE' : 'SELL_PE';
+                action = isConf ? 'BUY' : 'SELL';
+                optType = isConf ? 'CE' : 'PE';
+            }
+        } else {
+            if (mode === 'combo') { strategy = 'COMBO_BEAR'; action = 'COMBO'; optType = '3 CE SELL + 3 PE BUY'; }
+            else if (mode === 'force_sell') { strategy = 'SELL_CE'; action = 'SELL'; optType = 'CE'; }
+            else if (mode === 'force_buy') { strategy = 'BUY_PE'; action = 'BUY'; optType = 'PE'; }
+            else {
+                strategy = isConf ? 'BUY_PE' : 'SELL_CE';
+                action = isConf ? 'BUY' : 'SELL';
+                optType = isConf ? 'PE' : 'CE';
+            }
+        }
+        const atmStrike = Math.round(Number(spotPrice || 0) / 100) * 100;
+        let strike = atmStrike;
+        if (strategy === 'SELL_PE') strike = atmStrike - 100;
+        if (strategy === 'SELL_CE') strike = atmStrike + 100;
+
+        let instrument = `NIFTY ${strike} ${optType}`;
+        if (strategy === 'COMBO_BULL') instrument = `NIFTY ${strike - 100} PE (SELL) + ${strike} CE (BUY)`;
+        if (strategy === 'COMBO_BEAR') instrument = `NIFTY ${strike + 100} CE (SELL) + ${strike} PE (BUY)`;
+
+        const atm50 = Math.round(Number(spotPrice || 0) / 50) * 50;
+        const primaryOptType = (optType === 'CE' || optType === 'PE') ? optType : (isBull ? 'CE' : 'PE');
+        const itm50Strike = (primaryOptType === 'CE') ? (atm50 - 50) : (atm50 + 50);
+
+        const entryLots = (typeof tradeEngineConfig !== 'undefined' && Number(tradeEngineConfig.entryLots)) ? Number(tradeEngineConfig.entryLots) : 3;
+        const lotSize = (typeof tradeEngineConfig !== 'undefined' && Number(tradeEngineConfig.lotSize)) ? Number(tradeEngineConfig.lotSize) : 65;
+        const rawExp = (typeof getActiveExpiry === 'function' ? getActiveExpiry() : '') || (typeof selectedExpiry !== 'undefined' ? selectedExpiry : '');
+        let expiryLabel = 'WEEKLY';
+        if (rawExp && /^\d{4}-\d{2}-\d{2}$/.test(rawExp)) {
+            const d = new Date(`${rawExp}T00:00:00`);
+            expiryLabel = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).toUpperCase();
+        } else if (rawExp) {
+            expiryLabel = String(rawExp).toUpperCase();
+        }
+
+        return { strategy, action, optType, primaryOptType, atmStrike, strike, itm50Strike, instrument, entryLots, lotSize, expiryLabel };
+    }
+    window.getBreakoutTradePlan = getBreakoutTradePlan;
+
+    function dismissBreakoutAlertPopup() {
+        clearInterval(window._breakoutSirenTimer);
+        window._breakoutSirenTimer = null;
+        clearTimeout(window._breakoutPopupAutoHide);
+        const el = document.getElementById('breakout-alert-popup');
+        if (el) el.classList.add('hidden');
+    }
+    window.dismissBreakoutAlertPopup = dismissBreakoutAlertPopup;
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const el = document.getElementById('breakout-alert-popup');
+            if (el && !el.classList.contains('hidden')) dismissBreakoutAlertPopup();
+        }
+    });
+
+    function showBreakoutAlertPopup(stage, data, liveSpot = null) {
+        const isConfirmed = (stage === 'CONFIRMED' || stage === 'CONFIRMED_LIVE');
+        const isBull = (data.direction === 'BULL');
+        const triggerPrice = Number(data.triggerPrice ?? data.entrySpot ?? liveSpot ?? 0);
+        const baseSl = Number(data.baseSl ?? 0);
+        const sigTime = data.signalTime || data.time || data.entryTime || '--';
+        const fallbackPlan = getBreakoutTradePlan(data.direction, liveSpot || triggerPrice, data.isConf !== false);
+        const plan = (data.instrument && data.action)
+            ? {
+                ...fallbackPlan,
+                action: data.action,
+                instrument: data.instrument,
+                entryLots: data.entryLots || fallbackPlan.entryLots,
+                lotSize: data.lotSize || fallbackPlan.lotSize,
+                primaryOptType: (data.optType === 'CE' || data.optType === 'PE') ? data.optType : fallbackPlan.primaryOptType,
+                itm50Strike: (isBull ? (Math.round(triggerPrice / 50) * 50 - 50) : (Math.round(triggerPrice / 50) * 50 + 50))
+            }
+            : fallbackPlan;
+
+        let popup = document.getElementById('breakout-alert-popup');
+        if (!popup) {
+            popup = document.createElement('div');
+            popup.id = 'breakout-alert-popup';
+            document.body.appendChild(popup);
+        }
+
+        const borderClass = isConfirmed
+            ? (isBull ? 'border-emerald-400 bg-[#061812] shadow-emerald-950/95' : 'border-rose-400 bg-[#1c070e] shadow-rose-950/95')
+            : 'border-amber-400 bg-[#171307] shadow-amber-950/95';
+        const titleColor = isConfirmed ? (isBull ? 'text-emerald-300' : 'text-rose-300') : 'text-amber-300';
+        const badgeText = isConfirmed ? '🚨 BREAKOUT CONFIRMED — ENTER NOW' : '⚡ BREAKOUT ARMED — GET READY';
+        const btnLabel = isConfirmed ? '🛑 STOP ALARM (ESC)' : '✕ DISMISS (ESC)';
+        const triggerText = isBull ? `High ≥ ${triggerPrice.toFixed(2)}` : `Low ≤ ${triggerPrice.toFixed(2)}`;
+        const spotLine = liveSpot ? ` • Live Spot: ₹${Number(liveSpot).toFixed(2)}` : '';
+
+        popup.className = `fixed top-14 left-1/2 -translate-x-1/2 z-[999999] w-[95vw] max-w-2xl rounded-2xl border-2 p-4 shadow-2xl font-mono transition-all duration-200 ${borderClass}`;
+        popup.innerHTML = `
+            <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-white/15">
+                <div class="flex items-center gap-2">
+                    <span class="font-black text-sm sm:text-base tracking-wide ${titleColor} animate-pulse">${badgeText}</span>
+                </div>
+                <button type="button" onclick="dismissBreakoutAlertPopup()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black tracking-wide cursor-pointer shadow-md">${btnLabel}</button>
+            </div>
+            <div class="mt-3 space-y-2.5">
+                <div class="flex items-center justify-between text-xs text-gray-200">
+                    <span>Signal: <strong class="text-white">${data.direction} @ ${sigTime}</strong>${spotLine}</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black">${triggerText}</span>
+                </div>
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-12 sm:col-span-6 p-3 rounded-xl bg-black/45 border border-white/15">
+                        <div class="text-[10px] text-gray-400 uppercase font-bold">ACTION &amp; STRIKE</div>
+                        <div class="text-xl sm:text-2xl font-black tracking-tight mt-0.5 ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${plan.action} ${plan.instrument}</div>
+                        <div class="text-xs text-cyan-300 font-bold mt-1">1-ITM 50-pt Alt: <strong>${plan.itm50Strike} ${plan.primaryOptType}</strong></div>
+                    </div>
+                    <div class="col-span-6 sm:col-span-3 p-3 rounded-xl bg-black/45 border border-white/15">
+                        <div class="text-[10px] text-gray-400 uppercase font-bold">LOTS / QTY</div>
+                        <div class="text-xl sm:text-2xl font-black text-amber-300 mt-0.5">${plan.entryLots} LOTS</div>
+                        <div class="text-xs text-gray-300 font-bold mt-1">${plan.entryLots * plan.lotSize} Qty</div>
+                    </div>
+                    <div class="col-span-6 sm:col-span-3 p-3 rounded-xl bg-black/45 border border-white/15">
+                        <div class="text-[10px] text-gray-400 uppercase font-bold">EXPIRY</div>
+                        <div class="text-lg sm:text-xl font-black text-indigo-200 mt-0.5">${plan.expiryLabel}</div>
+                        <div class="text-[11px] text-indigo-300/80 font-bold mt-1">NIFTY OPT</div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-gray-200 pt-1">
+                    <span>Base Stop Loss: <strong class="text-rose-400 text-sm">${baseSl.toFixed(2)}</strong></span>
+                    <span class="text-[11px] text-gray-400">${isConfirmed ? '🔊 Continuous alarm active until you click STOP ALARM' : 'Pre-stage order in broker · Continuous siren fires on breakout cross'}</span>
+                </div>
+            </div>
+        `;
+        popup.classList.remove('hidden');
+
+        clearTimeout(window._breakoutPopupAutoHide);
+        if (!isConfirmed) {
+            window._breakoutPopupAutoHide = setTimeout(() => {
+                const el = document.getElementById('breakout-alert-popup');
+                if (el) el.classList.add('hidden');
+            }, 25000);
+        }
+    }
+
+    function notifyBreakoutAlert(stage, data, liveSpot = null, forceTest = false) {
+        if (!data || (!forceTest && !window._breakoutInitialLoadDone)) return;
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        if (!forceTest && typeof selectedDate !== 'undefined' && selectedDate !== todayStr) return;
+        if (!forceTest && typeof isBarReplayMode !== 'undefined' && isBarReplayMode) return;
+
+        const sigTime = data.signalTime || data.time || data.entryTime || '';
+        const normStage = (stage === 'CONFIRMED_LIVE') ? 'CONFIRMED' : stage;
+        const key = `${todayStr}_${sigTime}_${normStage}`;
+        if (!forceTest) {
+            if (window._breakoutAlertedKeys.has(key)) return;
+            window._breakoutAlertedKeys.add(key);
+        }
+
+        showBreakoutAlertPopup(stage, data, liveSpot);
+
+        try {
+            if (typeof getAudioContext === 'function') getAudioContext();
+            if (normStage === 'CONFIRMED') {
+                if (typeof playSoundByName === 'function') {
+                    playSoundByName('siren', 0.95);
+                    clearInterval(window._breakoutSirenTimer);
+                    window._breakoutSirenTimer = setInterval(() => {
+                        playSoundByName('siren', 0.95);
+                    }, 1500);
+                }
+            } else {
+                if (typeof playSoundByName === 'function') playSoundByName('bell', 0.85);
+            }
+        } catch (_) {}
+
+        try {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().catch(() => {});
+            }
+            if ('Notification' in window && Notification.permission === 'granted') {
+                const plan = getBreakoutTradePlan(data.direction, liveSpot || data.triggerPrice || data.entrySpot, data.isConf !== false);
+                new Notification(
+                    normStage === 'CONFIRMED'
+                        ? `🚨 BREAKOUT CONFIRMED: ${plan.action} ${plan.instrument}`
+                        : `⚡ BREAKOUT ARMED (${data.direction} @ ${sigTime})`,
+                    { body: `${plan.action} ${plan.instrument} (${plan.entryLots} Lots · Exp ${plan.expiryLabel}) | Trigger: ${Number(data.triggerPrice || data.entrySpot || 0).toFixed(2)} | SL: ${Number(data.baseSl || 0).toFixed(2)}` }
+                );
+            }
+        } catch (_) {}
+    }
+    window.notifyBreakoutAlert = notifyBreakoutAlert;
+
+    window.testBreakoutContinuousAlarm = function() {
+        const sample = (typeof activePendingBreakout !== 'undefined' && activePendingBreakout)
+            ? activePendingBreakout
+            : { direction: 'BEAR', time: '10:40', triggerPrice: 25578.70, baseSl: 25607.20, isConf: true };
+        notifyBreakoutAlert('CONFIRMED', sample, sample.triggerPrice, true);
+    };
+
+    function checkBreakoutAlertsOnEngineRun(trade, pendingBreakout, upToIndex) {
+        if (!window._breakoutInitialLoadDone) return;
+        if (trade && trade.status === 'ACTIVE' && trade.entryIndex === upToIndex) {
+            notifyBreakoutAlert('CONFIRMED', trade, trade.entrySpot);
+        } else if (pendingBreakout && (!trade || trade.status !== 'ACTIVE')) {
+            notifyBreakoutAlert('ARMED', pendingBreakout);
+        }
+    }
+
     function updateTradeCockpitUI(trade, allTrades, lastVetoedSignal = null, pendingBreakout = null, executedTradesCount = 0) {
         syncMatrixAutoVisibility(trade);
         const headerBadge = document.getElementById('header-trade-status-badge');
@@ -19825,6 +20227,32 @@
                 if (pbTime) pbTime.textContent = pendingBreakout.signalTime || pendingBreakout.time;
                 const pbLabel = document.getElementById('pb-trigger-label');
                 if (pbLabel) pbLabel.textContent = `${isBull ? 'High ≥ ' : 'Low ≤ '}${pendingBreakout.triggerPrice.toFixed(2)}`;
+                const plan = (typeof getBreakoutTradePlan === 'function')
+                    ? getBreakoutTradePlan(pendingBreakout.direction, pendingBreakout.triggerPrice, pendingBreakout.isConf)
+                    : null;
+                const pbStrikePlan = document.getElementById('pb-strike-plan');
+                if (pbStrikePlan && plan) {
+                    pbStrikePlan.textContent = `${plan.action} ${plan.instrument}`;
+                    pbStrikePlan.className = isBull
+                        ? 'text-emerald-300 font-black text-xl sm:text-2xl tracking-tight leading-tight mt-0.5'
+                        : 'text-rose-300 font-black text-xl sm:text-2xl tracking-tight leading-tight mt-0.5';
+                }
+                const pbItmAlt = document.getElementById('pb-itm-alt');
+                if (pbItmAlt && plan) {
+                    pbItmAlt.textContent = `1-ITM 50-pt Alt: ${plan.itm50Strike} ${plan.primaryOptType}`;
+                }
+                const pbLotsBadge = document.getElementById('pb-lots-badge');
+                if (pbLotsBadge && plan) {
+                    pbLotsBadge.textContent = `${plan.entryLots} LOTS`;
+                }
+                const pbQtySub = document.getElementById('pb-qty-sub');
+                if (pbQtySub && plan) {
+                    pbQtySub.textContent = `${plan.entryLots * plan.lotSize} Qty`;
+                }
+                const pbExpiryBadge = document.getElementById('pb-expiry-badge');
+                if (pbExpiryBadge && plan) {
+                    pbExpiryBadge.textContent = plan.expiryLabel;
+                }
             }
             if (activeCard) activeCard.classList.add('hidden');
             if (noActiveCard) noActiveCard.classList.add('hidden');

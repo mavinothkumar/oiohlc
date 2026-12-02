@@ -303,20 +303,20 @@
 
         <div class="flex items-center gap-2 sm:gap-3 shrink-0 flex-nowrap">
             <!-- Candle Close Remaining Time Countdown Badge (Dual Chart 1 & Chart 2 Remaining Time) -->
-            <div id="candle-timer-container" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-gradient-to-r from-amber-950/70 via-slate-900 to-amber-950/70 border border-amber-500/60 shadow-md shrink-0 cursor-default" title="Time remaining until active candle closes for Chart 1 & Chart 2">
+            <div id="candle-timer-container" class="flex items-center gap-2 px-1 py-0 shrink-0 cursor-default" title="Time remaining until active candle closes for Chart 1 & Chart 2">
                 <span class="flex h-2 w-2 relative shrink-0">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
                 </span>
-                <div class="flex items-center gap-1.5 whitespace-nowrap">
-                    <div class="flex items-center gap-1" title="Chart 1 (Top) Active Candle Countdown">
-                        <span id="candle-timer-tf-label" class="text-sky-400 font-black text-[10px] tracking-wider uppercase whitespace-nowrap">C1 (5M):</span>
-                        <span id="candle-timer-countdown" class="font-mono font-black text-sky-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow">--:--</span>
+                <div class="flex items-center gap-2.5 whitespace-nowrap">
+                    <div class="flex items-baseline gap-1.5" title="Chart 1 (Top) Active Candle Countdown">
+                        <span id="candle-timer-tf-label" class="text-sky-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">C1 (5M):</span>
+                        <span id="candle-timer-countdown" class="font-mono font-black text-sky-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--</span>
                     </div>
-                    <span id="candle-timer-divider" class="text-slate-600 font-bold text-xs">|</span>
-                    <div class="flex items-center gap-1" title="Chart 2 (Bottom) Active Candle Countdown">
-                        <span id="candle-timer-tf2-label" class="text-purple-400 font-black text-[10px] tracking-wider uppercase whitespace-nowrap">C2 (15M):</span>
-                        <span id="candle-timer-countdown2" class="font-mono font-black text-purple-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow">--:--</span>
+                    <span id="candle-timer-divider" class="text-slate-600 font-bold text-base leading-none">|</span>
+                    <div class="flex items-baseline gap-1.5" title="Chart 2 (Bottom) Active Candle Countdown">
+                        <span id="candle-timer-tf2-label" class="text-purple-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">C2 (15M):</span>
+                        <span id="candle-timer-countdown2" class="font-mono font-black text-purple-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--</span>
                     </div>
                 </div>
             </div>
@@ -11078,7 +11078,7 @@ const sMarkers = document.getElementById('stocks-show-markers-toggle');
         // If viewing a historical date other than today:
         if (typeof selectedDate !== 'undefined' && selectedDate && selectedDate !== todayIstStr) {
             const closedText = 'CLOSED';
-            const closedClass = 'font-mono font-black text-slate-400 text-xs sm:text-sm tracking-wider leading-none select-none';
+            const closedClass = 'font-mono font-black text-slate-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none';
             if (countdown1El) { countdown1El.textContent = closedText; countdown1El.className = closedClass; }
             if (countdown2El) { countdown2El.textContent = closedText; countdown2El.className = closedClass; }
             if (wCountdownEl) { wCountdownEl.textContent = closedText; wCountdownEl.className = 'font-mono font-black text-slate-400 text-xs tracking-wider leading-none select-none'; }
@@ -11093,7 +11093,7 @@ const sMarkers = document.getElementById('stocks-show-markers-toggle');
         if (currentSecsOfDay < marketOpenSecs) {
             const remPre = marketOpenSecs - currentSecsOfDay;
             const text = formatCountdownTime(remPre);
-            const preClass = 'font-mono font-black text-sky-300 text-xs sm:text-sm tracking-wider leading-none select-none';
+            const preClass = 'font-mono font-black text-sky-300 text-2xl sm:text-[28px] tracking-wider leading-none select-none';
             if (countdown1El) { countdown1El.textContent = text; countdown1El.className = preClass; }
             if (countdown2El) { countdown2El.textContent = text; countdown2El.className = preClass; }
             if (wCountdownEl) { wCountdownEl.textContent = text; wCountdownEl.className = 'font-mono font-black text-sky-300 text-xs leading-none select-none'; }
@@ -11107,7 +11107,7 @@ const sMarkers = document.getElementById('stocks-show-markers-toggle');
         // Post-market (after 15:30:00 IST)
         if (currentSecsOfDay >= marketCloseSecs) {
             const closedText = 'CLOSED';
-            const closedClass = 'font-mono font-black text-slate-400 text-xs sm:text-sm tracking-wider leading-none select-none';
+            const closedClass = 'font-mono font-black text-slate-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none';
             if (countdown1El) { countdown1El.textContent = closedText; countdown1El.className = closedClass; }
             if (countdown2El) { countdown2El.textContent = closedText; countdown2El.className = closedClass; }
             if (wCountdownEl) { wCountdownEl.textContent = closedText; wCountdownEl.className = 'font-mono font-black text-slate-400 text-xs tracking-wider leading-none select-none'; }
@@ -11130,8 +11130,8 @@ const sMarkers = document.getElementById('stocks-show-markers-toggle');
         if (countdown1El) {
             countdown1El.textContent = text1;
             countdown1El.className = isUrgent1 
-                ? 'font-mono font-black text-rose-400 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow animate-pulse'
-                : 'font-mono font-black text-sky-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow';
+                ? 'font-mono font-black text-rose-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow animate-pulse'
+                : 'font-mono font-black text-sky-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow';
         }
         if (wCountdownEl) {
             wCountdownEl.textContent = text1;
@@ -11148,8 +11148,8 @@ const sMarkers = document.getElementById('stocks-show-markers-toggle');
         if (countdown2El) {
             countdown2El.textContent = text2;
             countdown2El.className = isUrgent2
-                ? 'font-mono font-black text-rose-400 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow animate-pulse'
-                : 'font-mono font-black text-purple-200 text-xs sm:text-sm tracking-wider leading-none select-none drop-shadow';
+                ? 'font-mono font-black text-rose-400 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow animate-pulse'
+                : 'font-mono font-black text-purple-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow';
         }
         if (oCountdownEl) {
             oCountdownEl.textContent = text2;
