@@ -201,10 +201,15 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
 
         $nowKolkata = Carbon::now('Asia/Kolkata');
         $isToday = ($date === $nowKolkata->toDateString());
-        $table = ($isToday && Schema::hasTable('option_chains')) ? 'option_chains' : 'option_chains_history';
-
-        if (!Schema::hasTable($table)) {
-            $table = 'option_chains';
+        $table = 'option_chains_history';
+        if ($isToday && Schema::hasTable('option_chains')) {
+            $hasLive = DB::table('option_chains')
+                ->where('underlying_key', 'NSE_INDEX|Nifty 50')
+                ->whereBetween('captured_at', ["{$date} 09:00:00", "{$date} 15:35:00"])
+                ->exists();
+            if ($hasLive) {
+                $table = 'option_chains';
+            }
         }
 
         try {
@@ -233,10 +238,18 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             }
 
             if (!$capturedAt) {
+                $fallbackRegime = null;
+                try {
+                    $fallbackRegime = app(\App\Services\MarketRegimeService::class)
+                        ->getRegimeTelemetry($date, $time, $expiry, $spotPrice);
+                } catch (\Throwable $e) {
+                    $fallbackRegime = null;
+                }
                 return response()->json([
-                    'success' => false,
-                    'message' => 'No option chain data available for this timeframe',
-                    'rows'    => [],
+                    'success'       => false,
+                    'message'       => 'No option chain data available for this timeframe',
+                    'rows'          => [],
+                    'market_regime' => $fallbackRegime,
                 ]);
             }
 

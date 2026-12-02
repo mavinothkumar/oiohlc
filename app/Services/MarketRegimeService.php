@@ -285,7 +285,16 @@ class MarketRegimeService
         float $spotPrice,
         bool $isToday
     ): array {
-        $table = ($isToday && Schema::hasTable('option_chains')) ? 'option_chains' : 'option_chains_history';
+        $table = 'option_chains_history';
+        if ($isToday && Schema::hasTable('option_chains')) {
+            $hasLive = DB::table('option_chains')
+                ->where('underlying_key', 'NSE_INDEX|Nifty 50')
+                ->whereBetween('captured_at', ["{$date} 09:00:00", "{$date} 15:35:00"])
+                ->exists();
+            if ($hasLive) {
+                $table = 'option_chains';
+            }
+        }
         if (!Schema::hasTable($table)) {
             return ['price' => null, 'ema5' => null, 'state' => 'UNAVAILABLE', 'atm' => null];
         }

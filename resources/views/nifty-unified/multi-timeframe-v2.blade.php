@@ -18099,14 +18099,14 @@
         fetch(`/api/multi-timeframe-v2/option-snapshot?date=${encodeURIComponent(selectedDate)}&time=${encodeURIComponent(tStr)}${expParam}`)
             .then(r => r.json())
             .then(res => {
+                if (res && res.market_regime) {
+                    v2MarketRegimeCache.set(key, res.market_regime);
+                    if (typeof window.renderV2MarketRegimePills === 'function') {
+                        window.renderV2MarketRegimePills(res.market_regime);
+                    }
+                }
                 if (res && res.success && Array.isArray(res.rows)) {
                     v2OptionSnapCache.set(key, res.rows);
-                    if (res.market_regime) {
-                        v2MarketRegimeCache.set(key, res.market_regime);
-                        if (typeof window.renderV2MarketRegimePills === 'function') {
-                            window.renderV2MarketRegimePills(res.market_regime);
-                        }
-                    }
                 } else {
                     v2OptionSnapCache.set(key, []);
                 }
