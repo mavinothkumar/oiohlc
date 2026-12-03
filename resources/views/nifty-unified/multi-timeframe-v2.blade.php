@@ -3329,6 +3329,35 @@
         </div>
     </div>
 
+    <!-- V1 / V2 Engine Version Tab Bar (Persisted in localStorage) -->
+    <div id="engine-version-tab-bar" class="flex items-center justify-between px-3 py-1 bg-[#0b101d] border-b border-gray-800/80 text-[10px] font-mono flex-wrap gap-2">
+        <div class="flex items-center gap-1.5">
+            <span class="text-gray-400 font-bold uppercase tracking-wider mr-1">ENGINE VIEW:</span>
+            <button type="button" id="btn-tab-v1" onclick="switchEngineVersionTab('v1')" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-sky-950/80 text-sky-300 border-sky-500/60">
+                🛡️ V1 (Current Engine)
+            </button>
+            <button type="button" id="btn-tab-v2" onclick="switchEngineVersionTab('v2')" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-gray-400 border-slate-700 hover:text-white">
+                ⚡ V2 (Dual-100: Structural + Live 30-Depth)
+            </button>
+            <span id="active-trade-version-pill" class="hidden px-2 py-0.5 rounded text-[9.5px] font-black border"></span>
+        </div>
+        <div id="v2-dual-telemetry-strip" class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-gray-300">
+                Structural: <strong id="v2-struct-score-val" class="text-sky-300">--/100</strong>
+            </span>
+            <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-gray-300" title="Delta/Ratio (30) + Dynamics (30) + CVD (15) + Stealth/Iceberg (15) + Book TBQ/TSQ (10) — Spoof excluded">
+                Live 30-Depth: <strong id="v2-live30-score-val" class="text-cyan-300">--/100</strong>
+            </span>
+            <span id="v2-dual-status-badge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-gray-400 font-bold">
+                ⏳ SCANNING
+            </span>
+            <span id="v1-v2-compare-summary" class="text-[9.5px] text-gray-400 hidden sm:inline">
+                V1: <strong id="cmp-v1-cnt" class="text-sky-300">0</strong> (<span id="cmp-v1-pnl">₹0</span>) |
+                V2: <strong id="cmp-v2-cnt" class="text-cyan-300">0</strong> (<span id="cmp-v2-pnl">₹0</span>)
+            </span>
+        </div>
+    </div>
+
     <!-- Quick Settings Dropdown Overlay -->
     <div id="trade-settings-panel" class="hidden bg-[#0e1424] border-b border-gray-700 p-2 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2 max-w-full mx-1">
@@ -4202,6 +4231,41 @@
                                         <div class="w-full max-w-[84px] h-1.5 rounded-full bg-slate-900 overflow-hidden"><div id="em-f6-bar" class="h-full bg-cyan-400 transition-all duration-300" style="width: 0%;"></div></div>
                                     </div>
                                     <div class="text-right truncate"><span id="em-f6-action" class="text-sm font-bold text-gray-400 whitespace-nowrap">NEUTRAL</span></div>
+                                </div>
+                            </div>
+
+                            <!-- V2 TAB ONLY: Separate Live 30-Depth Microstructure Breakdown (100 Pts) -->
+                            <div id="v2-live30-matrix-card" class="hidden border-t-2 border-cyan-500/40 bg-[#0b1322]">
+                                <div class="flex items-center justify-between px-3 py-1.5 bg-cyan-950/30 border-b border-cyan-800/40 text-xs font-mono">
+                                    <span class="font-black text-cyan-300 tracking-wide">⚡ V2 LIVE 30-DEPTH MICROSTRUCTURE (100 PTS · SPOOF EXCLUDED)</span>
+                                    <span id="v2-m-total-pill" class="px-2 py-0.5 rounded bg-slate-900 border border-cyan-700/60 text-cyan-300 font-black">0 / 100</span>
+                                </div>
+                                <div class="divide-y divide-gray-800/60 text-xs font-mono">
+                                    <div class="grid grid-cols-12 items-center gap-2 px-3 py-1.5">
+                                        <div class="col-span-4 font-bold text-white truncate">5m Delta &amp; Ratio <span class="text-[10px] text-gray-400">(30)</span></div>
+                                        <div id="v2-m-delta-state" class="col-span-5 text-gray-300 truncate">--</div>
+                                        <div id="v2-m-delta-pts" class="col-span-3 text-right font-bold text-cyan-300">0/30</div>
+                                    </div>
+                                    <div class="grid grid-cols-12 items-center gap-2 px-3 py-1.5">
+                                        <div class="col-span-4 font-bold text-white truncate">Effort vs Result <span class="text-[10px] text-gray-400">(30)</span></div>
+                                        <div id="v2-m-dyn-state" class="col-span-5 text-gray-300 truncate">--</div>
+                                        <div id="v2-m-dyn-pts" class="col-span-3 text-right font-bold text-cyan-300">0/30</div>
+                                    </div>
+                                    <div class="grid grid-cols-12 items-center gap-2 px-3 py-1.5">
+                                        <div class="col-span-4 font-bold text-white truncate">CVD Slope <span class="text-[10px] text-gray-400">(15)</span></div>
+                                        <div id="v2-m-cvd-state" class="col-span-5 text-gray-300 truncate">--</div>
+                                        <div id="v2-m-cvd-pts" class="col-span-3 text-right font-bold text-cyan-300">0/15</div>
+                                    </div>
+                                    <div class="grid grid-cols-12 items-center gap-2 px-3 py-1.5">
+                                        <div class="col-span-4 font-bold text-white truncate">Stealth / Iceberg <span class="text-[10px] text-gray-400">(15)</span></div>
+                                        <div id="v2-m-stl-state" class="col-span-5 text-gray-300 truncate">--</div>
+                                        <div id="v2-m-stl-pts" class="col-span-3 text-right font-bold text-cyan-300">0/15</div>
+                                    </div>
+                                    <div class="grid grid-cols-12 items-center gap-2 px-3 py-1.5">
+                                        <div class="col-span-4 font-bold text-white truncate">Book TBQ / TSQ <span class="text-[10px] text-gray-400">(10)</span></div>
+                                        <div id="v2-m-bk-state" class="col-span-5 text-gray-300 truncate">--</div>
+                                        <div id="v2-m-bk-pts" class="col-span-3 text-right font-bold text-cyan-300">0/10</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -17298,7 +17362,142 @@
             ? `${rankTag}${absTag}${ratio.toFixed(2)}x ${ratioSide} • Δ ${fmtQty(netDelta)} • CVD ${fmtQty(runningCvd)}`
             : `TBQ/TSQ ${tbqTsqRatio ? tbqTsqRatio.toFixed(2) + 'x' : '--'}`;
 
-        return { hasData: true, bias, volRank, isBullAbs, isBearAbs, isFailedBullAbs, isFailedBearAbs, dynamics, buyQty, sellQty, totalQty, netDelta, ratio, ratioSide, runningCvd, tbqTsqRatio, askBlockQty, askBlockPrice, bidBlockQty, bidBlockPrice, summary };
+        return { hasData: true, bias, volRank, isBullAbs, isBearAbs, isFailedBullAbs, isFailedBearAbs, dynamics, buyQty, sellQty, totalQty, netDelta, ratio, ratioSide, runningCvd, tbqTsqRatio, askBlockQty, askBlockPrice, bidBlockQty, bidBlockPrice, summary, bucket };
+    }
+
+    // ── V1 / V2 Engine Version Tab Switcher (Persisted in localStorage) ──
+    const ENGINE_TAB_STORAGE_KEY = 'nifty_v2_engine_tab';
+    let activeEngineVersionTab = localStorage.getItem(ENGINE_TAB_STORAGE_KEY) || 'v1';
+
+    function switchEngineVersionTab(tab) {
+        activeEngineVersionTab = (tab === 'v2') ? 'v2' : 'v1';
+        try { localStorage.setItem(ENGINE_TAB_STORAGE_KEY, activeEngineVersionTab); } catch (e) {}
+        const b1 = document.getElementById('btn-tab-v1');
+        const b2 = document.getElementById('btn-tab-v2');
+        if (b1 && b2) {
+            if (activeEngineVersionTab === 'v1') {
+                b1.className = 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-sky-950/80 text-sky-300 border-sky-500/60 shadow-[0_0_8px_rgba(56,189,248,0.2)]';
+                b2.className = 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-gray-400 border-slate-700 hover:text-white';
+            } else {
+                b1.className = 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-gray-400 border-slate-700 hover:text-white';
+                b2.className = 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-cyan-950/80 text-cyan-300 border-cyan-500/60 shadow-[0_0_8px_rgba(34,211,238,0.25)]';
+            }
+        }
+        const v2Card = document.getElementById('v2-live30-matrix-card');
+        if (v2Card) {
+            v2Card.classList.toggle('hidden', activeEngineVersionTab !== 'v2');
+        }
+        if (typeof runHighProbabilityTradeEngine === 'function' && window._lastReplayArgs) {
+            runHighProbabilityTradeEngine(...window._lastReplayArgs);
+        }
+    }
+    window.switchEngineVersionTab = switchEngineVersionTab;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        switchEngineVersionTab(activeEngineVersionTab);
+    });
+
+    // ── Separate 100-Pt Live 30-Depth Microstructure Engine (Spoof Excluded) ──
+    function evaluateLive30DepthScore(tStr, directionHint = null) {
+        const depthSnap = getOrderFlowDepthAtTime(tStr);
+        const buckets = orderFlow5mData?.buckets || [];
+        const bucket = depthSnap?.bucket || null;
+        if (!depthSnap || !depthSnap.hasData) {
+            return {
+                hasData: false, score: 0, direction: directionHint || 'NEUTRAL',
+                deltaRatioPts: 0, dynamicsPts: 0, cvdSlopePts: 0, stealthIcebergPts: 0, bookPressurePts: 0,
+                isHighClue: false, isOpposing: false, summary: 'Awaiting 30-Depth'
+            };
+        }
+
+        // Determine Live 30-Depth natural direction (or evaluate against directionHint)
+        let liveDir = directionHint;
+        if (!liveDir) {
+            if (depthSnap.bias === 'BULL' || depthSnap.bias === 'BEAR') liveDir = depthSnap.bias;
+            else if (depthSnap.netDelta > 0) liveDir = 'BULL';
+            else if (depthSnap.netDelta < 0) liveDir = 'BEAR';
+            else liveDir = 'NEUTRAL';
+        }
+        const isBull = (liveDir === 'BULL');
+        const isBear = (liveDir === 'BEAR');
+
+        // 1. 5m Net Delta & Dominance Ratio (30 pts max)
+        let deltaRatioPts = 0;
+        const deltaAligned = (isBull && depthSnap.netDelta > 0) || (isBear && depthSnap.netDelta < 0);
+        const absDelta = Math.abs(depthSnap.netDelta || 0);
+        if (deltaAligned) {
+            if (depthSnap.ratio >= 2.5 && absDelta >= 40000) deltaRatioPts = 30;
+            else if (depthSnap.ratio >= 1.75 && absDelta >= 20000) deltaRatioPts = 24;
+            else if (depthSnap.ratio >= 1.25) deltaRatioPts = 18;
+            else deltaRatioPts = 10;
+        } else if (depthSnap.netDelta === 0) {
+            deltaRatioPts = 5;
+        }
+
+        // 2. Effort vs Result Dynamics (30 pts max)
+        let dynamicsPts = 10; // Neutral baseline
+        const dyn = depthSnap.dynamics || 'NORMAL';
+        if (isBull) {
+            if (depthSnap.isFailedBearAbs) dynamicsPts = 30;
+            else if (dyn === 'BULL_EXPANSION' || depthSnap.bias === 'BULL') dynamicsPts = 26;
+            else if (dyn === 'VOL_COMPRESSION' && depthSnap.ratioSide === 'BUY') dynamicsPts = 22;
+            else if (depthSnap.isFailedBullAbs || dyn === 'BEAR_EXPANSION' || depthSnap.isBearAbs) dynamicsPts = 0;
+        } else if (isBear) {
+            if (depthSnap.isFailedBullAbs) dynamicsPts = 30;
+            else if (dyn === 'BEAR_EXPANSION' || depthSnap.bias === 'BEAR') dynamicsPts = 26;
+            else if (dyn === 'VOL_COMPRESSION' && depthSnap.ratioSide === 'SELL') dynamicsPts = 22;
+            else if (depthSnap.isFailedBearAbs || dyn === 'BULL_EXPANSION' || depthSnap.isBullAbs) dynamicsPts = 0;
+        }
+
+        // 3. CVD Slope over last 2-3 buckets (15 pts max)
+        let cvdSlopePts = 5;
+        if (bucket && buckets.length >= 2) {
+            const bIdx = buckets.indexOf(bucket);
+            if (bIdx >= 1) {
+                const prevCvd = Number(buckets[bIdx - 1]?.cvd ?? 0);
+                const curCvd = Number(depthSnap.runningCvd || 0);
+                const slope = curCvd - prevCvd;
+                if ((isBull && slope > 15000) || (isBear && slope < -15000)) cvdSlopePts = 15;
+                else if ((isBull && slope > 0) || (isBear && slope < 0)) cvdSlopePts = 10;
+                else if ((isBull && slope < -15000) || (isBear && slope > 15000)) cvdSlopePts = 0;
+            }
+        }
+
+        // 4. Stealth Slicing & Iceberg Reload Alignment (15 pts max — Spoof explicitly excluded)
+        let stealthIcebergPts = 0;
+        if (bucket) {
+            const hasStealth = !!(bucket.is_stealth_slicing || (bucket.slicing_count || 0) > 0);
+            const stealthAligned = hasStealth && ((isBull && bucket.dominant_side === 'BUY') || (isBear && bucket.dominant_side === 'SELL'));
+            const iceAligned = (isBull && (bucket.iceberg_buy || 0) > 0) || (isBear && (bucket.iceberg_sell || 0) > 0);
+            if (stealthAligned && iceAligned) stealthIcebergPts = 15;
+            else if (stealthAligned || iceAligned) stealthIcebergPts = 12;
+        }
+
+        // 5. Book Pressure TBQ/TSQ & Block Support/Resistance (10 pts max)
+        let bookPressurePts = 4;
+        const tbq = depthSnap.tbqTsqRatio;
+        if (tbq !== null) {
+            if ((isBull && tbq >= 1.25) || (isBear && tbq <= 0.80)) bookPressurePts = 10;
+            else if ((isBull && tbq <= 0.80) || (isBear && tbq >= 1.25)) bookPressurePts = 0;
+        }
+
+        const score = Math.min(100, deltaRatioPts + dynamicsPts + cvdSlopePts + stealthIcebergPts + bookPressurePts);
+        const isHighClue = (score >= 75) && (liveDir === 'BULL' || liveDir === 'BEAR');
+        const isOpposing = (score <= 25) && (liveDir === 'BULL' || liveDir === 'BEAR');
+
+        return {
+            hasData: true,
+            score,
+            direction: liveDir,
+            deltaRatioPts,
+            dynamicsPts,
+            cvdSlopePts,
+            stealthIcebergPts,
+            bookPressurePts,
+            isHighClue,
+            isOpposing,
+            summary: `${score}/100 (${liveDir}) • Δ/Ratio:${deltaRatioPts} Dyn:${dynamicsPts} CVD:${cvdSlopePts} Stl/Ice:${stealthIcebergPts} Bk:${bookPressurePts}`
+        };
     }
 
     // ── Unified 100-Pt Weighted Entry Confidence Engine ──
@@ -18338,9 +18537,11 @@
         };
     }
 
-    function runHighProbabilityTradeEngine(upToIndex, curTimeStr) {
-        const rawCandles = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles;
-        if (!rawCandles || rawCandles.length === 0) return;
+    function simulateEnginePass(engineMode, rawCandles, upToIndex, curTimeStr) {
+        let lastStructScore = 0;
+        let lastLive30Score = 0;
+        let lastDualStatus = '⏳ SCANNING';
+        let lastDualStatusCls = 'bg-slate-900 border-slate-700 text-gray-400';
 
         const sUpTh = alarmSettings.stocksUpThreshold || 80;
         const sDownTh = alarmSettings.stocksDownThreshold || 80;
@@ -18348,7 +18549,7 @@
         const oUpTh = alarmSettings.optionsUpThreshold || 70;
         const oDownTh = alarmSettings.optionsDownThreshold || 70;
 
-        sessionTrades = [];
+        const localSessionTrades = [];
         let currentTrade = null;
         let lastVetoedSignal = null;
         let armedImpulse = null;
@@ -18508,6 +18709,9 @@
                     currentTrade = {
                         id: `T_${candle.time_str}`,
                         status: 'ACTIVE',
+                        engineVersion: pendingBreakout.engineVersion || 'V1',
+                        structScore: pendingBreakout.structScore ?? null,
+                        live30Score: pendingBreakout.live30Score ?? null,
                         direction: pendingBreakout.direction,
                         setupType: pendingBreakout.setupType,
                         setupBadge: pendingBreakout.setupBadge,
@@ -18672,7 +18876,7 @@
                         verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-emerald-950 text-emerald-300 border border-emerald-600 font-bold">🎯 T3 FULL PROFIT</span>';
                         diagnosticReason = `Runner Target 3 hit at ${currentTrade.t3.toFixed(1)}. Complete profit booked (+₹${currentTrade.pnlRupees.toLocaleString('en-IN')}, +${currentTrade.pnlPoints.toFixed(1)} pts). Position closed.`;
 
-                        sessionTrades.push({ ...currentTrade });
+                        localSessionTrades.push({ ...currentTrade });
                         if (i <= upToIndex) {
                             replaySessionTrades.push({ ...currentTrade });
                         }
@@ -18880,7 +19084,7 @@
                             : '<span class="px-1.5 py-0.2 rounded text-[9px] bg-rose-950 text-rose-300 border border-rose-700 font-bold">🔴 STOPPED OUT</span>');
                     diagnosticReason = `${exitReason} at ${exitPrice.toFixed(1)}. Session P&L: ${currentTrade.pnlPoints >= 0 ? '+' : ''}${currentTrade.pnlPoints.toFixed(1)} pts (₹${currentTrade.pnlRupees.toLocaleString('en-IN')}).`;
 
-                    sessionTrades.push({ ...currentTrade });
+                    localSessionTrades.push({ ...currentTrade });
                     if (i <= upToIndex) {
                         replaySessionTrades.push({ ...currentTrade });
                     }
@@ -18930,13 +19134,30 @@
                 // 2. If NO active trade, scan for entry signals formed on candle i using Weighted 100-Pt Confidence + Hard Gates
                 const depthSnap = getOrderFlowDepthAtTime(tStr);
                 const evalRes = evaluateEntryConfidence({ b, optUpWt, optDownWt, oiSnap, depthSnap, cClose, curVwap, tStr });
+                const live30 = evaluateLive30DepthScore(tStr, evalRes.dir);
+                lastStructScore = evalRes.totalScore;
+                lastLive30Score = live30.hasData ? live30.score : 0;
 
                 let triggeredDirection = null;
+                let triggeredEngineVersion = 'V1';
                 let isConf = evalRes.isConf;
                 let delayedSqueezeInfo = null;
 
                 if (evalRes.meetsScore) {
-                    triggeredDirection = evalRes.dir;
+                    if (engineMode === 'V2' && live30.hasData && live30.isOpposing) {
+                        lastDualStatus = '⚠️ V2 DIVERGENCE VETO';
+                        lastDualStatusCls = 'bg-amber-950/80 border-amber-500/60 text-amber-300';
+                    } else {
+                        triggeredDirection = evalRes.dir;
+                        triggeredEngineVersion = (engineMode === 'V2') ? 'V2-DUAL' : 'V1';
+                        if (live30.hasData && live30.score >= 65) {
+                            lastDualStatus = '🌟 DUAL-CONFIRMED A+';
+                            lastDualStatusCls = 'bg-emerald-950/80 border-emerald-500/60 text-emerald-300';
+                        } else {
+                            lastDualStatus = (engineMode === 'V2') ? '⚡ V2 STRUCTURAL' : '🛡️ V1 STRUCTURAL';
+                            lastDualStatusCls = 'bg-sky-950/80 border-sky-500/60 text-sky-300';
+                        }
+                    }
                 } else if (armedImpulse && (i - armedImpulse.index) >= 1 && (i - armedImpulse.index) <= (Number(tradeEngineConfig.armedLookbackBars) || 4)) {
                     const armDir = armedImpulse.direction;
                     const maxDrift = Number(tradeEngineConfig.maxArmedDriftPts ?? 80);
@@ -18960,6 +19181,7 @@
 
                     if (driftOk && oiTrig && flowCont && vwapOk) {
                         triggeredDirection = armDir;
+                        triggeredEngineVersion = (engineMode === 'V2') ? 'V2-DUAL' : 'V1';
                         const isCross = (armDir === 'BULL') ? oiSnap.isBullCrossover : oiSnap.isBearCrossover;
                         delayedSqueezeInfo = {
                             isCrossover: isCross,
@@ -18967,6 +19189,28 @@
                             armedPeak: armedImpulse.peakLabel,
                             driftPts: driftPts
                         };
+                    }
+                }
+
+                // V2 Early Clue / Scalp Trigger (ONLY in V2 engine: Live 30-Depth >= 75 + Structural >= 68)
+                if (engineMode === 'V2' && !triggeredDirection && live30.hasData && live30.isHighClue && evalRes.totalScore >= 68) {
+                    const liveDir = live30.direction;
+                    const vwapScalpOk = (tradeEngineConfig.entry_f9_vwap === false)
+                        ? true
+                        : ((liveDir === 'BULL' && cClose >= curVwap) || (liveDir === 'BEAR' && cClose <= curVwap));
+                    if (vwapScalpOk) {
+                        triggeredDirection = liveDir;
+                        triggeredEngineVersion = 'V2-SCALP';
+                        lastDualStatus = `⚡ V2 EARLY CLUE (${live30.score}/100)`;
+                        lastDualStatusCls = 'bg-cyan-950/80 border-cyan-500/60 text-cyan-300';
+                    }
+                } else if (!triggeredDirection) {
+                    if (live30.hasData && live30.isHighClue) {
+                        lastDualStatus = `⚡ 30D CLUE (${live30.score}/100) • Struct ${evalRes.totalScore}`;
+                        lastDualStatusCls = 'bg-cyan-950/60 border-cyan-700/60 text-cyan-300';
+                    } else {
+                        lastDualStatus = '⏳ SCANNING';
+                        lastDualStatusCls = 'bg-slate-900 border-slate-700 text-gray-400';
                     }
                 }
 
@@ -18988,9 +19232,11 @@
                         verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-slate-900 text-amber-400 border border-amber-600/70 font-bold">🛑 2/2 DAILY CAP</span>';
                         diagnosticReason = `🛑 ${triggeredDirection} impulse formed at ${tStr}, but blocked by Daily Session Cap (${executedSignalsCount}/${maxDailyLimit} trades taken). Session locked to protect daily capital and prevent overtrading.`;
                     } else {
-                        let setupType = 'STANDARD';
-                        let setupBadge = '🎯 STANDARD';
-                        let setupReason = 'Breadth confirmation trigger';
+                        let setupType = (triggeredEngineVersion === 'V2-SCALP') ? 'V2_SCALP_30D' : 'STANDARD';
+                        let setupBadge = (triggeredEngineVersion === 'V2-SCALP') ? '⚡ V2-SCALP (30D)' : '🎯 STANDARD';
+                        let setupReason = (triggeredEngineVersion === 'V2-SCALP')
+                            ? `Live 30-Depth Clue (${live30.score}/100) + Structural (${evalRes.totalScore}/100)`
+                            : 'Breadth confirmation trigger';
                         if (delayedSqueezeInfo) {
                             setupType = 'SQUEEZE_BREAKOUT';
                             setupBadge = delayedSqueezeInfo.isCrossover ? '🔥 PRIORITY OI CROSSOVER' : '🚀 DELAYED SQUEEZE';
@@ -19115,6 +19361,9 @@
                                 pendingBreakout = {
                                     signalIndex: i,
                                     direction: triggeredDirection,
+                                    engineVersion: triggeredEngineVersion,
+                                    structScore: evalRes.totalScore,
+                                    live30Score: live30.hasData ? live30.score : null,
                                     time: tStr,
                                     triggerPrice: triggerPrice,
                                     baseSl: baseSl,
@@ -19189,6 +19438,9 @@
                                 currentTrade = {
                                     id: `T_${nextCandle.time_str}`,
                                     status: 'ACTIVE',
+                                    engineVersion: triggeredEngineVersion,
+                                    structScore: evalRes.totalScore,
+                                    live30Score: live30.hasData ? live30.score : null,
                                     direction: triggeredDirection,
                                     setupType: setupType,
                                     setupBadge: setupBadge,
@@ -19350,18 +19602,91 @@
             });
         }
 
-        activeTrade = activeTradeAtReplay;
-        activePendingBreakout = pendingBreakoutAtReplay;
-        sessionTrades = replaySessionTrades.length > 0 ? replaySessionTrades : sessionTrades.filter(t => t.entryIndex <= upToIndex);
-        window._sessionTelemetryLogs = telemetryLogs;
+        const finalTrades = replaySessionTrades.length > 0 ? replaySessionTrades : localSessionTrades.filter(t => t.entryIndex <= upToIndex);
+        return {
+            activeTrade: activeTradeAtReplay,
+            pendingBreakout: pendingBreakoutAtReplay,
+            sessionTrades: finalTrades,
+            vetoedSignal: vetoedSignalAtReplay || lastVetoedSignal,
+            armedImpulse: armedImpulseAtReplay,
+            executedTradesCount: executedTradesAtReplay,
+            telemetryLogs,
+            lastCalculatedVwap,
+            lastStructScore,
+            lastLive30Score,
+            lastDualStatus,
+            lastDualStatusCls,
+        };
+    }
 
-        // Update UI Cockpit, Matrix & Chart Price Lines
-        updateTradeCockpitUI(activeTrade, sessionTrades, vetoedSignalAtReplay || lastVetoedSignal, activePendingBreakout, executedTradesAtReplay);
+    function runHighProbabilityTradeEngine(upToIndex, curTimeStr) {
+        window._lastReplayArgs = [upToIndex, curTimeStr];
+        const rawCandles = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles;
+        if (!rawCandles || rawCandles.length === 0) return;
+
+        const resV1 = simulateEnginePass('V1', rawCandles, upToIndex, curTimeStr);
+        const resV2 = simulateEnginePass('V2', rawCandles, upToIndex, curTimeStr);
+        const viewRes = (activeEngineVersionTab === 'v2') ? resV2 : resV1;
+
+        activeTrade = viewRes.activeTrade;
+        activePendingBreakout = viewRes.pendingBreakout;
+        sessionTrades = viewRes.sessionTrades;
+        window._sessionTelemetryLogs = viewRes.telemetryLogs;
+
+        // Update V1 / V2 Dual-100 Telemetry Strip & Independent Comparison Counts
+        const structEl = document.getElementById('v2-struct-score-val');
+        const live30El = document.getElementById('v2-live30-score-val');
+        const dualBadgeEl = document.getElementById('v2-dual-status-badge');
+        if (structEl) structEl.textContent = `${resV2.lastStructScore}/100`;
+        if (live30El) live30El.textContent = `${resV2.lastLive30Score}/100`;
+        if (dualBadgeEl) {
+            dualBadgeEl.textContent = resV2.lastDualStatus;
+            dualBadgeEl.className = `px-2 py-0.5 rounded border font-bold ${resV2.lastDualStatusCls}`;
+        }
+
+        const v1All = [...resV1.sessionTrades];
+        if (resV1.activeTrade && resV1.activeTrade.status === 'ACTIVE') v1All.push(resV1.activeTrade);
+        const v2All = [...resV2.sessionTrades];
+        if (resV2.activeTrade && resV2.activeTrade.status === 'ACTIVE') v2All.push(resV2.activeTrade);
+
+        const v1Pnl = Math.round(v1All.reduce((s, t) => s + Number(t.pnlRupees || 0), 0));
+        const v2Pnl = Math.round(v2All.reduce((s, t) => s + Number(t.pnlRupees || 0), 0));
+        const cmpV1Cnt = document.getElementById('cmp-v1-cnt');
+        const cmpV1Pnl = document.getElementById('cmp-v1-pnl');
+        const cmpV2Cnt = document.getElementById('cmp-v2-cnt');
+        const cmpV2Pnl = document.getElementById('cmp-v2-pnl');
+        if (cmpV1Cnt) cmpV1Cnt.textContent = v1All.length;
+        if (cmpV1Pnl) {
+            cmpV1Pnl.textContent = `${v1Pnl >= 0 ? '+' : ''}₹${v1Pnl.toLocaleString('en-IN')}`;
+            cmpV1Pnl.className = v1Pnl >= 0 ? 'text-emerald-300' : 'text-rose-300';
+        }
+        if (cmpV2Cnt) cmpV2Cnt.textContent = v2All.length;
+        if (cmpV2Pnl) {
+            cmpV2Pnl.textContent = `${v2Pnl >= 0 ? '+' : ''}₹${v2Pnl.toLocaleString('en-IN')}`;
+            cmpV2Pnl.className = v2Pnl >= 0 ? 'text-emerald-300' : 'text-rose-300';
+        }
+
+        const activeVerPill = document.getElementById('active-trade-version-pill');
+        if (activeVerPill) {
+            if (activeTrade && activeTrade.status === 'ACTIVE') {
+                const ver = activeTrade.engineVersion || 'V1';
+                activeVerPill.classList.remove('hidden');
+                activeVerPill.textContent = `ACTIVE TRADE BY: ${ver}`;
+                activeVerPill.className = ver.startsWith('V2')
+                    ? 'px-2 py-0.5 rounded text-[9.5px] font-black border bg-cyan-950/90 text-cyan-300 border-cyan-500/70'
+                    : 'px-2 py-0.5 rounded text-[9.5px] font-black border bg-sky-950/90 text-sky-300 border-sky-500/70';
+            } else {
+                activeVerPill.classList.add('hidden');
+            }
+        }
+
+        // Update UI Cockpit, Matrix & Chart Price Lines for the selected Tab
+        updateTradeCockpitUI(activeTrade, sessionTrades, viewRes.vetoedSignal, activePendingBreakout, viewRes.executedTradesCount);
         if (typeof updateLiveTradeCockpitTicks === 'function' && activeTrade && activeTrade.status === 'ACTIVE') {
             updateLiveTradeCockpitTicks(typeof toiStreamConfig !== 'undefined' ? toiStreamConfig?.latest_totals?.spot : null);
         }
         updateExitMatrixUI(activeTrade);
-        updateEntryMatrixUI(upToIndex, activePendingBreakout, executedTradesAtReplay, lastCalculatedVwap, armedImpulseAtReplay);
+        updateEntryMatrixUI(upToIndex, activePendingBreakout, viewRes.executedTradesCount, viewRes.lastCalculatedVwap, viewRes.armedImpulse);
         if (typeof evaluateScalperS4Shadow === 'function') {
             evaluateScalperS4Shadow(rawCandles, upToIndex);
         }
@@ -19371,8 +19696,11 @@
             checkBreakoutAlertsOnEngineRun(activeTrade, activePendingBreakout, upToIndex);
         }
         if (typeof rawCandles !== 'undefined' && Array.isArray(rawCandles) && upToIndex >= rawCandles.length - 1) {
-            syncZeroClickV2Lifecycle(activeTrade, sessionTrades, true);
-            schedulePersistV2Session(telemetryLogs, sessionTrades);
+            // Execute & persist BOTH V1 and V2 independently
+            syncZeroClickV2Lifecycle(resV1.activeTrade, resV1.sessionTrades, true);
+            syncZeroClickV2Lifecycle(resV2.activeTrade, resV2.sessionTrades, true);
+            const combinedTrades = [...resV1.sessionTrades, ...resV2.sessionTrades];
+            schedulePersistV2Session(viewRes.telemetryLogs, combinedTrades);
         }
     }
     window.runHighProbabilityTradeEngine = runHighProbabilityTradeEngine;
@@ -19385,7 +19713,7 @@
 
         const candlePayloads = (telemetryLogs || []).filter(l => l && !l.isFuture && l.dbSnap).map(l => l.dbSnap);
         const tradePayloads = (trades || []).map((t, idx) => ({
-            trade_uid: t.id ? `UI_${tradeDate}_${String(t.id)}` : `UI_${tradeDate}_${String(t.entryTime || '').replace(':', '')}_${t.direction || 'BULL'}_${idx + 1}`,
+            trade_uid: t.id ? `UI_${tradeDate}_${t.engineVersion || 'V1'}_${String(t.id)}` : `UI_${tradeDate}_${t.engineVersion || 'V1'}_${String(t.entryTime || '').replace(':', '')}_${t.direction || 'BULL'}_${idx + 1}`,
             direction: t.direction || 'BULL',
             action: t.action || 'BUY',
             instrument: t.instrument || `NIFTY ${t.strike || ''} ${t.optType || ''}`.trim(),
@@ -19405,6 +19733,11 @@
             status: t.status || 'CLOSED',
             entry_score: t.entryScore ?? null,
             oi_skew_at_entry: t.oiSkewAtEntry ?? null,
+            meta_json: {
+                engine_version: t.engineVersion || 'V1',
+                struct_score: t.structScore ?? null,
+                live30_score: t.live30Score ?? null,
+            },
         }));
 
         if (candlePayloads.length === 0 && tradePayloads.length === 0) return;
@@ -21153,15 +21486,21 @@
                     const isWin = tr.pnlPoints >= 0;
                     const pnlClass = isWin ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
                     const sign = isWin ? '+' : '';
+                    const ver = tr.engineVersion || 'V1';
+                    const verPill = ver.startsWith('V2')
+                        ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-cyan-950 text-cyan-300 border border-cyan-500/60">${ver}</span>`
+                        : `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-sky-950 text-sky-300 border border-sky-500/60">${ver}</span>`;
                     let setupPill = '<span class="px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">Standard</span>';
-                    if (tr.setupType === 'SQUEEZE_BREAKOUT') {
+                    if (tr.setupType === 'V2_SCALP_30D') {
+                        setupPill = '<span class="px-1.5 py-0.5 rounded text-[11px] bg-cyan-950 text-cyan-300 border border-cyan-600/70 font-bold">⚡ V2-SCALP</span>';
+                    } else if (tr.setupType === 'SQUEEZE_BREAKOUT') {
                         setupPill = '<span class="px-1.5 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-700/60 font-bold">🚀 Squeeze</span>';
                     } else if (tr.setupType === 'GRADE_A_CONFLUENCE') {
                         setupPill = '<span class="px-1.5 py-0.5 rounded text-[11px] bg-cyan-950 text-cyan-300 border border-cyan-700/60 font-bold">🌟 Grade A+</span>';
                     }
                     return `
                         <tr class="hover:bg-slate-800/40">
-                            <td class="py-2 px-1.5 text-gray-400">${tr.id}</td>
+                            <td class="py-2 px-1.5 text-gray-400">${tr.id}${verPill}</td>
                             <td class="py-2 px-1.5 font-bold ${tr.direction === 'BULL' ? 'text-emerald-300' : 'text-rose-300'}">${tr.action} ${tr.optType} (${tr.entryLots}L)</td>
                             <td class="py-2 px-1.5">${setupPill} <span class="text-[11px] text-gray-400">(${tr.oiDiffPct >= 0 ? '+' : ''}${Number(tr.oiDiffPct || 0).toFixed(0)}%)</span></td>
                             <td class="py-2 px-1.5 text-white">${tr.strike}</td>
@@ -22261,6 +22600,35 @@
             }
         }
 
+        // Populate V2 Live 30-Depth (100 Pts) Matrix Card
+        const v2Card = document.getElementById('v2-live30-matrix-card');
+        if (v2Card) {
+            v2Card.classList.toggle('hidden', activeEngineVersionTab !== 'v2');
+            const l30 = evaluateLive30DepthScore(tStr, evalRes?.dir || null);
+            const dSnap = getOrderFlowDepthAtTime(tStr);
+            const bkt = dSnap?.bucket || null;
+            const totalPill = document.getElementById('v2-m-total-pill');
+            if (totalPill) {
+                totalPill.textContent = l30.hasData ? `${l30.score} / 100 (${l30.direction})` : 'AWAITING 30-DEPTH';
+                totalPill.className = l30.isHighClue
+                    ? 'px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/70 text-emerald-300 font-black'
+                    : 'px-2 py-0.5 rounded bg-slate-900 border border-cyan-700/60 text-cyan-300 font-black';
+            }
+            const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+            setTxt('v2-m-delta-state', dSnap?.hasData ? `${dSnap.ratio.toFixed(2)}x ${dSnap.ratioSide} • Δ ${Number(dSnap.netDelta || 0).toLocaleString('en-IN')}` : '--');
+            setTxt('v2-m-delta-pts', `${l30.deltaRatioPts}/30`);
+            setTxt('v2-m-dyn-state', dSnap?.hasData ? (dSnap.dynamics || 'NORMAL') : '--');
+            setTxt('v2-m-dyn-pts', `${l30.dynamicsPts}/30`);
+            setTxt('v2-m-cvd-state', dSnap?.hasData ? `CVD: ${Number(dSnap.runningCvd || 0).toLocaleString('en-IN')}` : '--');
+            setTxt('v2-m-cvd-pts', `${l30.cvdSlopePts}/15`);
+            const stlCnt = bkt ? ((bkt.slicing_count || 0) + (bkt.is_stealth_slicing ? 1 : 0)) : 0;
+            const iceCnt = bkt ? ((bkt.iceberg_buy || 0) + (bkt.iceberg_sell || 0)) : 0;
+            setTxt('v2-m-stl-state', bkt ? `Stealth: ${stlCnt} • Iceberg: ${iceCnt}` : '--');
+            setTxt('v2-m-stl-pts', `${l30.stealthIcebergPts}/15`);
+            setTxt('v2-m-bk-state', dSnap?.tbqTsqRatio ? `TBQ/TSQ: ${dSnap.tbqTsqRatio.toFixed(2)}x` : '--');
+            setTxt('v2-m-bk-pts', `${l30.bookPressurePts}/10`);
+        }
+
         // 9. Smart 3-Zone VWAP Trend & Mean-Reversion Gate
         const f9Crit = document.getElementById('em-f9-criteria');
         const f9State = document.getElementById('em-f9-state');
@@ -22748,7 +23116,8 @@
         // 1. Entry & Trailing SL Sync for Active Trade (chosen single leg only)
         if (activeTr && activeTr.status === 'ACTIVE') {
             const chosenSide = (activeTr.action === 'SELL') ? 'SELL' : 'BUY';
-            const uid = `${liveToday}_${activeTr.id}_${activeTr.direction}_${chosenSide}`;
+            const engVer = activeTr.engineVersion || 'V1';
+            const uid = `${liveToday}_${engVer}_${activeTr.id}_${activeTr.direction}_${chosenSide}`;
 
             if (st.entries[uid] !== 'SENT' && !zcInFlightEntries.has(uid) && !zcFailedEntries.has(uid)) {
                 // Settlement guard: wait 15s into a new 5m bar & require signal candle breadth to be complete
@@ -22776,7 +23145,7 @@
                             tp_spot: activeTr.t2 || activeTr.t1,
                             lots: activeTr.entryLots || 1,
                             candle_time: activeTr.entryTime,
-                            entry_reason: `[${activeTr.setupType || 'STANDARD'}] ${activeTr.setupReason || 'V2 Entry'} | Spot ${activeTr.entrySpot} | SL ${activeTr.baseSl}`
+                            entry_reason: `[${activeTr.engineVersion || 'V1'}][${activeTr.setupType || 'STANDARD'}] ${activeTr.setupReason || 'V2 Entry'} | Spot ${activeTr.entrySpot} | SL ${activeTr.baseSl}`
                         })
                     });
                     const res = await resp.json().catch(() => ({}));
@@ -22797,7 +23166,7 @@
                     }
                     showZeroClickAlertPopup({
                         ok: !!res.success,
-                        action: `ENTRY ${chosenSide}`,
+                        action: `[${activeTr.engineVersion || 'V1'}] ENTRY ${chosenSide}`,
                         mode: zeroClickV2Mode,
                         instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
                         statusCode: res.status_code || resp.status,

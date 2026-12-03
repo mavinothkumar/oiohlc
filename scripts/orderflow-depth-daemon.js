@@ -108,6 +108,11 @@ const state = {
 
     // Batch buffers
     pendingTrades: [],
+
+    // Headless Liquidity Radar (Iceberg Reload & Spoof Wall Pulled)
+    radarPriceVol: new Map(),   // priceStr -> { buyVol, sellVol, lastTs }
+    radarWatchedWalls: {},      // `${side}_${priceStr}` -> { side, price, qty, orders, seenAt, tradedAtSpawn }
+    radarCooldowns: new Map(),  // `${type}_${side}_${priceStr}` -> lastAlertTs
     lastSnapshotAt: 0,
     lastLoggedBias: null,
 };
@@ -464,6 +469,9 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
         recordTradePrint(side, ltp, deltaV);
     }
 
+    // Headless Spoof Wall Pulled detection (persisted to order_flow_liquidity_alerts)
+    evaluateDaemonSpoofWalls(bids, asks, ltp);
+
     // Refresh Flow Intelligence state
     computeFlowIntelligence();
 }
@@ -498,6 +506,120 @@ function recordTradePrint(side, price, qty) {
     if (qty >= CONFIG.minWhaleQty) {
         handleWhaleAlert(side, roundP, qty, timeStr);
     }
+
+    // Headless Iceberg Reload detection (persisted to order_flow_liquidity_alerts)
+    evaluateDaemonIcebergReload(side, price, qty);
+}
+
+// 12b. Headless Liquidity Radar (Iceberg Reload & Spoof Wall Pulled -> order_flow_liquidity_alerts)
+async function persistDaemonLiquidityAlert(type, side, price, title, detail) {
+    try {
+        const key = `${type}_${side}_${price !== null ? price.toFixed(2) : title}`;
+        const now = Date.now();
+        if (state.radarCooldowns.has(key) && (now - state.radarCooldowns.get(key)) < 45000) return;
+        state.radarCooldowns.set(key, now);
+
+        const today = getTodayDateStr();
+        const alertTime = getTimeStr(); // HH:MM:SS
+        const [hh, mm] = alertTime.split(':');
+        const bucketMin = String(Math.floor(parseInt(mm || '0', 10) / 5) * 5).padStart(2, '0');
+        const bucketTime = `${hh}:${bucketMin}`;
+
+        await pool.execute(
+            `INSERT INTO order_flow_liquidity_alerts
+             (trade_date, bucket_time, alert_time, alert_type, side, price, title, detail, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+            [today, bucketTime, alertTime, type, side, price !== null ? Number(price.toFixed(2)) : null, title.slice(0, 100), detail.slice(0, 255)]
+        );
+    } catch (e) {
+        console.warn(`Error persisting ${type} alert:`, e.message);
+    }
+}
+
+function evaluateDaemonIcebergReload(side, price, qty) {
+    if (!price || !qty) return;
+    const pKey = Number(price).toFixed(2);
+    const now = Date.now();
+    let pv = state.radarPriceVol.get(pKey);
+    if (!pv || (now - pv.lastTs) > 120000) {
+        pv = { buyVol: 0, sellVol: 0, lastTs: now };
+        state.radarPriceVol.set(pKey, pv);
+    }
+    pv.lastTs = now;
+    if (side === 'ASK') pv.buyVol += qty;
+    else pv.sellVol += qty;
+
+    const minTraded = 2500;
+    const maxBook = 325;
+    const levels = side === 'ASK' ? (state.asks || []) : (state.bids || []);
+    const match = levels.find(lv => Math.abs(lv.price - price) < 0.03);
+    const tradedAtSide = side === 'ASK' ? pv.buyVol : pv.sellVol;
+
+    if (match && match.qty > 0 && match.qty <= maxBook && tradedAtSide >= minTraded && tradedAtSide >= match.qty * 6) {
+        const ratio = (tradedAtSide / match.qty).toFixed(1);
+        persistDaemonLiquidityAlert(
+            'ICEBERG',
+            side,
+            Number(price),
+            '🧊 ICEBERG RELOAD',
+            `₹${pKey} · ${tradedAtSide.toLocaleString()} traded vs ${match.qty.toLocaleString()} visible (${ratio}x hidden)`
+        );
+    }
+}
+
+function evaluateDaemonSpoofWalls(bids, asks, ltp) {
+    if (!ltp) return;
+    const minWall = 3000;
+    const now = Date.now();
+    const currentMap = {};
+
+    const scanSide = (arr, side) => {
+        (arr || []).slice(0, 12).forEach(lv => {
+            if (!lv || !lv.price) return;
+            const key = `${side}_${lv.price.toFixed(2)}`;
+            currentMap[key] = lv;
+            if (lv.qty >= minWall && !state.radarWatchedWalls[key]) {
+                const pv = state.radarPriceVol.get(lv.price.toFixed(2));
+                const tradedSnap = pv ? (side === 'ASK' ? pv.buyVol : pv.sellVol) : 0;
+                state.radarWatchedWalls[key] = {
+                    side,
+                    price: lv.price,
+                    qty: lv.qty,
+                    orders: lv.orders || 1,
+                    seenAt: now,
+                    tradedAtSpawn: tradedSnap,
+                };
+            } else if (state.radarWatchedWalls[key] && lv.qty > state.radarWatchedWalls[key].qty) {
+                state.radarWatchedWalls[key].qty = lv.qty;
+            }
+        });
+    };
+    scanSide(bids, 'BID');
+    scanSide(asks, 'ASK');
+
+    Object.keys(state.radarWatchedWalls).forEach(key => {
+        const w = state.radarWatchedWalls[key];
+        const cur = currentMap[key];
+        const dropped = !cur || cur.qty < (w.qty * 0.2);
+        if (!dropped) return;
+
+        const ageMs = now - w.seenAt;
+        const nearLtp = Math.abs(w.price - ltp) <= 6.0;
+        const pv = state.radarPriceVol.get(w.price.toFixed(2));
+        const curTraded = pv ? (w.side === 'ASK' ? pv.buyVol : pv.sellVol) : 0;
+        const tradedDelta = Math.max(0, curTraded - (w.tradedAtSpawn || 0));
+
+        if (ageMs >= 1500 && nearLtp && tradedDelta < (w.qty * 0.25)) {
+            persistDaemonLiquidityAlert(
+                'SPOOF',
+                w.side,
+                w.price,
+                '👻 SPOOF WALL PULLED',
+                `₹${w.price.toFixed(2)} · ${w.qty.toLocaleString()} qty (${w.orders} ord) pulled · only ${tradedDelta.toLocaleString()} traded`
+            );
+        }
+        delete state.radarWatchedWalls[key];
+    });
 }
 
 // 12. Handle Whale Alert & Persist to order_flow_alert_logs

@@ -250,6 +250,22 @@ Schedule::command('market:collect-pulse')
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/market-pulse.log'));
 
+// 09:15 Pre-Market Outlook: Combine Prev-Day Last 1H + Pre-Open Gap + FII/DII + News/Events
+Schedule::command('premarket:generate-outlook')
+        ->weekdays()
+        ->dailyAt('09:15')
+        ->timezone('Asia/Kolkata')
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/pre-market-outlook.log'));
+
+// 15:45 EOD Outcome Evaluator: Record actual Open/High/Low/Close & first 15m/30m moves for backtesting
+Schedule::command('premarket:generate-outlook --eod')
+        ->weekdays()
+        ->dailyAt('15:45')
+        ->timezone('Asia/Kolkata')
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/pre-market-outlook.log'));
+
 Schedule::command('market:collect-pulse')
         ->dailyAt('13:00')
         ->timezone('Asia/Kolkata')
@@ -266,5 +282,12 @@ Schedule::command('market:collect-pulse')
 Schedule::command('market:send-daily-briefing --skip-fetch')
         ->dailyAt('08:45')
         ->timezone('Asia/Kolkata')
+        ->appendOutputTo(storage_path('logs/market-pulse.log'));
+
+// Market Pulse: 10-minute pre-event alert for High-impact events only
+Schedule::command('market:send-pre-event-alerts')
+        ->everyMinute()
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/market-pulse.log'));
 

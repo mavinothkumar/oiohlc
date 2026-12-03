@@ -457,6 +457,8 @@ Route::get('/api/live-straddle-radar/ws-url', [\App\Http\Controllers\LiveStraddl
 
 // Market Pulse: Global & India Trending News, Top-Rated Economic Events & Daily 9:00 AM Briefing
 Route::get('/market-pulse', [\App\Http\Controllers\MarketPulseController::class, 'index'])->name('market-pulse.index');
+Route::get('/pre-market-outlook', [\App\Http\Controllers\PreMarketOutlookController::class, 'index'])->name('pre-market-outlook.index');
+Route::post('/api/pre-market-outlook/generate', [\App\Http\Controllers\PreMarketOutlookController::class, 'generate'])->name('pre-market-outlook.generate');
 Route::get('/api/market-pulse/data', [\App\Http\Controllers\MarketPulseController::class, 'data'])->name('market-pulse.data');
 Route::post('/api/market-pulse/refresh', [\App\Http\Controllers\MarketPulseController::class, 'refresh'])->name('market-pulse.refresh');
 Route::post('/api/market-pulse/briefing/acknowledge', [\App\Http\Controllers\MarketPulseController::class, 'acknowledgeBriefing'])->name('market-pulse.briefing.acknowledge');

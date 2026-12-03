@@ -99,6 +99,13 @@
                                         </span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-1 py-0.2 rounded">9AM Digest</span>
                                     </a>
+                                    <a href="{{ route('pre-market-outlook.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-white/80 transition">
+                                        <span class="font-bold flex items-center gap-1.5">
+                                            <span>🌅</span>
+                                            09:15 Pre-Market Outlook
+                                        </span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded">Bias</span>
+                                    </a>
                                     <a href="{{ route('nifty.multi.timeframe.monitor') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-sky-600 hover:bg-white/80 transition">
                                         <span class="font-medium flex items-center gap-1.5">
                                             <span>⏱️</span>
@@ -482,6 +489,22 @@
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                     </svg>
                     <span class="whitespace-nowrap">Live Trade</span>
+                </a>
+
+                <!-- 5. News & Events (Market Pulse) -->
+                <a href="{{ route('market-pulse.index') }}"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('market-pulse.*') ? 'bg-amber-600 text-white border-amber-600 ring-1 ring-amber-300 shadow-xs' : 'bg-white hover:bg-amber-50 text-slate-700 border-slate-200 hover:border-amber-300' }}"
+                   title="Global &amp; India News and Economic Events">
+                    <span class="text-xs">🌐</span>
+                    <span class="whitespace-nowrap">News &amp; Events</span>
+                </a>
+
+                <!-- 6. 09:15 Pre-Market Outlook -->
+                <a href="{{ route('pre-market-outlook.index') }}"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('pre-market-outlook.*') ? 'bg-emerald-600 text-white border-emerald-600 ring-1 ring-emerald-300 shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-200 hover:border-emerald-300' }}"
+                   title="09:15 IST Pre-Market Bias &amp; First-Candles Playbook">
+                    <span class="text-xs">🌅</span>
+                    <span class="whitespace-nowrap">09:15 Outlook</span>
                 </a>
 
                 <div class="hidden xl:block h-4 w-px bg-slate-200"></div>

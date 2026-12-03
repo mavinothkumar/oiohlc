@@ -1493,6 +1493,12 @@ class OrderFlowStrategyController extends Controller
             }
             $bucketIdx++;
 
+            $domRatio = ($buy >= $sell) ? $buyRatio : $sellRatio;
+            $domSide = ($buy >= $sell) ? 'BUY' : 'SELL';
+            $totTrades = (int) $row->buy_trades + (int) $row->sell_trades;
+            $avgClipQty = $totTrades > 0 ? (int) round($tot / $totTrades) : 0;
+            $isStealthSlicing = ($totTrades >= 80 && $avgClipQty > 0 && $avgClipQty <= 130 && $domRatio >= 2.0);
+
             $buckets[] = [
                 'time' => $row->time_bucket,
                 'buy_qty' => $buy,
@@ -1504,8 +1510,10 @@ class OrderFlowStrategyController extends Controller
                 'sell_trades' => (int) $row->sell_trades,
                 'buy_ratio' => $buyRatio,
                 'sell_ratio' => $sellRatio,
-                'dominance_ratio' => ($buy >= $sell) ? $buyRatio : $sellRatio,
-                'dominant_side' => ($buy >= $sell) ? 'BUY' : 'SELL',
+                'dominance_ratio' => $domRatio,
+                'dominant_side' => $domSide,
+                'is_stealth_slicing' => $isStealthSlicing,
+                'avg_clip_qty' => $avgClipQty,
                 'event' => $eventTag,
                 'event_short' => $eventShort,
                 'badge_color' => $badgeColor,
@@ -1522,6 +1530,67 @@ class OrderFlowStrategyController extends Controller
                 'absorption_ref_time' => $absRefTime,
                 'absorption_ref_level' => $absRefLevel,
             ];
+        }
+
+        // Persist Stealth Slicing to order_flow_liquidity_alerts & attach Iceberg/Spoof/Stealth counts per bucket
+        if (Schema::hasTable('order_flow_liquidity_alerts') && !empty($buckets)) {
+            $existingAlerts = DB::table('order_flow_liquidity_alerts')
+                ->where('trade_date', $tradeDate)
+                ->get(['bucket_time', 'alert_type', 'side']);
+
+            $alertMap = [];
+            $existingSlicingBuckets = [];
+            foreach ($existingAlerts as $al) {
+                $bt = (string) $al->bucket_time;
+                $at = strtoupper((string) $al->alert_type);
+                $sd = strtoupper((string) $al->side);
+                if (!isset($alertMap[$bt])) {
+                    $alertMap[$bt] = ['iceberg_buy' => 0, 'iceberg_sell' => 0, 'spoof_count' => 0, 'slicing_count' => 0];
+                }
+                if ($at === 'ICEBERG') {
+                    if ($sd === 'ASK' || $sd === 'BUY') $alertMap[$bt]['iceberg_buy']++;
+                    else $alertMap[$bt]['iceberg_sell']++;
+                } elseif ($at === 'SPOOF') {
+                    $alertMap[$bt]['spoof_count']++;
+                } elseif ($at === 'SLICING' || $at === 'STEALTH') {
+                    $alertMap[$bt]['slicing_count']++;
+                    $existingSlicingBuckets[$bt] = true;
+                }
+            }
+
+            $nowTs = Carbon::now('Asia/Kolkata');
+            foreach ($buckets as &$bItem) {
+                $bt = $bItem['time'];
+                if ($bItem['is_stealth_slicing'] && empty($existingSlicingBuckets[$bt])) {
+                    $totTrd = $bItem['buy_trades'] + $bItem['sell_trades'];
+                    $detail = "{$bt} Candle · {$totTrd} trades @ {$bItem['avg_clip_qty']} avg qty · " . number_format($bItem['dominance_ratio'], 2) . "x {$bItem['dominant_side']}";
+                    try {
+                        DB::table('order_flow_liquidity_alerts')->insert([
+                            'trade_date'  => $tradeDate,
+                            'bucket_time' => $bt,
+                            'alert_time'  => $bt . ':00',
+                            'alert_type'  => 'SLICING',
+                            'side'        => $bItem['dominant_side'],
+                            'price'       => $bItem['close_price'],
+                            'title'       => '🥷 STEALTH ALGO SLICING',
+                            'detail'      => substr($detail, 0, 255),
+                            'created_at'  => $nowTs,
+                            'updated_at'  => $nowTs,
+                        ]);
+                        $existingSlicingBuckets[$bt] = true;
+                        if (!isset($alertMap[$bt])) {
+                            $alertMap[$bt] = ['iceberg_buy' => 0, 'iceberg_sell' => 0, 'spoof_count' => 0, 'slicing_count' => 0];
+                        }
+                        $alertMap[$bt]['slicing_count']++;
+                    } catch (\Throwable $e) {}
+                }
+                $bAlerts = $alertMap[$bt] ?? ['iceberg_buy' => 0, 'iceberg_sell' => 0, 'spoof_count' => 0, 'slicing_count' => 0];
+                $bItem['iceberg_buy'] = $bAlerts['iceberg_buy'];
+                $bItem['iceberg_sell'] = $bAlerts['iceberg_sell'];
+                $bItem['spoof_count'] = $bAlerts['spoof_count'];
+                $bItem['slicing_count'] = $bAlerts['slicing_count'];
+            }
+            unset($bItem);
         }
 
         // Merge persisted intra-bar history from hot/cold 5m candle tables
