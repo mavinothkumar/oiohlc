@@ -394,6 +394,11 @@ Route::post('/api/multi-timeframe/save-screenshot', [\App\Http\Controllers\Nifty
 Route::get('/nifty-unified-backtest', [\App\Http\Controllers\UnifiedBreadthBacktestController::class, 'index'])->name('nifty.unified.backtest');
 Route::post('/api/nifty-unified-backtest/run', [\App\Http\Controllers\UnifiedBreadthBacktestController::class, 'run'])->name('api.nifty.unified.backtest.run');
 
+// Time-Slot Probability & Confluence Matrix (09:13 - 15:15, 6-Month Candle-by-Candle Analytics)
+Route::get('/time-slot-probability', [\App\Http\Controllers\TimeSlotProbabilityController::class, 'index'])->name('time.slot.probability');
+Route::get('/api/time-slot-probability/data', [\App\Http\Controllers\TimeSlotProbabilityController::class, 'data'])->name('api.time.slot.probability.data');
+Route::post('/api/time-slot-probability/run', [\App\Http\Controllers\TimeSlotProbabilityController::class, 'run'])->name('api.time.slot.probability.run');
+
 // BANK NIFTY Multi-Timeframe Unified Monitor (1m, 3m, 5m, 15m, 30m, 60m, 1D)
 Route::get('/banknifty-multi-timeframe-monitor', [\App\Http\Controllers\BankNiftyMultiTimeframeMonitorController::class, 'index'])->name('banknifty.multi.timeframe.monitor');
 Route::get('/api/banknifty-weightage-monitor/data', [\App\Http\Controllers\BankNiftyWeightageMonitorController::class, 'getData'])->name('api.banknifty.weightage.monitor.data');
@@ -449,6 +454,13 @@ Route::get('/api/expiry-oi-volume-analysis/strike-history', [\App\Http\Controlle
 Route::get('/live-straddle-radar', [\App\Http\Controllers\LiveStraddleRadarController::class, 'index'])->name('live.straddle.radar');
 Route::get('/api/live-straddle-radar/data', [\App\Http\Controllers\LiveStraddleRadarController::class, 'getData'])->name('api.live.straddle.radar.data');
 Route::get('/api/live-straddle-radar/ws-url', [\App\Http\Controllers\LiveStraddleRadarController::class, 'getWsUrl'])->name('api.live.straddle.radar.ws-url');
+
+// Market Pulse: Global & India Trending News, Top-Rated Economic Events & Daily 9:00 AM Briefing
+Route::get('/market-pulse', [\App\Http\Controllers\MarketPulseController::class, 'index'])->name('market-pulse.index');
+Route::get('/api/market-pulse/data', [\App\Http\Controllers\MarketPulseController::class, 'data'])->name('market-pulse.data');
+Route::post('/api/market-pulse/refresh', [\App\Http\Controllers\MarketPulseController::class, 'refresh'])->name('market-pulse.refresh');
+Route::post('/api/market-pulse/briefing/acknowledge', [\App\Http\Controllers\MarketPulseController::class, 'acknowledgeBriefing'])->name('market-pulse.briefing.acknowledge');
+Route::post('/api/market-pulse/briefing/send', [\App\Http\Controllers\MarketPulseController::class, 'sendBriefing'])->name('market-pulse.briefing.send');
 
 
 

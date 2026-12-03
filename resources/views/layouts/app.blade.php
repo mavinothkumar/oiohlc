@@ -27,6 +27,47 @@
     </style>
 </head>
 <body class="antialiased bg-gray-100 min-h-screen w-full">
+<script>
+    window.toggleGlobalZenMode = function(forceState = null) {
+        const isZen = forceState !== null
+            ? document.body.classList.toggle('zen-mode', forceState)
+            : document.body.classList.toggle('zen-mode');
+
+        try {
+            sessionStorage.setItem('zen_mode', isZen ? '1' : '0');
+        } catch (e) {}
+
+        // Update in-page Zen button labels and states
+        const zenBtns = document.querySelectorAll('.zen-mode-toggle-btn, #btn-zen-mode');
+        zenBtns.forEach(btn => {
+            const icon = btn.querySelector('.zen-btn-icon, #zen-btn-icon');
+            const label = btn.querySelector('.zen-btn-label, #zen-btn-label');
+            if (icon) icon.textContent = isZen ? '✕' : '⛶';
+            if (label) label.textContent = isZen ? 'Exit Zen' : 'Zen';
+            if (isZen) {
+                btn.classList.add('bg-rose-950', 'border-rose-500/80', 'text-rose-300');
+                btn.classList.remove('bg-slate-950', 'border-slate-800', 'text-slate-300');
+                btn.title = 'Exit Zen Mode (Esc)';
+            } else {
+                btn.classList.remove('bg-rose-950', 'border-rose-500/80', 'text-rose-300');
+                btn.classList.add('bg-slate-950', 'border-slate-800', 'text-slate-300');
+                btn.title = 'Toggle Zen Mode / Distraction-Free (Esc)';
+            }
+        });
+
+        // Notify charts and dynamic layouts to fit new viewport
+        setTimeout(() => {
+            window.dispatchEvent(new Event('resize'));
+        }, 80);
+    };
+
+    // Keyboard shortcut: Press Escape to exit Zen Mode
+    window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
+            window.toggleGlobalZenMode(false);
+        }
+    });
+</script>
 @php
     $format = $format ?? 'd M Y, h:i:s'; // e.g. “02 Jun 2025, 10:15 AM”
     $routeName = request()->route()?->getName() ?? '';
@@ -94,47 +135,6 @@
     } )();
 </script>
 @endif
-<script>
-    window.toggleGlobalZenMode = function(forceState = null) {
-        const isZen = forceState !== null
-            ? document.body.classList.toggle('zen-mode', forceState)
-            : document.body.classList.toggle('zen-mode');
-
-        try {
-            sessionStorage.setItem('zen_mode', isZen ? '1' : '0');
-        } catch (e) {}
-
-        // Update in-page Zen button labels and states
-        const zenBtns = document.querySelectorAll('.zen-mode-toggle-btn, #btn-zen-mode');
-        zenBtns.forEach(btn => {
-            const icon = btn.querySelector('.zen-btn-icon, #zen-btn-icon');
-            const label = btn.querySelector('.zen-btn-label, #zen-btn-label');
-            if (icon) icon.textContent = isZen ? '✕' : '⛶';
-            if (label) label.textContent = isZen ? 'Exit Zen' : 'Zen';
-            if (isZen) {
-                btn.classList.add('bg-rose-950', 'border-rose-500/80', 'text-rose-300');
-                btn.classList.remove('bg-slate-950', 'border-slate-800', 'text-slate-300');
-                btn.title = 'Exit Zen Mode (Esc)';
-            } else {
-                btn.classList.remove('bg-rose-950', 'border-rose-500/80', 'text-rose-300');
-                btn.classList.add('bg-slate-950', 'border-slate-800', 'text-slate-300');
-                btn.title = 'Toggle Zen Mode / Distraction-Free (Esc)';
-            }
-        });
-
-        // Notify charts and dynamic layouts to fit new viewport
-        setTimeout(() => {
-            window.dispatchEvent(new Event('resize'));
-        }, 80);
-    };
-
-    // Keyboard shortcut: Press Escape to exit Zen Mode
-    window.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
-            window.toggleGlobalZenMode(false);
-        }
-    });
-</script>
 @stack('scripts')
 </body>
 </html>

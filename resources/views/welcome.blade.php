@@ -94,223 +94,372 @@
         </div>
     @endif
 
-    <!-- Top Hero Section: System Header & Market Session -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            
-            <!-- Left Info -->
-            <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider
+    @php
+        $allJobs = collect($preMarketJobs)->map(function ($job, $idx) {
+            $job['group'] = 'Pre-Market';
+            $job['schedule_label'] = $job['time'] ?? '';
+            $job['anchor'] = 'job-pre-' . $idx;
+            return $job;
+        })->merge(collect($intradayJobs)->map(function ($job, $idx) {
+            $job['group'] = 'Intraday / EOD';
+            $job['schedule_label'] = $job['schedule'] ?? '';
+            $job['anchor'] = 'job-intra-' . $idx;
+            return $job;
+        }));
+
+        $attentionJobs = $allJobs->filter(fn($j) => in_array($j['status'], ['danger', 'warning'], true))
+            ->sortBy(fn($j) => $j['status'] === 'danger' ? 0 : 1)
+            ->values();
+        $pendingJobs = $allJobs->filter(fn($j) => $j['status'] === 'pending')->values();
+        $verifiedJobsCount = $allJobs->filter(fn($j) => $j['status'] === 'success')->count();
+        $totalJobsCount = $allJobs->count();
+
+        $readyPagesCount = collect($pageReadiness)->where('is_ready', true)->count();
+        $totalPagesCount = count($pageReadiness);
+        $impairedPages = collect($pageReadiness)->where('is_ready', false)->values();
+
+        $defaultWatchlistTab = $attentionJobs->isNotEmpty() ? 'attention' : ($pendingJobs->isNotEmpty() ? 'pending' : 'all');
+        $pipelinePct = $preMarketCriticalTotal > 0 ? round(($preMarketSuccessCount / $preMarketCriticalTotal) * 100) : 100;
+    @endphp
+
+    <!-- Enterprise Operations Header & Telemetry Bar -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- Left: Title & Live Session Telemetry -->
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider
                         @if($sessionColor === 'emerald') bg-emerald-100 text-emerald-800 border border-emerald-300
                         @elseif($sessionColor === 'amber') bg-amber-100 text-amber-800 border border-amber-300
                         @elseif($sessionColor === 'indigo') bg-indigo-100 text-indigo-800 border border-indigo-300
                         @else bg-slate-100 text-slate-700 border border-slate-300 @endif">
-                        <span class="w-2 h-2 rounded-full @if($sessionColor === 'emerald') bg-emerald-500 animate-ping @elseif($sessionColor === 'amber') bg-amber-500 @else bg-slate-400 @endif"></span>
+                        <span class="w-1.5 h-1.5 rounded-full @if($sessionColor === 'emerald') bg-emerald-500 animate-ping @elseif($sessionColor === 'amber') bg-amber-500 @else bg-slate-400 @endif"></span>
                         {{ $sessionLabel }}
                     </span>
 
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                        <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
-                        Trading Day: <strong class="text-slate-900 ml-1">{{ $now->format('l, d M Y') }}</strong>
+                        <strong class="text-slate-900">{{ $now->format('D, d M Y') }}</strong>
                     </span>
 
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200" id="live-clock-pill">
-                        <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200" id="live-clock-pill">
+                        <svg class="w-3 h-3 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        IST: <span id="clock-display" class="font-bold text-slate-900 ml-1">{{ $now->format('h:i:s A') }}</span>
+                        IST <span id="clock-display" class="font-bold text-slate-900 tabular-nums">{{ $now->format('h:i:s A') }}</span>
                     </span>
-                </div>
 
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-                    Daily Cron & Operations Readiness
                     @if($preMarketAllReady)
-                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                            All Pre-Market Tasks Ready
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            Pre-Market Ready ({{ $preMarketSuccessCount }}/{{ $preMarketCriticalTotal }})
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
-                            <svg class="w-3.5 h-3.5 text-rose-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                            Attention Required: Cron Missed
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                            Action Required ({{ $preMarketSuccessCount }}/{{ $preMarketCriticalTotal }} Ready)
                         </span>
                     @endif
-                </h1>
+                </div>
 
-                <p class="text-xs sm:text-sm text-slate-500 max-w-3xl leading-relaxed">
-                    Automated pre-market verification matrix for NSE trading days. Verifies calendar flags, instrument keys, weekly expiries, previous OHLC, daily trend earth levels, pre-market discovered open, and automated strategy panels before regular trading starts at 09:15 AM.
-                </p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                        CRON & Operations Command Center
+                    </h1>
+                    <div class="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+                        <div class="w-28 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                            <div class="h-full transition-all duration-500 {{ $preMarketAllReady ? 'bg-emerald-500' : 'bg-indigo-600' }}" style="width: {{ $pipelinePct }}%"></div>
+                        </div>
+                        <span class="font-mono font-bold text-slate-700 tabular-nums">{{ $pipelinePct }}%</span>
+                    </div>
+                </div>
             </div>
 
-            <!-- Right Fast Action Buttons -->
-            <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
-                <!-- 1-Click Complete Pipeline Fix -->
+            <!-- Right: Fast Operations Controls -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="return handlePipelineSubmit(this);">
                     @csrf
                     <input type="hidden" name="command" value="app:run-trading-pipeline">
                     <input type="hidden" name="skip_instruments" value="1">
-                    <button type="submit" 
+                    <button type="submit"
                             id="btn-run-pipeline"
-                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-800 hover:from-indigo-700 hover:to-indigo-900 shadow-sm hover:shadow transition-all transform active:scale-95">
-                        <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 shadow-xs transition-all active:scale-95">
+                        <svg class="w-3.5 h-3.5 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
                         </svg>
-                        <span>Run All Pre-Market Tasks</span>
+                        <span>Run All Pre-Market</span>
                     </button>
                 </form>
 
-                <!-- Refresh / Auto-refresh -->
-                <div class="flex items-center gap-2">
-                    <button onclick="window.location.reload();" 
-                            title="Refresh Dashboard Status"
-                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors">
-                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        <span>Refresh</span>
-                    </button>
+                <button onclick="window.location.reload();"
+                        title="Refresh Dashboard Status"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Refresh</span>
+                </button>
 
-                    <button type="button" 
-                            id="btn-auto-refresh"
-                            onclick="toggleAutoRefresh()" 
-                            class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="auto-refresh-label">Auto (30s)</span>
-                    </button>
-                </div>
+                <button type="button"
+                        id="btn-auto-refresh"
+                        onclick="toggleAutoRefresh()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="auto-refresh-label" class="tabular-nums">Auto (30s)</span>
+                </button>
             </div>
-
         </div>
 
-        <!-- Quick Summary Strip -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-5 mt-5 border-t border-slate-100">
-            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Current Expiry</span>
-                <span class="text-sm font-bold text-slate-900 mt-0.5 block truncate">{{ $metrics['currentExpiry'] }}</span>
+        <!-- Compact KPI Telemetry Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-3 border-t border-slate-100">
+            <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Current Expiry</span>
+                <span class="text-sm font-bold text-slate-900 mt-0.5 block truncate tabular-nums">{{ $metrics['currentExpiry'] }}</span>
             </div>
 
-            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">NIFTY Open</span>
-                <span class="text-sm font-bold text-slate-900 mt-0.5 block">
+            <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">NIFTY Open</span>
+                <span class="text-sm font-bold text-slate-900 mt-0.5 block tabular-nums">
                     @if($metrics['niftyOpen'])
                         {{ number_format($metrics['niftyOpen'], 2) }}
                     @else
-                        <span class="text-rose-500 font-semibold">Not Set</span>
+                        <span class="text-rose-600 font-semibold">Not Set</span>
                     @endif
                 </span>
             </div>
 
-            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">ATM Strike</span>
-                <span class="text-sm font-bold text-indigo-700 mt-0.5 block">
+            <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">ATM Strike</span>
+                <span class="text-sm font-bold text-indigo-700 mt-0.5 block tabular-nums">
                     @if($metrics['atmStrike'])
                         {{ number_format($metrics['atmStrike'], 0) }}
                     @else
-                        <span class="text-slate-400">Pending</span>
+                        <span class="text-slate-400 font-medium">Pending</span>
                     @endif
                 </span>
             </div>
 
-            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Earth High / Low</span>
-                <span class="text-sm font-bold text-slate-900 mt-0.5 block truncate">
+            <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Earth High / Low</span>
+                <span class="text-sm font-bold text-slate-900 mt-0.5 block truncate tabular-nums">
                     @if($metrics['earthHigh'] && $metrics['earthLow'])
                         <span class="text-emerald-700">{{ number_format($metrics['earthHigh'], 0) }}</span> / <span class="text-rose-700">{{ number_format($metrics['earthLow'], 0) }}</span>
                     @else
-                        <span class="text-slate-400">Pending</span>
+                        <span class="text-slate-400 font-medium">Pending</span>
                     @endif
                 </span>
             </div>
 
-            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Daily Strategy Panels</span>
-                <span class="text-sm font-bold text-slate-900 mt-0.5 block">
+            <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Strategy Panels</span>
+                <span class="text-sm font-bold text-slate-900 mt-0.5 block tabular-nums">
                     @if($metrics['panelsCount'] > 0)
-                        <span class="text-emerald-700">{{ $metrics['panelsCount'] }} Panels</span> <span class="text-xs text-slate-500 font-normal">({{ $metrics['legsCount'] }} legs)</span>
+                        <span class="text-emerald-700">{{ $metrics['panelsCount'] }} Panels</span> <span class="text-[11px] text-slate-500 font-normal">({{ $metrics['legsCount'] }} legs)</span>
                     @else
                         <span class="text-rose-600 font-bold">0 Panels</span>
                     @endif
                 </span>
             </div>
 
-            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
-                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">1m Live Stream</span>
-                <span class="text-sm font-bold text-slate-900 mt-0.5 block truncate">
+            <div class="px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">1m Live Stream</span>
+                <span class="text-sm font-bold text-slate-900 mt-0.5 block truncate tabular-nums">
                     @if($metrics['candlesCount'] > 0)
-                        <span class="text-emerald-700">{{ number_format($metrics['candlesCount']) }}</span> <span class="text-xs text-slate-500 font-normal">({{ $metrics['latestCandleTime'] }})</span>
+                        <span class="text-emerald-700">{{ number_format($metrics['candlesCount']) }}</span> <span class="text-[11px] text-slate-500 font-normal">({{ $metrics['latestCandleTime'] }})</span>
                     @else
-                        <span class="text-slate-400">Waiting 09:15</span>
+                        <span class="text-slate-400 font-medium">Waiting 09:15</span>
                     @endif
                 </span>
             </div>
         </div>
     </div>
 
-    <!-- Alert Banner when Pre-Market Jobs are Missed or Incomplete -->
-    @if(!$preMarketAllReady)
-        <div class="p-5 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-100/70 to-amber-50 border-2 border-rose-300 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div class="flex items-start gap-3.5">
-                <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-                    <svg class="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
+    <!-- TOP ATTENTION & PENDING WATCHLIST WIDGET (No Scrolling Needed) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: Pending & Attention Queue -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border {{ $attentionJobs->isNotEmpty() ? 'border-rose-200' : 'border-slate-200' }} shadow-xs flex flex-col overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full {{ $attentionJobs->isNotEmpty() ? 'bg-rose-500 animate-pulse' : ($pendingJobs->isNotEmpty() ? 'bg-amber-400' : 'bg-emerald-500') }}"></span>
+                    <h2 class="text-sm font-bold text-slate-900">Attention & Pending Queue</h2>
+                    <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 font-semibold">
+                        {{ $verifiedJobsCount }}/{{ $totalJobsCount }} Verified
+                    </span>
                 </div>
-                <div>
-                    <h3 class="text-base font-bold text-rose-950">
-                        Trading Risk: Pre-Market Cron Pipeline Incomplete ({{ $preMarketSuccessCount }}/{{ $preMarketCriticalTotal }} Ready)
-                    </h3>
-                    <p class="text-xs sm:text-sm text-rose-800 mt-0.5 max-w-3xl">
-                        Critical data scheduled to be generated before market opens at 09:15 AM is missing. Dependent screens (Order Flow Cockpit, Daily Trend, Strategy Panels) cannot function properly until these jobs finish.
-                    </p>
+
+                <div class="flex items-center gap-1.5">
+                    <!-- Filter Tabs -->
+                    <div class="inline-flex rounded-lg bg-slate-200/60 p-0.5 text-[11px] font-semibold">
+                        <button type="button" onclick="switchWatchlistTab('attention')" id="tab-watchlist-attention"
+                                class="watchlist-tab px-2.5 py-1 rounded-md transition-colors {{ $defaultWatchlistTab === 'attention' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                            Attention ({{ $attentionJobs->count() }})
+                        </button>
+                        <button type="button" onclick="switchWatchlistTab('pending')" id="tab-watchlist-pending"
+                                class="watchlist-tab px-2.5 py-1 rounded-md transition-colors {{ $defaultWatchlistTab === 'pending' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                            Pending ({{ $pendingJobs->count() }})
+                        </button>
+                        <button type="button" onclick="switchWatchlistTab('all')" id="tab-watchlist-all"
+                                class="watchlist-tab px-2.5 py-1 rounded-md transition-colors {{ $defaultWatchlistTab === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                            All Open ({{ $attentionJobs->count() + $pendingJobs->count() }})
+                        </button>
+                    </div>
+
+                    @if(!$preMarketAllReady)
+                        <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="return handlePipelineSubmit(this);">
+                            @csrf
+                            <input type="hidden" name="command" value="app:run-trading-pipeline">
+                            <input type="hidden" name="skip_instruments" value="1">
+                            <button type="submit"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] text-white bg-rose-600 hover:bg-rose-700 shadow-2xs transition-colors">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" /></svg>
+                                Fix All
+                            </button>
+                        </form>
+                    @endif
                 </div>
             </div>
 
-            <form action="{{ route('cron.run') }}" method="POST" onsubmit="return handlePipelineSubmit(this);">
-                @csrf
-                <input type="hidden" name="command" value="app:run-trading-pipeline">
-                <input type="hidden" name="skip_instruments" value="1">
-                <button type="submit" 
-                        class="px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-rose-600 hover:bg-rose-700 shadow-md hover:shadow-lg transition-all transform active:scale-95 shrink-0 flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" /></svg>
-                    <span>Execute 1-Click Fix Now</span>
-                </button>
-            </form>
+            <!-- Queue List -->
+            <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                @if($attentionJobs->isEmpty() && $pendingJobs->isEmpty())
+                    <div class="p-6 text-center">
+                        <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 mb-2">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                        </div>
+                        <p class="text-sm font-bold text-slate-900">All Operations Nominal</p>
+                        <p class="text-xs text-slate-500 mt-0.5">0 attention or pending cron items remaining for today.</p>
+                    </div>
+                @else
+                    @foreach($attentionJobs->merge($pendingJobs) as $item)
+                        @php
+                            $itemBucket = in_array($item['status'], ['danger', 'warning'], true) ? 'attention' : 'pending';
+                            $isHidden = ($defaultWatchlistTab !== 'all' && $defaultWatchlistTab !== $itemBucket);
+                        @endphp
+                        <div class="watchlist-item px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors {{ $isHidden ? 'hidden' : '' }}"
+                             data-bucket="{{ $itemBucket }}">
+                            <div class="min-w-0 flex items-center gap-2.5">
+                                @if($item['status'] === 'danger')
+                                    <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200">Missed</span>
+                                @elseif($item['status'] === 'warning')
+                                    <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">Attention</span>
+                                @else
+                                    <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-100 text-slate-600 border border-slate-200">Pending</span>
+                                @endif
+
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="scrollToJob('{{ $item['anchor'] }}')"
+                                                class="text-xs font-bold text-slate-900 hover:text-indigo-600 truncate text-left">
+                                            {{ $item['name'] }}
+                                        </button>
+                                        <span class="text-[10px] font-mono text-slate-400 shrink-0">{{ $item['group'] }} · {{ $item['schedule_label'] }}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 truncate">
+                                        {{ $item['verified_value'] }} — {{ $item['status_label'] }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button"
+                                        onclick="openLogViewer('{{ $item['log_file'] }}', '{{ $item['name'] }}')"
+                                        class="px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200">
+                                    Log
+                                </button>
+                                <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="return handleSingleRun(this, '{{ $item['name'] }}');">
+                                    @csrf
+                                    <input type="hidden" name="command" value="{{ $item['command'] }}">
+                                    <button type="submit"
+                                            class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors {{ $item['status'] === 'danger' ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white' }}">
+                                        Run
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                    <div id="watchlist-empty-msg" class="hidden p-5 text-center text-xs text-slate-500">
+                        No items in this category.
+                    </div>
+                @endif
+            </div>
         </div>
-    @else
-        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-xs flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+
+        <!-- Right: Pipeline Step-Matrix & Page Readiness -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col justify-between gap-3">
+            <!-- Mini Job Matrix -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Pipeline Quick-Glance</h3>
+                    <span class="text-[11px] text-slate-400">Click any badge to jump</span>
                 </div>
-                <div>
-                    <h4 class="text-sm font-bold text-emerald-950">Pre-Market Pipeline Fully Synchronized</h4>
-                    <p class="text-xs text-emerald-700">All 7 pre-market cron tasks completed successfully. Working days, benchmarks, OHLC, Earth levels, Index Open, and Strategy Panels are ready.</p>
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach($allJobs as $item)
+                        @php
+                            $chipClasses = match($item['status']) {
+                                'success' => 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
+                                'danger'  => 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100',
+                                'warning' => 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+                                default   => 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100',
+                            };
+                            $dotClass = match($item['status']) {
+                                'success' => 'bg-emerald-500',
+                                'danger'  => 'bg-rose-500 animate-pulse',
+                                'warning' => 'bg-amber-500',
+                                default   => 'bg-slate-400',
+                            };
+                        @endphp
+                        <button type="button" onclick="scrollToJob('{{ $item['anchor'] }}')"
+                                title="{{ $item['name'] }} ({{ $item['status_label'] }})"
+                                class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors {{ $chipClasses }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }}"></span>
+                            <span class="truncate max-w-[130px]">{{ $item['name'] }}</span>
+                        </button>
+                    @endforeach
                 </div>
             </div>
-            <span class="text-xs font-mono font-bold px-3 py-1 bg-emerald-100 text-emerald-800 rounded-lg border border-emerald-300">
-                7 / 7 VERIFIED
-            </span>
+
+            <!-- Dependent Pages Summary -->
+            <div class="pt-3 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Trading Screens Readiness</h3>
+                    <span class="text-[11px] font-bold {{ $impairedPages->isEmpty() ? 'text-emerald-700' : 'text-rose-700' }}">
+                        {{ $readyPagesCount }}/{{ $totalPagesCount }} Ready
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    @foreach($pageReadiness as $page)
+                        <a href="{{ route($page['route']) }}"
+                           class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors {{ $page['is_ready'] ? 'bg-slate-50/70 border-slate-200 text-slate-700 hover:border-indigo-300' : 'bg-rose-50/70 border-rose-200 text-rose-800 hover:border-rose-300' }}">
+                            <span class="truncate">{{ $page['name'] }}</span>
+                            <span class="w-2 h-2 rounded-full shrink-0 {{ $page['is_ready'] ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse' }}"></span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
         </div>
-    @endif
+    </div>
 
     <!-- SECTION 1: Pre-Market Cron Timeline (08:50 AM to 09:14 AM) -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-                    <h2 class="text-lg font-bold text-slate-900 tracking-tight">Pre-Market Cron Jobs (Runs Before 09:15 AM)</h2>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Pre-Market Cron Jobs (Runs Before 09:15 AM)</h2>
                 </div>
-                <p class="text-xs text-slate-500 mt-1">
-                    Scheduled in sequence before trade start. If Windows Task Scheduler / Cron was missed in the morning, use the action buttons below to run individually or all at once.
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Scheduled in sequence before trade start. Run individually or all at once if morning scheduler was missed.
                 </p>
             </div>
 
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-medium text-slate-500">Pipeline Status:</span>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold border border-slate-200">
+                    <button type="button" onclick="filterPreMarketRows('all', this)" class="premarket-filter-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs">All</button>
+                    <button type="button" onclick="filterPreMarketRows('open', this)" class="premarket-filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Attention / Pending</button>
+                    <button type="button" onclick="filterPreMarketRows('success', this)" class="premarket-filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Verified</button>
+                </div>
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $preMarketAllReady ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                     {{ $preMarketSuccessCount }} of {{ $preMarketCriticalTotal }} Complete
                 </span>
@@ -332,7 +481,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @foreach($preMarketJobs as $job)
-                        <tr class="hover:bg-slate-50/50 transition-colors {{ $job['status'] === 'danger' ? 'bg-rose-50/30' : '' }}">
+                        <tr id="job-pre-{{ $loop->index }}" data-status="{{ $job['status'] }}" class="premarket-row hover:bg-slate-50/50 transition-colors {{ $job['status'] === 'danger' ? 'bg-rose-50/30' : '' }}">
                             
                             <!-- Scheduled Time -->
                             <td class="py-3.5 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">
@@ -474,7 +623,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @foreach($intradayJobs as $job)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
+                        <tr id="job-intra-{{ $loop->index }}" class="hover:bg-slate-50/50 transition-colors">
                             <td class="py-3.5 px-4 font-mono font-medium text-slate-700 whitespace-nowrap">
                                 <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs">
                                     {{ $job['schedule'] }}
@@ -869,6 +1018,64 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeLogViewer();
     });
+
+    // Watchlist & Table Filtering
+    function switchWatchlistTab(tab) {
+        document.querySelectorAll('.watchlist-tab').forEach(btn => {
+            btn.className = 'watchlist-tab px-2.5 py-1 rounded-md transition-colors text-slate-600 hover:text-slate-900';
+        });
+        const activeBtn = document.getElementById(`tab-watchlist-${tab}`);
+        if (activeBtn) {
+            activeBtn.className = 'watchlist-tab px-2.5 py-1 rounded-md transition-colors bg-white text-slate-900 shadow-2xs';
+        }
+
+        let visibleCount = 0;
+        document.querySelectorAll('.watchlist-item').forEach(row => {
+            const bucket = row.getAttribute('data-bucket');
+            const show = (tab === 'all' || bucket === tab);
+            row.classList.toggle('hidden', !show);
+            if (show) visibleCount++;
+        });
+
+        const emptyMsg = document.getElementById('watchlist-empty-msg');
+        if (emptyMsg) {
+            emptyMsg.classList.toggle('hidden', visibleCount > 0);
+        }
+    }
+
+    function filterPreMarketRows(filter, btn) {
+        document.querySelectorAll('.premarket-filter-btn').forEach(b => {
+            b.className = 'premarket-filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
+        });
+        if (btn) {
+            btn.className = 'premarket-filter-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs';
+        }
+
+        document.querySelectorAll('.premarket-row').forEach(row => {
+            const status = row.getAttribute('data-status');
+            let show = true;
+            if (filter === 'open') {
+                show = status !== 'success';
+            } else if (filter === 'success') {
+                show = status === 'success';
+            }
+            row.classList.toggle('hidden', !show);
+        });
+    }
+
+    function scrollToJob(anchorId) {
+        const el = document.getElementById(anchorId);
+        if (!el) return;
+        if (el.classList.contains('hidden')) {
+            const allBtn = document.querySelector('.premarket-filter-btn');
+            if (allBtn) filterPreMarketRows('all', allBtn);
+        }
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('ring-2', 'ring-indigo-400', 'bg-indigo-50/40');
+        setTimeout(() => {
+            el.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50/40');
+        }, 1800);
+    }
 
     // Start auto-refresh on load
     startAutoRefresh();

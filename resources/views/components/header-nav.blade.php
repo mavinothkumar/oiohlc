@@ -92,6 +92,13 @@
                                         </span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-1 py-0.2 rounded">Flagship</span>
                                     </a>
+                                    <a href="{{ route('market-pulse.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-white/80 transition">
+                                        <span class="font-bold flex items-center gap-1.5">
+                                            <span>🌐</span>
+                                            Market Pulse & Events
+                                        </span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-1 py-0.2 rounded">9AM Digest</span>
+                                    </a>
                                     <a href="{{ route('nifty.multi.timeframe.monitor') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-sky-600 hover:bg-white/80 transition">
                                         <span class="font-medium flex items-center gap-1.5">
                                             <span>⏱️</span>

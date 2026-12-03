@@ -4082,6 +4082,7 @@
                                 <span id="em-hero-score" class="text-lg sm:text-xl font-black text-white leading-none tabular-nums">--%</span>
                                 <span id="em-hero-dir" class="px-2 py-0.5 rounded text-[11px] font-black bg-slate-800 text-gray-300 border border-slate-700">--</span>
                                 <span id="em-hero-verdict" class="text-xs font-bold text-amber-300">Scanning...</span>
+                                <span id="em-time-regime-badge" class="hidden px-2 py-0.5 rounded text-[10px] font-black border tabular-nums" title="Non-blocking 6M Time-Slot Research Tag"></span>
                                 <span style="display:none"><span id="em-confidence-badge">SCORE: --% / 80%</span></span>
                             </div>
                             <!-- Right: Candle + Session + VWAP + Day P&L -->
@@ -4569,6 +4570,10 @@
                         <span>⏱️ 5M Candle Decision Log</span>
                         <span id="trade-telemetry-count" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-gray-300">0 / 75</span>
                     </button>
+                    <button id="tab-btn-reasons" type="button" onclick="switchTradeDrawerTab('reasons')" class="px-2.5 py-1 rounded text-gray-400 hover:text-gray-200 flex items-center gap-1.5 cursor-pointer transition">
+                        <span>🧠 Trade Entry Reasons</span>
+                        <span id="trade-reasons-count" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-gray-300">0</span>
+                    </button>
                 </div>
 
                 <!-- Center: Live Session P&amp;L Summary Strip -->
@@ -4661,6 +4666,11 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Tab Content 3: Per-Trade Entry Reasons & Factor Forensics -->
+            <div id="tab-content-reasons" class="hidden flex-1 overflow-y-auto min-h-[60px] space-y-2.5 pr-1">
+                <div class="text-center py-4 text-gray-500 font-mono text-xs">No executed trades yet in this session.</div>
             </div>
         </div>
     </div>
@@ -18219,11 +18229,36 @@
 
     function calcOptPriceAndPoints(trade, spotPrice, candleIdx) {
         const rawCandles = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles;
-        const cTime = (rawCandles && rawCandles[candleIdx]) ? rawCandles[candleIdx].time_str : null;
+        const candle = (rawCandles && rawCandles[candleIdx]) ? rawCandles[candleIdx] : null;
+        const cTime = candle ? candle.time_str : null;
+        const cClose = candle ? Number(candle.close || spotPrice) : spotPrice;
+        const isBull = (trade.direction === 'BULL');
+        const deltaEst = (trade.action === 'COMBO') ? 0.90 : (trade.action === 'BUY' ? 0.52 : 0.35);
+
+        const isLiveLastCandle = Boolean(rawCandles && candleIdx === rawCandles.length - 1 && typeof isLiveMarketOpen === 'function' && isLiveMarketOpen());
+        const liveWsLtp = (isLiveLastCandle && trade.action !== 'COMBO' && typeof getLiveOptionLtp === 'function')
+            ? getLiveOptionLtp(trade.strike, trade.optType)
+            : null;
+
+        if (liveWsLtp !== null && liveWsLtp > 0) {
+            const refSpot = Number(trade.currentSpot || cClose || spotPrice);
+            const favSpotDiff = isBull ? (spotPrice - refSpot) : (refSpot - spotPrice);
+            const adjDelta = (trade.action === 'BUY') ? favSpotDiff * deltaEst : -(favSpotDiff * deltaEst);
+            const curOptPrice = Math.max(1.0, Math.round((liveWsLtp + adjDelta) * 10) / 10);
+            const ptsGain = (trade.action === 'BUY')
+                ? Math.round((curOptPrice - trade.entryOptPrice) * 10) / 10
+                : Math.round((trade.entryOptPrice - curOptPrice) * 10) / 10;
+            return { optPrice: curOptPrice, pointsGain: ptsGain, isRealLtp: true };
+        }
+
         if (cTime && trade.action !== 'COMBO') {
             const liveRow = lookupV2OptionRow(cTime, trade.strike, trade.optType);
             if (liveRow && Number(liveRow.ltp) > 0) {
-                const curOptPrice = Math.round(Number(liveRow.ltp) * 10) / 10;
+                const baseLtp = Number(liveRow.ltp);
+                // Adjust intra-candle target/SL spotPrice relative to candle close so T1/T2/T3 don't reuse identical snapshot LTP
+                const favSpotDiff = isBull ? (spotPrice - cClose) : (cClose - spotPrice);
+                const adjDelta = (trade.action === 'BUY') ? favSpotDiff * deltaEst : -(favSpotDiff * deltaEst);
+                const curOptPrice = Math.max(1.0, Math.round((baseLtp + adjDelta) * 10) / 10);
                 const ptsGain = (trade.action === 'BUY')
                     ? Math.round((curOptPrice - trade.entryOptPrice) * 10) / 10
                     : Math.round((trade.entryOptPrice - curOptPrice) * 10) / 10;
@@ -18232,7 +18267,6 @@
             prefetchV2OptionSnapshot(cTime);
         }
 
-        const isBull = (trade.direction === 'BULL');
         const favorableSpotMove = isBull ? (spotPrice - trade.entrySpot) : (trade.entrySpot - spotPrice);
         const elapsedCandles = Math.max(0, candleIdx - trade.entryIndex);
         const thetaDecay = Math.min(25.0, elapsedCandles * 0.35);
@@ -18256,6 +18290,52 @@
             ptsGain = Math.round((trade.entryOptPrice - curOptPrice) * 10) / 10;
         }
         return { optPrice: curOptPrice, pointsGain: ptsGain };
+    }
+
+    function buildEntrySnapshot({ evalRes, b, optUpWt, optDownWt, oiSnap, depthSnap, cClose, curVwap, triggeredDirection, delayedSqueezeInfo, sUpTh, sDownTh, oUpTh, oDownTh }) {
+        const isBull = (triggeredDirection === 'BULL');
+        const stkCount = b ? Number(isBull ? (b.green_count_pct || 0) : (b.red_count_pct || 0)) : 0;
+        const stkWt = b ? Number(isBull ? (b.green_weight || 0) : (b.red_weight || 0)) : 0;
+        const optWt = Number(isBull ? (optUpWt || 0) : (optDownWt || 0));
+        const oiDiff = oiSnap ? Number(oiSnap.diffPctVal || 0) : 0;
+        const regimeObj = (typeof window._v2MarketRegime !== 'undefined' && window._v2MarketRegime) ? window._v2MarketRegime : null;
+
+        return {
+            totalScore: Number(evalRes?.totalScore || 0),
+            minConfidence: Number(tradeEngineConfig.minConfidencePct || 80),
+            isConf: !!(evalRes?.isConf),
+            stkCount: Math.round(stkCount * 10) / 10,
+            stkWt: Math.round(stkWt * 10) / 10,
+            stkTh: isBull ? sUpTh : sDownTh,
+            stkPts: Number(evalRes?.stkPts || 0),
+            optWt: Math.round(optWt * 10) / 10,
+            optTh: isBull ? oUpTh : oDownTh,
+            optPts: Number(evalRes?.optPts || 0),
+            oiDiffPct: Math.round(oiDiff * 10) / 10,
+            oiVetoTh: Number(tradeEngineConfig.oiVetoThreshold) || 25,
+            oiSqzTh: Number(tradeEngineConfig.oiSqueezeThreshold) || 15,
+            ceDropPct: oiSnap ? Math.round(Number(oiSnap.ceDropPct || 0) * 10) / 10 : 0,
+            peDropPct: oiSnap ? Math.round(Number(oiSnap.peDropPct || 0) * 10) / 10 : 0,
+            isCallUnwind: !!(oiSnap && oiSnap.isCallUnwinding),
+            isPutUnwind: !!(oiSnap && oiSnap.isPutUnwinding),
+            oiSkewPts: Number(evalRes?.oiSkewPts || 0),
+            oiSqzPts: Number(evalRes?.oiSqzPts || 0),
+            depthHasData: !!(depthSnap && depthSnap.hasData),
+            depthBias: depthSnap?.bias || 'N/A',
+            depthRatio: depthSnap?.buySellRatio != null ? Number(depthSnap.buySellRatio).toFixed(2) : '--',
+            depthNetDelta: depthSnap?.netDelta != null ? Math.round(Number(depthSnap.netDelta)) : 0,
+            depthCvd: depthSnap?.cvd != null ? Math.round(Number(depthSnap.cvd)) : 0,
+            depthPts: Number(evalRes?.depthPts || 0),
+            vwapState: evalRes?.vwapState || 'OFF',
+            vwapValue: curVwap ? Math.round(Number(curVwap) * 10) / 10 : 0,
+            vwapDist: evalRes?.vwapDist != null ? Math.round(Number(evalRes.vwapDist) * 10) / 10 : 0,
+            vwapMaxWithTrendPts: Number(evalRes?.vwapMaxWithTrendPts || tradeEngineConfig.vwapMaxWithTrendPts || 120),
+            vwapMinGap: Number(evalRes?.vwapMinGap || tradeEngineConfig.vwapReversalMinPts || 60),
+            delayedSqueeze: delayedSqueezeInfo ? { ...delayedSqueezeInfo } : null,
+            regimeLabel: regimeObj?.regime || regimeObj?.label || null,
+            vix: regimeObj?.vix || null,
+            exitMode: (tradeEngineConfig.optExitEnabled === true) ? 'Option-Premium' : 'Spot R:R',
+        };
     }
 
     function runHighProbabilityTradeEngine(upToIndex, curTimeStr) {
@@ -18434,6 +18514,9 @@
                         setupReason: pendingBreakout.setupReason,
                         oiDiffPct: pendingBreakout.oiDiffPct,
                         isConf: pendingBreakout.isConf,
+                        entryMode: 'Breakout Confirmed',
+                        triggerPrice: pendingBreakout.triggerPrice,
+                        entrySnapshot: pendingBreakout.entrySnapshot || null,
                         strategy: strategy,
                         action: action,
                         optType: optType,
@@ -18998,6 +19081,11 @@
                                 }
                             }
 
+                            const entrySnapshot = buildEntrySnapshot({
+                                evalRes, b, optUpWt, optDownWt, oiSnap, depthSnap, cClose, curVwap,
+                                triggeredDirection, delayedSqueezeInfo, sUpTh, sDownTh, oUpTh, oDownTh
+                            });
+
                             if (isVetoed) {
                                 candleState = 'VETOED';
                                 verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-600/70 font-bold">⛔ VETOED TRAP</span>';
@@ -19034,7 +19122,8 @@
                                     setupBadge: setupBadge,
                                     setupReason: setupReason,
                                     isConf: isConf,
-                                    oiDiffPct: oiDiffPct
+                                    oiDiffPct: oiDiffPct,
+                                    entrySnapshot: entrySnapshot
                                 };
 
                                 candleState = 'AWAITING_BREAKOUT';
@@ -19106,6 +19195,9 @@
                                     setupReason: setupReason,
                                     oiDiffPct: oiDiffPct,
                                     isConf: isConf,
+                                    entryMode: 'Immediate',
+                                    triggerPrice: entrySpot,
+                                    entrySnapshot: entrySnapshot,
                                     strategy: strategy,
                                     action: action,
                                     optType: optType,
@@ -19499,11 +19591,120 @@
 
         // 1. Live Option LTP & Real Money P&L for Chosen Leg
         const liveChosenLtp = getLiveOptionLtp(activeTrade.strike, activeTrade.optType);
+        const liveOptPtsGain = (liveChosenLtp !== null && activeTrade.entryOptPrice > 0)
+            ? ((activeTrade.action === 'BUY') ? (liveChosenLtp - activeTrade.entryOptPrice) : (activeTrade.entryOptPrice - liveChosenLtp))
+            : null;
+
+        // 1a. Live-tick T1 / T2 Partial Profit Booking & SL Trailing (don't wait for candle close)
+        let targetBookedOnTick = false;
+        const isBullTrade = (activeTrade.direction === 'BULL');
+        const useOptExitLive = (typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.optExitEnabled === true);
+        const optT1Live = Number(tradeEngineConfig?.optT1Pts) || 30;
+        const optT2Live = Number(tradeEngineConfig?.optT2Pts) || 50;
+        const lastIdxLive = Math.max(0, ((typeof window._unifiedTodayCandles !== 'undefined' && window._unifiedTodayCandles) ? window._unifiedTodayCandles.length : 1) - 1);
+
+        if (!activeTrade.t1Hit) {
+            const hitT1Live = useOptExitLive
+                ? (liveOptPtsGain !== null && liveOptPtsGain >= optT1Live)
+                : (activeTrade.currentSpot > 0 && ((isBullTrade && activeTrade.currentSpot >= activeTrade.t1) || (!isBullTrade && activeTrade.currentSpot <= activeTrade.t1)));
+            if (hitT1Live) {
+                activeTrade.t1Hit = true;
+                if (activeTrade.openLots > 1) {
+                    const t1Pts = useOptExitLive
+                        ? optT1Live
+                        : (liveOptPtsGain !== null ? liveOptPtsGain : calcOptPriceAndPoints(activeTrade, activeTrade.t1, lastIdxLive).pointsGain);
+                    const t1GainRs = Math.round(1 * t1Pts * activeTrade.lotSize);
+                    activeTrade.bookedLots += 1;
+                    activeTrade.openLots -= 1;
+                    activeTrade.bookedPnlRupees += t1GainRs;
+                    activeTrade.t1PnlRs = t1GainRs;
+                }
+                activeTrade.currentSl = activeTrade.entrySpot;
+                activeTrade.optSlTrailed = 0;
+                activeTrade.slType = 'COST_BREAKEVEN';
+                targetBookedOnTick = true;
+            }
+        }
+        if (activeTrade.t1Hit && !activeTrade.t2Hit) {
+            const hitT2Live = useOptExitLive
+                ? (liveOptPtsGain !== null && liveOptPtsGain >= optT2Live)
+                : (activeTrade.currentSpot > 0 && ((isBullTrade && activeTrade.currentSpot >= activeTrade.t2) || (!isBullTrade && activeTrade.currentSpot <= activeTrade.t2)));
+            if (hitT2Live) {
+                activeTrade.t2Hit = true;
+                if (activeTrade.openLots > 1) {
+                    const t2Pts = useOptExitLive
+                        ? optT2Live
+                        : (liveOptPtsGain !== null ? liveOptPtsGain : calcOptPriceAndPoints(activeTrade, activeTrade.t2, lastIdxLive).pointsGain);
+                    const t2GainRs = Math.round(1 * t2Pts * activeTrade.lotSize);
+                    activeTrade.bookedLots += 1;
+                    activeTrade.openLots -= 1;
+                    activeTrade.bookedPnlRupees += t2GainRs;
+                    activeTrade.t2PnlRs = t2GainRs;
+                }
+                activeTrade.currentSl = activeTrade.t1;
+                activeTrade.optSlTrailed = optT1Live;
+                activeTrade.slType = 'TRAILED_TO_T1';
+                targetBookedOnTick = true;
+            }
+        }
+        if (targetBookedOnTick) {
+            const atPnlBooked = document.getElementById('at-pnl-booked');
+            if (atPnlBooked) {
+                atPnlBooked.textContent = `₹${activeTrade.bookedPnlRupees.toLocaleString('en-IN')}`;
+                atPnlBooked.className = (activeTrade.bookedPnlRupees >= 0) ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold';
+            }
+            const atLotsBooked = document.getElementById('at-lots-booked');
+            if (atLotsBooked) atLotsBooked.textContent = activeTrade.bookedLots;
+            const atLotsOpen = document.getElementById('at-lots-open');
+            if (atLotsOpen) atLotsOpen.textContent = activeTrade.openLots;
+            const atSlVal = document.getElementById('at-sl-val');
+            if (atSlVal) {
+                if (useOptExitLive) {
+                    const slOptPx = activeTrade.action === 'BUY'
+                        ? Math.max(1, activeTrade.entryOptPrice + (activeTrade.t1Hit ? (activeTrade.optSlTrailed ?? 0) : -(Number(tradeEngineConfig?.optSlPts) || 30)))
+                        : Math.max(1, activeTrade.entryOptPrice - (activeTrade.t1Hit ? (activeTrade.optSlTrailed ?? 0) : -(Number(tradeEngineConfig?.optSlPts) || 30)));
+                    atSlVal.textContent = `₹${slOptPx.toFixed(2)}`;
+                } else {
+                    atSlVal.textContent = activeTrade.currentSl.toFixed(2);
+                }
+            }
+            const atT1Badge = document.getElementById('at-t1-badge');
+            if (atT1Badge && activeTrade.t1Hit) {
+                atT1Badge.textContent = activeTrade.entryLots > 1 ? `🎯 1 LOT BOOKED (+₹${(activeTrade.t1PnlRs || 0).toLocaleString('en-IN')})` : '🎯 T1 HIT • SL to Cost';
+                atT1Badge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold';
+            }
+            const atT2Badge = document.getElementById('at-t2-badge');
+            if (atT2Badge && activeTrade.t2Hit) {
+                atT2Badge.textContent = activeTrade.entryLots > 1 ? `🎯 1 LOT BOOKED (+₹${(activeTrade.t2PnlRs || 0).toLocaleString('en-IN')})` : '🎯 T2 HIT • SL to T1';
+                atT2Badge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold';
+            }
+            if (typeof updateTradePriceLines === 'function') updateTradePriceLines(activeTrade, typeof activePendingBreakout !== 'undefined' ? activePendingBreakout : null);
+            if (typeof updateExitMatrixUI === 'function') updateExitMatrixUI(activeTrade);
+            if (typeof syncZeroClickV2Lifecycle === 'function') syncZeroClickV2Lifecycle(activeTrade, typeof sessionTrades !== 'undefined' ? sessionTrades : [], true);
+        }
+
+        // 1b. Live-tick T3 Full Exit (don't wait for 5m candle close when T3 is breached live)
+        const optT3Live = Number(tradeEngineConfig?.optT3Pts) || 80;
+        if (activeTrade.t1Hit && activeTrade.t2Hit && !activeTrade.t3Hit) {
+            const hitT3Live = useOptExitLive
+                ? (liveOptPtsGain !== null && liveOptPtsGain >= optT3Live)
+                : (activeTrade.currentSpot > 0 && ((isBullTrade && activeTrade.currentSpot >= activeTrade.t3) || (!isBullTrade && activeTrade.currentSpot <= activeTrade.t3)));
+            if (hitT3Live && typeof runHighProbabilityTradeEngine === 'function' && typeof timestampsList !== 'undefined' && timestampsList.length > 0) {
+                const rawCandlesLive = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles;
+                if (rawCandlesLive && rawCandlesLive.length > 0 && activeTrade.currentSpot > 0) {
+                    const lcLive = rawCandlesLive[rawCandlesLive.length - 1];
+                    lcLive.high = Math.max(Number(lcLive.high || activeTrade.currentSpot), activeTrade.currentSpot);
+                    lcLive.low = Math.min(Number(lcLive.low || activeTrade.currentSpot), activeTrade.currentSpot);
+                    lcLive.close = activeTrade.currentSpot;
+                }
+                runHighProbabilityTradeEngine(timestampsList.length - 1, timestampsList[timestampsList.length - 1]);
+                return;
+            }
+        }
+
         if (liveChosenLtp !== null && activeTrade.entryOptPrice > 0) {
             activeTrade.currentOptPrice = liveChosenLtp;
-            const ptsGain = (activeTrade.action === 'BUY')
-                ? (liveChosenLtp - activeTrade.entryOptPrice)
-                : (activeTrade.entryOptPrice - liveChosenLtp);
+            const ptsGain = liveOptPtsGain;
             activeTrade.openPnlRupees = Math.round(activeTrade.openLots * ptsGain * activeTrade.lotSize);
             activeTrade.pnlRupees = activeTrade.bookedPnlRupees + activeTrade.openPnlRupees;
             activeTrade.pnlPoints = Math.round((activeTrade.pnlRupees / (activeTrade.entryLots * activeTrade.lotSize)) * 10) / 10;
@@ -19590,17 +19791,47 @@
     function updateTradeMilestonesAndMeter(trade) {
         if (!trade || trade.status !== 'ACTIVE') return;
         const isBull = (trade.direction === 'BULL');
-        const spot = Number(trade.currentSpot || trade.entrySpot || 0);
-        const entry = Number(trade.entrySpot || 0);
-        const sl = Number(trade.currentSl || trade.baseSl || 0);
-        const t1 = Number(trade.t1 || 0);
-        const t2 = Number(trade.t2 || 0);
-        const t3 = Number(trade.t3 || 0);
+        const useOptExit = (typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.optExitEnabled === true && Number(trade.entryOptPrice) > 0);
         const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
-        // 1. Stop Loss proximity (100% = spot at SL, 0% = at/beyond entry in profit)
-        const slCushion = isBull ? (spot - sl) : (sl - spot);
-        const slSpan = Math.max(1, Math.abs(entry - sl));
+        let slCushion, slSpan, curVal, entryVal, anchorSlVal, slVal, t1Val, t2Val, t3Val, favMove;
+        if (useOptExit) {
+            const optSlPts = Number(tradeEngineConfig.optSlPts) || 30;
+            const optT1Pts = Number(tradeEngineConfig.optT1Pts) || 30;
+            const optT2Pts = Number(tradeEngineConfig.optT2Pts) || 50;
+            const optT3Pts = Number(tradeEngineConfig.optT3Pts) || 80;
+            const entryOpt = Number(trade.entryOptPrice);
+            const curOpt = Number(trade.currentOptPrice || entryOpt);
+            const optGain = (trade.action === 'BUY') ? (curOpt - entryOpt) : (entryOpt - curOpt);
+            const optSlGain = trade.t1Hit ? Number(trade.optSlTrailed ?? 0) : -optSlPts;
+
+            curVal = optGain;
+            entryVal = 0;
+            anchorSlVal = -optSlPts;
+            slVal = optSlGain;
+            t1Val = optT1Pts;
+            t2Val = optT2Pts;
+            t3Val = optT3Pts;
+            favMove = optGain;
+            slCushion = optGain - optSlGain;
+            slSpan = Math.max(1, optSlPts);
+        } else {
+            const spot = Number(trade.currentSpot || trade.entrySpot || 0);
+            const entry = Number(trade.entrySpot || 0);
+            const sl = Number(trade.currentSl || trade.baseSl || 0);
+            curVal = spot;
+            entryVal = entry;
+            anchorSlVal = Number(trade.baseSl || sl);
+            slVal = sl;
+            t1Val = Number(trade.t1 || 0);
+            t2Val = Number(trade.t2 || 0);
+            t3Val = Number(trade.t3 || 0);
+            favMove = isBull ? (spot - entry) : (entry - spot);
+            slCushion = isBull ? (spot - sl) : (sl - spot);
+            slSpan = Math.max(1, Math.abs(entry - sl));
+        }
+
+        // 1. Stop Loss proximity (100% = at SL, 0% = at/beyond entry in profit)
         const slDangerPct = slCushion <= 0 ? 100 : (slCushion >= slSpan ? 0 : clamp(Math.round(((slSpan - slCushion) / slSpan) * 100)));
         const slPctEl = document.getElementById('at-sl-pct');
         const slBarEl = document.getElementById('at-sl-bar');
@@ -19608,15 +19839,17 @@
         if (slPctEl) slPctEl.textContent = `${slDangerPct}%`;
         if (slBarEl) slBarEl.style.width = `${slDangerPct}%`;
         if (slDistEl) {
-            slDistEl.textContent = slCushion >= 0 ? `${slCushion.toFixed(1)}p cushion` : `${Math.abs(slCushion).toFixed(1)}p breached`;
+            const unitSuffix = useOptExit ? '₹' : 'p';
+            slDistEl.textContent = slCushion >= 0
+                ? (useOptExit ? `₹${slCushion.toFixed(1)} cushion` : `${slCushion.toFixed(1)}p cushion`)
+                : (useOptExit ? `₹${Math.abs(slCushion).toFixed(1)} breached` : `${Math.abs(slCushion).toFixed(1)}${unitSuffix} breached`);
             slDistEl.className = slCushion >= 0 ? 'text-[11px] text-emerald-300 font-bold' : 'text-[11px] text-rose-400 font-black';
         }
 
         // 2. Target 1, 2, 3 progress %
         const updateTargetBox = (idx, targetVal, hitFlag, barCls) => {
-            const totalDist = Math.max(0.1, isBull ? (targetVal - entry) : (entry - targetVal));
-            const favMove = isBull ? (spot - entry) : (entry - spot);
-            const remPts = isBull ? (targetVal - spot) : (spot - targetVal);
+            const totalDist = useOptExit ? Math.max(0.1, targetVal) : Math.max(0.1, isBull ? (targetVal - entryVal) : (entryVal - targetVal));
+            const remPts = useOptExit ? (targetVal - curVal) : (isBull ? (targetVal - curVal) : (curVal - targetVal));
             const pct = hitFlag ? 100 : clamp(Math.round((favMove / totalDist) * 100));
 
             const pctEl = document.getElementById(`at-t${idx}-pct`);
@@ -19629,7 +19862,9 @@
                 barEl.className = `h-full transition-all duration-300 ${hitFlag ? 'bg-emerald-400' : barCls}`;
             }
             if (remEl) {
-                remEl.textContent = hitFlag ? '✅ HIT / BOOKED' : (remPts > 0 ? `${remPts.toFixed(1)}p left` : '🎯 AT TARGET');
+                remEl.textContent = hitFlag
+                    ? '✅ HIT / BOOKED'
+                    : (remPts > 0 ? (useOptExit ? `+₹${remPts.toFixed(1)} left` : `${remPts.toFixed(1)}p left`) : '🎯 AT TARGET');
                 remEl.className = hitFlag ? 'text-[11px] text-emerald-300 font-black' : 'text-[11px] text-gray-300 font-bold';
             }
             if (boxEl) {
@@ -19638,24 +19873,27 @@
                     : 'bg-[#141b2c] p-2.5 rounded-lg border border-slate-800 flex flex-col justify-between gap-1.5';
             }
         };
-        updateTargetBox(1, t1, !!trade.t1Hit, 'bg-emerald-500');
-        updateTargetBox(2, t2, !!trade.t2Hit, 'bg-cyan-500');
-        updateTargetBox(3, t3, !!trade.t3Hit, 'bg-amber-400');
+        updateTargetBox(1, t1Val, !!trade.t1Hit, 'bg-emerald-500');
+        updateTargetBox(2, t2Val, !!trade.t2Hit, 'bg-cyan-500');
+        updateTargetBox(3, t3Val, !!trade.t3Hit, 'bg-amber-400');
 
         // 3. Overall Trade Journey Meter (Base/Active SL -> T3)
-        const anchorSl = Number(trade.baseSl || sl);
-        const mapPos = (price) => {
-            const denom = isBull ? (t3 - anchorSl) : (anchorSl - t3);
+        const mapPos = (val) => {
+            if (useOptExit) {
+                const denom = Math.max(0.1, t3Val - anchorSlVal);
+                return clamp(((val - anchorSlVal) / denom) * 100);
+            }
+            const denom = isBull ? (t3Val - anchorSlVal) : (anchorSlVal - t3Val);
             if (Math.abs(denom) < 0.1) return 50;
-            const num = isBull ? (price - anchorSl) : (anchorSl - price);
+            const num = isBull ? (val - anchorSlVal) : (anchorSlVal - val);
             return clamp((num / denom) * 100);
         };
-        const slPos = mapPos(sl);
-        const entryPos = mapPos(entry);
-        const t1Pos = mapPos(t1);
-        const t2Pos = mapPos(t2);
+        const slPos = mapPos(slVal);
+        const entryPos = mapPos(entryVal);
+        const t1Pos = mapPos(t1Val);
+        const t2Pos = mapPos(t2Val);
         const t3Pos = 100;
-        const spotPos = mapPos(spot);
+        const curPos = mapPos(curVal);
 
         const setLeft = (id, pct) => { const el = document.getElementById(id); if (el) el.style.left = `${pct}%`; };
         setLeft('at-pin-sl', slPos);
@@ -19663,12 +19901,16 @@
         setLeft('at-pin-t1', t1Pos);
         setLeft('at-pin-t2', t2Pos);
         setLeft('at-pin-t3', t3Pos);
-        setLeft('at-meter-needle', spotPos);
+        setLeft('at-meter-needle', curPos);
 
         const fillEl = document.getElementById('at-meter-fill');
-        if (fillEl) fillEl.style.width = `${spotPos}%`;
+        if (fillEl) fillEl.style.width = `${curPos}%`;
         const needleSpotEl = document.getElementById('at-meter-spot');
-        if (needleSpotEl) needleSpotEl.textContent = spot.toFixed(1);
+        if (needleSpotEl) {
+            needleSpotEl.textContent = useOptExit
+                ? `₹${Number(trade.currentOptPrice || trade.entryOptPrice || 0).toFixed(1)}`
+                : curVal.toFixed(1);
+        }
 
         const syncDot = (dotId, lblId, hit, lblText, hitCls, idleBorder) => {
             const dot = document.getElementById(dotId);
@@ -19689,15 +19931,20 @@
                 bookedPill.classList.add('hidden');
             }
         }
-        const remToT3 = Math.max(0, isBull ? (t3 - spot) : (spot - t3));
+        const remToT3 = useOptExit ? Math.max(0, t3Val - curVal) : Math.max(0, isBull ? (t3Val - curVal) : (curVal - t3Val));
         const remPill = document.getElementById('at-meter-rem-pill');
-        if (remPill) remPill.textContent = `${remToT3.toFixed(1)}p left to T3`;
+        if (remPill) {
+            remPill.textContent = useOptExit
+                ? `+₹${remToT3.toFixed(1)} left to T3`
+                : `${remToT3.toFixed(1)}p left to T3`;
+        }
 
         const statusEl = document.getElementById('at-meter-status');
         if (statusEl) {
-            const favPts = isBull ? (spot - entry) : (entry - spot);
-            statusEl.textContent = `${favPts >= 0 ? '+' : ''}${favPts.toFixed(1)}p from Entry • ${Math.round(spotPos)}% to T3`;
-            statusEl.className = favPts >= 0
+            statusEl.textContent = useOptExit
+                ? `${favMove >= 0 ? '+' : '-'}₹${Math.abs(favMove).toFixed(1)} Opt • ${Math.round(curPos)}% to T3`
+                : `${favMove >= 0 ? '+' : ''}${favMove.toFixed(1)}p from Entry • ${Math.round(curPos)}% to T3`;
+            statusEl.className = favMove >= 0
                 ? 'px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 font-bold text-[11px]'
                 : 'px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-700/60 font-bold text-[11px]';
         }
@@ -20716,28 +20963,48 @@
             }
 
             // Stop Loss & Trailing Badges
+            const useOptExitUI = (typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.optExitEnabled === true && Number(trade.entryOptPrice) > 0);
+            const optSlPtsUI = Number(tradeEngineConfig?.optSlPts) || 30;
+            const optT1PtsUI = Number(tradeEngineConfig?.optT1Pts) || 30;
+            const optT2PtsUI = Number(tradeEngineConfig?.optT2Pts) || 50;
+            const optT3PtsUI = Number(tradeEngineConfig?.optT3Pts) || 80;
+            const optTargetPx = (deltaPts) => (trade.action === 'BUY')
+                ? Math.max(1, trade.entryOptPrice + deltaPts)
+                : Math.max(1, trade.entryOptPrice - deltaPts);
+
             const atSlVal = document.getElementById('at-sl-val');
-            if (atSlVal) atSlVal.textContent = trade.currentSl.toFixed(2);
+            if (atSlVal) {
+                if (useOptExitUI) {
+                    const slDelta = trade.t1Hit ? Number(trade.optSlTrailed ?? 0) : -optSlPtsUI;
+                    atSlVal.textContent = `₹${optTargetPx(slDelta).toFixed(2)} (${slDelta >= 0 ? '+' : '-'}₹${Math.abs(slDelta)})`;
+                } else {
+                    atSlVal.textContent = trade.currentSl.toFixed(2);
+                }
+            }
 
             const atSlBadge = document.getElementById('at-sl-badge');
             if (atSlBadge) {
                 if (trade.slType === 'TRAILED_TO_T1') {
-                    atSlBadge.textContent = 'Trailed to T1 (+20p)';
+                    atSlBadge.textContent = useOptExitUI ? `Option SL +₹${optT1PtsUI}` : 'Trailed to T1 (+20p)';
                     atSlBadge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold';
                 } else if (trade.slType === 'STAGNATION_1TO1_TRAIL') {
                     atSlBadge.textContent = 'Stagnation 1:1 Trailed';
                     atSlBadge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-amber-950 text-amber-300 border border-amber-700 font-bold';
                 } else if (trade.t1Hit) {
-                    atSlBadge.textContent = 'Cost Breakeven Locked';
+                    atSlBadge.textContent = useOptExitUI ? 'Option Cost ₹0' : 'Cost Breakeven Locked';
                     atSlBadge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-cyan-950 text-cyan-300 border border-cyan-700 font-bold';
                 } else {
-                    atSlBadge.textContent = 'Base SL';
+                    atSlBadge.textContent = useOptExitUI ? `Option SL -₹${optSlPtsUI}` : 'Base SL';
                     atSlBadge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-rose-950 text-rose-300 border border-rose-700';
                 }
             }
 
             const atT1Val = document.getElementById('at-t1-val');
-            if (atT1Val) atT1Val.textContent = `${trade.t1.toFixed(2)} (+${Math.abs(trade.t1 - trade.entrySpot).toFixed(1)})`;
+            if (atT1Val) {
+                atT1Val.textContent = useOptExitUI
+                    ? `₹${optTargetPx(optT1PtsUI).toFixed(2)} (+₹${optT1PtsUI})`
+                    : `${trade.t1.toFixed(2)} (+${Math.abs(trade.t1 - trade.entrySpot).toFixed(1)})`;
+            }
 
             const atT1Badge = document.getElementById('at-t1-badge');
             if (atT1Badge) {
@@ -20745,13 +21012,17 @@
                     atT1Badge.textContent = trade.entryLots > 1 ? `🎯 1 LOT BOOKED (+₹${(trade.t1PnlRs || 0).toLocaleString('en-IN')})` : '🎯 T1 HIT • SL to Cost';
                     atT1Badge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold';
                 } else {
-                    atT1Badge.textContent = trade.entryLots > 1 ? 'Book 1 Lot (1.0R Scalp)' : '1.0R Scalp Lock';
+                    atT1Badge.textContent = trade.entryLots > 1 ? (useOptExitUI ? `Book 1 Lot (+₹${optT1PtsUI})` : 'Book 1 Lot (1.0R Scalp)') : (useOptExitUI ? `Option +₹${optT1PtsUI}` : '1.0R Scalp Lock');
                     atT1Badge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-slate-800 text-gray-400';
                 }
             }
 
             const atT2Val = document.getElementById('at-t2-val');
-            if (atT2Val) atT2Val.textContent = `${trade.t2.toFixed(2)} (+${Math.abs(trade.t2 - trade.entrySpot).toFixed(1)})`;
+            if (atT2Val) {
+                atT2Val.textContent = useOptExitUI
+                    ? `₹${optTargetPx(optT2PtsUI).toFixed(2)} (+₹${optT2PtsUI})`
+                    : `${trade.t2.toFixed(2)} (+${Math.abs(trade.t2 - trade.entrySpot).toFixed(1)})`;
+            }
 
             const atT2Badge = document.getElementById('at-t2-badge');
             if (atT2Badge) {
@@ -20759,13 +21030,17 @@
                     atT2Badge.textContent = trade.entryLots > 1 ? `🎯 1 LOT BOOKED (+₹${(trade.t2PnlRs || 0).toLocaleString('en-IN')})` : '🎯 T2 HIT • SL to T1';
                     atT2Badge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold';
                 } else {
-                    atT2Badge.textContent = trade.entryLots >= 3 ? 'Book 1 Lot (2.0R Profit)' : (trade.entryLots === 2 ? 'Book 1 Lot (Exit)' : '2.0R Profit');
+                    atT2Badge.textContent = trade.entryLots >= 3 ? (useOptExitUI ? `Book 1 Lot (+₹${optT2PtsUI})` : 'Book 1 Lot (2.0R Profit)') : (trade.entryLots === 2 ? 'Book 1 Lot (Exit)' : '2.0R Profit');
                     atT2Badge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-slate-800 text-gray-400';
                 }
             }
 
             const atT3Val = document.getElementById('at-t3-val');
-            if (atT3Val) atT3Val.textContent = `${trade.t3.toFixed(2)} (+${Math.abs(trade.t3 - trade.entrySpot).toFixed(1)})`;
+            if (atT3Val) {
+                atT3Val.textContent = useOptExitUI
+                    ? `₹${optTargetPx(optT3PtsUI).toFixed(2)} (+₹${optT3PtsUI})`
+                    : `${trade.t3.toFixed(2)} (+${Math.abs(trade.t3 - trade.entrySpot).toFixed(1)})`;
+            }
 
             const atT3Badge = document.getElementById('at-t3-badge');
             if (atT3Badge) {
@@ -20773,7 +21048,7 @@
                     atT3Badge.textContent = `🎯 RUNNER BOOKED (+₹${(trade.t3PnlRs || 0).toLocaleString('en-IN')})`;
                     atT3Badge.className = 'px-1.5 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold';
                 } else {
-                    atT3Badge.textContent = 'Runner Lot (3.0R)';
+                    atT3Badge.textContent = useOptExitUI ? `Runner Lot (+₹${optT3PtsUI})` : 'Runner Lot (3.0R)';
                     atT3Badge.className = 'px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-gray-300';
                 }
             }
@@ -20897,7 +21172,8 @@
                             <td class="py-2 px-1.5 ${pnlClass}">${sign}${tr.pnlPoints.toFixed(1)}</td>
                             <td class="py-2 px-1.5 ${pnlClass}">${sign}₹${tr.pnlRupees.toLocaleString('en-IN')}</td>
                             <td class="py-2 px-1.5 text-gray-300">${tr.exitReason || tr.status}</td>
-                            <td class="py-2 px-1.5 text-right">
+                            <td class="py-2 px-1.5 text-right whitespace-nowrap">
+                                <button type="button" onclick="openTradeReason('${tr.id}')" class="mr-1 px-1.5 py-0.5 rounded text-[11px] bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 cursor-pointer" title="View full entry factors, observed values &amp; saturation thresholds">🔍 Reason</button>
                                 <span class="px-1.5 py-0.5 rounded text-[11px] ${isWin ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800'}">${tr.status}</span>
                             </td>
                         </tr>
@@ -20919,6 +21195,15 @@
             }
         }
 
+        const reasonsCountEl = document.getElementById('trade-reasons-count');
+        if (reasonsCountEl) {
+            const totalReasons = allTrades.length + ((trade && trade.status === 'ACTIVE') ? 1 : 0);
+            reasonsCountEl.textContent = String(totalReasons);
+        }
+        if (typeof renderTradeReasonsTab === 'function' && currentTradeDrawerTab === 'reasons') {
+            renderTradeReasonsTab();
+        }
+
         const btnRep = document.getElementById('btn-open-full-report');
         if (btnRep) {
             btnRep.href = `{{ route('nifty.trade.telemetry.v2') }}?date=${selectedDate}&expiry=${selectedExpiry}`;
@@ -20932,34 +21217,158 @@
         currentTradeDrawerTab = tabName;
         const tabBtnTrades = document.getElementById('tab-btn-trades');
         const tabBtnTelemetry = document.getElementById('tab-btn-telemetry');
+        const tabBtnReasons = document.getElementById('tab-btn-reasons');
         const contentTrades = document.getElementById('tab-content-trades');
         const contentTelemetry = document.getElementById('tab-content-telemetry');
+        const contentReasons = document.getElementById('tab-content-reasons');
         const filterSection = document.getElementById('telemetry-filters');
 
-        if (tabName === 'trades') {
-            if (tabBtnTrades) {
-                tabBtnTrades.className = 'px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-700/60 shadow-xs flex items-center gap-1.5 cursor-pointer transition font-bold';
-            }
-            if (tabBtnTelemetry) {
-                tabBtnTelemetry.className = 'px-2 py-0.5 rounded text-gray-400 hover:text-gray-200 flex items-center gap-1.5 cursor-pointer transition';
-            }
-            if (contentTrades) contentTrades.classList.remove('hidden');
-            if (contentTelemetry) contentTelemetry.classList.add('hidden');
-            if (filterSection) filterSection.classList.add('hidden');
-        } else {
-            if (tabBtnTrades) {
-                tabBtnTrades.className = 'px-2 py-0.5 rounded text-gray-400 hover:text-gray-200 flex items-center gap-1.5 cursor-pointer transition';
-            }
-            if (tabBtnTelemetry) {
-                tabBtnTelemetry.className = 'px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-700/60 shadow-xs flex items-center gap-1.5 cursor-pointer transition font-bold';
-            }
-            if (contentTrades) contentTrades.classList.add('hidden');
-            if (contentTelemetry) contentTelemetry.classList.remove('hidden');
-            if (filterSection) filterSection.classList.remove('hidden');
-            renderTelemetryTable();
-        }
+        const activeBtnCls = 'px-2.5 py-1 rounded bg-sky-950 text-sky-300 border border-sky-700/60 shadow-xs flex items-center gap-1.5 cursor-pointer transition font-bold';
+        const idleBtnCls = 'px-2.5 py-1 rounded text-gray-400 hover:text-gray-200 flex items-center gap-1.5 cursor-pointer transition';
+
+        if (tabBtnTrades) tabBtnTrades.className = (tabName === 'trades') ? activeBtnCls : idleBtnCls;
+        if (tabBtnTelemetry) tabBtnTelemetry.className = (tabName === 'telemetry') ? activeBtnCls : idleBtnCls;
+        if (tabBtnReasons) tabBtnReasons.className = (tabName === 'reasons') ? activeBtnCls : idleBtnCls;
+
+        if (contentTrades) contentTrades.classList.toggle('hidden', tabName !== 'trades');
+        if (contentTelemetry) contentTelemetry.classList.toggle('hidden', tabName !== 'telemetry');
+        if (contentReasons) contentReasons.classList.toggle('hidden', tabName !== 'reasons');
+        if (filterSection) filterSection.classList.toggle('hidden', tabName !== 'telemetry');
+
+        if (tabName === 'telemetry') renderTelemetryTable();
+        if (tabName === 'reasons') renderTradeReasonsTab();
     }
     window.switchTradeDrawerTab = switchTradeDrawerTab;
+
+    function openTradeReason(tradeId) {
+        switchTradeDrawerTab('reasons');
+        renderTradeReasonsTab(tradeId);
+    }
+    window.openTradeReason = openTradeReason;
+
+    function renderTradeReasonsTab(focusTradeId = null) {
+        const container = document.getElementById('tab-content-reasons');
+        if (!container) return;
+
+        const combined = [];
+        if (typeof activeTrade !== 'undefined' && activeTrade && activeTrade.status === 'ACTIVE') {
+            combined.push(activeTrade);
+        }
+        if (typeof sessionTrades !== 'undefined' && Array.isArray(sessionTrades)) {
+            for (let idx = sessionTrades.length - 1; idx >= 0; idx--) {
+                combined.push(sessionTrades[idx]);
+            }
+        }
+
+        const countEl = document.getElementById('trade-reasons-count');
+        if (countEl) countEl.textContent = String(combined.length);
+
+        if (combined.length === 0) {
+            container.innerHTML = `<div class="text-center py-4 text-gray-500 font-mono text-xs">No executed trades yet in this session.</div>`;
+            return;
+        }
+
+        const barRow = (label, observed, threshold, score, maxScore, statusOk) => {
+            const pct = maxScore > 0 ? Math.min(100, Math.round((score / maxScore) * 100)) : 0;
+            const barColor = statusOk ? 'bg-emerald-500' : 'bg-amber-500';
+            const badgeCls = statusOk ? 'text-emerald-300 bg-emerald-950/70 border-emerald-700/50' : 'text-amber-300 bg-amber-950/70 border-amber-700/50';
+            return `
+                <tr class="border-b border-gray-800/50 hover:bg-slate-800/30">
+                    <td class="py-1.5 px-2 font-bold text-gray-200">${label}</td>
+                    <td class="py-1.5 px-2 text-sky-300 font-bold">${observed}</td>
+                    <td class="py-1.5 px-2 text-gray-400">${threshold}</td>
+                    <td class="py-1.5 px-2 w-36">
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full ${barColor}" style="width:${pct}%"></div>
+                            </div>
+                            <span class="px-1.5 py-0.2 rounded border text-[10px] font-bold ${badgeCls}">${score}/${maxScore}</span>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        };
+
+        container.innerHTML = combined.map(tr => {
+            const snap = tr.entrySnapshot || {};
+            const isActive = (tr.status === 'ACTIVE');
+            const isWin = Number(tr.pnlRupees || 0) >= 0;
+            const pnlSign = isWin ? '+' : '';
+            const pnlCls = isWin ? 'text-emerald-400' : 'text-rose-400';
+            const isFocused = (focusTradeId && tr.id === focusTradeId);
+            const cardBorder = isFocused
+                ? 'border-indigo-400 ring-1 ring-indigo-500/60'
+                : (isActive ? 'border-sky-500/60' : 'border-gray-800');
+
+            const hasSnap = Boolean(tr.entrySnapshot);
+            const scoreBadge = hasSnap
+                ? `<span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-700/60 font-bold">Score: ${snap.totalScore}/100 (Min ${snap.minConfidence}%)</span>`
+                : '';
+            const sqzNote = snap.delayedSqueeze
+                ? `<div class="text-[11px] text-amber-300 mt-1">⚡ Armed at <strong>${snap.delayedSqueeze.armedTime}</strong> (${snap.delayedSqueeze.armedPeak}) → Confirmed after ${snap.delayedSqueeze.driftPts.toFixed(1)}p drift</div>`
+                : '';
+
+            const factorRows = hasSnap ? `
+                <table class="w-full text-left font-mono text-[11.5px] mt-2 bg-[#090d16] rounded border border-gray-800/80">
+                    <thead>
+                        <tr class="text-gray-400 border-b border-gray-800 uppercase text-[10px]">
+                            <th class="py-1 px-2">Entry Factor</th>
+                            <th class="py-1 px-2">Observed Value</th>
+                            <th class="py-1 px-2">Saturation / Gate</th>
+                            <th class="py-1 px-2">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${barRow('Stock Breadth', `${snap.stkCount}% cnt / ${snap.stkWt}% wt`, `≥ ${snap.stkTh}%`, snap.stkPts, 40, snap.stkWt >= snap.stkTh || snap.stkCount >= snap.stkTh)}
+                        ${barRow('Options Flow', `${snap.optWt}% wt`, `≥ ${snap.optTh}%`, snap.optPts, 30, snap.optWt >= snap.optTh)}
+                        ${barRow('OI Skew / Wall', `${snap.oiDiffPct >= 0 ? '+' : ''}${snap.oiDiffPct}% (CE ${snap.ceDropPct}% / PE ${snap.peDropPct}%)`, `Veto ±${snap.oiVetoTh}%`, snap.oiSkewPts, 10, snap.oiSkewPts >= 6)}
+                        ${barRow('OI Squeeze', `|${Math.abs(snap.oiDiffPct).toFixed(1)}%|`, `≤ ${snap.oiSqzTh}% or Unwind`, snap.oiSqzPts, 10, snap.oiSqzPts >= 6)}
+                        ${barRow('30-Depth Flow', snap.depthHasData ? `${snap.depthBias} (${snap.depthRatio}x, Δ${snap.depthNetDelta}, CVD ${snap.depthCvd})` : 'No Depth Data', 'Aligned Bias', snap.depthPts, 10, snap.depthPts >= 6)}
+                        <tr class="hover:bg-slate-800/30">
+                            <td class="py-1.5 px-2 font-bold text-gray-200">Smart VWAP Gate</td>
+                            <td class="py-1.5 px-2 text-sky-300 font-bold">${snap.vwapDist >= 0 ? '+' : ''}${snap.vwapDist}p @ ${snap.vwapValue}</td>
+                            <td class="py-1.5 px-2 text-gray-400">Trend ≤ ±${snap.vwapMaxWithTrendPts}p • Rev ≥ ±${snap.vwapMinGap}p</td>
+                            <td class="py-1.5 px-2"><span class="px-1.5 py-0.2 rounded border text-[10px] font-bold text-emerald-300 bg-emerald-950/70 border-emerald-700/50">${snap.vwapState}</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            ` : '';
+
+            return `
+                <div id="reason-card-${tr.id}" class="bg-[#0b101c] border ${cardBorder} rounded-lg p-3 font-mono text-xs">
+                    <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-gray-800/80">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2 py-0.5 rounded font-black ${tr.direction === 'BULL' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-rose-950 text-rose-300 border border-rose-700'}">${tr.id}</span>
+                            <span class="font-bold text-white">${tr.action} ${tr.instrument} (${tr.entryLots}L)</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-amber-700/40 font-bold">${tr.setupBadge || tr.setupType}</span>
+                            ${scoreBadge}
+                            <span class="px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700">${tr.entryMode || 'Confirmed'} • ${snap.exitMode || 'Spot R:R'}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="${pnlCls} font-black">${pnlSign}₹${Math.round(tr.pnlRupees || 0).toLocaleString('en-IN')} (${pnlSign}${Number(tr.pnlPoints || 0).toFixed(1)}p)</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${isActive ? 'bg-sky-950 text-sky-300 border border-sky-700' : (isWin ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-rose-950 text-rose-300 border border-rose-800')}">${tr.status}</span>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-start justify-between flex-wrap gap-2 text-[11.5px]">
+                        <div>
+                            <div class="text-gray-200"><span class="text-gray-400">Entry Thesis:</span> <strong>${tr.setupReason || 'Breadth & OI Confluence'}</strong></div>
+                            ${sqzNote}
+                        </div>
+                        <div class="text-gray-400">
+                            Signal <strong class="text-gray-200">${tr.signalTime || '--'}</strong> → Entry <strong class="text-sky-300">${tr.entryTime}</strong> @ Spot <strong class="text-white">${Number(tr.entrySpot).toFixed(1)}</strong> (Opt ₹${Number(tr.entryOptPrice || 0).toFixed(1)}) • SL <strong class="text-rose-300">${Number(tr.baseSl).toFixed(1)}</strong> (${Number(tr.riskPts || 0).toFixed(1)}p)
+                        </div>
+                    </div>
+                    ${factorRows}
+                </div>
+            `;
+        }).join('');
+
+        if (focusTradeId) {
+            const el = document.getElementById(`reason-card-${focusTradeId}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+    window.renderTradeReasonsTab = renderTradeReasonsTab;
 
     function filterTelemetryLogs(filterType) {
         currentTelemetryFilter = filterType;
@@ -21980,6 +22389,47 @@
                 heroVerdict.textContent = `⏳ Need +${need}% more`;
                 heroVerdict.className = 'text-xs font-bold text-amber-300 text-right';
             }
+        }
+
+        // Non-blocking 6M Time-Slot Sniper / Dead-Zone Research Badge (observation only)
+        const timeRegimeBadge = document.getElementById('em-time-regime-badge');
+        if (timeRegimeBadge && tStr) {
+            const stkPct = Number(evalRes.stkVal || 0);
+            const optPct = Number(evalRes.optVal || 0);
+            let badgeText = '';
+            let badgeClass = 'hidden';
+
+            if ((tStr === '09:20' || tStr === '09:25') && optPct > 75) {
+                badgeText = `🎯 SNIPER OPT (${tStr} • 62–64% 6M)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 tabular-nums';
+            } else if (tStr === '09:35' && stkPct >= 75) {
+                badgeText = `🎯 SNIPER STK (09:35 • 81.3% 6M)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 tabular-nums';
+            } else if (tStr === '10:15' && stkPct >= 75) {
+                badgeText = `🎯 SNIPER STK (10:15 • 71.4% 6M, -10p MAE)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 tabular-nums';
+            } else if (tStr === '11:45' && evalRes.meetsScore && evalRes.vwapValid) {
+                badgeText = `🎯 SNIPER MATRIX (11:45 • 87.5% 6M, -5p MAE)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-cyan-950/90 text-cyan-300 border border-cyan-500/60 tabular-nums';
+            } else if (tStr === '12:35' && evalRes.dir === 'BEAR' && optPct > 75) {
+                badgeText = `🎯 SNIPER OPT BEAR (12:35 • 81.8% 6M)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 tabular-nums';
+            } else if (tStr === '12:45' && evalRes.dir === 'BEAR' && stkPct >= 75) {
+                badgeText = `🎯 SNIPER STK BEAR (12:45 • 85.7% 6M)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 tabular-nums';
+            } else if ((tStr === '14:55' || tStr === '15:00') && stkPct >= 75) {
+                badgeText = `🎯 SNIPER CLOSE (${tStr} • 67–68% 6M)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 tabular-nums';
+            } else if (tStr >= '10:45' && tStr <= '11:10' && stkPct >= 75 && optPct <= 75) {
+                badgeText = `⚠️ DEAD ZONE (10:45–11:10 • 40.4% 6M)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-black bg-amber-950/90 text-amber-300 border border-amber-500/60 tabular-nums';
+            } else if (tStr >= '09:15' && tStr <= '09:40') {
+                badgeText = `⚡ HIGH MAE OPEN (-42p MAE 6M)`;
+                badgeClass = 'px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-amber-300/90 border border-amber-600/40 tabular-nums';
+            }
+
+            timeRegimeBadge.textContent = badgeText;
+            timeRegimeBadge.className = badgeClass;
         }
 
         const daySession = document.getElementById('em-day-session');

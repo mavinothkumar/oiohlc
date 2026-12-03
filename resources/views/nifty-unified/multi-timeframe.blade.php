@@ -13388,6 +13388,34 @@
 
     // ── Active Candle Close Countdown Timer (Per-Chart & Dual Summary) ──
     let candleCloseTimerId = null;
+    let _last5mBeepSlot = null;
+
+    function play5mCompletionBeep() {
+        try {
+            const ctx = (typeof getAudioContext === 'function')
+                ? getAudioContext()
+                : (() => {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return null;
+                    window._candleBeepCtx = window._candleBeepCtx || new AC();
+                    if (window._candleBeepCtx.state === 'suspended') window._candleBeepCtx.resume();
+                    return window._candleBeepCtx;
+                })();
+            if (!ctx) return;
+            [0, 0.16].forEach((offset, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(idx === 0 ? 880 : 1174.66, ctx.currentTime + offset);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.14);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + offset);
+                osc.stop(ctx.currentTime + offset + 0.15);
+            });
+        } catch (_) {}
+    }
 
     function calcTfRemainingSecs(tfKey, currentSecsOfDay, marketOpenSecs, marketCloseSecs) {
         const tfMinutes = (typeof getTfMinutes === 'function') ? getTfMinutes(tfKey) : (TF_MINUTES_MAP[tfKey] || 5);
@@ -13514,6 +13542,12 @@
         }
 
         // Live Market Hours (09:15 to 15:30)
+        const current5mSlot = Math.floor((currentSecsOfDay - marketOpenSecs) / 300);
+        if (_last5mBeepSlot !== null && current5mSlot > _last5mBeepSlot) {
+            play5mCompletionBeep();
+        }
+        _last5mBeepSlot = current5mSlot;
+
         const rem1 = calcTfRemainingSecs(tf1Key, currentSecsOfDay, marketOpenSecs, marketCloseSecs);
         const rem2 = calcTfRemainingSecs(tf2Key, currentSecsOfDay, marketOpenSecs, marketCloseSecs);
 

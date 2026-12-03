@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Carbon\Carbon;
 
 class CollectOhlcForIndices extends Command
@@ -176,9 +177,14 @@ class CollectOhlcForIndices extends Command
                 });
 
                 $has429 = false;
+                $hasConnectionError = false;
                 $retryAfter = 0;
 
                 foreach ($responses as $res) {
+                    if (!$res instanceof Response) {
+                        $hasConnectionError = true;
+                        continue;
+                    }
                     if ($res->status() === 429) {
                         $has429 = true;
                         $ra = (int) $res->header('Retry-After');
@@ -195,10 +201,16 @@ class CollectOhlcForIndices extends Command
                     continue; // Retry this chunk
                 }
 
+                if ($hasConnectionError && $attempts < $maxAttempts) {
+                    $this->warn("Connection error on chunk " . ($chunkIndex + 1) . "/{$chunks->count()} (attempt {$attempts}/{$maxAttempts}). Retrying in 2s...");
+                    sleep(2);
+                    continue; // Retry this chunk
+                }
+
                 $instKeyMap = $chunk->keyBy('instrument_key');
 
                 foreach ($responses as $key => $res) {
-                    if (!$res->ok()) {
+                    if (!$res instanceof Response || !$res->ok()) {
                         continue;
                     }
 

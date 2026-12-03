@@ -243,3 +243,28 @@ Schedule::command('orderflow:archive-history')
         ->timezone('Asia/Kolkata')
         ->appendOutputTo(storage_path('logs/orderflow-archive.log'));
 
+// Market Pulse: Collect Global & India News + Top-Rated Economic Events before 9:00 AM IST
+Schedule::command('market:collect-pulse')
+        ->dailyAt('08:30')
+        ->timezone('Asia/Kolkata')
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/market-pulse.log'));
+
+Schedule::command('market:collect-pulse')
+        ->dailyAt('13:00')
+        ->timezone('Asia/Kolkata')
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/market-pulse.log'));
+
+Schedule::command('market:collect-pulse')
+        ->dailyAt('18:30')
+        ->timezone('Asia/Kolkata')
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/market-pulse.log'));
+
+// Market Pulse: One-time Daily Pre-Market Briefing Notification at 08:45 IST (before 9:00 AM)
+Schedule::command('market:send-daily-briefing --skip-fetch')
+        ->dailyAt('08:45')
+        ->timezone('Asia/Kolkata')
+        ->appendOutputTo(storage_path('logs/market-pulse.log'));
+
