@@ -532,6 +532,10 @@
                                     <span>🔦 HL:</span>
                                     <span id="w-candle-hl-badge" class="font-mono text-gray-400 font-bold">OFF</span>
                                 </button>
+                                <div class="flex items-center bg-[#151924] border border-slate-600/60 rounded p-0.5 gap-0.5 shrink-0 ml-1" title="Today Start Position: ◀ L (Anchor Today on left with 5 bars of yesterday) | R ▶ (Scroll live candle to right edge)">
+                                    <button type="button" id="chart-align-left-btn" onclick="setChartTodayAlign('left')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">◀ L</button>
+                                    <button type="button" id="chart-align-right-btn" onclick="setChartTodayAlign('right')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">R ▶</button>
+                                </div>
                                 <div class="flex items-center bg-[#151924] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0 ml-1" title="Chart 1 & Data Panel Height">
                                     <span class="text-gray-400 text-[10px] font-bold">H:</span>
                                     <select id="w-height-select" onchange="setChart1Height(this.value)" class="bg-transparent text-sky-400 font-mono font-bold focus:outline-none cursor-pointer text-[11px]" title="Customize Chart 1 Height">
@@ -11121,6 +11125,34 @@
         }
     }
 
+    let chartTodayAlign = (function() {
+        try { return localStorage.getItem('v2_chart_today_align') === 'right' ? 'right' : 'left'; } catch (e) { return 'left'; }
+    })();
+
+    function updateChartTodayAlignUI() {
+        const leftBtn = document.getElementById('chart-align-left-btn');
+        const rightBtn = document.getElementById('chart-align-right-btn');
+        if (!leftBtn || !rightBtn) return;
+        const activeCls = 'px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs';
+        const idleCls = 'px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800';
+        leftBtn.className = (chartTodayAlign === 'left') ? activeCls : idleCls;
+        rightBtn.className = (chartTodayAlign === 'right') ? activeCls : idleCls;
+    }
+
+    function setChartTodayAlign(mode) {
+        chartTodayAlign = (mode === 'right') ? 'right' : 'left';
+        try { localStorage.setItem('v2_chart_today_align', chartTodayAlign); } catch (e) {}
+        updateChartTodayAlignUI();
+        if (wChart && window._unifiedTodayCandles && window._unifiedTodayCandles.length > 0) {
+            adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles || [], wTimeframe);
+        }
+        if (oChart && window._unifiedOptionsTodayCandles && window._unifiedOptionsTodayCandles.length > 0) {
+            adjustChartTimeScale(oChart, window._unifiedOptionsTodayCandles, window._unifiedOptionsYesterdayCandles || [], oTimeframe);
+        }
+    }
+    window.setChartTodayAlign = setChartTodayAlign;
+    updateChartTodayAlignUI();
+
     // ── Helper: Adjust Chart TimeScale for Natural Zoomed-Out View & Day Anchoring ──
     function adjustChartTimeScale(chart, todayCandles, yesterdayCandles = [], tf = '5m') {
         if (!chart || !todayCandles || todayCandles.length === 0) return;
@@ -11151,9 +11183,14 @@
                     fixRightEdge: false,
                 });
 
-                // Anchor Today's 09:15 open candle (at logical index yCount) with at least 10 candle widths of spacing to the right of the left edge
-                // This ensures the left floating tool dock does not override or overlap the start of the day candles and alert badges
-                const leftOffsetBars = 10;
+                if (chartTodayAlign === 'right') {
+                    chart.timeScale().scrollToRealTime();
+                    updateDaySeparators();
+                    return;
+                }
+
+                // Anchor Today's 09:15 open candle (at logical index yCount) with 5 bars from yesterday visible on the left
+                const leftOffsetBars = 5;
                 const fromIndex = (yCount > 0 ? yCount : 0) - leftOffsetBars;
                 // Always display a full trading day window plus the left margin so candles never stretch or zoom
                 const toIndex = fromIndex + Math.max(sessionBars + leftOffsetBars, tCount + leftOffsetBars + 5);
@@ -13507,10 +13544,18 @@
         if (!timestampsList || timestampsList.length === 0) return;
         syncActiveCandleIndex(timestampsList.length - 1);
         if (wChart) {
-            try { wChart.timeScale().scrollToRealTime(); } catch (e) {}
+            if (window._unifiedTodayCandles && window._unifiedTodayCandles.length > 0) {
+                adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles || [], wTimeframe);
+            } else {
+                try { wChart.timeScale().scrollToRealTime(); } catch (e) {}
+            }
         }
         if (oChart) {
-            try { oChart.timeScale().scrollToRealTime(); } catch (e) {}
+            if (window._unifiedOptionsTodayCandles && window._unifiedOptionsTodayCandles.length > 0) {
+                adjustChartTimeScale(oChart, window._unifiedOptionsTodayCandles, window._unifiedOptionsYesterdayCandles || [], oTimeframe);
+            } else {
+                try { oChart.timeScale().scrollToRealTime(); } catch (e) {}
+            }
         }
     }
     window.snapToLiveCandle = snapToLiveCandle;
@@ -16528,7 +16573,7 @@
         const yCount = Array.isArray(yesterdayCandles) ? yesterdayCandles.length : 0;
         const tfBarsMap = { '1m': 375, '3m': 125, '5m': 75, '15m': 25, '30m': 13, '60m': 7, '1h': 7, '1D': 1 };
         const sessionBars = tfBarsMap[tf] || 75;
-        const leftOffsetBars = 10;
+        const leftOffsetBars = 5;
         const defaultFrom = (yCount > 0 ? yCount : 0) - leftOffsetBars;
         const defaultTo = defaultFrom + sessionBars + leftOffsetBars + 5;
 
@@ -19312,11 +19357,16 @@
         if (!wCandleSeries) return;
 
         const hasTradeOverlay = Boolean(pendingBreakout || (trade && trade.status === 'ACTIVE'));
-        if (typeof wChart !== 'undefined' && wChart) {
+        const targetRightOffset = hasTradeOverlay ? TRADE_ACTIVE_RIGHT_OFFSET : DEFAULT_CHART_RIGHT_OFFSET;
+        if (typeof wChart !== 'undefined' && wChart && window._v2LastRightOffset !== targetRightOffset) {
+            window._v2LastRightOffset = targetRightOffset;
             try {
-                wChart.timeScale().applyOptions({
-                    rightOffset: hasTradeOverlay ? TRADE_ACTIVE_RIGHT_OFFSET : DEFAULT_CHART_RIGHT_OFFSET,
-                });
+                const ts = wChart.timeScale();
+                const curRange = ts.getVisibleLogicalRange();
+                const totalBars = (window._unifiedAllCandles || []).length;
+                if (curRange && totalBars > 0 && (curRange.to - (totalBars - 1)) <= targetRightOffset + 2) {
+                    ts.applyOptions({ rightOffset: targetRightOffset });
+                }
             } catch (_) {}
         }
 
