@@ -262,6 +262,28 @@
                     <input id="set-req-delta" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-emerald-500" />
                     <span class="text-slate-300">Require 5m Net Delta Alignment (+ve=CE / -ve=PE)</span>
                 </label>
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <label class="block">
+                        <span class="text-slate-400">Min Stk %</span>
+                        <input id="set-min-stk" type="number" min="50" max="100" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">Min Opt %</span>
+                        <input id="set-min-opt" type="number" min="50" max="100" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">Max Range</span>
+                        <input id="set-max-range" type="number" min="15" max="150" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
+                    </label>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="set-morning-only" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-emerald-500" />
+                    <span class="text-slate-300">Morning Window Only (09:30–12:00 IST)</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="set-use-50pb" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-emerald-500" />
+                    <span class="text-slate-300">50% Pullback Limit Entry (Avoid Peak Close)</span>
+                </label>
             </div>
 
             {{-- Per-Pattern Controls --}}
@@ -744,6 +766,11 @@
         document.getElementById('set-cooldown').value = s.signal_cooldown_bars ?? 4;
         document.getElementById('set-req-vwap').checked = s.require_vwap_alignment !== false;
         document.getElementById('set-req-delta').checked = s.require_delta_alignment !== false;
+        document.getElementById('set-min-stk').value = s.min_stock_breadth_pct ?? 85;
+        document.getElementById('set-min-opt').value = s.min_option_breadth_pct ?? 75;
+        document.getElementById('set-max-range').value = s.max_candle_range_pts ?? 45;
+        document.getElementById('set-morning-only').checked = s.morning_window_only !== false;
+        document.getElementById('set-use-50pb').checked = s.use_50pct_pullback_entry !== false;
 
         const list = document.getElementById('settings-pattern-list');
         const cfgs = s.pattern_configs || {};
@@ -823,6 +850,11 @@
             signal_cooldown_bars: parseInt(document.getElementById('set-cooldown').value, 10),
             require_vwap_alignment: document.getElementById('set-req-vwap').checked,
             require_delta_alignment: document.getElementById('set-req-delta').checked,
+            min_stock_breadth_pct: parseInt(document.getElementById('set-min-stk').value, 10),
+            min_option_breadth_pct: parseInt(document.getElementById('set-min-opt').value, 10),
+            max_candle_range_pts: parseInt(document.getElementById('set-max-range').value, 10),
+            morning_window_only: document.getElementById('set-morning-only').checked,
+            use_50pct_pullback_entry: document.getElementById('set-use-50pb').checked,
             pattern_configs
         });
         toggleDrawer(false);

@@ -23,6 +23,11 @@ class OrderFlowLabSetting extends Model
         'require_vwap_alignment',
         'require_delta_alignment',
         'signal_cooldown_bars',
+        'min_stock_breadth_pct',
+        'min_option_breadth_pct',
+        'max_candle_range_pts',
+        'morning_window_only',
+        'use_50pct_pullback_entry',
         'pattern_configs',
     ];
 
@@ -38,8 +43,13 @@ class OrderFlowLabSetting extends Model
         'strict_mode'             => 'boolean',
         'min_aligned_patterns'    => 'integer',
         'require_vwap_alignment'  => 'boolean',
-        'require_delta_alignment' => 'boolean',
-        'signal_cooldown_bars'    => 'integer',
-        'pattern_configs'         => 'array',
+        'require_delta_alignment'  => 'boolean',
+        'signal_cooldown_bars'     => 'integer',
+        'min_stock_breadth_pct'    => 'integer',
+        'min_option_breadth_pct'   => 'integer',
+        'max_candle_range_pts'     => 'integer',
+        'morning_window_only'      => 'boolean',
+        'use_50pct_pullback_entry' => 'boolean',
+        'pattern_configs'          => 'array',
     ];
 }

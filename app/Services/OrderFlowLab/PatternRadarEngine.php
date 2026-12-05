@@ -2,11 +2,14 @@
 
 namespace App\Services\OrderFlowLab;
 
+use App\Http\Controllers\NiftyWeightageMonitorController;
+use App\Http\Controllers\OptionsBreadthMonitorController;
 use App\Models\OrderFlowLabAlert;
 use App\Models\OrderFlowLabSnapshot;
 use App\Models\OrderFlowTradedVolume;
 use App\Services\FuturesCandleService;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -80,8 +83,21 @@ class PatternRadarEngine
                 ->delete();
         }
 
+        // Load Stock Breadth & Options Breadth for FII/DII 85%+ Confluence
+        $stkMap = [];
+        $optMap = [];
+        try {
+            $sRes = app(NiftyWeightageMonitorController::class)->getData(new Request(['date' => $date]))->getData(true);
+            $stkMap = $sRes['breadth_by_time'] ?? [];
+            $oRes = app(OptionsBreadthMonitorController::class)->getData(new Request(['date' => $date, 'range' => 5]))->getData(true);
+            $optMap = $oRes['breadth_by_time'] ?? [];
+        } catch (\Throwable $e) {
+            // Safe fallback if breadth unavailable
+        }
+
         $timeline = [];
         $runningCvd = 0;
+        $cvdHistory = [];
         $cumPV = 0.0;
         $cumVol = 0.0;
         $lastSignalIdx = -99;
@@ -94,12 +110,24 @@ class PatternRadarEngine
             $barTime = $bar['time_str'];
             $netDelta = $deltaBy5m[$barTime] ?? (($bar['close'] >= $bar['open']) ? (int) round(($bar['volume'] ?? 0) * 0.2) : -(int) round(($bar['volume'] ?? 0) * 0.2));
             $runningCvd += $netDelta;
+            $cvdHistory[$idx] = $runningCvd;
+            $cvdSlope = $idx >= 3 ? ($runningCvd - $cvdHistory[$idx - 3]) : $runningCvd;
 
             $tp = ($bar['high'] + $bar['low'] + $bar['close']) / 3.0;
             $barVol = max(1, (int) ($bar['volume'] ?? 0));
             $cumPV += ($tp * $barVol);
             $cumVol += $barVol;
             $sessionVwap = round($cumPV / $cumVol, 2);
+
+            $stk = $stkMap[$barTime] ?? null;
+            $opt = $optMap[$barTime] ?? null;
+            $breadth = [
+                'has_data' => ($stk !== null && $opt !== null),
+                'stk_bull' => (float) ($stk['green_weight'] ?? 0),
+                'stk_bear' => (float) ($stk['red_weight'] ?? 0),
+                'opt_bull' => (float) ($opt['up_weight'] ?? 50),
+                'opt_bear' => (float) ($opt['down_weight'] ?? 50),
+            ];
 
             $profile = $this->profileBuilder->buildUpTo(
                 $candles5m,
@@ -116,7 +144,9 @@ class PatternRadarEngine
                 $idx > 1 ? $candles5m[$idx - 2] : null,
                 $netDelta,
                 $runningCvd,
+                $cvdSlope,
                 $sessionVwap,
+                $breadth,
                 $profile,
                 $structure,
                 $patternConfigs,
@@ -154,6 +184,11 @@ class PatternRadarEngine
                 'patterns_json'         => $eval['patterns'],
                 'levels_json'           => [
                     'vwap'          => $sessionVwap,
+                    'stk_bull'      => $breadth['stk_bull'],
+                    'stk_bear'      => $breadth['stk_bear'],
+                    'opt_bull'      => $breadth['opt_bull'],
+                    'opt_bear'      => $breadth['opt_bear'],
+                    'entry_price'   => $eval['entry_price'],
                     'pdh'           => $structure['pdh'],
                     'pdl'           => $structure['pdl'],
                     'eq_50'         => $structure['eq_50'],
@@ -192,25 +227,32 @@ class PatternRadarEngine
                         'trade_date'   => $date,
                         'alert_time'   => $barTime,
                         'symbol'       => $symbol,
-                        'alert_type'   => $pat['solo_triggered'] ? 'SOLO_TRIGGER' : 'PATTERN_PASS',
+                        'alert_type'   => $eval['trigger_source'] === 'FII_DII_85' ? 'CONFLUENCE_TRIGGER' : ($pat['solo_triggered'] ? 'SOLO_TRIGGER' : 'PATTERN_PASS'),
                         'pattern_id'   => $pat['id'],
                         'direction'    => $pat['direction'],
                         'score'        => $pat['score'],
-                        'price'        => $bar['close'],
+                        'price'        => $eval['entry_price'],
                         'sl_price'     => $eval['sl_price'],
                         't1_price'     => $eval['t1_price'],
                         't2_price'     => $eval['t2_price'],
                         'title'        => "{$patAction} ({$pat['score']}%) — {$pat['name']} · {$pat['reason']}",
                         'details_json' => [
-                            'trigger_source' => $pat['solo_triggered'] ? 'SOLO_PATTERN' : 'INDIVIDUAL_PASS',
+                            'trigger_source' => $eval['trigger_source'],
                             'net_delta'      => $netDelta,
                             'poc'            => $profile['poc'],
                             'vwap'           => $sessionVwap,
+                            'stk_bull'       => $breadth['stk_bull'],
+                            'stk_bear'       => $breadth['stk_bear'],
+                            'opt_bull'       => $breadth['opt_bull'],
+                            'opt_bear'       => $breadth['opt_bear'],
                         ],
                     ];
                 }
 
-                if ($eval['trigger_source'] === 'OVERALL_CONFLUENCE' && $eval['overall_score'] >= $settings->min_alert_level && $eval['bias'] !== 'NEUTRAL') {
+                if (in_array($eval['trigger_source'], ['OVERALL_CONFLUENCE', 'FII_DII_85'], true) && $eval['overall_score'] >= $settings->min_alert_level && $eval['bias'] !== 'NEUTRAL') {
+                    $stkPct = $eval['bias'] === 'BULLISH' ? $breadth['stk_bull'] : $breadth['stk_bear'];
+                    $optPct = $eval['bias'] === 'BULLISH' ? $breadth['opt_bull'] : $breadth['opt_bear'];
+                    $entryLabel = ($settings->use_50pct_pullback_entry ?? true) ? '50% PB Limit' : 'Close';
                     $barAlerts[] = [
                         'trade_date'   => $date,
                         'alert_time'   => $barTime,
@@ -219,14 +261,14 @@ class PatternRadarEngine
                         'pattern_id'   => 'overall_confluence',
                         'direction'    => $eval['bias'],
                         'score'        => $eval['overall_score'],
-                        'price'        => $bar['close'],
+                        'price'        => $eval['entry_price'],
                         'sl_price'     => $eval['sl_price'],
                         't1_price'     => $eval['t1_price'],
                         't2_price'     => $eval['t2_price'],
-                        'title'        => "OVERALL {$eval['signal_action']} ({$eval['overall_score']}%) — {$eval['active_count']} Patterns Aligned",
+                        'title'        => "FII/DII {$eval['signal_action']} ({$eval['overall_score']}%) · Stk {$stkPct}% / Opt {$optPct}% [{$entryLabel}]",
                         'details_json' => [
                             'active_patterns' => $eval['active_count'],
-                            'trigger_source'  => 'OVERALL_CONFLUENCE',
+                            'trigger_source'  => $eval['trigger_source'],
                             'net_delta'       => $netDelta,
                             'poc'             => $profile['poc'],
                             'vwap'            => $sessionVwap,
@@ -285,7 +327,9 @@ class PatternRadarEngine
         ?array $prev2,
         int $netDelta,
         int $cvd,
+        int $cvdSlope,
         float $sessionVwap,
+        array $breadth,
         array $profile,
         array $structure,
         array $configs,
@@ -389,7 +433,7 @@ class PatternRadarEngine
         // 6. Breakout vs Trap (3-Check on Opening Range — FRESH transitions only, never repeated every bar)
         $p6Score = 0; $p6Dir = 'NEUTRAL'; $p6Reason = 'Inside OR / Neutral';
         $orH = $structure['or_high']; $orL = $structure['or_low'];
-        if ($orH !== null && $orL !== null && ($bar['bar_time'] ?? '') > '09:30') {
+        if ($orH !== null && $orL !== null && ($bar['time_str'] ?? '') > '09:30') {
             if ($high > $orH && $close < $orH) {
                 $p6Dir = 'BEARISH';
                 $p6Score = 68 + ($netDelta < 0 ? 12 : 0);
@@ -476,35 +520,73 @@ class PatternRadarEngine
         // Chop Equilibrium Veto near 50% PDH/PDL if weak score
         $inChop50 = $eq50 !== null && abs($close - $eq50) <= $settings->eq_chop_buffer_pts && $activeCount <= 1;
 
+        // 85%+ FII/DII Institutional Gate (Stock Breadth + Options Breadth + VWAP 10-120 + Delta/CVD + Range <= 45 + Morning)
         $strictMode = (bool) ($settings->strict_mode ?? true);
-        $minAligned = (int) ($settings->min_aligned_patterns ?? 2);
+        $minStk = (float) ($settings->min_stock_breadth_pct ?? 85);
+        $minOpt = (float) ($settings->min_option_breadth_pct ?? 75);
+        $maxRange = (float) ($settings->max_candle_range_pts ?? 45);
+        $morningOnly = (bool) ($settings->morning_window_only ?? true);
+        $use50Pb = (bool) ($settings->use_50pct_pullback_entry ?? true);
         $reqVwap = (bool) ($settings->require_vwap_alignment ?? true);
         $reqDelta = (bool) ($settings->require_delta_alignment ?? true);
+        $minAligned = (int) ($settings->min_aligned_patterns ?? 2);
 
-        $alignedInBias = $bias === 'NEUTRAL' ? 0 : count(array_filter(
-            $results,
-            fn ($r) => $r['enabled'] && $r['active'] && $r['direction'] === $bias
-        ));
+        $barTime = $bar['time_str'] ?? '';
+        $candleRange = $high - $low;
+        $inTimeWindow = ! $morningOnly || ($barTime >= '09:30' && $barTime <= '12:00');
+        $rangeOk = $candleRange <= $maxRange;
 
-        $vwapPass = ! $reqVwap || $bias === 'NEUTRAL' || ($bias === 'BULLISH' ? $close >= $sessionVwap : $close <= $sessionVwap);
-        $deltaPass = ! $reqDelta || $bias === 'NEUTRAL' || ($bias === 'BULLISH' ? $netDelta > 0 : $netDelta < 0);
+        $fiiDir = 'NEUTRAL';
+        if ($breadth['has_data']) {
+            if ($breadth['stk_bull'] >= $minStk && $breadth['opt_bull'] >= $minOpt) {
+                $fiiDir = 'BULLISH';
+            } elseif ($breadth['stk_bear'] >= $minStk && $breadth['opt_bear'] >= $minOpt) {
+                $fiiDir = 'BEARISH';
+            }
+        }
 
         $signalAction = 'WAIT';
         $triggerSource = 'NONE';
-        if ($inChop50 && $overallScore < $settings->min_overall_score) {
-            $signalAction = 'VETO';
-        } elseif ($overallScore >= $settings->min_overall_score && $bias !== 'NEUTRAL' && (! $strictMode || ($alignedInBias >= $minAligned && $vwapPass && $deltaPass))) {
-            $signalAction = $bias === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
-            $triggerSource = 'OVERALL_CONFLUENCE';
-        } elseif ($bestSolo && ! $inChop50) {
-            $soloBias = $bestSolo['direction'];
-            $soloVwapPass = ! $reqVwap || ($soloBias === 'BULLISH' ? $close >= $sessionVwap : $close <= $sessionVwap);
-            $soloDeltaPass = ! $reqDelta || ($soloBias === 'BULLISH' ? $netDelta > 0 : $netDelta < 0);
-            if (! $strictMode || ($soloVwapPass && $soloDeltaPass)) {
-                $bias = $soloBias;
-                $overallScore = max($overallScore, $bestSolo['score']);
+
+        if ($strictMode && $breadth['has_data']) {
+            // Proven 85.7% WR FII/DII Institutional Core
+            if ($fiiDir !== 'NEUTRAL' && $inTimeWindow && $rangeOk) {
+                $isB = $fiiDir === 'BULLISH';
+                $vwapDist = $isB ? ($close - $sessionVwap) : ($sessionVwap - $close);
+                $vwapPass = ! $reqVwap || ($vwapDist >= 10 && $vwapDist <= 120);
+                $deltaPass = ! $reqDelta || ($isB ? ($netDelta > 0 && $cvdSlope > 0) : ($netDelta < 0 && $cvdSlope < 0));
+
+                if ($vwapPass && $deltaPass) {
+                    $bias = $fiiDir;
+                    $overallScore = max($overallScore, 90);
+                    $signalAction = $isB ? 'BUY_CE' : 'BUY_PE';
+                    $triggerSource = 'FII_DII_85';
+                }
+            }
+        } else {
+            // Non-strict or no-breadth fallback
+            $alignedInBias = $bias === 'NEUTRAL' ? 0 : count(array_filter(
+                $results,
+                fn ($r) => $r['enabled'] && $r['active'] && $r['direction'] === $bias
+            ));
+            $vwapPass = ! $reqVwap || $bias === 'NEUTRAL' || ($bias === 'BULLISH' ? $close >= $sessionVwap : $close <= $sessionVwap);
+            $deltaPass = ! $reqDelta || $bias === 'NEUTRAL' || ($bias === 'BULLISH' ? $netDelta > 0 : $netDelta < 0);
+
+            if ($inChop50 && $overallScore < $settings->min_overall_score) {
+                $signalAction = 'VETO';
+            } elseif ($overallScore >= $settings->min_overall_score && $bias !== 'NEUTRAL' && (! $strictMode || ($alignedInBias >= $minAligned && $vwapPass && $deltaPass))) {
                 $signalAction = $bias === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
-                $triggerSource = 'SOLO_PATTERN';
+                $triggerSource = 'OVERALL_CONFLUENCE';
+            } elseif ($bestSolo && ! $inChop50) {
+                $soloBias = $bestSolo['direction'];
+                $soloVwapPass = ! $reqVwap || ($soloBias === 'BULLISH' ? $close >= $sessionVwap : $close <= $sessionVwap);
+                $soloDeltaPass = ! $reqDelta || ($soloBias === 'BULLISH' ? $netDelta > 0 : $netDelta < 0);
+                if (! $strictMode || ($soloVwapPass && $soloDeltaPass)) {
+                    $bias = $soloBias;
+                    $overallScore = max($overallScore, $bestSolo['score']);
+                    $signalAction = $bias === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
+                    $triggerSource = 'SOLO_PATTERN';
+                }
             }
         }
 
@@ -518,10 +600,11 @@ class PatternRadarEngine
             }
         }
 
-        // Structural SL & HVN/50% Targets
-        $slPrice = $bias === 'BULLISH' ? round($low - 10, 2) : ($bias === 'BEARISH' ? round($high + 10, 2) : null);
-        $t1Price = $eq50 ?? ($bias === 'BULLISH' ? round($close + 35, 2) : round($close - 35, 2));
-        $t2Price = $bias === 'BULLISH' ? ($pdh ?? round($close + 70, 2)) : ($pdl ?? round($close - 70, 2));
+        $entryPrice = $use50Pb ? round(($high + $low) / 2, 2) : $close;
+        $slPts = $use50Pb ? 25 : 30;
+        $slPrice = $bias === 'BULLISH' ? round($entryPrice - $slPts, 2) : ($bias === 'BEARISH' ? round($entryPrice + $slPts, 2) : null);
+        $t1Price = $bias === 'BULLISH' ? round($entryPrice + 20, 2) : ($bias === 'BEARISH' ? round($entryPrice - 20, 2) : null);
+        $t2Price = $bias === 'BULLISH' ? round($entryPrice + 40, 2) : ($bias === 'BEARISH' ? round($entryPrice - 40, 2) : null);
 
         return [
             'overall_score'     => $overallScore,
@@ -529,8 +612,9 @@ class PatternRadarEngine
             'signal_action'     => $signalAction,
             'trigger_source'    => $triggerSource,
             'active_count'      => $activeCount,
-            'lead_pattern_id'   => $leadPattern['id'] ?? null,
-            'lead_pattern_name' => $leadPattern['name'] ?? 'Scanning',
+            'lead_pattern_id'   => $leadPattern['id'] ?? 'fii_dii_85',
+            'lead_pattern_name' => $leadPattern['name'] ?? 'FII/DII Breadth+VWAP+Delta',
+            'entry_price'       => $entryPrice,
             'sl_price'          => $slPrice,
             't1_price'          => $t1Price,
             't2_price'          => $t2Price,

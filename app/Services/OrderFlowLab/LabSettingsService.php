@@ -90,10 +90,15 @@ class LabSettingsService
                 'auto_refresh_sec'        => 15,
                 'strict_mode'             => true,
                 'min_aligned_patterns'    => 2,
-                'require_vwap_alignment'  => true,
-                'require_delta_alignment' => true,
-                'signal_cooldown_bars'    => 4,
-                'pattern_configs'         => self::DEFAULT_PATTERNS,
+                'require_vwap_alignment'   => true,
+                'require_delta_alignment'  => true,
+                'signal_cooldown_bars'     => 6,
+                'min_stock_breadth_pct'    => 85,
+                'min_option_breadth_pct'   => 75,
+                'max_candle_range_pts'     => 45,
+                'morning_window_only'      => true,
+                'use_50pct_pullback_entry' => true,
+                'pattern_configs'          => self::DEFAULT_PATTERNS,
             ]);
         } else {
             // Merge any newly added default patterns cleanly
@@ -129,6 +134,11 @@ class LabSettingsService
             'require_vwap_alignment',
             'require_delta_alignment',
             'signal_cooldown_bars',
+            'min_stock_breadth_pct',
+            'min_option_breadth_pct',
+            'max_candle_range_pts',
+            'morning_window_only',
+            'use_50pct_pullback_entry',
         ];
 
         foreach ($fields as $f) {
