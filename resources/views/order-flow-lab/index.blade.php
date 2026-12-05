@@ -18,7 +18,7 @@
 @endpush
 
 @section('content')
-<div class="min-h-screen bg-[#070b14] text-slate-100 p-3 sm:p-5 font-sans antialiased">
+<div class="min-h-screen xl:h-screen xl:overflow-hidden bg-[#070b14] text-slate-100 p-3 flex flex-col gap-3 font-sans antialiased">
 
     {{-- Enterprise Toast Stack (No native JS alerts) --}}
     <div id="lab-toast-stack" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 w-80 sm:w-96 pointer-events-none"></div>
@@ -71,119 +71,119 @@
     </div>
 
     {{-- Top Control Header --}}
-    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 mb-5 border-b border-slate-800/80">
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-2.5 border-b border-slate-800/80 shrink-0">
         <div class="flex items-center gap-3 flex-wrap">
-            <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-lg">
+            <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-base">
                 FL
             </div>
             <div>
                 <div class="flex items-center gap-2">
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Order Flow &amp; FII/DII Pattern Lab</h1>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Isolated from V2</span>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Order Flow &amp; FII/DII Pattern Lab</h1>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Isolated V2</span>
                     <span id="tick-source-badge" class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-slate-800 text-slate-400 border border-slate-700">Loading...</span>
                 </div>
-                <p class="text-xs text-slate-400">7 Institutional Patterns &middot; Volume + Delta + TPO Profile &middot; Timestamped DB Logging</p>
             </div>
         </div>
 
-        <div class="flex items-center gap-2.5 flex-wrap">
-            <select id="lab-symbol" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500">
+        <div class="flex items-center gap-2 flex-wrap">
+            <select id="lab-symbol" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500">
                 <option value="NIFTY" {{ $symbol === 'NIFTY' ? 'selected' : '' }}>NIFTY</option>
                 <option value="BANKNIFTY" {{ $symbol === 'BANKNIFTY' ? 'selected' : '' }}>BANKNIFTY</option>
             </select>
 
-            <input type="date" id="lab-date" value="{{ $workingDate }}" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500" />
+            <input type="date" id="lab-date" value="{{ $workingDate }}" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500" />
 
-            <button id="btn-run-analyze" class="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition cursor-pointer">
+            <button id="btn-run-analyze" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition cursor-pointer">
                 Analyze &amp; Log
             </button>
 
-            <button id="btn-replay-alarm" type="button" class="px-3 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-semibold transition cursor-pointer" title="Trigger persistent alarm modal for latest Diamond/Golden alert">
+            <button id="btn-toggle-alerts-widget" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+                <span>&#128203; Alerts</span>
+                <span id="alert-count-badge" class="px-1.5 py-0.2 text-[10px] rounded-full bg-cyan-500/20 text-cyan-200 font-bold">0</span>
+            </button>
+
+            <button id="btn-replay-alarm" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-semibold transition cursor-pointer" title="Trigger persistent alarm modal for latest Diamond/Golden alert">
                 &#128276; Test Alarm
             </button>
 
-            <button id="btn-auto-refresh" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 transition cursor-pointer">
+            <button id="btn-auto-refresh" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 transition cursor-pointer">
                 Auto: <span id="auto-refresh-label">ON</span>
             </button>
 
-            <button id="btn-zen-mode" onclick="window.toggleGlobalZenMode && window.toggleGlobalZenMode()" class="zen-mode-toggle-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer flex items-center gap-1.5" title="Toggle Fullscreen / Zen Mode">
+            <button id="btn-zen-mode" onclick="window.toggleGlobalZenMode && window.toggleGlobalZenMode()" class="zen-mode-toggle-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer flex items-center gap-1" title="Toggle Fullscreen / Zen Mode">
                 <span id="zen-btn-icon" class="zen-btn-icon">&#x26F6;</span>
                 <span id="zen-btn-label" class="zen-btn-label">Full Screen</span>
             </button>
 
-            <button id="btn-open-settings" class="px-3.5 py-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition cursor-pointer">
-                &#9881; Lab Settings
+            <button id="btn-open-settings" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition cursor-pointer">
+                &#9881; Settings
             </button>
         </div>
     </div>
 
-    {{-- Unified Top Strip: 5 KPIs + 7-Pattern Live Matrix in One Line --}}
-    <div class="grid grid-cols-1 2xl:grid-cols-12 gap-2.5 mb-4 items-stretch">
-        {{-- 5 Compact KPIs (5 cols on 2xl) --}}
-        <div class="2xl:col-span-5 grid grid-cols-2 sm:grid-cols-5 gap-2">
-            {{-- Overall Confluence Gauge --}}
-            <div class="col-span-2 sm:col-span-1 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-1.5">
-                <div class="min-w-0">
-                    <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Overall</div>
-                    <div id="kpi-overall-score" class="text-xl font-extrabold text-white mt-0.5">0%</div>
-                    <div id="kpi-trigger-source" class="text-[9px] text-slate-400 truncate mt-0.5">Scanning...</div>
+    {{-- Clean Single-Row Top Strip: 5 Bold KPIs (7 cols) + 2 Smart Pattern Windows (5 cols) --}}
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 shrink-0 items-stretch">
+        {{-- 5 Bold KPI Cards --}}
+        <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {{-- 1. Overall Score --}}
+            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Overall Score</div>
+                    <div id="kpi-overall-score" class="text-2xl font-black text-white leading-tight mt-0.5">0%</div>
+                    <div id="kpi-trigger-source" class="text-[10px] text-cyan-300 font-medium mt-0.5">Scanning</div>
                 </div>
-                <div class="relative h-10 w-10 shrink-0">
-                    <svg class="h-10 w-10 -rotate-90" viewBox="0 0 36 36">
+                <div class="relative h-11 w-11 shrink-0">
+                    <svg class="h-11 w-11 -rotate-90" viewBox="0 0 36 36">
                         <path class="text-slate-800" stroke="currentColor" stroke-width="4" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
                         <path id="kpi-score-ring" class="text-cyan-400 transition-all duration-500" stroke="currentColor" stroke-width="4" stroke-dasharray="0, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
                     </svg>
                 </div>
             </div>
 
-            {{-- Signal Action --}}
-            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
+            {{-- 2. Action & Tier --}}
+            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-1">
-                    <span class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Action (<span id="kpi-bar-time">--:--</span>)</span>
-                    <span id="kpi-tier-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">WAIT</span>
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Bar <span id="kpi-bar-time" class="text-white">--:--</span></span>
+                    <span id="kpi-tier-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">WAIT</span>
                 </div>
-                <div id="kpi-action-badge" class="my-1 inline-flex w-fit items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-800 text-slate-300">WAIT</div>
-                <div id="kpi-price-close" class="text-[10px] text-slate-400 truncate">Close: --</div>
+                <div id="kpi-action-badge" class="my-1 inline-flex w-fit items-center px-2.5 py-0.5 rounded-md text-sm font-black bg-slate-800 text-slate-300">WAIT</div>
+                <div id="kpi-price-close" class="text-[11px] font-medium text-slate-300">Close: --</div>
             </div>
 
-            {{-- Active Patterns Count --}}
-            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Passed</div>
-                <div class="flex items-baseline gap-1">
-                    <span id="kpi-active-count" class="text-xl font-bold text-emerald-400">0</span>
-                    <span class="text-[10px] text-slate-500">/ 7</span>
-                </div>
-                <div id="kpi-bias-pill" class="text-[10px] text-slate-400 truncate">Bias: NEUTRAL</div>
+            {{-- 3. Execution Levels (Entry / SL / T1) --}}
+            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Execution Plan</div>
+                <div id="kpi-entry-price" class="text-sm font-extrabold text-white">Entry: --</div>
+                <div id="kpi-sl-t1" class="text-[11px] font-medium text-slate-400">SL: -- | T1: --</div>
             </div>
 
-            {{-- Net Delta & CVD --}}
-            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Delta / CVD</div>
-                <div id="kpi-net-delta" class="text-base font-bold text-slate-200 truncate">0</div>
-                <div id="kpi-cvd" class="text-[10px] text-slate-400 truncate">CVD: 0</div>
+            {{-- 4. 5m Delta & CVD --}}
+            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">5m Delta</div>
+                <div id="kpi-net-delta" class="text-xl font-black text-slate-200 leading-tight">0</div>
+                <div id="kpi-cvd" class="text-[11px] text-slate-400">CVD: 0</div>
             </div>
 
-            {{-- Key Levels --}}
-            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">POC / PDHL</div>
-                <div id="kpi-poc" class="text-xs font-bold text-amber-400 truncate">POC: --</div>
-                <div id="kpi-pdhl" class="text-[9px] text-slate-400 truncate">PDH: -- | PDL: --</div>
+            {{-- 5. Key Institutional Levels --}}
+            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Key Levels</div>
+                <div id="kpi-poc" class="text-sm font-extrabold text-amber-400">POC: --</div>
+                <div id="kpi-pdhl" class="text-[10px] font-medium text-slate-400">PDH: -- | PDL: --</div>
             </div>
         </div>
 
-        {{-- 7-Pattern Live Visual Matrix (7 cols on 2xl, same single row) --}}
-        <div id="pattern-matrix" class="2xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
+        {{-- 2 Smart Signal Windows (5 cols): Window 1 = Active Triggered Pattern, Window 2 = Profile + Absorption --}}
+        <div id="pattern-matrix" class="xl:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </div>
 
-    {{-- Main Visual Grid: Left (8 cols) = Chart + Scrubber + 7-Pattern Matrix + Alert Log | Right (4 cols) = Full-Height Volume/Delta/TPO Profile --}}
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+    {{-- Main Workspace: Left (8 cols) = Tall Price Chart + Scrubber | Right (4 cols) = Full-Height Volume/Delta/TPO Profile --}}
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 flex-1 min-h-0 items-stretch">
         {{-- LEFT COLUMN --}}
-        <div class="xl:col-span-8 flex flex-col gap-4">
-            {{-- Chart + 5m Timeline Scrubber --}}
-            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col">
-                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <div class="xl:col-span-8 flex flex-col min-h-0">
+            <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 flex flex-col flex-1 min-h-0">
+                <div class="flex items-center justify-between mb-2 flex-wrap gap-2 shrink-0">
                     <div class="flex items-center gap-3 flex-wrap">
-                        <h2 class="text-sm font-semibold text-slate-200">5m Price Action &amp; Institutional Levels <span class="text-xs font-normal text-slate-400">(Click any bar to inspect)</span></h2>
+                        <h2 class="text-sm font-bold text-white">5m Price Action &amp; Institutional Levels</h2>
                         <div class="inline-flex rounded-lg bg-slate-950 border border-slate-800 p-0.5 text-[11px]">
                             <button type="button" data-chart-mode="candle" class="chart-mode-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">Candle</button>
                             <button type="button" data-chart-mode="ha" class="chart-mode-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">Heikin Ashi</button>
@@ -197,58 +197,60 @@
                         <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> POC / 50%</span>
                     </div>
                 </div>
-                <div class="relative h-72 sm:h-80 w-full">
+                <div class="relative flex-1 min-h-[340px] w-full">
                     <canvas id="priceChart"></canvas>
                 </div>
 
-                {{-- 5m Visual Timeline Scrubber with Left/Right Arrows & Timestamps --}}
-                <div class="mt-3 pt-3 border-t border-slate-800">
-                    <div class="text-[11px] text-slate-400 mb-2 flex justify-between items-center gap-2">
-                        <span>5-Minute Bar Confluence Timeline (Click any time block or use arrows)</span>
+                {{-- 5m Visual Timeline Scrubber --}}
+                <div class="mt-2.5 pt-2.5 border-t border-slate-800 shrink-0">
+                    <div class="text-[11px] text-slate-400 mb-1.5 flex justify-between items-center gap-2">
+                        <span>5-Minute Bar Confluence Timeline</span>
                         <div class="flex items-center gap-2">
                             <span id="scrubber-hint" class="text-cyan-300 font-semibold">Latest Bar Selected</span>
                             <div class="flex items-center gap-1">
-                                <button id="btn-prev-bar" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs cursor-pointer" title="Previous 5m Bar (Left Arrow)">&larr;</button>
-                                <button id="btn-next-bar" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs cursor-pointer" title="Next 5m Bar (Right Arrow)">&rarr;</button>
+                                <button id="btn-prev-bar" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs cursor-pointer">&larr;</button>
+                                <button id="btn-next-bar" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs cursor-pointer">&rarr;</button>
                             </div>
                         </div>
                     </div>
-                    <div id="timeline-scrubber" class="flex items-end gap-1 overflow-x-auto lab-scroll pb-1.5"></div>
+                    <div id="timeline-scrubber" class="flex items-end gap-1 overflow-x-auto lab-scroll pb-1"></div>
                 </div>
-            </div>
-
-            {{-- Enterprise Alert History Feed (2-Column Time | Events, Latest First) --}}
-            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-sm font-semibold text-slate-200">Enterprise Alert Log (Filtered &ge; <span id="alert-min-level-label">{{ $settings->min_alert_level }}</span>%)</h2>
-                    <span id="alert-count-badge" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-300">0 alerts</span>
-                </div>
-                <div class="grid grid-cols-12 gap-3 px-2 py-1.5 border-b border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    <div class="col-span-2 sm:col-span-1">Time</div>
-                    <div class="col-span-10 sm:col-span-11">Events (Latest at Top)</div>
-                </div>
-                <div id="alert-feed" class="divide-y divide-slate-800/80 max-h-80 overflow-y-auto lab-scroll"></div>
             </div>
         </div>
 
         {{-- RIGHT COLUMN: Full-Height Aligned Volume · Delta · TPO Profile --}}
-        <div class="xl:col-span-4 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col">
-            <div class="flex items-center justify-between mb-2">
-                <h2 class="text-sm font-semibold text-slate-200">Volume &middot; Delta &middot; TPO Profile</h2>
+        <div class="xl:col-span-4 bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 flex flex-col min-h-0">
+            <div class="flex items-center justify-between mb-2 shrink-0">
+                <h2 class="text-sm font-bold text-white">Volume &middot; Delta &middot; TPO Profile</h2>
                 <span class="text-[10px] text-slate-400">Stacked = LVN + 1-TPO + Delta</span>
             </div>
-            {{-- Sticky Column Headers for Alignment --}}
-            <div class="grid grid-cols-12 items-center gap-1.5 px-2 py-1.5 mb-1 rounded bg-slate-950 border border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div class="grid grid-cols-12 items-center gap-1.5 px-2 py-1.5 mb-1 rounded bg-slate-950 border border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
                 <div class="col-span-2">Price</div>
                 <div class="col-span-3 text-orange-300">Volume</div>
                 <div class="col-span-3 text-emerald-300">Delta</div>
                 <div class="col-span-2 text-amber-300">TPO</div>
                 <div class="col-span-2 text-right">Flag</div>
             </div>
-            <div id="profile-visualizer" class="flex-1 space-y-1 pr-1 text-[11px]">
+            <div id="profile-visualizer" class="flex-1 overflow-y-auto lab-scroll space-y-1 pr-1 text-[11px]">
                 <div class="text-slate-500 text-center py-12">Waiting for profile data...</div>
             </div>
         </div>
+    </div>
+
+    {{-- Floating Enterprise Alert Log Widget (Toggleable, does not push chart off screen) --}}
+    <div id="floating-alert-widget" class="fixed bottom-4 left-4 z-40 w-[680px] max-w-[94vw] bg-slate-950/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl hidden flex-col overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white">Enterprise Alert Log</span>
+                <span class="text-[10px] text-slate-400">(Filtered &ge; <span id="alert-min-level-label">{{ $settings->min_alert_level }}</span>%)</span>
+            </div>
+            <button id="btn-close-alerts-widget" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold cursor-pointer">&times;</button>
+        </div>
+        <div class="grid grid-cols-12 gap-3 px-3 py-1.5 border-b border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-950">
+            <div class="col-span-2">Time</div>
+            <div class="col-span-10">Events (Latest at Top)</div>
+        </div>
+        <div id="alert-feed" class="divide-y divide-slate-800/80 max-h-72 overflow-y-auto lab-scroll p-2"></div>
     </div>
 
     {{-- Slide-out Enterprise Settings Drawer --}}
@@ -621,18 +623,24 @@
 
         document.getElementById('kpi-overall-score').textContent = `${snap.overall_score}%`;
         document.getElementById('kpi-score-ring').setAttribute('stroke-dasharray', `${snap.overall_score}, 100`);
-        document.getElementById('kpi-trigger-source').textContent = `Trigger: ${snap.trigger_source}`;
+        document.getElementById('kpi-trigger-source').textContent = (snap.trigger_source || 'WAIT').replaceAll('_', ' ');
         document.getElementById('kpi-bar-time').textContent = snap.bar_time;
         document.getElementById('kpi-price-close').textContent = `Close: ${snap.close}`;
-        document.getElementById('kpi-active-count').textContent = snap.active_patterns_count;
-        document.getElementById('kpi-bias-pill').textContent = `Bias: ${snap.bias}`;
         document.getElementById('kpi-net-delta').textContent = snap.net_delta.toLocaleString();
-        document.getElementById('kpi-net-delta').className = `text-xl font-bold mt-1 ${snap.net_delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('kpi-net-delta').className = `text-xl font-black leading-tight ${snap.net_delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
         document.getElementById('kpi-cvd').textContent = `CVD: ${snap.cvd.toLocaleString()}`;
 
         const lv = snap.levels_json || {};
         document.getElementById('kpi-poc').textContent = `POC: ${lv.poc ?? '--'}`;
         document.getElementById('kpi-pdhl').textContent = `PDH: ${lv.pdh ?? '--'} | PDL: ${lv.pdl ?? '--'}`;
+
+        const ep = lv.entry_price ?? snap.close;
+        const isBull = snap.bias === 'BULLISH';
+        const isBear = snap.bias === 'BEARISH';
+        const sl = isBull ? (ep - 25).toFixed(1) : (isBear ? (ep + 25).toFixed(1) : '--');
+        const t1 = isBull ? (ep + 20).toFixed(1) : (isBear ? (ep - 20).toFixed(1) : '--');
+        document.getElementById('kpi-entry-price').textContent = snap.signal_action === 'WAIT' || snap.signal_action === 'VETO' ? 'Entry: WAIT' : `Entry: ${ep}`;
+        document.getElementById('kpi-sl-t1').textContent = `SL: ${sl} | T1: ${t1}`;
 
         const tierBadge = document.getElementById('kpi-tier-badge');
         const tier = lv.alert_tier || 'NONE';
@@ -914,47 +922,50 @@
         const snap = state.timeline[state.selectedIdx];
         const container = document.getElementById('pattern-matrix');
         const patterns = snap?.patterns_json || [];
-        container.innerHTML = patterns.map(p => {
-            const border = !p.enabled ? 'border-slate-800 opacity-50' :
-                           p.solo_triggered ? 'border-emerald-400 bg-emerald-500/10 pulse-active' :
-                           p.active ? 'border-cyan-500/60 bg-cyan-500/5' : 'border-slate-800 bg-slate-900/90';
-            const dirColor = p.direction === 'BULLISH' ? 'text-emerald-400' : (p.direction === 'BEARISH' ? 'text-rose-400' : 'text-slate-500');
-            const barColor = p.score >= p.min_individual_score ? 'bg-emerald-400' : (p.active ? 'bg-cyan-400' : 'bg-slate-600');
+        const activeNonProfile = patterns.filter(p => p.enabled && p.active && p.id !== 'stacked_absorption').sort((a, b) => b.score - a.score);
+        const leadPat = activeNonProfile[0] || null;
+        const profPat = patterns.find(p => p.id === 'stacked_absorption') || null;
+
+        const renderSpotCard = (title, p, emptyText) => {
+            if (!p || !p.active) {
+                return `
+                    <div class="rounded-xl border border-slate-800 bg-slate-900/95 px-4 py-2.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${title}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-semibold">IDLE</span>
+                        </div>
+                        <div class="text-base font-bold text-slate-500 my-1">${emptyText}</div>
+                        <div class="text-[11px] text-slate-500 truncate">${p?.reason || 'Waiting for setup...'}</div>
+                    </div>
+                `;
+            }
+            const isBull = p.direction === 'BULLISH';
+            const border = p.solo_triggered ? 'border-emerald-400 bg-emerald-500/10' : 'border-cyan-500/60 bg-cyan-500/5';
+            const dirCls = isBull ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300';
+            const extraCount = title === 'Active Signal Pattern' && activeNonProfile.length > 1 ? ` (+${activeNonProfile.length - 1} more)` : '';
             return `
-                <div class="rounded-xl border p-3 flex flex-col justify-between ${border}">
-                    <div>
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="text-xs font-bold text-white truncate">${p.short}</span>
-                            <label class="inline-flex items-center cursor-pointer" title="Toggle ${p.name}">
-                                <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="window.__togglePattern('${p.id}', this.checked)" class="accent-cyan-500 cursor-pointer">
-                            </label>
-                        </div>
-                        <div class="text-[10px] text-slate-400 truncate mt-0.5">${p.name}</div>
+                <div class="rounded-xl border px-4 py-2.5 flex flex-col justify-between ${border}">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">${title}${extraCount}</span>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${dirCls}">${p.direction}</span>
                     </div>
-
-                    <div class="my-2.5">
-                        <div class="flex items-baseline justify-between">
-                            <span class="text-xl font-extrabold text-white">${p.score}%</span>
-                            <span class="text-[10px] font-semibold ${dirColor}">${p.direction}</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden">
-                            <div class="h-full ${barColor} transition-all duration-300" style="width:${p.score}%"></div>
-                        </div>
+                    <div class="flex items-baseline justify-between gap-2 my-0.5">
+                        <span class="text-base font-extrabold text-white truncate">${p.name}</span>
+                        <span class="text-xl font-black text-emerald-300 shrink-0">${p.score}%</span>
                     </div>
-
-                    <div class="text-[10px] text-slate-400 flex items-center justify-between border-t border-slate-800/80 pt-1.5">
-                        <span>W:${p.weight} · Min:${p.min_individual_score}</span>
-                        ${p.solo_triggered ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">SOLO</span>' : ''}
-                    </div>
-                    <div class="text-[10px] text-slate-300 mt-1 truncate" title="${p.reason}">${p.reason}</div>
+                    <div class="text-[11px] text-slate-300 truncate" title="${p.reason}">${p.reason}</div>
                 </div>
             `;
-        }).join('');
+        };
+
+        container.innerHTML =
+            renderSpotCard('Active Signal Pattern', leadPat, 'No Active Pattern') +
+            renderSpotCard('Profile + Absorption', profPat, 'No Stacked Absorption');
     }
 
     function renderAlertFeed(scrollToSelected = false) {
         document.getElementById('alert-min-level-label').textContent = state.settings.min_alert_level;
-        document.getElementById('alert-count-badge').textContent = `${state.alerts.length} alerts`;
+        document.getElementById('alert-count-badge').textContent = `${state.alerts.length}`;
         const el = document.getElementById('alert-feed');
         if (!state.alerts.length) {
             el.innerHTML = '<div class="text-xs text-slate-500 py-6 text-center">No alerts above minimum level yet.</div>';
@@ -1129,6 +1140,16 @@
             localStorage.setItem('ofl_chart_mode', state.chartMode);
             renderPriceChart();
         });
+    });
+
+    const alertWidget = document.getElementById('floating-alert-widget');
+    document.getElementById('btn-toggle-alerts-widget').addEventListener('click', () => {
+        alertWidget.classList.toggle('hidden');
+        alertWidget.classList.toggle('flex');
+    });
+    document.getElementById('btn-close-alerts-widget').addEventListener('click', () => {
+        alertWidget.classList.add('hidden');
+        alertWidget.classList.remove('flex');
     });
 
     document.getElementById('btn-run-analyze').addEventListener('click', () => loadAnalysis(true));
