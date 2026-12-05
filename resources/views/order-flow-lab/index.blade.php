@@ -87,7 +87,10 @@
 
             {{-- Signal Action --}}
             <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Action (<span id="kpi-bar-time">--:--</span>)</div>
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Action (<span id="kpi-bar-time">--:--</span>)</span>
+                    <span id="kpi-tier-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">WAIT</span>
+                </div>
                 <div id="kpi-action-badge" class="my-1 inline-flex w-fit items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-800 text-slate-300">WAIT</div>
                 <div id="kpi-price-close" class="text-[10px] text-slate-400 truncate">Close: --</div>
             </div>
@@ -322,19 +325,23 @@
     };
 
     // Enterprise Toast Notification (Zero native alert/confirm)
-    function showEnterpriseToast(title, subtitle, severity = 'info', meta = null) {
+    function showEnterpriseToast(title, subtitle, severity = 'info', meta = null, tier = null) {
         const stack = document.getElementById('lab-toast-stack');
         while (stack.children.length >= 3) {
             stack.lastElementChild.remove();
         }
         const colors = {
+            diamond: 'border-cyan-400 bg-slate-900/95 text-cyan-200 ring-1 ring-cyan-400/50',
+            golden: 'border-amber-400 bg-slate-900/95 text-amber-200 ring-1 ring-amber-400/40',
+            silver: 'border-slate-400 bg-slate-900/95 text-slate-200',
             bull: 'border-emerald-500/60 bg-slate-900/95 text-emerald-300',
             bear: 'border-rose-500/60 bg-slate-900/95 text-rose-300',
             warn: 'border-amber-500/60 bg-slate-900/95 text-amber-300',
             info: 'border-cyan-500/60 bg-slate-900/95 text-cyan-300'
         };
+        const boxCls = tier === 'DIAMOND' ? colors.diamond : (tier === 'GOLDEN' ? colors.golden : (tier === 'SILVER' ? colors.silver : (colors[severity] || colors.info)));
         const el = document.createElement('div');
-        el.className = `pointer-events-auto rounded-xl border p-3.5 shadow-2xl backdrop-blur-md transition-all ${colors[severity] || colors.info}`;
+        el.className = `pointer-events-auto rounded-xl border p-3.5 shadow-2xl backdrop-blur-md transition-all ${boxCls}`;
         el.innerHTML = `
             <div class="flex items-start justify-between gap-2">
                 <div class="font-bold text-xs">${title}</div>
@@ -344,10 +351,15 @@
             ${meta ? `<div class="mt-2 pt-2 border-t border-slate-800 text-[10px] text-slate-400 flex justify-between">${meta}</div>` : ''}
         `;
         stack.prepend(el);
-        setTimeout(() => el.remove(), 9000);
+        setTimeout(() => el.remove(), tier === 'DIAMOND' ? 14000 : 9000);
 
-        if (state.settings.sound_alerts_enabled && (severity === 'bull' || severity === 'bear')) {
-            playChime(severity === 'bull' ? 660 : 440);
+        if (state.settings.sound_alerts_enabled && (tier === 'DIAMOND' || tier === 'GOLDEN' || severity === 'bull' || severity === 'bear')) {
+            if (tier === 'DIAMOND') {
+                playChime(880);
+                setTimeout(() => playChime(1100), 180);
+            } else {
+                playChime(severity === 'bull' ? 660 : 440);
+            }
         }
     }
 
@@ -435,11 +447,13 @@
                 if (shown < 3 && !a.acknowledged_at) {
                     shown++;
                     const sev = a.direction === 'BULLISH' ? 'bull' : (a.direction === 'BEARISH' ? 'bear' : 'warn');
+                    const tier = a.details_json?.alert_tier || (a.alert_type?.startsWith('DIAMOND') ? 'DIAMOND' : (a.alert_type?.startsWith('GOLDEN') ? 'GOLDEN' : (a.alert_type?.startsWith('SILVER') ? 'SILVER' : null)));
                     showEnterpriseToast(
                         `${a.alert_time} · ${a.title}`,
-                        `Price: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'}`,
+                        `Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'}`,
                         sev,
-                        `<span>Type: ${a.alert_type}</span><span>Score: ${a.score}%</span>`
+                        `<span>Zone: ${a.details_json?.time_zone ?? '--'}</span><span>Score: ${a.score}%</span>`,
+                        tier
                     );
                 }
             }
@@ -474,6 +488,23 @@
         const lv = snap.levels_json || {};
         document.getElementById('kpi-poc').textContent = `POC: ${lv.poc ?? '--'}`;
         document.getElementById('kpi-pdhl').textContent = `PDH: ${lv.pdh ?? '--'} | PDL: ${lv.pdl ?? '--'}`;
+
+        const tierBadge = document.getElementById('kpi-tier-badge');
+        const tier = lv.alert_tier || 'NONE';
+        const tz = lv.time_zone || '';
+        if (tier === 'DIAMOND') {
+            tierBadge.textContent = '💎 DIAMOND';
+            tierBadge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/50';
+        } else if (tier === 'GOLDEN') {
+            tierBadge.textContent = '🥇 GOLDEN';
+            tierBadge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50';
+        } else if (tier === 'SILVER') {
+            tierBadge.textContent = '🥈 SILVER';
+            tierBadge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 border border-slate-500/50';
+        } else {
+            tierBadge.textContent = tz === 'DEAD_ZONE' ? '⛔ DEAD' : (tz || 'WAIT');
+            tierBadge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
+        }
 
         const act = document.getElementById('kpi-action-badge');
         act.textContent = snap.signal_action;
@@ -717,8 +748,11 @@
             const eventsHtml = items.map(a => {
                 const isBull = a.direction === 'BULLISH';
                 const cls = isBull ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5';
-                const badge = a.alert_type === 'CONFLUENCE_TRIGGER' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-bold">CONFLUENCE</span>' :
-                              a.alert_type === 'SOLO_TRIGGER' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">SOLO</span>' : '';
+                const tier = a.details_json?.alert_tier || '';
+                const badge = tier === 'DIAMOND' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 font-bold">💎 DIAMOND</span>' :
+                              tier === 'GOLDEN' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50 font-bold">🥇 GOLDEN</span>' :
+                              tier === 'SILVER' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-bold">🥈 SILVER</span>' :
+                              (a.alert_type === 'CONFLUENCE_TRIGGER' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-bold">CONFLUENCE</span>' : '');
                 return `
                     <div class="rounded-lg border px-3 py-2 text-xs ${cls}">
                         <div class="flex items-center justify-between gap-2">

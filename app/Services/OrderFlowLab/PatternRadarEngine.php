@@ -184,6 +184,8 @@ class PatternRadarEngine
                 'patterns_json'         => $eval['patterns'],
                 'levels_json'           => [
                     'vwap'          => $sessionVwap,
+                    'time_zone'     => $eval['time_zone'],
+                    'alert_tier'    => $eval['alert_tier'],
                     'stk_bull'      => $breadth['stk_bull'],
                     'stk_bear'      => $breadth['stk_bear'],
                     'opt_bull'      => $breadth['opt_bull'],
@@ -227,7 +229,7 @@ class PatternRadarEngine
                         'trade_date'   => $date,
                         'alert_time'   => $barTime,
                         'symbol'       => $symbol,
-                        'alert_type'   => $eval['trigger_source'] === 'FII_DII_85' ? 'CONFLUENCE_TRIGGER' : ($pat['solo_triggered'] ? 'SOLO_TRIGGER' : 'PATTERN_PASS'),
+                        'alert_type'   => $eval['alert_tier'] . '_ALERT',
                         'pattern_id'   => $pat['id'],
                         'direction'    => $pat['direction'],
                         'score'        => $pat['score'],
@@ -235,8 +237,10 @@ class PatternRadarEngine
                         'sl_price'     => $eval['sl_price'],
                         't1_price'     => $eval['t1_price'],
                         't2_price'     => $eval['t2_price'],
-                        'title'        => "{$patAction} ({$pat['score']}%) — {$pat['name']} · {$pat['reason']}",
+                        'title'        => "[{$eval['alert_tier']}] {$patAction} ({$pat['score']}%) — {$pat['name']} · {$pat['reason']}",
                         'details_json' => [
+                            'alert_tier'     => $eval['alert_tier'],
+                            'time_zone'      => $eval['time_zone'],
                             'trigger_source' => $eval['trigger_source'],
                             'net_delta'      => $netDelta,
                             'poc'            => $profile['poc'],
@@ -249,15 +253,16 @@ class PatternRadarEngine
                     ];
                 }
 
-                if (in_array($eval['trigger_source'], ['OVERALL_CONFLUENCE', 'FII_DII_85'], true) && $eval['overall_score'] >= $settings->min_alert_level && $eval['bias'] !== 'NEUTRAL') {
+                if ($eval['alert_tier'] !== 'NONE' && $eval['overall_score'] >= $settings->min_alert_level && $eval['bias'] !== 'NEUTRAL') {
                     $stkPct = $eval['bias'] === 'BULLISH' ? $breadth['stk_bull'] : $breadth['stk_bear'];
                     $optPct = $eval['bias'] === 'BULLISH' ? $breadth['opt_bull'] : $breadth['opt_bear'];
                     $entryLabel = ($settings->use_50pct_pullback_entry ?? true) ? '50% PB Limit' : 'Close';
+                    $tierIcon = $eval['alert_tier'] === 'DIAMOND' ? '💎 DIAMOND' : ($eval['alert_tier'] === 'GOLDEN' ? '🥇 GOLDEN' : '🥈 SILVER');
                     $barAlerts[] = [
                         'trade_date'   => $date,
                         'alert_time'   => $barTime,
                         'symbol'       => $symbol,
-                        'alert_type'   => 'CONFLUENCE_TRIGGER',
+                        'alert_type'   => $eval['alert_tier'] . '_ALERT',
                         'pattern_id'   => 'overall_confluence',
                         'direction'    => $eval['bias'],
                         'score'        => $eval['overall_score'],
@@ -265,8 +270,10 @@ class PatternRadarEngine
                         'sl_price'     => $eval['sl_price'],
                         't1_price'     => $eval['t1_price'],
                         't2_price'     => $eval['t2_price'],
-                        'title'        => "FII/DII {$eval['signal_action']} ({$eval['overall_score']}%) · Stk {$stkPct}% / Opt {$optPct}% [{$entryLabel}]",
+                        'title'        => "{$tierIcon} {$eval['signal_action']} ({$eval['overall_score']}%) · {$eval['time_zone']} · Stk {$stkPct}%/Opt {$optPct}% [{$entryLabel}]",
                         'details_json' => [
+                            'alert_tier'      => $eval['alert_tier'],
+                            'time_zone'       => $eval['time_zone'],
                             'active_patterns' => $eval['active_count'],
                             'trigger_source'  => $eval['trigger_source'],
                             'net_delta'       => $netDelta,
@@ -532,62 +539,106 @@ class PatternRadarEngine
         $minAligned = (int) ($settings->min_aligned_patterns ?? 2);
 
         $barTime = $bar['time_str'] ?? '';
+        $timeZone = $this->classifyTimeZone($barTime);
         $candleRange = $high - $low;
         $inTimeWindow = ! $morningOnly || ($barTime >= '09:30' && $barTime <= '12:00');
         $rangeOk = $candleRange <= $maxRange;
 
         $fiiDir = 'NEUTRAL';
+        $fiiTier4Dir = 'NEUTRAL';
         if ($breadth['has_data']) {
             if ($breadth['stk_bull'] >= $minStk && $breadth['opt_bull'] >= $minOpt) {
                 $fiiDir = 'BULLISH';
             } elseif ($breadth['stk_bear'] >= $minStk && $breadth['opt_bear'] >= $minOpt) {
                 $fiiDir = 'BEARISH';
             }
+            if ($breadth['stk_bull'] >= 80 && $breadth['opt_bull'] >= 65) {
+                $fiiTier4Dir = 'BULLISH';
+            } elseif ($breadth['stk_bear'] >= 80 && $breadth['opt_bear'] >= 65) {
+                $fiiTier4Dir = 'BEARISH';
+            }
         }
+
+        // Count aligned patterns per direction for Pure 7-Tech Time-Slot Tiers
+        $bullPats = []; $bearPats = [];
+        foreach ($results as $id => $r) {
+            if ($r['enabled'] && $r['active']) {
+                if ($r['direction'] === 'BULLISH') $bullPats[] = $id;
+                elseif ($r['direction'] === 'BEARISH') $bearPats[] = $id;
+            }
+        }
+        $patDir = count($bullPats) > count($bearPats) ? 'BULLISH' : (count($bearPats) > count($bullPats) ? 'BEARISH' : 'NEUTRAL');
+        $patAlignedList = $patDir === 'BULLISH' ? $bullPats : ($patDir === 'BEARISH' ? $bearPats : []);
+        $patCount = count($patAlignedList);
 
         $signalAction = 'WAIT';
         $triggerSource = 'NONE';
+        $alertTier = 'NONE';
 
-        if ($strictMode && $breadth['has_data']) {
-            // Proven 85.7% WR FII/DII Institutional Core
-            if ($fiiDir !== 'NEUTRAL' && $inTimeWindow && $rangeOk) {
-                $isB = $fiiDir === 'BULLISH';
-                $vwapDist = $isB ? ($close - $sessionVwap) : ($sessionVwap - $close);
-                $vwapPass = ! $reqVwap || ($vwapDist >= 10 && $vwapDist <= 120);
-                $deltaPass = ! $reqDelta || ($isB ? ($netDelta > 0 && $cvdSlope > 0) : ($netDelta < 0 && $cvdSlope < 0));
+        // 1. Check DIAMOND: FII/DII 85%+ Core OR Golden-1 (09:30-10:00) Pure 7-Tech Sniper
+        if ($fiiDir !== 'NEUTRAL' && $inTimeWindow && $rangeOk) {
+            $isB = $fiiDir === 'BULLISH';
+            $vwapDist = $isB ? ($close - $sessionVwap) : ($sessionVwap - $close);
+            $vwapPass = ! $reqVwap || ($vwapDist >= 10 && $vwapDist <= 120);
+            $deltaPass = ! $reqDelta || ($isB ? ($netDelta > 0 && $cvdSlope > 0) : ($netDelta < 0 && $cvdSlope < 0));
+            if ($vwapPass && $deltaPass) {
+                $bias = $fiiDir;
+                $overallScore = max($overallScore, 92);
+                $signalAction = $isB ? 'BUY_CE' : 'BUY_PE';
+                $triggerSource = 'FII_DII_85';
+                $alertTier = 'DIAMOND';
+            }
+        }
 
-                if ($vwapPass && $deltaPass) {
-                    $bias = $fiiDir;
-                    $overallScore = max($overallScore, 90);
+        if ($alertTier === 'NONE' && $patDir !== 'NEUTRAL' && $timeZone !== 'DEAD_ZONE') {
+            $isB = $patDir === 'BULLISH';
+            $vwapDist = $isB ? ($close - $sessionVwap) : ($sessionVwap - $close);
+            $vwapPass = ! $reqVwap || ($vwapDist >= 10 && $vwapDist <= 120);
+            $deltaPass = ! $reqDelta || ($isB ? ($netDelta > 0) : ($netDelta < 0));
+
+            if ($vwapPass && $deltaPass) {
+                $hasTrap = in_array('trap_vs_breakout', $patAlignedList, true);
+                $hasStacked = in_array('stacked_absorption', $patAlignedList, true);
+
+                if ($timeZone === 'GOLDEN_1' && ($hasTrap || $hasStacked || $patCount >= 2)) {
+                    $bias = $patDir;
+                    $overallScore = max($overallScore, 86);
                     $signalAction = $isB ? 'BUY_CE' : 'BUY_PE';
-                    $triggerSource = 'FII_DII_85';
+                    $triggerSource = 'GOLDEN_1_SNIPER';
+                    $alertTier = 'DIAMOND';
+                } elseif (($timeZone === 'GOLDEN_2' && $patCount >= 2) || ($timeZone === 'GOOD' && $patCount >= 1)) {
+                    $bias = $patDir;
+                    $overallScore = max($overallScore, 78);
+                    $signalAction = $isB ? 'BUY_CE' : 'BUY_PE';
+                    $triggerSource = $timeZone === 'GOLDEN_2' ? 'GOLDEN_2_WINDOW' : 'GOOD_WINDOW';
+                    $alertTier = 'GOLDEN';
+                } elseif ($timeZone === 'NEUTRAL' && $patCount >= 2) {
+                    $bias = $patDir;
+                    $overallScore = max($overallScore, 68);
+                    $signalAction = $isB ? 'BUY_CE' : 'BUY_PE';
+                    $triggerSource = 'NEUTRAL_CONFLUENCE';
+                    $alertTier = 'SILVER';
                 }
             }
-        } else {
-            // Non-strict or no-breadth fallback
-            $alignedInBias = $bias === 'NEUTRAL' ? 0 : count(array_filter(
-                $results,
-                fn ($r) => $r['enabled'] && $r['active'] && $r['direction'] === $bias
-            ));
-            $vwapPass = ! $reqVwap || $bias === 'NEUTRAL' || ($bias === 'BULLISH' ? $close >= $sessionVwap : $close <= $sessionVwap);
-            $deltaPass = ! $reqDelta || $bias === 'NEUTRAL' || ($bias === 'BULLISH' ? $netDelta > 0 : $netDelta < 0);
+        }
 
-            if ($inChop50 && $overallScore < $settings->min_overall_score) {
-                $signalAction = 'VETO';
-            } elseif ($overallScore >= $settings->min_overall_score && $bias !== 'NEUTRAL' && (! $strictMode || ($alignedInBias >= $minAligned && $vwapPass && $deltaPass))) {
-                $signalAction = $bias === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
-                $triggerSource = 'OVERALL_CONFLUENCE';
-            } elseif ($bestSolo && ! $inChop50) {
-                $soloBias = $bestSolo['direction'];
-                $soloVwapPass = ! $reqVwap || ($soloBias === 'BULLISH' ? $close >= $sessionVwap : $close <= $sessionVwap);
-                $soloDeltaPass = ! $reqDelta || ($soloBias === 'BULLISH' ? $netDelta > 0 : $netDelta < 0);
-                if (! $strictMode || ($soloVwapPass && $soloDeltaPass)) {
-                    $bias = $soloBias;
-                    $overallScore = max($overallScore, $bestSolo['score']);
-                    $signalAction = $bias === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
-                    $triggerSource = 'SOLO_PATTERN';
-                }
+        // Fallback Golden for FII/DII Tier 4 (Stk>=80 + Opt>=65) outside Dead Zones
+        if ($alertTier === 'NONE' && $fiiTier4Dir !== 'NEUTRAL' && $timeZone !== 'DEAD_ZONE' && $rangeOk) {
+            $isB = $fiiTier4Dir === 'BULLISH';
+            $vwapDist = $isB ? ($close - $sessionVwap) : ($sessionVwap - $close);
+            $vwapPass = ! $reqVwap || ($vwapDist >= 10 && $vwapDist <= 120);
+            $deltaPass = ! $reqDelta || ($isB ? ($netDelta > 0 && $cvdSlope > 0) : ($netDelta < 0 && $cvdSlope < 0));
+            if ($vwapPass && $deltaPass) {
+                $bias = $fiiTier4Dir;
+                $overallScore = max($overallScore, 76);
+                $signalAction = $isB ? 'BUY_CE' : 'BUY_PE';
+                $triggerSource = 'FII_DII_TIER4';
+                $alertTier = 'GOLDEN';
             }
+        }
+
+        if ($alertTier === 'NONE' && ($timeZone === 'DEAD_ZONE' || ($inChop50 && $overallScore < $settings->min_overall_score))) {
+            $signalAction = 'VETO';
         }
 
         // Lead pattern name for UI & alerts
@@ -611,6 +662,8 @@ class PatternRadarEngine
             'bias'              => $bias,
             'signal_action'     => $signalAction,
             'trigger_source'    => $triggerSource,
+            'alert_tier'        => $alertTier,
+            'time_zone'         => $timeZone,
             'active_count'      => $activeCount,
             'lead_pattern_id'   => $leadPattern['id'] ?? 'fii_dii_85',
             'lead_pattern_name' => $leadPattern['name'] ?? 'FII/DII Breadth+VWAP+Delta',
@@ -620,6 +673,23 @@ class PatternRadarEngine
             't2_price'          => $t2Price,
             'patterns'          => array_values($results),
         ];
+    }
+
+    private function classifyTimeZone(string $barTime): string
+    {
+        if ($barTime >= '09:30' && $barTime <= '10:00') {
+            return 'GOLDEN_1';
+        }
+        if ($barTime >= '13:05' && $barTime <= '13:30') {
+            return 'GOLDEN_2';
+        }
+        if ($barTime >= '11:05' && $barTime <= '11:30') {
+            return 'GOOD';
+        }
+        if (($barTime >= '10:05' && $barTime <= '10:30') || ($barTime >= '12:05' && $barTime <= '13:00') || ($barTime >= '13:35' && $barTime <= '14:00')) {
+            return 'NEUTRAL';
+        }
+        return 'DEAD_ZONE';
     }
 
     private function formatPatternResult(string $id, array $configs, int $score, string $direction, string $reason): array
