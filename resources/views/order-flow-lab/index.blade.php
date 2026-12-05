@@ -237,6 +237,33 @@
                 </label>
             </div>
 
+            {{-- Strict High-Accuracy Gates (3-5 Signals/Day) --}}
+            <div class="space-y-3 bg-slate-900/70 p-3.5 rounded-xl border border-emerald-500/30">
+                <div class="font-semibold text-emerald-400 uppercase tracking-wider text-[11px]">High-Accuracy Confirmation Gates (3–5/Day)</div>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="set-strict-mode" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-emerald-500" />
+                    <span class="text-slate-200 font-medium">Strict Mode (Default WAIT unless all gates pass)</span>
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="block">
+                        <span class="text-slate-400">Min Aligned Patterns</span>
+                        <input id="set-min-aligned" type="number" min="1" max="7" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">Cooldown (5m bars)</span>
+                        <input id="set-cooldown" type="number" min="0" max="20" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="set-req-vwap" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-emerald-500" />
+                    <span class="text-slate-300">Require Session VWAP Alignment (Above=CE / Below=PE)</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="set-req-delta" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-emerald-500" />
+                    <span class="text-slate-300">Require 5m Net Delta Alignment (+ve=CE / -ve=PE)</span>
+                </label>
+            </div>
+
             {{-- Per-Pattern Controls --}}
             <div class="space-y-3">
                 <div class="font-semibold text-indigo-400 uppercase tracking-wider text-[11px]">Per-Pattern Weights &amp; Solo Triggers</div>
@@ -457,8 +484,11 @@
             fill: false,
         }) : null;
 
+        const vwapSeries = state.timeline.map(s => s.levels_json?.vwap ?? null);
+
         const datasets = [
             { label: 'Futures Close', data: closes, borderColor: '#38bdf8', borderWidth: 2, pointRadius: 1.5, tension: 0.15 },
+            { label: 'VWAP', data: vwapSeries, borderColor: '#c084fc', borderWidth: 1.5, borderDash: [3, 3], pointRadius: 0, fill: false },
             { label: 'Selected', data: selectedPoints, borderColor: '#ffffff', backgroundColor: '#22d3ee', borderWidth: 3, pointRadius: 10, pointHoverRadius: 12, showLine: false },
             { label: 'BUY_CE', data: buyPoints, borderColor: '#10b981', backgroundColor: '#10b981', pointStyle: 'triangle', pointRadius: 7, showLine: false },
             { label: 'BUY_PE', data: sellPoints, borderColor: '#f43f5e', backgroundColor: '#f43f5e', pointStyle: 'rectRot', pointRadius: 7, showLine: false },
@@ -469,6 +499,7 @@
         ].filter(Boolean);
 
         const levelSpecs = [
+            { val: lv.vwap, label: 'VWAP', color: '#c084fc' },
             { val: lv.poc, label: 'POC', color: '#fbbf24' },
             { val: lv.pdh, label: 'PDH', color: '#f43f5e' },
             { val: lv.pdl, label: 'PDL', color: '#10b981' },
@@ -708,6 +739,11 @@
         document.getElementById('set-min-alert').value = s.min_alert_level;
         document.getElementById('set-refresh-sec').value = s.auto_refresh_sec;
         document.getElementById('set-sound').checked = !!s.sound_alerts_enabled;
+        document.getElementById('set-strict-mode').checked = s.strict_mode !== false;
+        document.getElementById('set-min-aligned').value = s.min_aligned_patterns ?? 2;
+        document.getElementById('set-cooldown').value = s.signal_cooldown_bars ?? 4;
+        document.getElementById('set-req-vwap').checked = s.require_vwap_alignment !== false;
+        document.getElementById('set-req-delta').checked = s.require_delta_alignment !== false;
 
         const list = document.getElementById('settings-pattern-list');
         const cfgs = s.pattern_configs || {};
@@ -782,6 +818,11 @@
             min_alert_level: parseInt(document.getElementById('set-min-alert').value, 10),
             auto_refresh_sec: parseInt(document.getElementById('set-refresh-sec').value, 10),
             sound_alerts_enabled: document.getElementById('set-sound').checked,
+            strict_mode: document.getElementById('set-strict-mode').checked,
+            min_aligned_patterns: parseInt(document.getElementById('set-min-aligned').value, 10),
+            signal_cooldown_bars: parseInt(document.getElementById('set-cooldown').value, 10),
+            require_vwap_alignment: document.getElementById('set-req-vwap').checked,
+            require_delta_alignment: document.getElementById('set-req-delta').checked,
             pattern_configs
         });
         toggleDrawer(false);

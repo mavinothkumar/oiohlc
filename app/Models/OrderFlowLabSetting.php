@@ -18,6 +18,11 @@ class OrderFlowLabSetting extends Model
         'min_alert_level',
         'sound_alerts_enabled',
         'auto_refresh_sec',
+        'strict_mode',
+        'min_aligned_patterns',
+        'require_vwap_alignment',
+        'require_delta_alignment',
+        'signal_cooldown_bars',
         'pattern_configs',
     ];
 
@@ -28,8 +33,13 @@ class OrderFlowLabSetting extends Model
         'min_individual_trigger' => 'integer',
         'min_overall_score'      => 'integer',
         'min_alert_level'        => 'integer',
-        'sound_alerts_enabled'   => 'boolean',
-        'auto_refresh_sec'       => 'integer',
-        'pattern_configs'        => 'array',
+        'sound_alerts_enabled'    => 'boolean',
+        'auto_refresh_sec'        => 'integer',
+        'strict_mode'             => 'boolean',
+        'min_aligned_patterns'    => 'integer',
+        'require_vwap_alignment'  => 'boolean',
+        'require_delta_alignment' => 'boolean',
+        'signal_cooldown_bars'    => 'integer',
+        'pattern_configs'         => 'array',
     ];
 }

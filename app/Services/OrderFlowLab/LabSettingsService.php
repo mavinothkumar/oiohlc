@@ -13,8 +13,8 @@ class LabSettingsService
             'short'                => 'PDH/PDL',
             'enabled'              => true,
             'weight'               => 18,
-            'min_individual_score' => 65,
-            'can_trigger_solo'     => true,
+            'min_individual_score' => 75,
+            'can_trigger_solo'     => false,
         ],
         'crt_reclaim' => [
             'id'                   => 'crt_reclaim',
@@ -22,8 +22,8 @@ class LabSettingsService
             'short'                => '1H CRT',
             'enabled'              => true,
             'weight'               => 15,
-            'min_individual_score' => 65,
-            'can_trigger_solo'     => true,
+            'min_individual_score' => 75,
+            'can_trigger_solo'     => false,
         ],
         'ict_2022_model' => [
             'id'                   => 'ict_2022_model',
@@ -31,7 +31,7 @@ class LabSettingsService
             'short'                => 'ICT 2022',
             'enabled'              => true,
             'weight'               => 18,
-            'min_individual_score' => 70,
+            'min_individual_score' => 75,
             'can_trigger_solo'     => true,
         ],
         'bpr_unicorn' => [
@@ -40,7 +40,7 @@ class LabSettingsService
             'short'                => 'BPR/Uni',
             'enabled'              => true,
             'weight'               => 15,
-            'min_individual_score' => 65,
+            'min_individual_score' => 75,
             'can_trigger_solo'     => true,
         ],
         'inducement_ob' => [
@@ -49,7 +49,7 @@ class LabSettingsService
             'short'                => 'Ind+OB',
             'enabled'              => true,
             'weight'               => 12,
-            'min_individual_score' => 65,
+            'min_individual_score' => 75,
             'can_trigger_solo'     => false,
         ],
         'trap_vs_breakout' => [
@@ -58,7 +58,7 @@ class LabSettingsService
             'short'                => 'Trap/BO',
             'enabled'              => true,
             'weight'               => 10,
-            'min_individual_score' => 65,
+            'min_individual_score' => 75,
             'can_trigger_solo'     => true,
         ],
         'stacked_absorption' => [
@@ -67,7 +67,7 @@ class LabSettingsService
             'short'                => 'Profile+Abs',
             'enabled'              => true,
             'weight'               => 12,
-            'min_individual_score' => 65,
+            'min_individual_score' => 75,
             'can_trigger_solo'     => true,
         ],
     ];
@@ -79,16 +79,21 @@ class LabSettingsService
 
         if (! $setting) {
             $setting = OrderFlowLabSetting::create([
-                'symbol'                 => $symbol,
-                'bin_size_pts'           => 10,
-                'tpo_period_mins'        => 30,
-                'eq_chop_buffer_pts'     => 25.0,
-                'min_individual_trigger' => 65,
-                'min_overall_score'      => 70,
-                'min_alert_level'        => 60,
-                'sound_alerts_enabled'   => true,
-                'auto_refresh_sec'       => 15,
-                'pattern_configs'        => self::DEFAULT_PATTERNS,
+                'symbol'                  => $symbol,
+                'bin_size_pts'            => 10,
+                'tpo_period_mins'         => 30,
+                'eq_chop_buffer_pts'      => 25.0,
+                'min_individual_trigger'  => 75,
+                'min_overall_score'       => 80,
+                'min_alert_level'         => 75,
+                'sound_alerts_enabled'    => true,
+                'auto_refresh_sec'        => 15,
+                'strict_mode'             => true,
+                'min_aligned_patterns'    => 2,
+                'require_vwap_alignment'  => true,
+                'require_delta_alignment' => true,
+                'signal_cooldown_bars'    => 4,
+                'pattern_configs'         => self::DEFAULT_PATTERNS,
             ]);
         } else {
             // Merge any newly added default patterns cleanly
@@ -119,6 +124,11 @@ class LabSettingsService
             'min_alert_level',
             'sound_alerts_enabled',
             'auto_refresh_sec',
+            'strict_mode',
+            'min_aligned_patterns',
+            'require_vwap_alignment',
+            'require_delta_alignment',
+            'signal_cooldown_bars',
         ];
 
         foreach ($fields as $f) {
