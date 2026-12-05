@@ -121,65 +121,63 @@
         </div>
     </div>
 
-    {{-- Clean Single-Row Top Strip: 5 Bold KPIs (7 cols) + 2 Smart Pattern Windows (5 cols) --}}
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 shrink-0 items-stretch">
-        {{-- 5 Bold KPI Cards --}}
-        <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            {{-- 1. Overall Score --}}
-            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <div>
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Overall Score</div>
-                    <div id="kpi-overall-score" class="text-2xl font-black text-white leading-tight mt-0.5">0%</div>
-                    <div id="kpi-trigger-source" class="text-[10px] text-cyan-300 font-medium mt-0.5">Scanning</div>
-                </div>
-                <div class="relative h-11 w-11 shrink-0">
-                    <svg class="h-11 w-11 -rotate-90" viewBox="0 0 36 36">
-                        <path class="text-slate-800" stroke="currentColor" stroke-width="4" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                        <path id="kpi-score-ring" class="text-cyan-400 transition-all duration-500" stroke="currentColor" stroke-width="4" stroke-dasharray="0, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                    </svg>
-                </div>
-            </div>
-
-            {{-- 2. Action & Tier --}}
-            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
-                <div class="flex items-center justify-between gap-1">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Bar <span id="kpi-bar-time" class="text-white">--:--</span></span>
-                    <span id="kpi-tier-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">WAIT</span>
-                </div>
-                <div id="kpi-action-badge" class="my-1 inline-flex w-fit items-center px-2.5 py-0.5 rounded-md text-sm font-black bg-slate-800 text-slate-300">WAIT</div>
-                <div id="kpi-price-close" class="text-[11px] font-medium text-slate-300">Close: --</div>
-            </div>
-
-            {{-- 3. Execution Levels (Entry / SL / T1) --}}
-            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Execution Plan</div>
-                <div id="kpi-entry-price" class="text-sm font-extrabold text-white">Entry: --</div>
-                <div id="kpi-sl-t1" class="text-[11px] font-medium text-slate-400">SL: -- | T1: --</div>
-            </div>
-
-            {{-- 4. 5m Delta & CVD --}}
-            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">5m Delta</div>
-                <div id="kpi-net-delta" class="text-xl font-black text-slate-200 leading-tight">0</div>
-                <div id="kpi-cvd" class="text-[11px] text-slate-400">CVD: 0</div>
-            </div>
-
-            {{-- 5. Key Institutional Levels --}}
-            <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-between">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Key Levels</div>
-                <div id="kpi-poc" class="text-sm font-extrabold text-amber-400">POC: --</div>
-                <div id="kpi-pdhl" class="text-[10px] font-medium text-slate-400">PDH: -- | PDL: --</div>
-            </div>
-        </div>
-
-        {{-- 2 Smart Signal Windows (5 cols): Window 1 = Active Triggered Pattern, Window 2 = Profile + Absorption --}}
-        <div id="pattern-matrix" class="xl:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-    </div>
-
-    {{-- Main Workspace: Left (8 cols) = Tall Price Chart + Scrubber | Right (4 cols) = Full-Height Volume/Delta/TPO Profile --}}
+    {{-- 2-Column Workspace: Left (8 cols) = KPIs + 2 Pattern Windows + Chart | Right (4 cols) = Full-Height Volume/Delta/TPO Profile from Top to Bottom --}}
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 flex-1 min-h-0 items-stretch">
-        {{-- LEFT COLUMN --}}
-        <div class="xl:col-span-8 flex flex-col min-h-0">
+        {{-- LEFT COLUMN (8 cols) --}}
+        <div class="xl:col-span-8 flex flex-col gap-2.5 min-h-0">
+            {{-- 5 Bold KPIs --}}
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 shrink-0">
+                {{-- 1. Overall Score --}}
+                <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Overall</div>
+                        <div id="kpi-overall-score" class="text-xl font-black text-white leading-tight mt-0.5">0%</div>
+                        <div id="kpi-trigger-source" class="text-[10px] text-cyan-300 font-medium truncate mt-0.5">Scanning</div>
+                    </div>
+                    <div class="relative h-10 w-10 shrink-0">
+                        <svg class="h-10 w-10 -rotate-90" viewBox="0 0 36 36">
+                            <path class="text-slate-800" stroke="currentColor" stroke-width="4" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                            <path id="kpi-score-ring" class="text-cyan-400 transition-all duration-500" stroke="currentColor" stroke-width="4" stroke-dasharray="0, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                        </svg>
+                    </div>
+                </div>
+
+                {{-- 2. Action & Tier --}}
+                <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3 py-2 flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Bar <span id="kpi-bar-time" class="text-white">--:--</span></span>
+                        <span id="kpi-tier-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">WAIT</span>
+                    </div>
+                    <div id="kpi-action-badge" class="my-0.5 inline-flex w-fit items-center px-2 py-0.5 rounded-md text-xs font-black bg-slate-800 text-slate-300">WAIT</div>
+                    <div id="kpi-price-close" class="text-[10px] font-medium text-slate-300">Close: --</div>
+                </div>
+
+                {{-- 3. Execution Levels (Entry / SL / T1) --}}
+                <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3 py-2 flex flex-col justify-between">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Execution</div>
+                    <div id="kpi-entry-price" class="text-xs font-extrabold text-white">Entry: --</div>
+                    <div id="kpi-sl-t1" class="text-[10px] font-medium text-slate-400">SL: -- | T1: --</div>
+                </div>
+
+                {{-- 4. 5m Delta & CVD --}}
+                <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3 py-2 flex flex-col justify-between">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">5m Delta</div>
+                    <div id="kpi-net-delta" class="text-lg font-black text-slate-200 leading-tight">0</div>
+                    <div id="kpi-cvd" class="text-[10px] text-slate-400">CVD: 0</div>
+                </div>
+
+                {{-- 5. Key Institutional Levels --}}
+                <div class="bg-slate-900/95 border border-slate-800 rounded-xl px-3 py-2 flex flex-col justify-between">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Key Levels</div>
+                    <div id="kpi-poc" class="text-xs font-extrabold text-amber-400">POC: --</div>
+                    <div id="kpi-pdhl" class="text-[10px] font-medium text-slate-400">PDH: -- | PDL: --</div>
+                </div>
+            </div>
+
+            {{-- 2 Smart Signal Windows inside Left Column --}}
+            <div id="pattern-matrix" class="grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0"></div>
+
+            {{-- Chart + Scrubber --}}
             <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 flex flex-col flex-1 min-h-0">
                 <div class="flex items-center justify-between mb-2 flex-wrap gap-2 shrink-0">
                     <div class="flex items-center gap-3 flex-wrap">
@@ -197,12 +195,12 @@
                         <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> POC / 50%</span>
                     </div>
                 </div>
-                <div class="relative flex-1 min-h-[340px] w-full">
+                <div class="relative flex-1 min-h-[280px] w-full">
                     <canvas id="priceChart"></canvas>
                 </div>
 
                 {{-- 5m Visual Timeline Scrubber --}}
-                <div class="mt-2.5 pt-2.5 border-t border-slate-800 shrink-0">
+                <div class="mt-2.5 pt-2 border-t border-slate-800 shrink-0">
                     <div class="text-[11px] text-slate-400 mb-1.5 flex justify-between items-center gap-2">
                         <span>5-Minute Bar Confluence Timeline</span>
                         <div class="flex items-center gap-2">
@@ -218,7 +216,7 @@
             </div>
         </div>
 
-        {{-- RIGHT COLUMN: Full-Height Aligned Volume · Delta · TPO Profile --}}
+        {{-- RIGHT COLUMN (4 cols): Full-Height Volume · Delta · TPO Profile from Top to Bottom --}}
         <div class="xl:col-span-4 bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-2 shrink-0">
                 <h2 class="text-sm font-bold text-white">Volume &middot; Delta &middot; TPO Profile</h2>
