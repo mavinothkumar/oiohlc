@@ -23,6 +23,53 @@
     {{-- Enterprise Toast Stack (No native JS alerts) --}}
     <div id="lab-toast-stack" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 w-80 sm:w-96 pointer-events-none"></div>
 
+    {{-- Persistent Critical Signal Modal (Stays open + Continuous Sound until closed/acknowledged) --}}
+    <div id="critical-signal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+        <div id="critical-modal-card" class="w-full max-w-lg rounded-2xl border-2 border-cyan-400 bg-slate-950 p-5 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="cm-tier-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">&#128142; DIAMOND ALERT</span>
+                        <span id="cm-time" class="font-mono text-xs font-bold text-slate-300">--:--</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-300 animate-pulse">LIVE ALARM</span>
+                    </div>
+                    <h3 id="cm-title" class="text-base font-bold text-white mt-2">Signal Title</h3>
+                </div>
+                <button id="cm-btn-close" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm font-bold cursor-pointer">&times;</button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2.5 my-4 text-center">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+                    <div class="text-[10px] uppercase text-slate-400">Entry (50% PB)</div>
+                    <div id="cm-entry" class="text-sm font-extrabold text-white mt-0.5">--</div>
+                </div>
+                <div class="bg-slate-900 border border-rose-500/30 rounded-xl p-2.5">
+                    <div class="text-[10px] uppercase text-rose-400">Stop Loss</div>
+                    <div id="cm-sl" class="text-sm font-extrabold text-rose-300 mt-0.5">--</div>
+                </div>
+                <div class="bg-slate-900 border border-emerald-500/30 rounded-xl p-2.5">
+                    <div class="text-[10px] uppercase text-emerald-400">Target 1</div>
+                    <div id="cm-t1" class="text-sm font-extrabold text-emerald-300 mt-0.5">--</div>
+                </div>
+                <div class="bg-slate-900 border border-emerald-500/30 rounded-xl p-2.5">
+                    <div class="text-[10px] uppercase text-emerald-400">Target 2</div>
+                    <div id="cm-t2" class="text-sm font-extrabold text-emerald-300 mt-0.5">--</div>
+                </div>
+            </div>
+
+            <div id="cm-details" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-900/70 border border-slate-800 rounded-xl p-3 mb-4 text-slate-300"></div>
+
+            <div class="flex items-center justify-end gap-2.5">
+                <button id="cm-btn-mute" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
+                    Mute Sound (Keep Open)
+                </button>
+                <button id="cm-btn-ack" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                    Acknowledge &amp; Stop Alarm
+                </button>
+            </div>
+        </div>
+    </div>
+
     {{-- Top Control Header --}}
     <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 mb-5 border-b border-slate-800/80">
         <div class="flex items-center gap-3 flex-wrap">
@@ -49,6 +96,10 @@
 
             <button id="btn-run-analyze" class="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition cursor-pointer">
                 Analyze &amp; Log
+            </button>
+
+            <button id="btn-replay-alarm" type="button" class="px-3 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-semibold transition cursor-pointer" title="Trigger persistent alarm modal for latest Diamond/Golden alert">
+                &#128276; Test Alarm
             </button>
 
             <button id="btn-auto-refresh" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 transition cursor-pointer">
@@ -321,7 +372,10 @@
         timer: null,
         seenAlertKeys: new Set(),
         isInitialLoad: true,
-        priceChart: null
+        priceChart: null,
+        alarmInterval: null,
+        activeModalAlert: null,
+        audioCtx: null
     };
 
     // Enterprise Toast Notification (Zero native alert/confirm)
@@ -365,18 +419,90 @@
 
     function playChime(freq) {
         try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+            if (!state.audioCtx) {
+                state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (state.audioCtx.state === 'suspended') {
+                state.audioCtx.resume();
+            }
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
             osc.type = 'sine';
             osc.frequency.value = freq;
-            gain.gain.setValueAtTime(0.06, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.12, state.audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + 0.3);
             osc.connect(gain);
-            gain.connect(ctx.destination);
+            gain.connect(state.audioCtx.destination);
             osc.start();
-            osc.stop(ctx.currentTime + 0.25);
+            osc.stop(state.audioCtx.currentTime + 0.3);
         } catch (e) {}
+    }
+
+    function stopAlarmLoop() {
+        if (state.alarmInterval) {
+            clearInterval(state.alarmInterval);
+            state.alarmInterval = null;
+        }
+    }
+
+    function startAlarmLoop(tier) {
+        stopAlarmLoop();
+        if (!state.settings.sound_alerts_enabled) return;
+        const ring = () => {
+            if (tier === 'DIAMOND') {
+                playChime(880);
+                setTimeout(() => playChime(1175), 180);
+            } else {
+                playChime(660);
+            }
+        };
+        ring();
+        state.alarmInterval = setInterval(ring, tier === 'DIAMOND' ? 1800 : 2500);
+    }
+
+    function openCriticalSignalModal(alertObj) {
+        if (!alertObj) return;
+        state.activeModalAlert = alertObj;
+        const tier = alertObj.details_json?.alert_tier || (alertObj.alert_type?.startsWith('DIAMOND') ? 'DIAMOND' : (alertObj.alert_type?.startsWith('GOLDEN') ? 'GOLDEN' : 'SILVER'));
+        const card = document.getElementById('critical-modal-card');
+        card.className = 'w-full max-w-lg rounded-2xl border-2 bg-slate-950 p-5 shadow-2xl ' + (
+            tier === 'DIAMOND' ? 'border-cyan-400 ring-2 ring-cyan-400/30' :
+            tier === 'GOLDEN' ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-400'
+        );
+
+        const badge = document.getElementById('cm-tier-badge');
+        badge.textContent = tier === 'DIAMOND' ? '💎 DIAMOND ALERT' : (tier === 'GOLDEN' ? '🥇 GOLDEN ALERT' : '🥈 SILVER ALERT');
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold ' + (
+            tier === 'DIAMOND' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50' :
+            tier === 'GOLDEN' ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50' : 'bg-slate-700 text-slate-200'
+        );
+
+        document.getElementById('cm-time').textContent = `${alertObj.trade_date || state.date} · ${alertObj.alert_time}`;
+        document.getElementById('cm-title').textContent = alertObj.title || '--';
+        document.getElementById('cm-entry').textContent = alertObj.price ?? '--';
+        document.getElementById('cm-sl').textContent = alertObj.sl_price ?? '--';
+        document.getElementById('cm-t1').textContent = alertObj.t1_price ?? '--';
+        document.getElementById('cm-t2').textContent = alertObj.t2_price ?? '--';
+
+        const d = alertObj.details_json || {};
+        document.getElementById('cm-details').innerHTML = `
+            <div><span class="text-slate-500 block text-[10px]">Time Zone</span><span class="font-semibold text-white">${d.time_zone ?? '--'}</span></div>
+            <div><span class="text-slate-500 block text-[10px]">Score</span><span class="font-semibold text-emerald-300">${alertObj.score}%</span></div>
+            <div><span class="text-slate-500 block text-[10px]">Net Delta</span><span class="font-semibold text-white">${(d.net_delta ?? 0).toLocaleString()}</span></div>
+            <div><span class="text-slate-500 block text-[10px]">POC / VWAP</span><span class="font-semibold text-amber-300">${d.poc ?? '--'} / ${d.vwap ?? '--'}</span></div>
+        `;
+
+        const modal = document.getElementById('critical-signal-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        startAlarmLoop(tier);
+    }
+
+    function closeCriticalSignalModal() {
+        stopAlarmLoop();
+        const modal = document.getElementById('critical-signal-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
     }
 
     async function loadAnalysis(isManual = false) {
@@ -419,6 +545,10 @@
                     `Logged ${state.timeline.length} 5m bars & ${state.alerts.length} alerts. Latest: ${latest?.bar_time ?? '--'} (${latest?.signal_action ?? 'WAIT'} ${latest?.overall_score ?? 0}%)`,
                     'info'
                 );
+                const topAlert = state.alerts.find(a => !a.acknowledged_at && (a.details_json?.alert_tier === 'DIAMOND' || a.details_json?.alert_tier === 'GOLDEN'));
+                if (topAlert) {
+                    openCriticalSignalModal(topAlert);
+                }
             }
         } catch (err) {
             showEnterpriseToast('Sync Error', err.message, 'warn');
@@ -440,21 +570,28 @@
             return;
         }
         let shown = 0;
+        let modalFired = false;
         for (const a of state.alerts) {
             const key = `${a.alert_time}_${a.alert_type}_${a.pattern_id}`;
             if (!state.seenAlertKeys.has(key)) {
                 state.seenAlertKeys.add(key);
-                if (shown < 3 && !a.acknowledged_at) {
-                    shown++;
-                    const sev = a.direction === 'BULLISH' ? 'bull' : (a.direction === 'BEARISH' ? 'bear' : 'warn');
+                if (!a.acknowledged_at) {
                     const tier = a.details_json?.alert_tier || (a.alert_type?.startsWith('DIAMOND') ? 'DIAMOND' : (a.alert_type?.startsWith('GOLDEN') ? 'GOLDEN' : (a.alert_type?.startsWith('SILVER') ? 'SILVER' : null)));
-                    showEnterpriseToast(
-                        `${a.alert_time} · ${a.title}`,
-                        `Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'}`,
-                        sev,
-                        `<span>Zone: ${a.details_json?.time_zone ?? '--'}</span><span>Score: ${a.score}%</span>`,
-                        tier
-                    );
+                    if (!modalFired && (tier === 'DIAMOND' || tier === 'GOLDEN')) {
+                        modalFired = true;
+                        openCriticalSignalModal(a);
+                    }
+                    if (shown < 3) {
+                        shown++;
+                        const sev = a.direction === 'BULLISH' ? 'bull' : (a.direction === 'BEARISH' ? 'bear' : 'warn');
+                        showEnterpriseToast(
+                            `${a.alert_time} · ${a.title}`,
+                            `Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'}`,
+                            sev,
+                            `<span>Zone: ${a.details_json?.time_zone ?? '--'}</span><span>Score: ${a.score}%</span>`,
+                            tier
+                        );
+                    }
                 }
             }
         }
@@ -895,6 +1032,24 @@
     });
 
     document.getElementById('btn-run-analyze').addEventListener('click', () => loadAnalysis(true));
+    document.getElementById('btn-replay-alarm').addEventListener('click', () => {
+        const target = state.alerts.find(a => a.details_json?.alert_tier === 'DIAMOND' || a.details_json?.alert_tier === 'GOLDEN') || state.alerts[0];
+        if (target) openCriticalSignalModal(target);
+        else showEnterpriseToast('No Alerts', 'No alerts found on this date to replay.', 'warn');
+    });
+    document.getElementById('cm-btn-close').addEventListener('click', closeCriticalSignalModal);
+    document.getElementById('cm-btn-mute').addEventListener('click', stopAlarmLoop);
+    document.getElementById('cm-btn-ack').addEventListener('click', async () => {
+        const al = state.activeModalAlert;
+        closeCriticalSignalModal();
+        if (al?.id) {
+            await fetch(`/api/order-flow-lab/alerts/${al.id}/ack`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf }
+            });
+            al.acknowledged_at = new Date().toISOString();
+        }
+    });
     document.getElementById('lab-symbol').addEventListener('change', () => { state.isInitialLoad = true; state.seenAlertKeys.clear(); loadAnalysis(true); });
     document.getElementById('lab-date').addEventListener('change', () => { state.isInitialLoad = true; state.seenAlertKeys.clear(); loadAnalysis(true); });
     document.getElementById('btn-prev-bar').addEventListener('click', () => window.__selectLabBar(state.selectedIdx - 1));
