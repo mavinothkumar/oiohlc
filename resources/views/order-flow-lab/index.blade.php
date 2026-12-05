@@ -66,53 +66,59 @@
         </div>
     </div>
 
-    {{-- KPI & Visual Confluence Strip --}}
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-        {{-- Overall Confluence Gauge --}}
-        <div class="col-span-2 lg:col-span-1 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
-            <div>
-                <div class="text-[11px] uppercase tracking-wider text-slate-400">Overall Score</div>
-                <div id="kpi-overall-score" class="text-3xl font-extrabold text-white mt-0.5">0%</div>
-                <div id="kpi-trigger-source" class="text-[11px] text-slate-400 mt-1">Scanning...</div>
+    {{-- Unified Top Strip: 5 KPIs + 7-Pattern Live Matrix in One Line --}}
+    <div class="grid grid-cols-1 2xl:grid-cols-12 gap-2.5 mb-4 items-stretch">
+        {{-- 5 Compact KPIs (5 cols on 2xl) --}}
+        <div class="2xl:col-span-5 grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {{-- Overall Confluence Gauge --}}
+            <div class="col-span-2 sm:col-span-1 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-1.5">
+                <div class="min-w-0">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Overall</div>
+                    <div id="kpi-overall-score" class="text-xl font-extrabold text-white mt-0.5">0%</div>
+                    <div id="kpi-trigger-source" class="text-[9px] text-slate-400 truncate mt-0.5">Scanning...</div>
+                </div>
+                <div class="relative h-10 w-10 shrink-0">
+                    <svg class="h-10 w-10 -rotate-90" viewBox="0 0 36 36">
+                        <path class="text-slate-800" stroke="currentColor" stroke-width="4" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                        <path id="kpi-score-ring" class="text-cyan-400 transition-all duration-500" stroke="currentColor" stroke-width="4" stroke-dasharray="0, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                    </svg>
+                </div>
             </div>
-            <div class="relative h-16 w-16">
-                <svg class="h-16 w-16 -rotate-90" viewBox="0 0 36 36">
-                    <path class="text-slate-800" stroke="currentColor" stroke-width="3.5" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                    <path id="kpi-score-ring" class="text-cyan-400 transition-all duration-500" stroke="currentColor" stroke-width="3.5" stroke-dasharray="0, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                </svg>
+
+            {{-- Signal Action --}}
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Action (<span id="kpi-bar-time">--:--</span>)</div>
+                <div id="kpi-action-badge" class="my-1 inline-flex w-fit items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-800 text-slate-300">WAIT</div>
+                <div id="kpi-price-close" class="text-[10px] text-slate-400 truncate">Close: --</div>
+            </div>
+
+            {{-- Active Patterns Count --}}
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Passed</div>
+                <div class="flex items-baseline gap-1">
+                    <span id="kpi-active-count" class="text-xl font-bold text-emerald-400">0</span>
+                    <span class="text-[10px] text-slate-500">/ 7</span>
+                </div>
+                <div id="kpi-bias-pill" class="text-[10px] text-slate-400 truncate">Bias: NEUTRAL</div>
+            </div>
+
+            {{-- Net Delta & CVD --}}
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">Delta / CVD</div>
+                <div id="kpi-net-delta" class="text-base font-bold text-slate-200 truncate">0</div>
+                <div id="kpi-cvd" class="text-[10px] text-slate-400 truncate">CVD: 0</div>
+            </div>
+
+            {{-- Key Levels --}}
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 truncate">POC / PDHL</div>
+                <div id="kpi-poc" class="text-xs font-bold text-amber-400 truncate">POC: --</div>
+                <div id="kpi-pdhl" class="text-[9px] text-slate-400 truncate">PDH: -- | PDL: --</div>
             </div>
         </div>
 
-        {{-- Signal Action --}}
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">Active Action (<span id="kpi-bar-time">--:--</span>)</div>
-            <div id="kpi-action-badge" class="mt-2 inline-flex items-center px-3 py-1 rounded-lg text-sm font-bold bg-slate-800 text-slate-300">WAIT</div>
-            <div id="kpi-price-close" class="text-xs text-slate-400 mt-1.5">Close: --</div>
-        </div>
-
-        {{-- Active Patterns Count --}}
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">Patterns Passed</div>
-            <div class="flex items-baseline gap-1.5 mt-1">
-                <span id="kpi-active-count" class="text-2xl font-bold text-emerald-400">0</span>
-                <span class="text-xs text-slate-500">/ 7</span>
-            </div>
-            <div id="kpi-bias-pill" class="text-xs text-slate-400 mt-1">Bias: NEUTRAL</div>
-        </div>
-
-        {{-- Net Delta & CVD --}}
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">5m Delta / CVD</div>
-            <div id="kpi-net-delta" class="text-xl font-bold text-slate-200 mt-1">0</div>
-            <div id="kpi-cvd" class="text-xs text-slate-400 mt-1">CVD: 0</div>
-        </div>
-
-        {{-- Key Levels --}}
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">POC / PDH / PDL</div>
-            <div id="kpi-poc" class="text-sm font-bold text-amber-400 mt-1">POC: --</div>
-            <div id="kpi-pdhl" class="text-[11px] text-slate-400 mt-1">PDH: -- | PDL: --</div>
-        </div>
+        {{-- 7-Pattern Live Visual Matrix (7 cols on 2xl, same single row) --}}
+        <div id="pattern-matrix" class="2xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
     </div>
 
     {{-- Main Visual Grid: Left (8 cols) = Chart + Scrubber + 7-Pattern Matrix + Alert Log | Right (4 cols) = Full-Height Volume/Delta/TPO Profile --}}
@@ -148,15 +154,6 @@
                     </div>
                     <div id="timeline-scrubber" class="flex items-end gap-1 overflow-x-auto lab-scroll pb-1.5"></div>
                 </div>
-            </div>
-
-            {{-- 7-Pattern Live Visual Matrix (Below Chart) --}}
-            <div>
-                <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-sm font-semibold text-slate-200">7-Pattern Live Matrix (Individual Score + Solo Trigger + Overall Contribution)</h2>
-                    <span class="text-xs text-slate-400">Toggle any pattern ON/OFF directly</span>
-                </div>
-                <div id="pattern-matrix" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5"></div>
             </div>
 
             {{-- Enterprise Alert History Feed (2-Column Time | Events, Latest First) --}}
