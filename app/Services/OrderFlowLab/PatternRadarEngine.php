@@ -1,0 +1,508 @@
+<?php
+
+namespace App\Services\OrderFlowLab;
+
+use App\Models\OrderFlowLabAlert;
+use App\Models\OrderFlowLabSnapshot;
+use App\Models\OrderFlowTradedVolume;
+use App\Services\FuturesCandleService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+class PatternRadarEngine
+{
+    public function __construct(
+        protected LabSettingsService $settingsService,
+        protected MarketProfileBuilder $profileBuilder,
+        protected StructureDetector $structureDetector
+    ) {}
+
+    /**
+     * Run full-day 5m bar-by-bar evaluation, persist snapshots & alerts, and return complete payload.
+     */
+    public function analyzeDay(string $date, string $symbol = 'NIFTY', bool $persist = true): array
+    {
+        $symbol = strtoupper(trim($symbol));
+        $settings = $this->settingsService->getOrCreate($symbol);
+        $patternConfigs = $settings->pattern_configs ?? LabSettingsService::DEFAULT_PATTERNS;
+
+        $candles5m = FuturesCandleService::loadCandlesForDate($symbol, $date, 5);
+        if (empty($candles5m)) {
+            return [
+                'success'  => false,
+                'message'  => "No 5m Futures candles available for {$symbol} on {$date}.",
+                'date'     => $date,
+                'symbol'   => $symbol,
+                'settings' => $settings,
+            ];
+        }
+
+        // Resolve previous trading day for PDH / PDL / 50%
+        $prevDate = $this->resolvePreviousTradingDate($date);
+        $prevDayLevels = null;
+        if ($prevDate) {
+            $prevCandles = FuturesCandleService::loadCandlesForDate($symbol, $prevDate, 5);
+            if (! empty($prevCandles)) {
+                $prevDayLevels = [
+                    'date' => $prevDate,
+                    'pdh'  => round(max(array_column($prevCandles, 'high')), 2),
+                    'pdl'  => round(min(array_column($prevCandles, 'low')), 2),
+                ];
+            }
+        }
+
+        // Load 30-depth traded ticks for the day
+        $tradedTicks = OrderFlowTradedVolume::where('trade_date', $date)
+            ->where('symbol', $symbol)
+            ->where('quantity', '<=', 3000)
+            ->orderBy('trade_time')
+            ->get(['trade_time', 'side', 'price', 'quantity']);
+
+        // Pre-bucket ticks into 5m delta map
+        $deltaBy5m = [];
+        foreach ($tradedTicks as $tick) {
+            $tt = substr((string) $tick->trade_time, 0, 5);
+            $parts = explode(':', $tt);
+            if (count($parts) < 2) {
+                continue;
+            }
+            $mins = ((int) $parts[0] * 60) + (int) $parts[1];
+            $bucketMins = (int) (floor($mins / 5) * 5);
+            $bucketStr = sprintf('%02d:%02d', intdiv($bucketMins, 60), $bucketMins % 60);
+            $signed = strtoupper((string) $tick->side) === 'ASK' ? (int) $tick->quantity : -(int) $tick->quantity;
+            $deltaBy5m[$bucketStr] = ($deltaBy5m[$bucketStr] ?? 0) + $signed;
+        }
+
+        $timeline = [];
+        $runningCvd = 0;
+        $latestProfile = null;
+        $latestStructure = null;
+        $generatedAlerts = [];
+
+        foreach ($candles5m as $idx => $bar) {
+            $barTime = $bar['time_str'];
+            $netDelta = $deltaBy5m[$barTime] ?? (($bar['close'] >= $bar['open']) ? (int) round(($bar['volume'] ?? 0) * 0.2) : -(int) round(($bar['volume'] ?? 0) * 0.2));
+            $runningCvd += $netDelta;
+
+            $profile = $this->profileBuilder->buildUpTo(
+                $candles5m,
+                $tradedTicks,
+                $barTime,
+                $settings->bin_size_pts,
+                $settings->tpo_period_mins
+            );
+            $structure = $this->structureDetector->detectAtBar($candles5m, $idx, $prevDayLevels);
+
+            $eval = $this->evaluateAllPatterns(
+                $bar,
+                $idx > 0 ? $candles5m[$idx - 1] : null,
+                $netDelta,
+                $runningCvd,
+                $profile,
+                $structure,
+                $patternConfigs,
+                $settings
+            );
+
+            $snapshotData = [
+                'trade_date'            => $date,
+                'bar_time'              => $barTime,
+                'symbol'                => $symbol,
+                'open'                  => $bar['open'],
+                'high'                  => $bar['high'],
+                'low'                   => $bar['low'],
+                'close'                 => $bar['close'],
+                'volume'                => (int) ($bar['volume'] ?? 0),
+                'net_delta'             => $netDelta,
+                'cvd'                   => $runningCvd,
+                'overall_score'         => $eval['overall_score'],
+                'bias'                  => $eval['bias'],
+                'signal_action'         => $eval['signal_action'],
+                'trigger_source'        => $eval['trigger_source'],
+                'active_patterns_count' => $eval['active_count'],
+                'patterns_json'         => $eval['patterns'],
+                'levels_json'           => [
+                    'pdh'           => $structure['pdh'],
+                    'pdl'           => $structure['pdl'],
+                    'eq_50'         => $structure['eq_50'],
+                    'or_high'       => $structure['or_high'],
+                    'or_low'        => $structure['or_low'],
+                    'crt_high'      => $structure['crt_high'],
+                    'crt_low'       => $structure['crt_low'],
+                    'poc'           => $profile['poc'],
+                    'vah'           => $profile['vah'],
+                    'val'           => $profile['val'],
+                    'hvns'          => $profile['hvns'],
+                    'lvns'          => $profile['lvns'],
+                    'single_prints' => $profile['single_prints'],
+                    'trap_levels'   => $profile['trap_levels'],
+                    'bull_fvgs'     => $structure['bull_fvgs'],
+                    'bear_fvgs'     => $structure['bear_fvgs'],
+                ],
+            ];
+
+            if ($persist) {
+                OrderFlowLabSnapshot::updateOrCreate(
+                    ['symbol' => $symbol, 'trade_date' => $date, 'bar_time' => $barTime],
+                    $snapshotData
+                );
+            }
+
+            // Generate Enterprise Alerts if score >= min_alert_level
+            if ($eval['signal_action'] !== 'WAIT' && $eval['overall_score'] >= $settings->min_alert_level) {
+                $alertPayload = [
+                    'trade_date'   => $date,
+                    'alert_time'   => $barTime,
+                    'symbol'       => $symbol,
+                    'alert_type'   => $eval['trigger_source'] === 'SOLO_PATTERN' ? 'SOLO_TRIGGER' : 'CONFLUENCE_TRIGGER',
+                    'pattern_id'   => $eval['lead_pattern_id'],
+                    'direction'    => $eval['bias'],
+                    'score'        => $eval['overall_score'],
+                    'price'        => $bar['close'],
+                    'sl_price'     => $eval['sl_price'],
+                    't1_price'     => $eval['t1_price'],
+                    't2_price'     => $eval['t2_price'],
+                    'title'        => "{$eval['signal_action']} ({$eval['overall_score']}%) — {$eval['lead_pattern_name']}",
+                    'details_json' => [
+                        'active_patterns' => $eval['active_count'],
+                        'trigger_source'  => $eval['trigger_source'],
+                        'net_delta'       => $netDelta,
+                        'poc'             => $profile['poc'],
+                    ],
+                ];
+                if ($persist) {
+                    OrderFlowLabAlert::updateOrCreate(
+                        [
+                            'symbol'     => $symbol,
+                            'trade_date' => $date,
+                            'alert_time' => $barTime,
+                            'alert_type' => $alertPayload['alert_type'],
+                            'pattern_id' => $alertPayload['pattern_id'],
+                        ],
+                        $alertPayload
+                    );
+                }
+                $generatedAlerts[] = $alertPayload;
+            }
+
+            $timeline[] = $snapshotData;
+            $latestProfile = $profile;
+            $latestStructure = $structure;
+        }
+
+        $alerts = $persist
+            ? OrderFlowLabAlert::where('symbol', $symbol)
+                ->where('trade_date', $date)
+                ->where('score', '>=', $settings->min_alert_level)
+                ->orderByDesc('alert_time')
+                ->get()
+            : collect($generatedAlerts)->reverse()->values();
+
+        return [
+            'success'          => true,
+            'date'             => $date,
+            'prev_date'        => $prevDate,
+            'symbol'           => $symbol,
+            'settings'         => $settings,
+            'timeline'         => $timeline,
+            'latest_snapshot'  => ! empty($timeline) ? end($timeline) : null,
+            'latest_profile'   => $latestProfile,
+            'latest_structure' => $latestStructure,
+            'alerts'           => $alerts,
+            'has_real_ticks'   => $latestProfile['has_real_ticks'] ?? false,
+        ];
+    }
+
+    private function evaluateAllPatterns(
+        array $bar,
+        ?array $prev,
+        int $netDelta,
+        int $cvd,
+        array $profile,
+        array $structure,
+        array $configs,
+        $settings
+    ): array {
+        $close = $bar['close'];
+        $high = $bar['high'];
+        $low = $bar['low'];
+        $open = $bar['open'];
+        $pdh = $structure['pdh'];
+        $pdl = $structure['pdl'];
+        $eq50 = $structure['eq_50'];
+        $sweepFlip = $structure['candle_sweep_flip'];
+        $cisd = $structure['cisd'];
+        $bosMss = $structure['bos_mss'];
+
+        $results = [];
+
+        // 1. PDH / PDL 50% Sweep
+        $p1Score = 0; $p1Dir = 'NEUTRAL'; $p1Reason = 'No PDH/PDL sweep';
+        if ($pdh !== null && $pdl !== null && $eq50 !== null) {
+            if ($close >= $eq50 && $high > $pdh && $close < $pdh) {
+                $p1Dir = 'BEARISH';
+                $p1Score = 65 + ($sweepFlip === 'BEARISH' ? 15 : 0) + ($cisd === 'BEARISH' ? 10 : 0) + ($netDelta < 0 ? 10 : 0);
+                $p1Reason = 'Swept PDH & closed inside above 50%';
+            } elseif ($close <= $eq50 && $low < $pdl && $close > $pdl) {
+                $p1Dir = 'BULLISH';
+                $p1Score = 65 + ($sweepFlip === 'BULLISH' ? 15 : 0) + ($cisd === 'BULLISH' ? 10 : 0) + ($netDelta > 0 ? 10 : 0);
+                $p1Reason = 'Swept PDL & closed inside below 50%';
+            }
+        }
+        $results['pdh_pdl_sweep'] = $this->formatPatternResult('pdh_pdl_sweep', $configs, min(100, $p1Score), $p1Dir, $p1Reason);
+
+        // 2. 1H CRT Range Reclaim
+        $p2Score = 0; $p2Dir = 'NEUTRAL'; $p2Reason = 'No 1H CRT reclaim';
+        $crtH = $structure['crt_high']; $crtL = $structure['crt_low'];
+        if ($crtH !== null && $crtL !== null) {
+            if ($high > $crtH && $close < $crtH) {
+                $p2Dir = 'BEARISH';
+                $p2Score = 62 + ($sweepFlip === 'BEARISH' ? 15 : 0) + ($cisd === 'BEARISH' ? 13 : 0) + ($netDelta < 0 ? 10 : 0);
+                $p2Reason = 'Swept 1H CRT High & closed inside';
+            } elseif ($low < $crtL && $close > $crtL) {
+                $p2Dir = 'BULLISH';
+                $p2Score = 62 + ($sweepFlip === 'BULLISH' ? 15 : 0) + ($cisd === 'BULLISH' ? 13 : 0) + ($netDelta > 0 ? 10 : 0);
+                $p2Reason = 'Swept 1H CRT Low & closed inside';
+            }
+        }
+        $results['crt_reclaim'] = $this->formatPatternResult('crt_reclaim', $configs, min(100, $p2Score), $p2Dir, $p2Reason);
+
+        // 3. ICT 2022 (Sweep + MSS/CISD + FVG)
+        $p3Score = 0; $p3Dir = 'NEUTRAL'; $p3Reason = 'Waiting Sweep+MSS+FVG';
+        $inBullFvg = $this->isPriceInZones($low, $high, $structure['bull_fvgs']);
+        $inBearFvg = $this->isPriceInZones($low, $high, $structure['bear_fvgs']);
+        if ($inBullFvg && ($sweepFlip === 'BULLISH' || $cisd === 'BULLISH' || $bosMss === 'BULLISH_BREAK')) {
+            $p3Dir = 'BULLISH';
+            $p3Score = 60 + ($cisd === 'BULLISH' ? 15 : 0) + ($sweepFlip === 'BULLISH' ? 15 : 0) + ($netDelta > 0 ? 10 : 0);
+            $p3Reason = 'Bullish FVG tap + CISD/Sweep';
+        } elseif ($inBearFvg && ($sweepFlip === 'BEARISH' || $cisd === 'BEARISH' || $bosMss === 'BEARISH_BREAK')) {
+            $p3Dir = 'BEARISH';
+            $p3Score = 60 + ($cisd === 'BEARISH' ? 15 : 0) + ($sweepFlip === 'BEARISH' ? 15 : 0) + ($netDelta < 0 ? 10 : 0);
+            $p3Reason = 'Bearish FVG tap + CISD/Sweep';
+        }
+        $results['ict_2022_model'] = $this->formatPatternResult('ict_2022_model', $configs, min(100, $p3Score), $p3Dir, $p3Reason);
+
+        // 4. BPR / Unicorn / iFVG Flip
+        $p4Score = 0; $p4Dir = 'NEUTRAL'; $p4Reason = 'No BPR/iFVG flip';
+        if (! empty($structure['bpr_zones']) && $this->isPriceInZones($low, $high, $structure['bpr_zones'])) {
+            $p4Dir = $close >= $open ? 'BULLISH' : 'BEARISH';
+            $p4Score = 72 + (($p4Dir === 'BULLISH' && $netDelta > 0) || ($p4Dir === 'BEARISH' && $netDelta < 0) ? 18 : 0);
+            $p4Reason = 'Active BPR overlapping FVG retest';
+        } elseif (! empty($structure['ifvg_flips'])) {
+            $lastFlip = end($structure['ifvg_flips']);
+            $p4Dir = $lastFlip['dir'];
+            $p4Score = 68 + ($cisd === $p4Dir ? 15 : 0);
+            $p4Reason = "iFVG flipped {$p4Dir}";
+        }
+        $results['bpr_unicorn'] = $this->formatPatternResult('bpr_unicorn', $configs, min(100, $p4Score), $p4Dir, $p4Reason);
+
+        // 5. Inducement + High-Value OB / Equal H-L Sweep
+        $p5Score = 0; $p5Dir = 'NEUTRAL'; $p5Reason = 'No Equal H/L sweep';
+        foreach ($structure['equal_lows'] as $el) {
+            if ($low < $el && $close > $el) {
+                $p5Dir = 'BULLISH';
+                $p5Score = 66 + ($sweepFlip === 'BULLISH' ? 15 : 0) + ($netDelta > 0 ? 10 : 0);
+                $p5Reason = "Swept Equal Lows ({$el})";
+                break;
+            }
+        }
+        if ($p5Score === 0) {
+            foreach ($structure['equal_highs'] as $eh) {
+                if ($high > $eh && $close < $eh) {
+                    $p5Dir = 'BEARISH';
+                    $p5Score = 66 + ($sweepFlip === 'BEARISH' ? 15 : 0) + ($netDelta < 0 ? 10 : 0);
+                    $p5Reason = "Swept Equal Highs ({$eh})";
+                    break;
+                }
+            }
+        }
+        $results['inducement_ob'] = $this->formatPatternResult('inducement_ob', $configs, min(100, $p5Score), $p5Dir, $p5Reason);
+
+        // 6. Breakout vs Trap (3-Check on Opening Range)
+        $p6Score = 0; $p6Dir = 'NEUTRAL'; $p6Reason = 'Inside OR / Neutral';
+        $orH = $structure['or_high']; $orL = $structure['or_low'];
+        if ($orH !== null && $orL !== null) {
+            if ($high > $orH && $close < $orH) {
+                $p6Dir = 'BEARISH';
+                $p6Score = 68 + ($netDelta < 0 ? 12 : 0);
+                $p6Reason = 'OR High Breakout Trap (closed inside)';
+            } elseif ($low < $orL && $close > $orL) {
+                $p6Dir = 'BULLISH';
+                $p6Score = 68 + ($netDelta > 0 ? 12 : 0);
+                $p6Reason = 'OR Low Breakdown Trap (closed inside)';
+            } elseif ($prev && $prev['close'] > $orH && $close > $orH) {
+                $p6Dir = 'BULLISH';
+                $p6Score = 65 + ($netDelta > 0 ? 15 : 0);
+                $p6Reason = 'OR High 2-Bar Hold Breakout';
+            } elseif ($prev && $prev['close'] < $orL && $close < $orL) {
+                $p6Dir = 'BEARISH';
+                $p6Score = 65 + ($netDelta < 0 ? 15 : 0);
+                $p6Reason = 'OR Low 2-Bar Hold Breakdown';
+            }
+        }
+        $results['trap_vs_breakout'] = $this->formatPatternResult('trap_vs_breakout', $configs, min(100, $p6Score), $p6Dir, $p6Reason);
+
+        // 7. Stacked Profile (LVN + TPO Single Print + Delta Absorption)
+        $p7Score = 0; $p7Dir = 'NEUTRAL'; $p7Reason = 'No stacked profile absorption';
+        foreach ($profile['stacked_zones'] ?? [] as $sz) {
+            if ($low <= $sz['price'] + $settings->bin_size_pts && $high >= $sz['price'] - $settings->bin_size_pts) {
+                // Check absorption: aggressive sellers absorbed into bullish close, or vice versa
+                if ($close > $open && ($netDelta <= 0 || $sz['bias'] === 'BULLISH')) {
+                    $p7Dir = 'BULLISH';
+                    $p7Score = 72 + ($sweepFlip === 'BULLISH' ? 15 : 0);
+                    $p7Reason = "Stacked LVN+TPO+Delta ({$sz['price']}) Bull Abs";
+                    break;
+                } elseif ($close < $open && ($netDelta >= 0 || $sz['bias'] === 'BEARISH')) {
+                    $p7Dir = 'BEARISH';
+                    $p7Score = 72 + ($sweepFlip === 'BEARISH' ? 15 : 0);
+                    $p7Reason = "Stacked LVN+TPO+Delta ({$sz['price']}) Bear Abs";
+                    break;
+                }
+            }
+        }
+        $results['stacked_absorption'] = $this->formatPatternResult('stacked_absorption', $configs, min(100, $p7Score), $p7Dir, $p7Reason);
+
+        // Aggregate Overall Weighted Score & Solo Triggers
+        $bullWeightSum = 0; $bearWeightSum = 0; $totalEnabledWeight = 0;
+        $activeCount = 0;
+        $bestSolo = null;
+
+        foreach ($results as $id => $r) {
+            if (! $r['enabled']) {
+                continue;
+            }
+            $totalEnabledWeight += $r['weight'];
+            if ($r['active']) {
+                $activeCount++;
+                if ($r['direction'] === 'BULLISH') {
+                    $bullWeightSum += ($r['score'] * $r['weight']);
+                } elseif ($r['direction'] === 'BEARISH') {
+                    $bearWeightSum += ($r['score'] * $r['weight']);
+                }
+            }
+            if ($r['solo_triggered']) {
+                if (! $bestSolo || $r['score'] > $bestSolo['score']) {
+                    $bestSolo = $r;
+                }
+            }
+        }
+
+        $bias = 'NEUTRAL';
+        $overallScore = 0;
+        if ($totalEnabledWeight > 0) {
+            $bullNorm = (int) round($bullWeightSum / $totalEnabledWeight);
+            $bearNorm = (int) round($bearWeightSum / $totalEnabledWeight);
+            // Boost overall score when >=2 patterns align in the same direction
+            $alignedCount = count(array_filter($results, fn ($r) => $r['enabled'] && $r['active'] && $r['direction'] === ($bullNorm >= $bearNorm ? 'BULLISH' : 'BEARISH')));
+            $confluenceBonus = $alignedCount >= 2 ? min(35, ($alignedCount - 1) * 14) : 0;
+
+            if ($bullNorm > $bearNorm && $bullNorm > 0) {
+                $bias = 'BULLISH';
+                $overallScore = min(100, $bullNorm + $confluenceBonus);
+            } elseif ($bearNorm > $bullNorm && $bearNorm > 0) {
+                $bias = 'BEARISH';
+                $overallScore = min(100, $bearNorm + $confluenceBonus);
+            }
+        }
+
+        // Chop Equilibrium Veto near 50% PDH/PDL if weak score
+        $inChop50 = $eq50 !== null && abs($close - $eq50) <= $settings->eq_chop_buffer_pts && $activeCount <= 1;
+
+        $signalAction = 'WAIT';
+        $triggerSource = 'NONE';
+        if ($inChop50 && $overallScore < $settings->min_overall_score) {
+            $signalAction = 'VETO';
+        } elseif ($overallScore >= $settings->min_overall_score && $bias !== 'NEUTRAL') {
+            $signalAction = $bias === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
+            $triggerSource = 'OVERALL_CONFLUENCE';
+        } elseif ($bestSolo && ! $inChop50) {
+            $bias = $bestSolo['direction'];
+            $overallScore = max($overallScore, $bestSolo['score']);
+            $signalAction = $bias === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
+            $triggerSource = 'SOLO_PATTERN';
+        }
+
+        // Lead pattern name for UI & alerts
+        $leadPattern = $bestSolo;
+        if (! $leadPattern) {
+            foreach ($results as $r) {
+                if ($r['active'] && (! $leadPattern || $r['score'] > $leadPattern['score'])) {
+                    $leadPattern = $r;
+                }
+            }
+        }
+
+        // Structural SL & HVN/50% Targets
+        $slPrice = $bias === 'BULLISH' ? round($low - 10, 2) : ($bias === 'BEARISH' ? round($high + 10, 2) : null);
+        $t1Price = $eq50 ?? ($bias === 'BULLISH' ? round($close + 35, 2) : round($close - 35, 2));
+        $t2Price = $bias === 'BULLISH' ? ($pdh ?? round($close + 70, 2)) : ($pdl ?? round($close - 70, 2));
+
+        return [
+            'overall_score'     => $overallScore,
+            'bias'              => $bias,
+            'signal_action'     => $signalAction,
+            'trigger_source'    => $triggerSource,
+            'active_count'      => $activeCount,
+            'lead_pattern_id'   => $leadPattern['id'] ?? null,
+            'lead_pattern_name' => $leadPattern['name'] ?? 'Scanning',
+            'sl_price'          => $slPrice,
+            't1_price'          => $t1Price,
+            't2_price'          => $t2Price,
+            'patterns'          => array_values($results),
+        ];
+    }
+
+    private function formatPatternResult(string $id, array $configs, int $score, string $direction, string $reason): array
+    {
+        $cfg = $configs[$id] ?? LabSettingsService::DEFAULT_PATTERNS[$id];
+        $enabled = (bool) ($cfg['enabled'] ?? true);
+        $minInd = (int) ($cfg['min_individual_score'] ?? 65);
+        $canSolo = (bool) ($cfg['can_trigger_solo'] ?? false);
+        $active = $enabled && $score >= 50 && $direction !== 'NEUTRAL';
+        $soloTriggered = $active && $canSolo && $score >= $minInd;
+
+        return [
+            'id'                   => $id,
+            'name'                 => $cfg['name'],
+            'short'                => $cfg['short'],
+            'enabled'              => $enabled,
+            'weight'               => (int) ($cfg['weight'] ?? 10),
+            'min_individual_score' => $minInd,
+            'can_trigger_solo'     => $canSolo,
+            'active'               => $active,
+            'direction'            => $active ? $direction : 'NEUTRAL',
+            'score'                => $enabled ? $score : 0,
+            'solo_triggered'       => $soloTriggered,
+            'reason'               => $enabled ? $reason : 'Disabled in settings',
+        ];
+    }
+
+    private function isPriceInZones(float $low, float $high, array $zones): bool
+    {
+        foreach ($zones as $z) {
+            if ($low <= $z['high'] && $high >= $z['low']) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function resolvePreviousTradingDate(string $date): ?string
+    {
+        if (Schema::hasTable('nse_working_days')) {
+            $prev = DB::table('nse_working_days')
+                ->where('working_date', '<', $date)
+                ->orderByDesc('working_date')
+                ->value('working_date');
+            if ($prev) {
+                return $prev;
+            }
+        }
+        $dt = Carbon::parse($date)->subDay();
+        while ($dt->isWeekend()) {
+            $dt->subDay();
+        }
+        return $dt->toDateString();
+    }
+}

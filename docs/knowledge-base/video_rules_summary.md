@@ -1,0 +1,1015 @@
+﻿## Candlestick_Context (25 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\A Candle Sweep Isn't Always Enough.webm** (score 4)
+  - Rule: Evaluate candle sweep outcomes by the sweeping candle's anatomy rather than the sweep alone: sweeping a prior candle's low with a Hammer (long lower wick, small body closing back above the swept low) indicates buyer control and bullish reversal, whereas sweeping a prior low with a Bearish Marubozu (large bearish body, no or minimal wicks, closing near its low below the prior low) indicates strong seller momentum and bearish continuation.
+  - Entry: Reversal: candle sweeps prior candle's low and closes as a Hammer above the swept low. Continuation: candle sweeps prior candle's low and closes as a Bearish Marubozu near its low.
+  - SL/Inv: Not explicitly specified (structurally beyond the Hammer low for bullish reversal or Marubozu high for bearish continuation).
+  - Target: Not explicitly specified (directional bias: higher following Hammer sweep, lower following Bearish Marubozu sweep).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Basic Candle Analysis Explained #forex #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 5)
+  - Rule: Read directional control from how each candle closes relative to the prior candle's high/low: closing above the prior high or below the prior low signals continuation, while trading beyond the prior high/low and closing back inside it defines a Candle Sweep rejection signaling reversal.
+  - Entry: Bullish continuation: Close[i] > High[i-1]. Bearish continuation: Close[i] < Low[i-1]. Bullish Candle Sweep: Low[i] < Low[i-1] AND Close[i] > Low[i-1]. Bearish Candle Sweep: High[i] > High[i-1] AND Close[i] < High[i-1].
+  - SL/Inv: Not specified in the video (implicit structural invalidation is beyond the sweep wick extreme or an opposing close).
+  - Target: Expect the next candle to move in the direction indicated by the close or sweep rejection (no fixed TP/exit specified).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Candle Sweep Flipï¼š Better Reversal Confirmation.webm** (score 5)
+  - Rule: A Candle Sweep occurs when the current candle trades beyond the previous candle's high or low and closes back inside that range. For higher-probability reversal confirmation (Candle Sweep Flip), the sweeping candle must also flip color/direction before closing: Bullish Candle Sweep Flip requires low[i] < low[i-1], close[i] > low[i-1], and close[i] > open[i] (bullish close); Bearish Candle Sweep Flip requires high[i] > high[i-1], close[i] < high[i-1], and close[i] < open[i] (bearish close).
+  - Entry: Bullish: candle wicks below prior candle's low, closes above prior candle's low, AND closes bullish (close > open). Bearish: candle wicks above prior candle's high, closes below prior candle's high, AND closes bearish (close < open).
+  - SL/Inv: Lower-probability / rejected setup if the candle sweeps and closes back inside the prior candle's range without flipping color (e.g., sweeps low and closes above low but still closes bearish/doji); exact SL price not specified in the video.
+  - Target: Not explicitly specified in the video (used as a reversal confirmation signal showing buyers/sellers overwhelmed the opposing side).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\DAILY BIAS GUIDE #forexeducation #forextradingforbeginners #tradingeducation #forextradingeducation.webm** (score 5)
+  - Rule: Six-case 2-bar Daily Bias classification comparing current Daily candle [0] to previous Daily candle [1]: (1) High[0] > High[1] and Close[0] < High[1] (with Low[0] >= Low[1]) -> Bearish next day; (2) Low[0] < Low[1] and Close[0] > High[1] -> Strong Bullish next day; (3) High[0] > High[1] and Low[0] < Low[1] (sweeps both high and low, closing inside prior range) -> Avoid trading; (4) High[0] <= High[1] and Low[0] >= Low[1] (Inside Bar) -> Avoid trading; (5) High[0] > High[1] and Close[0] < Low[1] -> Strong Bearish next day; (6) High[0] > High[1] and Close[0] > High[1] (with Low[0] >= Low[1]) -> Bullish next day.
+  - Entry: Directional daily bias filter only (no intraday entry trigger specified; trade in the direction of Bullish/Bearish bias the next day, or stay flat on Avoid days).
+  - SL/Inv: Not specified; double-sweep outside bars (Case 3) and inside bars (Case 4) act as explicit no-trade filter conditions.
+  - Target: Not specified (predicts directional expansion of the next daily candle).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How Candle Mechanics Influence Price Direction.webm** (score 4)
+  - Rule: Do not evaluate a close below the previous candle's low in isolation; inspect the closing candle's body-to-wick mechanics. A close below the previous low with a small body and large lower wick signals buyers pushed price back up before close (weak bearish continuation), whereas a close below the previous low with a strong, full bearish body and minimal lower wick signals sustained seller control and higher probability of impulsive bearish continuation.
+  - Entry: Candle closes below the previous candle's low with a strong bearish body and minimal lower wick (avoid or filter out continuation entries when the breakout close has a small body and long lower wick).
+  - SL/Inv: Not explicitly specified as a price SL in the video; bearish continuation expectation is weakened/invalidated when the close below prior low prints a small body with a large lower wick.
+  - Target: Impulsive bearish continuation lower on the following candle/day.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Marubozu Candle Explained #forextradingeducation #forextradingforbeginners #forextrading.webm** (score 4)
+  - Rule: A Marubozu candle has a large directional body with little or no wicks on either end, indicating single-side control and likely continuation. For Daily Bias: a Daily bullish Marubozu that also closes above the previous Daily candle's high signals the next day is likely bullish (and vice versa for bearish), allowing you to drop to a lower timeframe for aligned entries.
+  - Entry: On the Daily chart, confirm a bullish Marubozu (minimal/no wicks) with close > previous Daily candle's high; then drop to a lower timeframe and enter long after a bullish Market Structure Shift (MSS) on a retracement into an FVG/POI.
+  - SL/Inv: Place stop loss below the lower-timeframe pullback swing low / POI zone.
+  - Target: Target above the lower-timeframe swing highs in the direction of the Daily bias.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Mechanics of an Indecision Candle... #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: An indecision candle has significant wicks on both sides and a small body between open and close, reflecting buyer-seller equilibrium. Forming at a Point of Interest (POI) gives an early reversal warning, which is confirmed when followed by an engulfing candle in the reversal direction.
+  - Entry: Indecision candle forming at a Point of Interest (POI), immediately followed by an engulfing candle closing in the reversal direction (shown as a bearish engulfing candle at a supply POI).
+  - SL/Inv: Stop loss placed just above the POI / engulfing candle high for shorts (or below the low for longs), as shown in the trade execution graphic.
+  - Target: Targets beyond the opposing prior swing low (or swing high for longs), as shown in the trade execution graphic.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Should we be anticipating a bullish or bearish dayï¼Ÿ.webm** (score 4)
+  - Rule: Daily directional bias model ('candle science'): within an overall bearish daily trend, if the most recent Daily candle sweeps above the previous Daily candle's high and closes back below it (bearish candle sweep) while unmitigated downside liquidity levels and an unmitigated bullish FVG sit below current price, anticipate the next Daily candle to expand bearish.
+  - Entry: Daily bias signal only (no intraday execution trigger): latest Daily candle high > previous Daily candle high AND latest Daily candle close < previous Daily candle high during a bearish daily trend.
+  - SL/Inv: None explicitly specified (daily directional anticipation model only).
+  - Target: Previous Daily candle's low as the immediate draw on liquidity, followed by lower swing-low liquidity levels and the unmitigated bullish FVG below price.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Simple way to understand Daily Bias #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 5)
+  - Rule: Determine Daily Bias purely from how the previous daily candle closed relative to the prior candle's high and low: failure to close above the prior high or a close below the prior low signals bearish bias; a close above the prior high signals bullish bias; an inside bar or two-sided high-and-low sweep candle signals no-trade/wait.
+  - Entry: Bearish bias if (high > prev_high and close < prev_high) OR (close < prev_low). Bullish bias if (close > prev_high). No-trade/wait for next close if inside bar (high < prev_high and low > prev_low) OR outside sweep of both extremes (high > prev_high and low < prev_low).
+  - SL/Inv: No explicit stop-loss rule stated; daily bias pauses on inside bars or two-sided high/low sweeps and flips when a daily candle closes beyond the opposite prior candle extreme.
+  - Target: Anticipate the next daily candle to close in the direction of the bias (bearish or bullish); no specific intraday exit or R:R ratio provided.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Doji Candle Explainedï¼š Formation, Meaning and Application.webm** (score 4)
+  - Rule: Do not trade a Doji candle (open approximately equal to close with upper and lower wicks) in isolation; only use a Doji when it forms inside a valid Point of Interest / Internal Range Liquidity (IRL) zone and is followed by a strong directional engulfing candle that completes a 3-candle Morning Star (bullish) or Evening Star (bearish) reversal pattern.
+  - Entry: (1) Price retraces into a bullish IRL (FVG); (2) a Doji candle forms inside the IRL; (3) the immediately following candle prints a strong bullish confirmation candle completing a 3-candle Morning Star (preceding bearish candle + Doji + bullish confirmation candle). Mirror for bearish Evening Star.
+  - SL/Inv: Below the bullish IRL / Morning Star Doji swing low (for longs) or above the bearish IRL / Evening Star high (for shorts).
+  - Target: Opposing External Range Liquidity (ERL) / prior swing high (for bullish Morning Star) or prior swing low (for bearish Evening Star).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Hammer Candle Explainedï¼š Formation, Meaning and Application.webm** (score 4)
+  - Rule: A Hammer candle has a small body at the top and a long lower wick (indicating initial selling pressure rejected by buyers closing near the high), regardless of candle color; an Inverted Hammer has a long upper wick and small body. When price sweeps a prior swing low and prints a Hammerâ€”especially inside Internal Range Liquidity (IRL, such as a bullish FVG)â€”it signals a bullish reversal toward External Range Liquidity (ERL).
+  - Entry: Price sweeps a previous swing low (ideally inside an IRL/FVG zone) and closes as a Hammer candle.
+  - SL/Inv: Not explicitly specified in the video (structurally below the Hammer/sweep low).
+  - Target: External Range Liquidity (ERL), i.e., the opposing swing high.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\When to use IRL and Candle Science when determining Bias.webm** (score 5)
+  - Rule: Dynamically sequence Candle Science (single-candle sweep/close rules) with the IRL-to-ERL cycle rather than choosing one statically: (1) when a daily candle closes above the prior candle's high, that high becomes the immediate draw; (2) if the next candle sweeps the prior high and closes bearish, switch to Candle Science bearish retracement targeting the prior candle's low and the unmitigated Daily IRL below; (3) once price enters that IRL, shift back to IRL-to-ERL targeting the external swing high.
+  - Entry: On Daily timeframe: (1) anticipate continuation above prior candle high after a bullish close above it; (2) enter/anticipate bearish retracement when a candle sweeps the prior candle's high and closes bearish; (3) switch to bullish bias once price taps into the unmitigated Daily IRL (FVG) left in the prior upward leg.
+  - SL/Inv: Above the bearish sweep candle's high (during Candle Science retracement to IRL), or below the origin swing low / Daily IRL zone (once IRL is tapped for the IRL-to-ERL leg).
+  - Target: Prior candle's high (on bullish close continuation), prior candle's low then unmitigated Daily IRL below (on bearish sweep-and-close), and External Range Liquidity high above (once IRL is reached).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\3 Identical Bearish Engulfing Candlesï¼š Which Is the Strongestï¼Ÿ.webm** (score 5)
+  - Rule: Do not trade a 1H (H1) bearish engulfing candle solely by its H1 shape; inspect its 4 constituent 15M (M15) candles. The strongest bearish engulfing (displacement) occurs when every consecutive M15 candle inside the H1 bar closes lower than the previous M15 candle and creates a bearish Fair Value Gap (FVG), rather than consolidating for 45 minutes before one late drop or dropping in the first 15 minutes and going sideways.
+  - Entry: H1 bearish engulfing candle whose 4 internal M15 candles each close sequentially lower (M15 close[i] < close[i-1]) and leave a bearish FVG.
+  - SL/Inv: An H1 candle close above the high of the H1 bearish engulfing candle cancels the setup.
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\3 Identical Shooting Starsï¼š Which One Is the Strongestï¼Ÿ.webm** (score 5)
+  - Rule: Do not judge a 1H (H1) shooting star by its H1 body and wick alone; inspect its 4 constituent 15M (M15) candles. The strongest bearish shooting star requires internal structure: M15 price must first sweep an equal high / prior high (taking early sellers' stop losses) and then drop hard to close below the last M15 higher low, creating a Change of Character (CHoCH) / Break of Structure (BOS) inside the single H1 candle.
+  - Entry: H1 shooting star whose internal M15 candles show both (1) a liquidity sweep above an equal/prior high and (2) a bearish CHoCH/BOS breaking below the last M15 higher low.
+  - SL/Inv: A subsequent H1 close above the high of the shooting star candle cancels the setup.
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\3 Same Hammer Candlesï¼š Which Is the Strongestï¼Ÿ (Look Inside the 15-Minute Chart).webm** (score 5)
+  - Rule: Do not judge a 1H (H1) hammer by its H1 shape alone; inspect its 4 constituent 15M (M15) candles. The strongest bullish hammer requires internal structure: M15 price must first fall to sweep an equal low / prior low (taking early buyers' stop losses) and then rally hard to break above the last M15 lower high, creating a bullish Change of Character (CHoCH) / BOS inside the single H1 hammer.
+  - Entry: H1 hammer whose internal M15 candles show both (1) a liquidity sweep below an equal/prior low and (2) a bullish CHoCH/BOS breaking above the last M15 lower high.
+  - SL/Inv: A subsequent close below the low of the hammer candle cancels the setup.
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\5 BULLISH CANDLESTICK PATTERNS EVERY BEGINNER SHOULD KNOW.webm** (score 4)
+  - Rule: Five bullish reversal candlestick patterns requiring a prior downtrend: (1) Hammer: small body near top with lower wick >= 2x body; (2) Inverted Hammer: small body near bottom with long upper wick; (3) Bullish Engulfing: green candle body completely covers prior red candle body; (4) Piercing Line: green candle opens lower than prior red candle and closes above the midpoint of the red body; (5) Morning Star: tall red candle, small middle candle, then tall green candle closing well into the red body.
+  - Entry: Formation of any of the five patterns at the bottom of a downtrend; video cautions that any pattern can fail and many traders wait for a subsequent confirming candle before entering.
+  - SL/Inv: Not explicitly specified (notes any pattern can fail without confirmation).
+  - Target: Not explicitly specified.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\5 Continuation Candlestick Patterns Explained for Beginners.webm** (score 4)
+  - Rule: Five multi-candle continuation patterns requiring an existing prior trend: (1) Rising Three Methods (uptrend): tall green, 3 small candles inside its range, then tall green closing above first close; (2) Mat Hold (uptrend): tall green, small gap-up candle, small pullback candles holding above first low, then tall green closing above all four highs; (3) Upside Tasuki Gap (uptrend): green, second green gapping up, then red opening inside second green and closing inside the gap without filling it; (4) Falling Three Methods (downtrend): tall red, 3 small candles inside its range, then tall red closing below first close; (5) Downside Tasuki Gap (downtrend): red, second red gapping down, then green opening inside second red and closing inside the gap without filling it.
+  - Entry: Completion of the continuation pattern in the direction of the prevailing trend (with the Tasuki gap remaining unfilled, or final tall candle closing beyond the range/prior closes); video notes patterns are rare, can fail, and many traders wait for confirmation.
+  - SL/Inv: Not explicitly specified (for Tasuki Gap, filling the gap invalidates the pattern structure).
+  - Target: Not explicitly specified.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\5 Doji Candles Every Beginner Should Know.webm** (score 4)
+  - Rule: Five Doji candlestick types where open and close prices are equal or nearly equal (indecision): (1) Standard Doji: thin body with short upper and lower wicks (+ shape); (2) Long-Legged Doji: tiny body with very long upper and lower wicks; (3) Dragonfly Doji: open/close at top with long lower wick and no/minimal upper wick (T shape); (4) Gravestone Doji: open/close at bottom with long upper wick and no/minimal lower wick (inverted T shape); (5) Four-Price Doji: Open = High = Low = Close (flat line, no body or wicks, occurring in thin low-volume trading).
+  - Entry: Not a standalone entry signal; represents market indecision. Action depends on where the Doji forms (key level/trend context) and confirmation from the subsequent candle.
+  - SL/Inv: Not explicitly specified.
+  - Target: Not explicitly specified.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\5 Reversal Candlestick Patterns Explained for Beginners.webm** (score 4)
+  - Rule: Identify 2- or 3-candle reversal patterns after a directional move: Tweezer Bottom (falling price, red then green candle at ~same low), Tweezer Top (rising price, green then red candle at ~same high), Bullish/Bearish Harami (large trend candle followed by small opposite-colored candle whose body sits inside the prior body), and Morning Star (falling price, big red candle, small/doji candle, then strong green candle closing above the midpoint of the first red candle's body). Require the next candle to close in the reversal direction to confirm.
+  - Entry: Completion of Tweezer Bottom/Top, Bullish/Bearish Harami, or Morning Star (3rd green candle closes above 50% of the 1st red candle's body) after a trend, confirmed by the following candle closing in the new reversal direction.
+  - SL/Inv: Not specified in video (warns that any pattern can fail without follow-through).
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\6 Candlestick Patterns for Beginnersï¼š Hammer, Shooting Star, Soldiers, Crows, Marubozu.webm** (score 4)
+  - Rule: Identify reversal/momentum-shift candlesticks after a prior move: Hammer (after a fall, small body with lower wick >= 2x body), Shooting Star (after a rise, small body with upper wick >= 2x body), Three White Soldiers (after a fall, 3 long green candles each closing higher), Three Black Crows (after a rise, 3 long red candles each closing lower), and Bullish/Bearish Marubozu (long green/red candle with almost no wicks). Always wait for the next candle for confirmation.
+  - Entry: Hammer: subsequent candle closes above the hammer's high. Shooting Star: subsequent candle closes below the shooting star's low. Three White Soldiers, Three Black Crows, and Bullish/Bearish Marubozu: pattern completion after a fall/rise followed by next-candle confirmation.
+  - SL/Inv: Not specified in video (states any pattern can fail, so wait for the next candle).
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Bullish Engulfing Candleï¼š Which of 3 Identical Candles Is the Strongestï¼Ÿ.webm** (score 4)
+  - Rule: Inspect the 4 internal 15-minute candles of a 1H bullish engulfing candle at support to filter real strength: reject late-spike (3 flat 15m bars + 1 final spike) and faded-push (1 initial spike + 3 flat bars), and select true displacement where all 4 consecutive 15m candles are bullish, each closing higher than the last, leaving a 15m Fair Value Gap (FVG).
+  - Entry: Wait for price to pull back into the 15-minute Fair Value Gap left by the 4-candle displacement inside the 1H engulfing candle.
+  - SL/Inv: Invalidation: a 15-minute candle closing below the 15m FVG and staying below cancels the idea. Stop loss: placed below the 1H bullish engulfing candle's low.
+  - Target: Not specified in the video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Buyers Are Tiredï¼š 3 Candle Clues.webm** (score 4)
+  - Rule: At uptrend resistance, three consecutive candlestick clues signal buyer exhaustion as a warning (not an immediate sell): (1) shrinking bullish body sizes, (2) lengthening upper wicks, and (3) candles failing to close above the preceding candle's high.
+  - Entry: Wait for confirmation after the 3 exhaustion clues: price breaks and closes below the last higher low (structure turn).
+  - SL/Inv: Warning is cancelled if price closes above the highest high of the resistance cluster.
+  - Target: Not specified (signals early bearish structure shift rather than a fixed target).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Hammer Candle Explainedï¼š 3 Identical Hammers, 1 Strongest.webm** (score 4)
+  - Rule: Evaluate an H1 bullish hammer by inspecting its 4 constituent M15 candles: the strongest hammer has an internal M15 liquidity sweep below an equal/prior low followed by a bullish Change of Character (CHoCH/BOS) breaking above the last M15 lower high, rather than slow drift or sideways consolidation.
+  - Entry: H1 hammer closes and its internal M15 candles show (1) a sweep below a prior/equal M15 low and (2) a strong bullish M15 candle breaking above the last M15 lower high (CHoCH/BOS).
+  - SL/Inv: Price closes below the low of the H1 hammer candle.
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Hammer or Hanging Manï¼Ÿ Same Candle, Different Place.webm** (score 4)
+  - Rule: A candle with a small body near the top, a lower wick >= 2x the body size, and little/no upper wick is context-dependent ("look left"): after a downtrend (especially at an earlier low support) it is a bullish Hammer; after an uptrend it is a bearish Hanging Man. A single candle is not a standalone signal without confirmation.
+  - Entry: For Hammer (after downtrend, ideally at prior-low support): a subsequent candle closes above the hammer's high. For Hanging Man (after uptrend): a subsequent candle closes below the hanging man's low.
+  - SL/Inv: Not specified in video (lack of confirmation close beyond the candle's high/low).
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Three Identical Dojis. Only One Matters..webm** (score 4)
+  - Rule: Do not trade an H1 Doji from its outer OHLC shape alone; inspect the 4 constituent M15 candles inside the H1 Doji and prioritize only the Doji whose internal M15 structure first sweeps an equal/prior low (sell-side liquidity) and then prints a strong bullish M15 candle closing above the last M15 lower high (internal bullish CHoCH), rather than drifting sideways or bouncing with no structural break.
+  - Entry: On M15 inside an H1 Doji, observe (1) a liquidity sweep below a prior/equal low followed by (2) a strong bullish M15 candle closing above the last M15 lower high (bullish CHoCH).
+  - SL/Inv: A candle closing below the low of the H1 Doji cancels/invalidates the bullish setup.
+  - Target: Not specified.
+
+## CRT_DailyRange (10 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\3 Questions to Test Your Understanding of CRT Ã— IRL - ERL.webm** (score 4)
+  - Rule: CRT x IRL-ERL alignment rules: (1) When price approaches IRL (FVG), require a Candle Range Theory (CRT) sweep where price wicks below the previous candle's low and closes back above it (rather than closing below); (2) target CRT High (CRTH) first and External Range Liquidity (ERL) overall; (3) in a bullish trend, even if price sweeps ERL and forms a bearish CRT candle, an underlying IRL sitting above the CRT low (CRTL) will still be respected for bullish continuation.
+  - Entry: Price enters IRL (bullish FVG) and forms a bullish CRT sweep candle (current candle low < previous candle low AND current candle close > previous candle low).
+  - SL/Inv: Not explicitly stated in audio; implied invalidation if the candle closes below the previous candle's low at IRL or breaks below CRTL.
+  - Target: First target: CRT High (CRTH); Overall target: External Range Liquidity (ERL swing high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to trade a daily candle sweep  #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: In an uptrend (downtrend), wait for a Daily candle to sweep the previous Daily candle's low (high) and close back above (below) it to signal an expansion day; then drop to a lower timeframe and enter on the FVG created after an aligned Market Structure Shift (MSS).
+  - Entry: After a Daily candle sweeps the previous Daily low (high) and closes back above (below) it, drop to a lower timeframe, wait for an MSS to the upside (downside), and enter on retracement into the FVG left behind by the MSS.
+  - SL/Inv: Stop loss placed below the LTF swing low / FVG region (above the LTF swing high for shorts); protect the trade once the previous Daily high (low) is reached.
+  - Target: Initial target at the Previous Daily High (Low for shorts), then protect the trade and target the overall higher-timeframe swing high (low for shorts).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Stop Pattern Trading CRT. #forextips #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Do not trade standalone Candle Range Theory (CRT) sweep-and-close-inside patterns in isolation; only trade a CRT reversal when the candle sweep and close back inside the prior candle's range occurs inside a Fair Value Gap (FVG) and/or immediately after sweeping a prior swing high or low liquidity level.
+  - Entry: A candle sweeps above a prior candle's high and closes back below it (bearish) or sweeps below a prior candle's low and closes back above it (bullish), occurring while price is inside an FVG and/or right after a swing high/low sweep.
+  - SL/Inv: No trade if FVG or prior swing liquidity sweep context is absent; structural invalidation beyond the CRT sweep wick high (shorts) or low (longs).
+  - Target: Target the opposing end of the CRT candle range (the swept candle's low for bearish CRT, or high for bullish CRT).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Smarter Way to Trade CRT.webm** (score 4)
+  - Rule: Combine Candle Range Theory (CRT) with Internal Range Liquidity (IRL) to External Range Liquidity (ERL): after price expands from a bullish IRL to sweep an ERL (previous swing high), identify a CRT candle that sweeps the immediately preceding candle's high and closes back below it (forming CRT High and CRT Low), then anticipate a move from ERL back toward CRT Low and the unmitigated IRL below it.
+  - Entry: Wait for price to sweep a prior swing high (ERL), then confirm CRT formation when the sweeping candle takes out the previous candle's high and closes back below that previous candle's high (establishing CRT H).
+  - SL/Inv: None explicitly specified in the video (structurally invalidated above CRT H / the swept swing high).
+  - Target: Target the CRT Low (CRT L) and the unmitigated Internal Range Liquidity (IRL) zone located just below CRT L.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\What should we be anticipating when a daily candle sweeps both sidesï¼Ÿ.webm** (score 4)
+  - Rule: When a daily candle sweeps both the previous day's high (PDH) and low (PDL), do not rely on the sweep alone; determine next-day direction from (1) candle mechanics (wick size vs body and close location) and (2) liquidity positioning: a large lower wick with small bullish body closing near the high and unmitigated IRL above favors bullish continuation, whereas a recent reaction off IRL above with untaken ERL below keeps expectations bearish.
+  - Entry: Daily candle sweeps both PDH and PDL; take bullish next-day bias if the candle closes with a large downside rejection wick, small bullish body, and unmitigated IRL above; maintain bearish bias if price already reacted from IRL above and ERL below remains untaken.
+  - SL/Inv: Beyond the daily rejection wick low (for bullish bias) or above the mitigated IRL / daily sweep high (for bearish bias).
+  - Target: Previous day's high and unmitigated IRL above (bullish mechanics), or untaken External Range Liquidity below (when already reacting from IRL).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Which of these daily charts signifies a bullish dayï¼Ÿ  #forextradingforbeginners #tradingeducation.webm** (score 5)
+  - Rule: On the daily chart after an upside Market Structure Shift (MSS), a daily close above the previous candle's high confirms a bullish next day, whereas a wick sweep above the previous candle's high that closes back below it (with an open bullish FVG below) signals a bearish pullback day first.
+  - Entry: Bullish bias: daily close strictly above the prior daily candle's high post-MSS. Bearish next-day bias: daily high > prior daily high with daily close < prior daily high and an unmitigated bullish FVG beneath price.
+  - SL/Inv: Not explicitly defined (directional daily bias model; bearish pullback call fails if price expands above the sweep high without tapping the underlying FVG).
+  - Target: Bullish scenario: prior daily candle's high first, then the major prior swing high. Bearish scenario: the unmitigated bullish FVG below current price.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\CRT Explained in 3 Steps (Candle Range Theory for Beginners).webm** (score 5)
+  - Rule: Candle Range Theory (CRT) in 3 steps: (1) mark the 1H candle high and low as CRT High and CRT Low; (2) during the next hour (monitored on 5M), wait for price to sweep beyond one extreme to take stops and then have the 1H candle close back inside the range; (3) target the middle and opposite extreme of the 1H range.
+  - Entry: Lower-timeframe (5M) dip below CRT Low (or spike above CRT High) followed by the 1H candle closing back inside the CRT Highâ€“Low range.
+  - SL/Inv: Setup is cancelled if the candle closes outside the CRT range (e.g., closes below CRT Low).
+  - Target: First target at 50% (middle) of the CRT range; full target at the opposite range boundary (CRT High for a low sweep).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\One Candle at the New York Openï¼š Gold Opening Range.webm** (score 4)
+  - Rule: Gold New York Open Opening Range strategy: align only with the 4H trend (e.g., LH/LL downtrend = sells only). At 09:30 New York time, mark the High and Low of the first 15M candle as the opening range, then drop to the 5M chart and trade a candle-close break below/outside that range in the 4H trend direction.
+  - Entry: On the 5M chart, wait for a candle to close below the 09:30 NY 15M opening range low (a wick poke that snaps back inside does not count). Enter short on a retest of the broken range low, or immediately on the breakdown close if that candle also closes below the recent 5M swing low.
+  - SL/Inv: Stop Loss placed above the 09:30 NY 15M opening range high; trade idea may be cancelled if a subsequent 5M candle closes back inside the opening range.
+  - Target: Target the nearest demand zone below (shown as 2R / 2x risk in the example; noted as one popular approach, not a strict rule).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Previous Day High, Low and 50%ï¼š A Simple Intraday Plan With Liquidity Sweeps on the 15-Minute Chart.webm** (score 5)
+  - Rule: Mark Previous Day High (PDH), Previous Day Low (PDL), and the 50% midpoint ((PDH + PDL) / 2) from the 1D chart, then trade 15-minute liquidity sweeps aligned with location relative to 50%: look for shorts after a sweep above PDH when price is above 50%, look for longs after a sweep below PDL when price is below 50%, and take no trades if price is chopping around the 50% line.
+  - Entry: On the 15M chart: Short when price is above 50% and a 15M candle wicks above PDH then closes back below PDH; Long when price is below 50% and a 15M candle wicks below PDL then closes back above PDL.
+  - SL/Inv: Stop loss placed just beyond the sweep candle's wick (above the sweep high for shorts; below the sweep low for longs).
+  - Target: First target (T1) at the 50% midpoint line; second target (T2) at the opposite daily extreme (PDL for shorts, PDH for longs).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Where Stop Losses Hideï¼š PDH and PDL Explained.webm** (score 4)
+  - Rule: Before the session starts, mark Previous Day High (PDH) and Previous Day Low (PDL), where short sellers' stops cluster above PDH and buyers' stops cluster below PDL. Wait for the candle close at PDH/PDL rather than acting on a wick poke alone: (1) Sweep: wick pierces above PDH (or below PDL) hitting stops, but the candle closes back inside the prior day's range (below PDH / above PDL), signaling potential exhaustion; (2) Breakout/Breakdown: candle closes beyond PDH/PDL and subsequent candles continue in that direction (with optional retest holding outside the level). Breaks aligned with the prevailing trend are considered more trustworthy.
+  - Entry: Wait for a candle close at PDH or PDL and confirmation from the next candles: Sweep (wick beyond PDH/PDL + close back inside) or Breakout/Breakdown (close beyond PDH/PDL + follow-through or retest hold), weighted higher when aligned with the trend.
+  - SL/Inv: None explicitly specified; a wick poke without a candle close beyond the level invalidates a breakout/breakdown.
+  - Target: None specified.
+
+## Entry_Exit_SL (21 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\3 Steps to take before taking a bearish trade #forextips #forexeducation #tradingeducation #forex.webm** (score 4)
+  - Rule: Three-step bearish entry sequence (Manipulation -> Break -> Retest): (1) Wait for price to sweep a previous swing high (manipulation of buy-side liquidity) without selling immediately; (2) wait for an impulsive break of market structure to the downside (strong displacement) confirming bearish order flow and leaving a bearish Fair Value Gap (FVG); (3) wait for price to retrace into that bearish FVG to enter short.
+  - Entry: Price sweeps a prior high, breaks structure downward impulsively to create a bearish FVG, and retraces back into the bearish FVG.
+  - SL/Inv: Place stop loss at the swing high created during the manipulation sweep.
+  - Target: Target at least a 1:2 Risk-to-Reward (R:R) ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\4 Step Entry Model... #forexeducation #tradingeducation #forextradingforbeginners #forextrading.webm** (score 5)
+  - Rule: Four-step bullish entry model: (1) Identify a Break of Structure (BOS) where price closes above a swing high; (2) mark a bullish Fair Value Gap (FVG) inside the discount zone (< 0.5 equilibrium of the swing low-to-high range) and wait for price to retrace into it; (3) wait for a candle inside the FVG to sweep the previous candle's low and close back above it (wick rejection); (4) confirm Candle Sweep SMT on a correlated pair (e.g., EURUSD sweeps its candle low while GBPUSD does not), then enter long targeting ERL.
+  - Entry: Bullish BOS + retracement into a discount (< 50%) FVG + candle sweeping prior candle's low and closing above it + correlated pair (e.g., GBPUSD vs EURUSD) failing to sweep its corresponding low (SMT divergence).
+  - SL/Inv: Visually placed just below the liquidity sweep candle's lower wick low (not explicitly spoken).
+  - Target: Target the External Range Liquidity (ERL) at the range's upper swing high (0 Fibonacci level).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Candle Sweep used as an Entry Model #forexeducation #forextradingforbeginner #forextradingeducation.webm** (score 5)
+  - Rule: Wait for price to retrace into a Point of Interestâ€”specifically an Internal Range Liquidity (IRL) zone or Fair Value Gap (FVG)â€”then confirm a 2-candle sweep inside that zone: for longs, price breaks below the previous candle's low (Low[0] < Low[1]) and closes back above it (Close[0] > Low[1]), leaving behind only a lower wick (inverse for shorts).
+  - Entry: Enter upon the close of the candle that sweeps the prior candle's low (longs) or high (shorts) and closes back inside the range within the IRL/FVG POI.
+  - SL/Inv: Place stop loss 1â€“2 pips below the sweep candle's low (for longs) or 1â€“2 pips above the sweep candle's high (for shorts)â€”explicitly avoiding placing it flush at the wick extreme.
+  - Target: Fixed 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Don't let this happen to you #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: When trading Internal Range Liquidity (IRL) to External Range Liquidity (ERL) cycles toward a Higher Timeframe Draw on Liquidity (HTF DOL), protect the trade by taking partial profits or moving the stop loss to breakeven once current-cycle ERL is taken, because price often retraces back into an HTF IRL before continuing to the HTF DOL.
+  - Entry: Long/trend entry from an Internal Range Liquidity zone (bullish FVG) targeting a Higher Timeframe Draw on Liquidity (HTF DOL); management trigger fires when price sweeps the current cycle's External Range Liquidity (swing high).
+  - SL/Inv: Initial stop loss below the IRL FVG/swing low; move stop loss to breakeven once the current cycle's ERL is swept.
+  - Target: Secure partial profits at current-cycle ERL, with the final target at the Higher Timeframe Draw on Liquidity (HTF DOL).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Entry isn't your problem, you're just overcomplicating it.webm** (score 5)
+  - Rule: Use a 4-step multi-timeframe entry checklist paired strictly by timeframe (Daily POI -> 1H entry, 4H POI -> 15m entry, 1H POI -> 5m entry): HTF POI tap, LTF swing formation and liquidity sweep, impulsive LTF Market Structure Shift (MSS), and entry at the resulting LTF FVG.
+  - Entry: 1) Price enters an HTF POI (e.g., 4H FVG); 2) drop to the paired LTF (e.g., 15m) and wait for a swing low to form and then get swept; 3) wait for an impulsive move shifting market structure (MSS) above the recent LTF swing high; 4) enter long on the FVG created by that impulsive MSS leg.
+  - SL/Inv: Stop loss placed at/below the swept LTF swing low.
+  - Target: 1:2 Risk-to-Reward ratio (RR).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Fibonacci Entry Secrets#forextips #forextrading #forexbeginner #forexeducation  #tradingeducation.webm** (score 4)
+  - Rule: In a bullish market, when a pullback enters the 0.5â€“0.68 Fibonacci Golden Zone (anchored from swing low = 1 to swing high = 0) aligned with a bullish FVG, traders can either enter aggressively on the touch with a wider swing-low stop or wait for candlestick confirmation for a tighter stop and higher risk-to-reward ratio.
+  - Entry: Aggressive: enter long immediately when price retraces into the 0.5â€“0.68 Fibonacci Golden Zone aligned with a bullish FVG. Conservative: wait for price to tap the zone and print a bullish engulfing candle, Morning Star pattern, or multiple rejection candles off the level before entering long.
+  - SL/Inv: Aggressive: stop loss placed at the swing low (1.0 Fibonacci level). Conservative: tighter stop loss placed just below the confirmation candle / zone reaction low.
+  - Target: Take profit at or above the prior swing high (0.0 Fibonacci level shown on the position tool).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\FVG A or FVG B... #forexeducation #forextradingforbeginners #tradingeducation #forextradingeducation.webm** (score 4)
+  - Rule: When a shift to bearish order flow produces a downside break of structure (BOS) leaving two bearish FVGs (upper FVG A and lower FVG B), both FVGs are valid short entries; the decisive rule is placing the stop loss above the protected swing high (the last lower high before the BOS).
+  - Entry: After a downside BOS leaves two bearish FVGs, enter short on retracement into either FVG B (safer fill, lower R:R) or FVG A (higher risk of non-fill, tighter distance to SL/higher R:R).
+  - SL/Inv: Stop loss placed above the protected swing high (the last lower high formed immediately prior to the downside BOS).
+  - Target: Target opposing sell-side liquidity (prior swing low) below, or a fixed 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to accurately place your stoploss when trading with SMT  #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: When entering a trade based on an SMT (Smart Money Technique) divergence, do not place the stop loss at the closest/inner swing point; place it beyond the outer swing point whose breach actually invalidates the SMT divergence. If price sweeps the closer swing low while the deeper swing low remains intact, the SMT divergence and trade idea remain valid.
+  - Entry: Trade entry triggered following an SMT divergence formed across two swing lows (for longs) or two swing highs (for shorts).
+  - SL/Inv: Place stop loss at/beyond the deeper/outer swing low (for buys) or swing high (for sells) that invalidates the SMT divergence itself, rather than at the closer swing point.
+  - Target: Not explicitly specified in the narration (chart displays an upward RR target projection).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to Accurately Place Your Stoploss.webm** (score 5)
+  - Rule: Place the stop loss at the logical structural invalidation pointâ€”the swing low for buy trades and the swing high for sell tradesâ€”rather than tightly below/above a Fair Value Gap (FVG) to boost risk-to-reward ratio, because price frequently retraces deeper into an FVG zone before continuing without invalidating the setup.
+  - Entry: Buy or sell entry at a Fair Value Gap (FVG) aligned with the directional trade idea.
+  - SL/Inv: Place stop loss beyond the structural swing low (for buys) or swing high (for sells) that invalidates the trade idea, not just outside the FVG boundary.
+  - Target: Not explicitly specified in the narration (chart shows continuation beyond the opposing swing into the RR target zone).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to set your Breakeven when using the IRL - ERL concept #forexeducation #tradingeducation.webm** (score 5)
+  - Rule: When trading from an Internal Range Liquidity (IRL) zone toward a distant Higher Timeframe Draw on Liquidity (DOL), move the stop loss to breakeven immediately once price completes the first IRL-to-ERL cycle by taking out the local External Range Liquidity (ERL) swing point.
+  - Entry: Breakeven management rule triggered after an IRL (FVG) entry the moment price sweeps or crosses the local ERL swing high (low for shorts) while the HTF DOL target remains further away.
+  - SL/Inv: Move stop loss from initial stop placement to entry price (breakeven) as soon as local ERL is taken.
+  - Target: Primary exit target is the Higher Timeframe Draw on Liquidity (DOL); if price reverses after taking local ERL, exit at breakeven.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\SMT + ENGULFING Entry Model #forextips #ForexEducation #TradingEducation #forextradingforbeginners.webm** (score 4)
+  - Rule: SMT + Engulfing Entry Model: After spotting SMT divergence between correlated instruments, wait for a candle to fully engulf the last opposing candle, execute manually immediately without extra confirmation, and place the stop loss 1 to 2 pips beyond the first swing point of the SMT formation.
+  - Entry: Following an SMT divergence, enter manually at the close of the candle that fully engulfs the previous opposing (bullish for shorts) candle.
+  - SL/Inv: Place stop loss 1 to 2 pips above the first swing high of the SMT divergence (for shorts; 1-2 pips below first swing low for longs) to survive potential wicks back above that swing point.
+  - Target: Target a 1:2 Risk-to-Reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Stoploss placement is key #forexeducation #tradingeducation #forextradingforbeginner #forexeducation.webm** (score 4)
+  - Rule: Place the stop loss beyond the structural invalidation point (the protected swing high for shorts or swing low for longs) plus an extra buffer of room, rather than tightly above/below the entry zone, so the trade survives a secondary sweep of that swing before moving in the intended direction.
+  - Entry: Price taps an HTF POI, sweeps a prior swing high/low, forms a Market Structure Shift (MSS), and pulls back into the lower entry zone (FVG/OB).
+  - SL/Inv: Stop loss placed beyond the structural swing extreme that invalidates the analysis (swing high for shorts, swing low for longs) plus a small buffer margin outside that swing extreme.
+  - Target: Opposing liquidity/swing target, accepting a slightly lower Risk-to-Reward ratio to avoid stop hunts and improve win rate.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The 2 best stoploss placement for fair value gap trade #forextips #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: When entering a 3-candle Fair Value Gap (FVG) trade, place the stop-loss at one of two structural levels rather than randomly: (1) just beyond the middle candle (candle 2) of the FVG (below its low for longs, above its high for shorts) for a tighter stop and higher R:R at the cost of higher sweep risk, or (2) beyond the invalidating structural swing low (longs) or swing high (shorts) to give the trade room to breathe.
+  - Entry: Price retraces into a bullish or bearish 3-candle Fair Value Gap (FVG).
+  - SL/Inv: Option 1: Below candle 2's low (bullish) or above candle 2's high (bearish) of the FVG. Option 2: Below the invalidating swing low (bullish) or above the invalidating swing high (bearish).
+  - Target: Opposing swing high (bullish) or swing low (bearish) liquidity target.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Fibonacci Retracement Tool #forexeducation #forextradingforbeginners #forextradingeducation.webm** (score 4)
+  - Rule: Anchor Fibonacci Retracement from Swing Low (1) to Swing High (0) in a bullish market, or Swing High (1) to Swing Low (0) in a bearish market. Monitor the 0.5 to 0.72 retracement zone (specifically 0.5, 0.618, and 0.72) for confluence with a Fair Value Gap (FVG) or Order Block (OB).
+  - Entry: Price retraces into the 0.5â€“0.72 Fibonacci zone overlapping an FVG or Order Block and reacts cleanly in the trend direction.
+  - SL/Inv: Stop loss placed at the 1.0 Fibonacci anchor level (swing low for longs, swing high for shorts).
+  - Target: Target opposing liquidity at or beyond the 0.0 Fibonacci level (swing high for longs, swing low for shorts).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\This can help you stop missing out on trades. #forextips #forexeducation #tradingeducation #forex.webm** (score 4)
+  - Rule: When HTF POI and entry confirmations are already met and a Fair Value Gap forms, instead of waiting for price to retrace into the FVG (which risks missing the move), enter immediately at the close of the 3rd candle that completes the FVG, placing the stop loss at the swing low (or swing high for shorts).
+  - Entry: Close of the 3rd candle that forms the Fair Value Gap after POI tap and market structure confirmation.
+  - SL/Inv: Stop loss placed at the recent swing low (for longs) or swing high (for shorts), resulting in a wider SL than a retracement entry.
+  - Target: Fixed 1:2 Risk-to-Reward ratio target.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\You're not fully maximizing on your winning trades #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: Avoid chasing price after an impulsive move has already occurred (which widens the stop loss and reduces R:R to ~1:1); instead, wait for a pullback into a key area such as a bullish Order Block (+OB) forming a Higher Low before the next expansion leg.
+  - Entry: After a bullish impulsive move, wait for a pullback into a key area (+OB) that creates a Higher Low, then enter long before the next expansion begins.
+  - SL/Inv: Tight stop loss placed just below the +OB / Higher Low pullback swing.
+  - Target: Next expansion high / 1:3, 1:4, or higher risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Buy the Big Green Candleï¼Ÿ Most Traders Get This Wrong.webm** (score 4)
+  - Rule: Wait for a 50% pullback of a bullish Marubozu candle (full body, almost no wicks; strongest after a liquidity sweep or structure break) instead of buying at the candle close, doubling/tripling R:R from ~1:1 to ~1:3 with the same invalidation.
+  - Entry: Limit/pullback long entry at the 50% midpoint of the bullish Marubozu candle after close; skip the trade if price never pulls back to 50%.
+  - SL/Inv: Stop loss placed below the Marubozu low; setup is cancelled if price closes below the Marubozu candle's open.
+  - Target: Old high / prior swing high.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\EMA 8, 21 and 55 Strategyï¼š Fibonacci EMAs Explained for Beginners (Gold XAUUSD).webm** (score 4)
+  - Rule: Use EMA 55 as a directional trend filter (longs only above EMA 55, shorts only below EMA 55) and the zone between EMA 8 and EMA 21 as dynamic pullback support/resistance. For higher trade frequency on 5M/15M charts, apply 1H EMA 55 for bias and LTF EMAs 5, 8, and 13 for pullbacks.
+  - Entry: Wait for price to pull back into the EMA 8-21 zone (not the first touch) and print a rejection candle with a long wick (long lower wick closing back up for buys).
+  - SL/Inv: Stop loss just below the rejection candle's wick (a break below the wick invalidates the setup); avoid sideways markets where EMA setups fail.
+  - Target: Not specified (no fixed target or R-multiple rule given).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\ICT 2022 Modelï¼š 4 Checks Before Entry (Killzone Sweep, MSS, FVG).webm** (score 4)
+  - Rule: ICT 2022 Model long checklist requiring four sequential conditions: (1) 1H bullish market structure (HH/HL) with buy-side liquidity (BSL) resting above the last 1H high; (2) during a London or New York killzone on the 15M chart, price sweeps below the Asia session low and closes back above it (skip sweeps outside killzones); (3) strong displacement up that produces a candle close above the last short-term high (MSS; wick poke alone does not count); and (4) a 3-candle bullish FVG (candle 1 high < candle 3 low) located inside the discount (<50%) half of the range from the swept low to the swing top.
+  - Entry: After all 4 checks pass (1H bullish bias, 15M killzone sweep of Asia low, displacement + candle-close MSS, and discount FVG), enter long when price retraces back down into the discount FVG.
+  - SL/Inv: Stop loss placed below the swept Asia low with a small buffer; exit immediately if price reaches the stop loss level without waiting for a candle close.
+  - Target: Buy-side liquidity (BSL) resting above the 1H swing high (illustrated as 2R).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Price Hits Your Zoneï¼š Buy Now or Waitï¼Ÿ.webm** (score 4)
+  - Rule: When price drops into a higher-timeframe POI zone, do not enter on the first green candle or via a blind limit order; drop to the 1M chart and wait for confirmation via (1) Sweep + Reclaim (dip below a small low then close back above it), (2) CHoCH (candle close above the last lower high), or (3) iFVG (candle close above a bearish FVG inside the zone), ideally Sweep followed by CHoCH.
+  - Entry: On the 1M chart inside the POI zone, enter on the retest of the broken lower high after a Sweep + CHoCH, or on the retest of an inverted bearish FVG (iFVG) after a candle closes above it.
+  - SL/Inv: Stop loss placed below the 1M sweep wick; a candle close below the entire POI zone immediately cancels the trade idea ("no trade").
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Support and Resistanceï¼š 3 Ways to Trade a Level (Beginner Guide).webm** (score 4)
+  - Rule: Draw support and resistance as zones rather than lines and trade a level via three mechanical setups: (1) Breakout: wait for a candle close above resistance, pullback to retest the zone from above, and a rejection candle; (2) Reversal: price enters resistance, prints a rejection candle followed by a bearish confirming candle; (3) The Trap: after a breakout above resistance, wait for Retest 1 to dip and sweep breakout buyers' stop losses below the zone, then enter on Retest 2.
+  - Entry: Breakout: close above resistance + pullback retest + bullish rejection candle. Reversal: touch of resistance + rejection candle + bearish confirming candle. Trap: breakout + Retest 1 stop-sweep below zone + bounce/confirmation on Retest 2.
+  - SL/Inv: Stop loss placed below the S/R zone for long Breakout and Trap setups, and just above the resistance zone for short Reversal setups.
+  - Target: Not specified.
+
+## FVG_iFVG_BPR (42 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\A Third Way to Trade Through Opposing Fair Value Gaps.webm** (score 4)
+  - Rule: When price retraces into a bullish Internal Range Liquidity (IRL/FVG) and leaves behind two opposing bearish FVGs, you do not need both opposing FVGs to be disrespected before looking for longs. If price taps the bullish IRL, pushes up impulsively to disrespect (close above) the first opposing bearish FVG, and leaves behind a new bullish IRL/FVG during that move, treat the second opposing bearish FVG as temporary resistance that drives price back into the newly formed bullish IRL/FVG before continuing higher.
+  - Entry: After price reacts off the second opposing bearish FVG and retraces into the newly formed bullish IRL/FVG, drop to the lower timeframe and enter on an LTF confirmation (sweep/MSS/FVG) to the upside.
+  - SL/Inv: Place stop loss below the LTF confirmation swing low formed inside the newly created bullish IRL/FVG.
+  - Target: Target external range liquidity above the previous swing high.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Always make sure the opposing Fair Value Gap is disrespected or mitigated before looking to trade.webm** (score 4)
+  - Rule: Before entering on a retracement into an aligned FVG (even after a candle sweep), verify that no unmitigated opposing FVG blocks the move; wait until the opposing FVG is either disrespected or completes its internal-to-external range liquidity (IRL-to-ERL) cycle.
+  - Entry: BOS in trend direction -> price retraces into aligned FVG -> wait for any nearby opposing FVG to be disrespected OR tapped and sweep its external range liquidity (optionally confirmed by cross-asset SMT divergence, e.g., NAS100 lower low vs S&P 500 higher low) -> enter on confirmation (e.g., candle sweep).
+  - SL/Inv: Beyond the swing/candle sweep low (entering prior to the opposing FVG completing its IRL-to-ERL sweep exposes SL to that ERL sweep).
+  - Target: New swing extreme (higher high in uptrend / lower low in downtrend) in the direction of the Break of Structure.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Always watch out for these signs #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: An FVG is unlikely to hold and should not be traded if any of three warning signs occur: (1) multiple candle closes beyond its 50% midpoint, (2) price lingers/hovers inside or around the FVG for many candles without immediate momentum rejection, or (3) an opposing FVG forms overlapping/around it.
+  - Entry: Filter rule: skip entries off an FVG when multiple closes cross its 50% level, price consolidates slowly inside it (building liquidity), or an opposing FVG forms inside it (which instead supports continuation through the parent FVG).
+  - SL/Inv: Parent FVG setup is invalidated prior to entry if any of the three failure conditions appear.
+  - Target: Avoid trading the weakened FVG; if trading the opposing overlapping FVG instead, target continuation completely through the parent FVG.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\BPR EXPLAINED #forextradingforbeginners #forextrading #forexeducation #tradingeducation #forextrader.webm** (score 4)
+  - Rule: A Balanced Price Range (BPR) is the overlapping price zone created when one Fair Value Gap (FVG) is disrespected (price closes/pushes through it) and price then forms an opposing FVG that overlaps the disrespected FVG. For a Bullish BPR: a bearish FVG is disrespected, a bullish FVG forms overlapping it, and the overlapping zone acts as bullish support. For a Bearish BPR: a bullish FVG is disrespected, a bearish FVG forms overlapping it, and the overlapping zone acts as bearish resistance.
+  - Entry: After an FVG is disrespected and an opposing overlapping FVG forms, enter long (Bullish BPR) or short (Bearish BPR) when price retraces and taps into the overlapping BPR zone.
+  - SL/Inv: Not explicitly specified in the video (structurally invalidated if price closes cleanly back through the overlapping BPR zone).
+  - Target: Not explicitly specified in the video (expects continuation in the direction of the second, opposing FVG after tapping the BPR).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Difference between an Internal Range Liquidity and a Fair Value Gap.webm** (score 4)
+  - Rule: Internal Range Liquidity (IRL) and a Fair Value Gap (FVG) are the exact same 3-candle price imbalance zone (IRL = FVG). 'FVG' refers to the imbalance area itself, whereas 'IRL' refers to using that FVG within the IRL-to-ERL framework: when price retraces into an IRL (FVG), anticipate price to expand toward External Range Liquidity (ERL).
+  - Entry: Price retraces into a 3-candle FVG (IRL) within the current dealing range (bullish FVG for upside expansion, bearish FVG for downside expansion).
+  - SL/Inv: Not specified in the video (structurally invalidated if price closes through/disrespects the FVG).
+  - Target: External Range Liquidity (ERL) â€” the swing high (for a bullish IRL retracement) or swing low (for a bearish IRL retracement) of the range.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Difference between an Inverse Fair Value Gap and a Balanced Price Range.webm** (score 5)
+  - Rule: An Inverse Fair Value Gap (iFVG) forms when an existing FVG is disrespected by a candle body closing completely beyond it (e.g., closing above a bearish FVG). A Balanced Price Range (BPR) forms when price disrespects an FVG and the next candle creates a new opposing FVG that overlaps with the disrespected FVG; the overlapping price interval between the two opposing FVGs is the BPR. Both iFVGs and BPRs signal a potential reversal.
+  - Entry: For iFVG: candle body closes beyond an opposing FVG, then price retests/bounces from the iFVG zone in the reversal direction. For BPR: an opposing FVG prints overlapping the disrespected FVG, and price retraces into the overlapping BPR zone to continue in the reversal direction.
+  - SL/Inv: Not specified in the video (structurally invalidated if price closes back through the iFVG or BPR against the reversal direction).
+  - Target: Not specified in the video (anticipates continuation in the new reversal direction).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Do wicks also signify a disrespect of a fair value gapï¼Ÿ.webm** (score 5)
+  - Rule: A wick extending through a Fair Value Gap does NOT signify disrespect; it indicates price traded through the zone, rejected, and the FVG is still being respected. An FVG is only confirmed disrespected when a candle body closes strictly beyond the far boundary of the FVG (e.g., close < bullish FVG low, or close > bearish FVG high).
+  - Entry: Respect confirmation: a candle wicks into/beyond a bullish FVG's low but closes back inside or above it (rejection candle), keeping the FVG valid for continuation/reversal. Disrespect confirmation: candle close strictly beyond the FVG boundary.
+  - SL/Inv: A bullish FVG is invalidated only when a candle closes below the FVG's lower boundary (a wick below with a close back inside/above does not invalidate it).
+  - Target: Not specified in the video (rejection wick indicates buyers/sellers defended the FVG for a potential move in the FVG's direction).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\DON'T TRADE ALL ICT CONCEPTS.  #forexeducation #forextradingforbeginners #tradingeducation #forex.webm** (score 4)
+  - Rule: Simplify execution to three conceptsâ€”FVG, Inverse FVG (iFVG), and SMT Divergence: establish directional order-flow bias when price respects trend FVGs and disrespects opposing FVGs (forming an iFVG POI), then drop to the lower timeframe inside that iFVG and enter on an SMT divergence paired with an LTF FVG.
+  - Entry: 1) Confirm HTF bullish order flow (bullish FVG respected, bearish FVGs disrespected into a bullish iFVG POI); 2) wait for price to retest the HTF iFVG; 3) on the LTF inside the iFVG, enter long on an FVG formed after an SMT divergence at the lows.
+  - SL/Inv: Stop loss placed below the LTF swing low formed inside the HTF iFVG POI.
+  - Target: 1:2 Risk-to-Reward ratio (RR) toward the HTF draw on liquidity (prior swing high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Fair Value Area Explained #trading #forextrading #forextradingforbeginners #tradingeducation.webm** (score 4)
+  - Rule: In an uptrend, a Fair Value Area (FVA) encompasses the prior pullback zone (order block, breaker block, and mitigation block) or can be refined to a broken swing high strictly if a Fair Value Gap (FVG) forms overlapping that swing high upon candle close; swing highs without an overlapping FVG are not valid FVAs and tend to be disrespected.
+  - Entry: Wait for a candle to close confirming an FVG that overlaps a prior broken swing high in an uptrend, then enter long when price retraces into and rejects that overlapping swing-high + FVG zone.
+  - SL/Inv: Not explicitly specified in the video (conceptually invalidated if price fails to reject and breaks below the FVA / prior pullback low).
+  - Target: Not explicitly specified in the video (continuation above the prior swing high to form a new higher high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\High Probability Inverse FVG  #forex #tradingeducation #forexeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: The highest-probability Inverse Fair Value Gap (IFVG) forms when the final upward leg that sweeps buy-side liquidity above a prior high leaves a bullish FVG that is immediately disrespected by an impulsive downward move breaking market structure (MSS) to the downside, converting that bullish FVG into bearish resistance.
+  - Entry: After buy-side liquidity is swept and a bullish FVG forms on the sweep leg, wait for price to impulsively break down through that bullish FVG and print a downside Market Structure Shift (MSS) below the prior swing low; enter short on retracement into the IFVG upon rejection.
+  - SL/Inv: Not explicitly specified for the IFVG entry in the narration (conceptually above the IFVG or the liquidity-sweep high).
+  - Target: Target the lower swing low / opposing sell-side liquidity below the MSS leg (indicated by the horizontal target line at 01:04â€“01:05).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to choose the right FVG to trade from.webm** (score 4)
+  - Rule: When 2 or 3 consecutive Fair Value Gaps form, selection depends on timeframe: (1) On the entry timeframe inside an HTF POI, either trade the latest/closest FVG (FVG #3) for higher fill probability, or draw a Fibonacci retracement from the swing high to swing low and select the FVG aligned with the 50% equilibrium level; (2) On a higher timeframe (HTF), do not pre-select an FVGâ€”wait for price to tap into the HTF FVGs, drop to the entry timeframe, and trade whichever FVG produces an LTF entry confirmation (MSS + LTF FVG).
+  - Entry: Entry timeframe: enter at the latest FVG (#3) or the FVG overlapping the 50% Fibonacci level of the swing range. HTF: enter after price enters any of the HTF FVGs and prints an LTF Market Structure Shift and LTF FVG confirmation.
+  - SL/Inv: Stop loss placed beyond the swing high (for shorts, covering the HTF POI) or opposing swing extreme.
+  - Target: Opposing swing low liquidity below the 0% Fibonacci swing point.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to Identify Bearish Continuation Using IRL - ERL.webm** (score 4)
+  - Rule: Bearish continuation using IRL-ERL: (1) On the HTF (4H) downtrend, price disrespects a prior bearish IRL and disrespects a bullish FVG/Balanced Price Range (BPR), producing a bearish BOS while leaving a new 4H bearish IRL (FVG) above price; (2) price retraces into the 4H bearish IRL and forms a bearish candle sweep (sweeps the previous 4H candle high and closes back below it), signaling a Lower High toward the 4H swing low (ERL); (3) on the LTF (1H), price disrespects a 1H bullish FVG and displaces impulsively lower, creating an overlapping 1H bearish FVG that forms a bearish Balanced Price Range (BPR).
+  - Entry: Place a sell limit order inside the 1H bearish Balanced Price Range (BPR) formed after the 4H IRL candle sweep reaction.
+  - SL/Inv: Place stop loss 1 to 2 pips above the 1H swing high preceding the BPR displacement.
+  - Target: Target a 1:2 risk-to-reward ratio (aligned with the 4H ERL draw on liquidity).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to identify corrective and impulsive retracements #forexeducation #forextradingforbeginners.webm** (score 5)
+  - Rule: Before trading a retracement back into an Internal Range Liquidity (IRL / FVG) POI, classify the pullback leg as corrective or impulsive: a corrective retracement leaves behind zero opposing Fair Value Gaps (FVGs) along the pullback into the IRL (valid, unobstructed continuation); an impulsive retracement leaves behind one or more opposing FVGs along the pullback leg (untradeable/low-probability because opposing FVGs act as roadblocks that can stall and reverse price).
+  - Entry: Enter at the IRL (FVG) only when the retracement leg into the IRL is corrective (contains no opposing 3-candle FVGs). Skip setups where the pullback created opposing FVGs.
+  - SL/Inv: Trade is placed with stop loss beyond the IRL/swing low (as shown in Scenario 2 stop-out example); setups with opposing FVGs in the pullback are skipped to avoid getting stopped out at those opposing FVGs.
+  - Target: Continuation beyond the prior swing high (ERL) when retracement is corrective; avoid holding through opposing FVGs in impulsive retracements.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to know when an IRL is no longer valid #forextips #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: An untouched HTF/MTF Internal Range Liquidity (IRL / 4H FVG) remains valid even if price fails to tap it and instead moves directly to sweep the External Range Liquidity (ERL / swing point), creating a new ERL at the latest swing pointâ€”provided no new IRL is formed along the way. However, if price makes an impulsive move toward the ERL and creates a new IRL (FVG) in the same direction between the original IRL and the ERL, the original IRL loses relevance and focus shifts to the newly created IRL as the active POI.
+  - Entry: Wait for price to retrace into the active IRL (original IRL if no new IRL formed; otherwise the newly created IRL) before anticipating continuation toward the current ERL.
+  - SL/Inv: The original IRL is superseded/no longer the active focus once an impulsive move toward ERL prints a newer IRL (FVG) in the same direction.
+  - Target: Latest External Range Liquidity (ERL) swing point.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\HOW TO PICK THE RIGHT FVG #forexeducation #tradingeducation #forextradingforbeginners #fairvaluegap.webm** (score 4)
+  - Rule: When an impulsive move creates multiple stacked FVGs, evaluate price reaction sequentially from the nearest FVG outward rather than pre-selecting one: invalidate and discard any FVG where a candle closes completely beyond it or beyond its 50% midpoint, and trade the FVG that holds when a candle sweeps the prior candle's low (high for bearish) inside it without closing past its 50% midpoint.
+  - Entry: Price retraces into an uninvalidated FVG and prints a rejection candle that sweeps below the previous candle's low (above the previous candle's high for shorts) while closing at or above (at or below for shorts) the FVG's 50% midpoint.
+  - SL/Inv: FVG is invalidated if a candle closes completely beyond the FVG or beyond its 50% level; stop loss is placed just below the FVG low (or sweep candle low) for longs, or above the FVG high for shorts.
+  - Target: Target External Range Liquidity (ERL), i.e., the swing high (low for shorts) that originated the pullback.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to trade a large fair value gap #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: When a Fair Value Gap (FVG) is unusually largeâ€”making an edge-of-FVG entry require an oversized stop loss with poor risk-to-rewardâ€”enter at the 50% midpoint of the FVG instead of shrinking the stop loss inside the gap. Accept missed trades if price does not retrace to 50%.
+  - Entry: Limit order at the 50% midpoint of the large FVG (skip entry if price leaves without retracing to 50%).
+  - SL/Inv: Place stop loss at the logical structural invalidation level (below the FVG origin / candle-1 swing low); never tighten SL inside the FVG.
+  - Target: Take profit on continuation in the intended direction with improved R:R (illustrated above the prior swing high at ~1:2+ R:R).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to Use a Balanced Price Range as an Entry Confirmation.webm** (score 5)
+  - Rule: When price performs a liquidity sweep inside a Higher Timeframe Internal Range Liquidity (HTF IRL) zone and impulsively displaces through an existing FVG to create an overlapping opposing FVGâ€”forming a Balanced Price Range (BPR)â€”the displacement already confirms a shift in price delivery, so enter directly from the BPR without waiting for a Market Structure Shift (MSS).
+  - Entry: 1) Liquidity sweep inside HTF IRL; 2) Price disrespects the prior FVG and leaves an overlapping opposing FVG (BPR); 3) Enter directly on retracement into the BPR zone (no MSS required).
+  - SL/Inv: Stop loss placed above the swept swing high inside the HTF IRL zone.
+  - Target: Target downside continuation from the BPR (illustrated at ~1:2+ R:R below the prior swing low).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Impulsive and Corrective moves #forex #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Evaluate how price approaches a Point of Interest (POI) before entering: avoid trading the POI if price arrives via an impulsive move that leaves unmitigated opposing Fair Value Gaps (FVGs) in the path of the trade, as they act as obstacles; prefer entries when price approaches the POI correctively, mitigating opposing FVGs along the way so fewer or no opposing imbalances obstruct the reaction.
+  - Entry: Price taps into the POI following a corrective pullback leg in which opposing FVGs formed during the retracement have already been mitigated prior to reaching the POI.
+  - SL/Inv: Beyond the POI zone / swing extreme (as depicted by the red SL zone below the POI; also skip the setup entirely if unmitigated opposing FVGs sit above/in front of the POI).
+  - Target: Opposing swing extreme / liquidity beyond the origin of the pullback (as depicted by the green TP zone above the swing high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\INVERSE FAIR VALUE GAP EXPLAINED #forextradingforbeginners #forexeducation #tradingeducation #forex.webm** (score 5)
+  - Rule: An Inverse Fair Value Gap (iFVG) forms when an existing 3-candle Fair Value Gap is disrespected by price moving straight through it and closing beyond it in the opposite direction: a bearish FVG closed above flips into a Bullish iFVG (support), and a bullish FVG closed below flips into a Bearish iFVG (resistance) for continuation in the new direction.
+  - Entry: For a Bullish iFVG, a candle closes above a bearish FVG and price retests/holds the flipped zone as support; for a Bearish iFVG, a candle closes below a bullish FVG and price retests/holds the flipped zone as resistance.
+  - SL/Inv: Not explicitly specified in the video (implicit invalidation if price closes back through the opposite side of the iFVG zone).
+  - Target: Continuation in the direction of the breakout close through the original FVG (no fixed numerical target specified).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Is this still an IFVGï¼Ÿ #forexeducation #tradingeducation #forextradingforbeginners #forextrading.webm** (score 5)
+  - Rule: A potential Inverse Fair Value Gap (IFVG) formed when a candle closes beyond a prior FVG (e.g., below a bullish FVG) is invalidated if the immediately following candle closes back across the FVG in the original direction. That sequence is a failed break with no follow-through, meaning the original FVG still holds and price is likely to continue in the FVG's original direction.
+  - Entry: After price forms a bullish FVG, a candle closes below the FVG, and the very next candle closes back above the FVG (reclaiming it), anticipate/enter bullish continuation (or inverse for bearish FVG).
+  - SL/Inv: Not explicitly drawn with an SL box; invalidated if a close below the bullish FVG receives bearish follow-through instead of an immediate reclaim close back above the FVG.
+  - Target: Not explicitly specified; price continuation higher above prior highs.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\My Favorite Entry Model #forexeducation #tradingeducation #forextradingforbeginners #forextrading.webm** (score 4)
+  - Rule: High-probability entry model combining three confluences without waiting for a Market Structure Shift (MSS): (1) Higher Timeframe (4H) FVG tap, (2) Liquidity Sweep of early buyers'/sellers' swing low/high, and (3) strong momentum displacement creating a new FVG in the intended direction.
+  - Entry: Retracement into the newly created post-sweep momentum FVG inside/near the 4H FVG, entering directly without waiting for an MSS.
+  - SL/Inv: Stop loss placed below the liquidity sweep low / 4H FVG lower boundary for longs (or above the sweep high for shorts), as shown on the chart.
+  - Target: Targets above the prior swing high / opposing external liquidity (as shown on the chart).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Never make this mistake again! #forexeducation #tradingeducation #forextradingforbeginners #trading.webm** (score 5)
+  - Rule: Avoid entering directly on a Bullish FVG if price retraces into it while leaving an unmitigated opposing Bearish FVG (and vice versa). Wait for either: (1) price to disrespect the opposing FVG and turn it into an Inverse FVG (iFVG), or (2) price to complete an opposing IRL (bearish FVG) to ERL (swing low) cycle inside the Bullish FVG before displacing to form a new FVG.
+  - Entry: Method 1: Price closes through/disrespects the opposing FVG and retraces into it as an iFVG. Method 2: Price taps the opposing FVG (IRL), sweeps the local swing low (ERL) inside the original FVG, then displaces to form a new FVG in the trade direction for entry.
+  - SL/Inv: Method 1: Below the iFVG / local swing low. Method 2: Below the swept ERL swing low / original FVG low (as shown on chart for longs).
+  - Target: Targets the prior external swing high above the opposing FVG origin (as shown on chart for longs).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\One Setup For Life... #forexeducation #forextradingforbeginners #forextradingeducation #trading.webm** (score 4)
+  - Rule: Identify an unmitigated 4HR Fair Value Gap (FVG) and wait for price to return into it; on the 15m timeframe, wait for a wick-only liquidity sweep of a swing low (no candle body close beyond the low), followed by 2 to 3 impulsive candles that create a new 15m FVG, then enter on a retrace into that 15m FVG.
+  - Entry: Price retraces into the newly formed 15m FVG created by 2-3 impulsive candles immediately following a 15m wick-only swing-low sweep inside a 4HR FVG.
+  - SL/Inv: Below the 15m swing low that swept liquidity (or invalidated if the sweep candle closes its body beyond the swept low).
+  - Target: Fixed 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Difference between a Mitigated and Unmitigated Opposing FVG.webm** (score 5)
+  - Rule: Differentiate mitigated vs. unmitigated opposing FVGs via the IRL-to-ERL cycle: an opposing FVG formed during a pullback is mitigated once price has returned into it (tapping its IRL) and completed its opposing leg to ERL; ignore mitigated opposing FVGs as obstacles (expect price to slice through them), and treat only untouched/unmitigated opposing FVGs as active resistance/rejection obstacles.
+  - Entry: When price enters a trade-direction IRL/FVG (e.g., bullish IRL) after a pullback containing opposing FVGs, check whether each opposing FVG has already been tapped and completed an IRL-to-ERL cycle; enter cleanly through mitigated opposing FVGs, or anticipate reaction at the nearest unmitigated opposing FVG.
+  - SL/Inv: Price rejects off an unmitigated opposing FVG and invalidates the trade-direction IRL zone.
+  - Target: If unmitigated opposing FVGs exist overhead/below, treat the nearest unmitigated opposing FVG as an obstacle/partial exit; if all opposing FVGs are mitigated, target the opposing ERL unobstructed.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The types of Retracement every trader needs to know #forextips  #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: Classify pullbacks into a POI into three types: (1) Healthy retracementâ€”slow, small candles leaving zero opposing FVGs (high-probability trend continuation); (2) Aggressive retracementâ€”large impulsive candles leaving multiple opposing FVGs that act as obstacles (low continuation probability, avoid); (3) Deep retracementâ€”retracts past the local POI into a higher-timeframe POI (trend not necessarily broken, but requires extra confirmation before entry).
+  - Entry: Enter trend continuation from the POI on Healthy retracements (0 opposing FVGs); skip Aggressive retracements (multiple opposing FVGs); on Deep retracements into a HTF POI, wait for extra confirmation such as bullish displacement forming a new FVG before entering on its retest.
+  - SL/Inv: Place stop loss below the confirmation FVG / pullback low (for bullish continuation) as shown in the Deep retracement setup; multiple opposing FVGs serve as an invalidation warning against continuation.
+  - Target: Target continuation above the prior swing high (shown in the Deep retracement trade setup).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\This Is NOT an Invalidation #forextips  #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 5)
+  - Rule: A Fair Value Gap is NOT invalidated merely because price wicks or trades intrabar beyond its outer boundary; true invalidation only occurs when a candle closes beyond the FVG's outer boundary (above a bearish FVG high or below a bullish FVG low).
+  - Entry: Wait for candle close: if price wicks beyond a bearish FVG high (or bullish FVG low) and closes back inside or below/above it, enter in the FVG's original direction on the rejection close.
+  - SL/Inv: FVG is invalidated only on a candle body close beyond its outer boundary; stop loss placed beyond the rejection wick extreme.
+  - Target: Target the opposing swing low/high liquidity after candle-close rejection confirmation.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Three Signs that a Fair Value Gap Won't Hold.webm** (score 4)
+  - Rule: Three signs an FVG will likely fail (should be avoided as an entry zone): (1) multiple candle closes occur beyond the FVG's 50% midpoint, (2) price lingers/consolidates inside the FVG across many candles instead of rejecting quickly with momentum, or (3) an opposing FVG forms overlapping/around the original FVG.
+  - Entry: Filter out FVG entries if >=2 candles close past the 50% level, price consolidates inside the FVG for multiple candles without momentum rejection, or an opposing FVG prints overlapping it; optionally trade in the direction of the new opposing FVG.
+  - SL/Inv: FVG trade thesis is invalidated/weakened once multiple closes breach the 50% midpoint, prolonged consolidation builds liquidity inside the gap, or an opposing FVG provides counter-support/resistance.
+  - Target: Avoid trading the weakened FVG; if flipping with the opposing FVG, target liquidity beyond the failed FVG.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Two ways to trade an IRL with an opposing FVG.webm** (score 4)
+  - Rule: When price pulls back into a higher-timeframe Internal Range Liquidity (IRL / FVG) and creates an opposing FVG, handle it in one of two ways: (1) wait for full mitigation of the opposing FVG (retrace into it and take out the swing low/high that formed it while remaining inside the IRL); or (2) wait for price to disrespect the opposing FVG by impulsively closing beyond it and leaving a new aligned IRL (FVG).
+  - Entry: Method 1: After price mitigates the opposing FVG by sweeping its originating swing low/high inside the original IRL, drop to a lower timeframe for an aligned entry. Method 2: After an impulsive candle closes beyond the opposing FVG creating a new IRL (FVG), enter when price retraces into the newly created IRL.
+  - SL/Inv: Below the swept low inside the original IRL (Method 1) or below the newly formed IRL/swing low (Method 2), mirrored for shorts.
+  - Target: Target External Range Liquidity (ERL â€” the swing high above for longs, or swing low below for shorts).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Which Fair Value Gap Would You Chooseï¼Ÿ #ForexEducation #TradingEducation #ForexTradingForBeginner.webm** (score 4)
+  - Rule: When two same-direction Fair Value Gaps (FVGs) form in a displacement leg toward a Draw on Liquidity (DOL), skip the shallow/first FVG and select the deeper FVG that aligns with a Breaker Block and keeps a 1:2+ R:R target within the DOL.
+  - Entry: Price retraces through the first (higher) bullish FVG and enters the second (deeper) bullish FVG that overlaps a bullish Breaker Block.
+  - SL/Inv: Stop loss placed below the swing low that initiated the bullish displacement leg.
+  - Target: Draw on Liquidity (DOL) at the prior swing high, achieving at least 1:2 R:R without exceeding the DOL.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Why Did This Trader Get Stopped Outï¼Ÿ.webm** (score 4)
+  - Rule: When a bearish retracement into a bullish Internal Range Liquidity (IRL / FVG) leaves unmitigated opposing bearish FVGs above price, avoid entering on the first IRL bounce because price tends to rebalance the opposing FVG and execute another liquidity sweep (or SMT divergence) before expanding to External Range Liquidity (ERL).
+  - Entry: Wait for price to bounce into and rebalance the unmitigated opposing bearish FVG(s) and complete the subsequent secondary liquidity sweep below the initial IRL reaction low (or form SMT divergence) before entering long.
+  - SL/Inv: Stop loss placed below the secondary liquidity sweep low (entries on the initial IRL bounce with SL just under the IRL are stopped out).
+  - Target: Bullish External Range Liquidity (ERL) at the prior swing high from the BOS leg.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Why I Look for a BPR Instead of an Inverse FVG.webm** (score 5)
+  - Rule: Prefer a Balanced Price Range (BPR) over a standalone Inverse Fair Value Gap (iFVG): after price displaces below a bullish FVG, require the next candle to create an overlapping bearish FVG (forming a BPR) before entering short, avoiding single-candle iFVG fakeouts.
+  - Entry: Price forms a bullish FVG, displaces below it, and the immediately following candle creates a bearish FVG whose range overlaps the prior bullish FVG (creating a BPR); enter short on the BPR confirmation/retest.
+  - SL/Inv: Not explicitly specified; invalidated if price pushes back above the BPR / prior bullish FVG high (as shown in the failed iFVG example).
+  - Target: Lower swing levels / bearish continuation below the BPR.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Will price respect the bullish or the bearish FVGï¼Ÿ #forexeducation #tradingeducation #forextrading.webm** (score 4)
+  - Rule: When a bullish FVG and bearish FVG conflict, trade the FVG supported by market context rather than an isolated FVG pattern: favor a bearish FVG formed after a buy-side liquidity (BSL) sweep, disrespect of an opposing bullish FVG, and Breaks of Structure (BOS) establishing lower highs and lower lows.
+  - Entry: Price retraces into the bearish FVG forming a potential lower high after a prior BSL sweep, disrespected bullish FVG, and consecutive bearish Breaks of Structure (BOS).
+  - SL/Inv: Not explicitly specified in the video (implicitly above the bearish FVG / prior lower high).
+  - Target: New lower low below the preceding swing low.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\3 Types of Bullish Fair Value Gapï¼š Pullback, Breakaway Gap or Inverse FVG (FVG Explained).webm** (score 4)
+  - Rule: For a 3-candle bullish Fair Value Gap (where Candle 2 expands upward and Candle 1's high < Candle 3's low), classify the gap's probable continuation via Candle 3's close: (1) Pullback FVG: Candle 3 closes inside Candle 2's upper wick (below Candle 2's high) -> expect a dip to the 50% midpoint of the FVG before continuing higher; (2) Breakaway Gap: Candle 3 closes far above Candle 2's high -> expect price to keep climbing without retracing into the gap; (3) Inverse FVG (iFVG) candidate: Candle 3 closes bearish (red) inside Candle 2's body -> expect price to fall back through the gap, and a candle close below the FVG flips it into a bearish iFVG (old support becomes resistance).
+  - Entry: Pullback FVG: long on retracement to FVG midpoint when C3 closes inside C2's upper wick. Breakaway Gap: continuation without FVG retest when C3 closes far above C2's high. iFVG: short on retest as resistance after C3 closes red inside C2's body and a candle closes below the FVG low.
+  - SL/Inv: For bullish FVG continuation, a candle close below the FVG low invalidates bullish support and converts the zone into an Inverse FVG (resistance).
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Bearish Fair Value Gap Explained for Beginnersï¼š 5 Clues for a Short Idea.webm** (score 4)
+  - Rule: Combine 5 bearish clues for a short setup: (1) Price rejects repeatedly at a resistance area; (2) Bearish RSI divergence (price makes a higher high while RSI makes a lower high); (3) Sharp drop with a large red candle leaves a Bearish Fair Value Gap between candle 1's low and candle 3's high; (4) In the same drop, price closes below the last higher low (Change of Character / CHoCH); (5) Price retraces into the Bearish FVG and prints an Evening Star (big green candle, small candle, big red candle closing well into the green body).
+  - Entry: Short entry on the retest into the Bearish Fair Value Gap confirmed by an Evening Star candle pattern.
+  - SL/Inv: Stop loss placed above the Bearish Fair Value Gap; idea fails if a candle closes above the stop loss.
+  - Target: Previous swing low (illustrated as 3x risk in the video's plan).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Bullish Fair Value Gap Explained for Beginnersï¼š 5 Clues for a Long Idea.webm** (score 4)
+  - Rule: Require 5 bullish confluence clues for a long idea: (1) a 3-candle bullish Fair Value Gap (gap between candle 1 high and candle 3 low); (2) double-tested support with two bounces from approximately the same low; (3) RSI climbing back above 50 and holding the 40-50 zone on pullback; (4) bullish CHoCH via candle close (not wick) above the last lower high; and (5) pullback into the FVG printing a Dragonfly Doji (long lower wick with open, high, and close nearly equal).
+  - Entry: When price pulls back into the bullish FVG and prints a Dragonfly Doji, wait for a confirming candle and enter long above the Dragonfly Doji high.
+  - SL/Inv: Stop loss placed below the Fair Value Gap; a candle closing below the stop loss marks the idea as failed.
+  - Target: Target the previous swing high (3x risk / 3R in the illustrative example).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Equal Highs + FVGï¼š Target First, Entry Second.webm** (score 4)
+  - Rule: Target-first liquidity + FVG retracement setup: first identify Equal Highs (two highs stopping at the same price, resting buy-side liquidity) as the draw on price, then wait for price to drop below the equal highs, form a swing low, and rally impulsively leaving a bullish Fair Value Gap (C1.high and C3.low do not overlap).
+  - Entry: Enter long when price dips back into the bullish Fair Value Gap.
+  - SL/Inv: Stop loss just below the swing low formed prior to the impulsive move up (a close below that low invalidates the idea).
+  - Target: Target the Equal Highs buy-side liquidity level (illustrated at approximately 2R).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Fair Value Gap vs Breakaway Gapï¼š The Third Candle Decides (FVG Explained).webm** (score 4)
+  - Rule: In a 3-candle bullish impulse with a large middle candle (C2) and non-overlapping gap between C1.high and C3.low, C3 closing inside C2's range (below C2.high) defines an FVG likely to be revisited, whereas C3 closing above C2.high defines a Breakaway Gap signaling strong continuation without returning to the gap.
+  - Entry: For a Breakaway Gap setup, buy immediately when candle 3 closes above candle 2's high (C3.close > C2.high).
+  - SL/Inv: Place stop loss below the last support (recent swing low).
+  - Target: Target the nearest resistance level, or at least 1R (1x risk).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Inverse Fair Value Gap (iFVG) Explainedï¼š How to Trade a Failed FVG.webm** (score 5)
+  - Rule: Inverse Fair Value Gap (iFVG) bearish setup on a failed bullish FVG: identify a 3-candle upward push leaving a bullish FVG (candle 1 high < candle 3 low), then wait for a candle body to close completely below the entire FVG (a wick dipping below while closing inside does not break it), flipping the zone from support into resistance.
+  - Entry: Sell on the retest when price climbs back, pokes into the flipped iFVG zone from below, and closes back under it.
+  - SL/Inv: Stop loss placed just above the iFVG zone; a candle close back above the zone cancels the setup.
+  - Target: Sell-side liquidity (SSL) resting below equal lows underneath (illustrated as 2R).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Price Is Back in the FVGï¼š Now Whatï¼Ÿ.webm** (score 5)
+  - Rule: When price returns into a 15M bullish Fair Value Gap (FVG), the depth of the wick into the gap is not the signalâ€”the candle close determines validity. The FVG holds if price wicks into or below the 50% midpoint of the FVG but closes back above the 50% level (followed by a candle pushing upward away from the gap), and breaks if a candle closes below the entire FVG.
+  - Entry: On a 15M retest of a bullish FVG, a candle wicks into the gap (even below the 50% midpoint) and closes back above the 50% level, followed by the next candle pushing up away from the gap.
+  - SL/Inv: A candle close below the bottom edge of the entire FVG invalidates the bullish FVG setup.
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Two Gaps Are Hiding on This Chartï¼š Can You See Themï¼Ÿ.webm** (score 5)
+  - Rule: Suspension Block (two consecutive body gaps when wicks overlap so no standard FVG forms): Candle 2 opens above Candle 1's close (first body gap: C2.open > C1.close), and Candle 3 opens above Candle 2's close (second body gap: C3.open > C2.close), leaving Candle 2 trapped between two skipped price zones.
+  - Entry: Price retraces down to tap the top of the Suspension Block (Candle 2).
+  - SL/Inv: Stop loss placed below the bottom of the Suspension Block; a candle close under the block cancels/invalidates the setup.
+  - Target: Target placed above the block at 2x the stop distance (2R).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\WHAT IS A FAIR VALUE GAP (FVG)ï¼Ÿ.webm** (score 4)
+  - Rule: Three-candle Fair Value Gap (FVG) around a large impulse Candle 2: for a bullish FVG, the gap spans from Candle 1's wick high to Candle 3's wick low (C1.high < C3.low); for a bearish FVG, the gap spans from Candle 1's wick low to Candle 3's wick high (C1.low > C3.high).
+  - Entry: Price retraces back into the FVG (partial fill such as ~50% midpoint or full fill to the far edge) and bounces in the direction of Candle 2.
+  - SL/Inv: Price trades completely through the entire FVG and continues moving beyond it without bouncing.
+  - Target: Continuation move in the direction of the impulse Candle 2 after bouncing from the gap (no fixed numeric target specified).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Which Fair Value Gap Is the Strongestï¼Ÿ FVG Explained for Beginners.webm** (score 5)
+  - Rule: Filter multiple 3-candle Fair Value Gaps (FVGs) after a rally by eliminating: (1) any FVG that price closes completely through, and (2) any FVG where a candle closes inside it below its 50% midpoint (weak). Keep the FVG where price closes at/above the 50% midpoint and any lower wick rejection still closes above 50%; higher-timeframe confluence occurs when it aligns with the 50% midpoint of a Daily FVG.
+  - Entry: Enter near the 50% halfway mark of the validated bullish FVG after price holds/closes above the 50% midpoint.
+  - SL/Inv: Place stop loss just below the FVG; setup is invalidated if a candle closes below the FVG.
+  - Target: Target the swing high above the FVG.
+
+## LiquiditySweep (31 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\A Wick Above a High Doesn't Confirm a Liquidity Sweep..webm** (score 4)
+  - Rule: A wick above a prior high does not automatically confirm a liquidity sweep; it only signals a potential sweep. Confirmation requires two subsequent steps: (1) if the upward leg that took the high left behind an opposing bullish FVG, wait for price to disrespect (close below) it and create a new bearish FVG; if no opposing FVG exists in that leg, wait for an impulsive move down that shifts market structure and leaves a bearish FVG.
+  - Entry: Enter short on a retracement into the newly formed bearish FVG after the wick above the high and bearish displacement (either disrespecting the leg's opposing FVG or creating a bearish MSS + FVG).
+  - SL/Inv: Place stop loss above the swept swing high wick.
+  - Target: Target previous swing lows below.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\An entry level liquidity strategy for beginners #forextips #forexeducation #tradingeducation #forex.webm** (score 4)
+  - Rule: Identify a prior swing high or swing low on a single timeframe, wait for price to approach it correctively (not impulsively) and sweep it with wick(s) only (no candle body close beyond the swing level), then enter on a confirming engulfing candle (higher probability when a HTF POI sits just beyond the swept swing).
+  - Entry: Corrective price approach to a previous swing high or swing low -> one or more candles wick beyond the swing point with zero candle body closes past it -> enter on the close of an engulfing candle in the reversal direction.
+  - SL/Inv: Setup invalidates prior to entry if a candle body closes beyond the swept swing level; once entered, place Stop Loss at the extreme of the swept swing point.
+  - Target: Target the opposing liquidity (prior opposing swing high/low) or a fixed 1:2 Risk-to-Reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Avoid this mistake! #forexeducation #forexeducation #forextradingforbeginners #forextradingeducation.webm** (score 4)
+  - Rule: Do not enter immediately on a liquidity sweep inside a higher-timeframe IRL; wait for aggressive post-sweep displacement (fast impulsive expansion creating a new FVG) before looking for entries on a pullback, and avoid setups where price stalls with wicks and slow hesitation after the sweep.
+  - Entry: Price taps HTF IRL -> sweeps local swing liquidity -> prints fast, aggressive impulsive displacement creating a new FVG -> enter on retracement into that displacement FVG. Skip if post-sweep price action shows slow movement, hesitation, and wicks without expansion.
+  - SL/Inv: Avoid/invalidate if there is no impulsive expansion after the sweep; for valid displacement entries, invalidation is beyond the sweep/HTF IRL extreme.
+  - Target: Continuation in the direction of the impulsive displacement.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Buyside or Sellside Liquidityï¼Ÿ #forextips #forexeducation #tradingeducation #forextradingforbeginner.webm** (score 4)
+  - Rule: Determine whether Buyside Liquidity (swing high) or Sellside Liquidity (swing low) will be targeted first by reading order-flow shifts via FVG disrespect/respect and engulfing confirmation. When price disrespects a bullish FVG by closing below it, retraces up into a bearish FVG with rejection wicks, and immediately prints a bearish engulfing candle, bearish order flow is confirmed and resting Sellside Liquidity (prior swing low) is the draw on liquidity.
+  - Entry: 1) Bullish FVG is disrespected via a candle close below it; 2) Price retraces upward into an overlying bearish FVG and shows upper-wick rejections; 3) A bearish engulfing candle closes immediately after the bearish FVG reaction.
+  - SL/Inv: Not explicitly specified in the video (structurally above the respected bearish FVG / rejection swing high).
+  - Target: Target the opposing resting Sellside Liquidity at the prior swing low.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Can you identify the valid liquidity sweepï¼Ÿ #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: To distinguish a valid reversal liquidity sweep from a continuation breakdown below a swing low, observe price action immediately after the low is breached: a valid bullish liquidity sweep shows multiple rejections at/above the swept low (wicks below with closes holding above/around the level, struggling to continue lower), whereas an aggressive continuation push and strong close below the swing low without rejection is bearish strength and the start of a bearish Market Structure Shift (MSS), not a buyable sweep.
+  - Entry: For a bullish reversal: price sweeps below a prior swing low and prints multiple rejection candles at the swept level rather than closing aggressively below it.
+  - SL/Inv: Invalidated as a reversal sweep if price pushes aggressively and closes strongly below the swing low without rejection (signaling a bearish MSS; expect only a small bullish pullback before continuation lower).
+  - Target: Not explicitly specified in the video (expects bullish reversal rally after confirmed multiple rejections at the swept low; in the MSS case, expects continuation lower after a small pullback).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Candle Sweep SMT Explained #forexeducation #trading #forextradingforbeginners #forextradingeducation.webm** (score 4)
+  - Rule: Compare two positively correlated pairs (e.g., EURUSD and GBPUSD) inside a Fair Value Gap (FVG). A bullish Candle Sweep SMT forms when Pair A sweeps below the previous candle's low (Low[0] < Low[1]) and closes back above it (Close[0] > Low[1]), while Pair B fails to break its previous candle's low (Low[0] >= Low[1]). Inverse for bearish: Pair A sweeps above High[1] and closes below High[1], while Pair B fails to break High[1].
+  - Entry: Enter on the close of the sweeping candle (on the pair that performed the sweep) when the Candle Sweep SMT occurs inside an FVG.
+  - SL/Inv: Stop loss placed below the sweep candle's low for longs (or above the sweep candle's high for shorts), as shown in the chart overlay.
+  - Target: Not explicitly stated verbally; chart overlay shows take-profit above the prior swing high (~1:2+ R:R).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Candle Sweep SMTï¼š A Different Type of SMT Divergence.webm** (score 4)
+  - Rule: Within a directional trend (e.g., bullish higher highs/higher lows) retracing into an Internal Range Liquidity (IRL / FVG) POI, one correlated pair executes a 2-candle liquidity sweep (bullish: Low[0] < Low[1] and Close[0] > Low[1]; bearish: High[0] > High[1] and Close[0] < High[1]) while the correlated pair fails to break the prior candle extreme. Always trade the pair that swept liquidity.
+  - Entry: Enter on the close of the sweeping candle inside the IRL/FVG POI on the pair that swept the prior candle's low (for longs) or high (for shorts).
+  - SL/Inv: Stop loss placed a few pips below the sweep candle's low for longs (or a few pips above the sweep candle's high for shorts).
+  - Target: Target either a fixed 1:2 risk-to-reward ratio or External Range Liquidity (ERL / prior swing high or low).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Don't Assume the Reversal #ForexEducation #TradingEducation #ForexTradingForBeginners #ForexTips.webm** (score 4)
+  - Rule: Sweeping a higher-timeframe highâ€”even with a rejection candleâ€”does not confirm a reversal on its own. Instead, monitor the bullish FVG formed immediately prior to the sweep: if price respects it and rallies, the uptrend continues; only if price returns into that pre-sweep FVG and fails to respect it (breaks/closes through it) is a bearish reversal confirmed.
+  - Entry: After price sweeps a prior swing high that left a bullish FVG immediately before the sweep, wait for price to pull back into that bullish FVG and break/close down through it (failing to respect the FVG) before entering short.
+  - SL/Inv: If price respects the pre-sweep bullish FVG and rallies higher, the bearish reversal is invalidated; short stop loss sits above the swept swing high.
+  - Target: Opposing sell-side liquidity (prior swing low marked as draw on liquidity).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Don't make this mistake again!!.webm** (score 5)
+  - Rule: Do not treat a candle-body close below a swing low followed by an engulfing candle as a liquidity sweepâ€”that is a Break of Structure (BoS) that often retraces into an opposing FVG and continues lower. A valid liquidity sweep requires price to fail to close below the swing low (wick-only penetration trapping breakout sellers), followed by an impulsive reversal leaving behind an FVG.
+  - Entry: 1) Price wicks below a prior swing low without closing below it; 2) subsequent candles move impulsively upward and create a bullish Fair Value Gap (FVG); 3) enter long on the retracement into that FVG.
+  - SL/Inv: Stop loss placed below the liquidity sweep wick low.
+  - Target: 1:2 Risk-to-Reward ratio (RR) or opposing external liquidity (prior swing high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to accurately determine Draw on Liquidity #forexeducation #tradingeducation #forextrading.webm** (score 4)
+  - Rule: Determine Draw on Liquidity (DOL) from three price elementsâ€”previous candle highs/lows, swing highs/lows, and Fair Value Gaps (FVGs)â€”by tracking where price is coming from: when price reacts from Internal Range Liquidity (IRL, such as entering an FVG and sweeping a previous candle's high/low inside it), the first Draw on Liquidity (DOL 1) is the opposing External Range Liquidity (ERL, swing low/high), and the second Draw on Liquidity (DOL 2) is an opposing FVG beyond it. Once price reaches these targets, switch to neutral and wait for the next reaction before establishing a new directional bias.
+  - Entry: Price reacts from an IRL (e.g., taps into a bearish FVG and sweeps a previous candle's high inside that FVG), signaling expansion toward the opposing ERL.
+  - SL/Inv: Not explicitly specified as a stop-loss placement in the video; directional draw resets to neutral once DOL 1 (ERL) and DOL 2 (opposing FVG) are reached.
+  - Target: DOL 1: opposing External Range Liquidity (swing low/high); DOL 2: opposing Fair Value Gap beyond the ERL, then turn neutral at target completion.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to Trade SMT Divergence #forextips #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Trade SMT divergence between two correlated pairs (e.g., GBPUSD vs. EURUSD, where one pair makes a Higher High while the correlated pair fails with a Lower High) only when aligned with a Higher Timeframe Point of Interest (HTF POI), and wait for a Market Structure Shift (MSS) before entering.
+  - Entry: 1) Price reaches HTF POI; 2) SMT divergence forms between two correlated pairs (Pair A prints Higher High while Pair B prints Lower High); 3) Enter after a bearish Market Structure Shift (break below the prior Higher Low).
+  - SL/Inv: Stop loss placed at/above the swing high formed at the HTF POI.
+  - Target: Target External Range Liquidity (the originating swing low) or a fixed 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Inducement #forexeducation #forextradingforbeginners #forextradingeducation #tradingeducation.webm** (score 4)
+  - Rule: An inducement setup is highest probability when paired with a contextual POI: in a bullish trend, wait for a liquidity sweep followed by a Market Structure Shift (MSS) that leaves a bullish Fair Value Gap (FVG); when price then makes a shallow pullback without tapping the FVG and pushes higher, the resulting swing low just above the FVG becomes Inducementâ€”enter long only after price sweeps that inducement swing low into the underlying bullish FVG.
+  - Entry: Price sweeps below the inducement swing low resting above the contextual bullish FVG and taps into that FVG (formed from the prior liquidity sweep + MSS sequence).
+  - SL/Inv: Below the contextual bullish FVG / structural low (as depicted by the red SL zone extending beneath the FVG).
+  - Target: Continuation above the prior swing highs (as depicted by the green TP zone extending past the pre-pullback high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Inducement Explained #forextips #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: After a bearish Market Structure Shift (MSS) creates an upper bearish FVG aligned with a Breaker Block (the primary high-probability POI) and price continues lower to create a second, lower FVG, avoid selling the lower FVG; treat the temporary swing high formed by initial rejection candles at the lower FVG as Inducement (early sellers' stop-loss pool), and wait for price to rally, sweep that inducement swing high, and tap the FVG + Breaker Block POI to enter short.
+  - Entry: Price sweeps above the temporary inducement swing high (where early sellers placed stops above the lower FVG) and mitigates the upper bearish FVG aligned with the Breaker Block.
+  - SL/Inv: Above the upper FVG + Breaker Block POI (in contrast to trapped retail stops placed just above the lower FVG).
+  - Target: Downside continuation below the prior swing low established before the retracement.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\IRL - ERL Explained #forextips #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 5)
+  - Rule: Market delivery alternates between Internal Range Liquidity (IRL: 3-candle Fair Value Gap between candle 1 and candle 3) and External Range Liquidity (ERL: 3-candle Swing Point where the middle candle's high/low exceeds both adjacent candles); when price retraces into IRL, anticipate a move to take out ERL, and once ERL is taken out, anticipate a return toward IRL.
+  - Entry: Price retraces into a 3-candle FVG (IRL) to trade toward the opposing 3-candle swing high/low (ERL), or sweeps/takes out a 3-candle swing point (ERL) to trade the return toward a 3-candle FVG (IRL).
+  - SL/Inv: Not specified in the video.
+  - Target: Opposing 3-candle swing point (ERL) when entering from IRL, or the 3-candle FVG (IRL) after ERL is taken out.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Learn how to differentiate between a Break of Structure and a Liquidity Sweep.webm** (score 5)
+  - Rule: When price trades above a prior swing high, closes above it, and the next candle closes back below it (bearish engulfing), do not immediately treat it as a bearish liquidity sweep if the upward push left behind a bullish FVG that still supports continuation (BOS). Confirm it is a true bearish liquidity sweep only once price disrespects (closes below) that bullish FVG, ideally forming an overlapping bearish FVG.
+  - Entry: Wait for price to close below/disrespect the bullish FVG created on the sweep leg; ideally wait for an overlapping bearish FVG to form, then enter short on a pullback into that bearish FVG.
+  - SL/Inv: Place stop loss just above the swing high formed during the liquidity sweep.
+  - Target: Target below the prior swing lows to the downside.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\My favourite entry confirmation #forex #forextradingforbeginners #forexeducation #tradingeducation.webm** (score 5)
+  - Rule: Defines two objective liquidity sweep triggers for a Liquidity Sweep + MSS + FVG (1:3 RR) setup: (1) Wick Sweepâ€”price wicks beyond a swing level (1+ times) without closing beyond it and impulsively pushes away; (2) Out & In Candleâ€”one candle closes outside the swing level and the immediately following candle closes back inside the swing level.
+  - Entry: Following either a Wick-only sweep or a 2-bar Out & In candle sweep of a swing low/high, wait for a Market Structure Shift (MSS) and enter on the retracement into the resulting Fair Value Gap (FVG).
+  - SL/Inv: Stop loss placed below the FVG / swept swing low structure for longs (or above for shorts), as shown in the checklist chart.
+  - Target: 1:3 Risk-to-Reward ratio (explicitly specified in the on-screen checklist).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\One way to take advantage of a higher timeframe liquidity sweep.webm** (score 4)
+  - Rule: On a higher timeframe, wait for a candle to perform both a wick-only liquidity sweep of a swing high (no body close above) and a sweep of the previous candle's high (noted as '*high*' on screen); then drop to the entry timeframe, wait for an SMT divergence followed by a Fair Value Gap (FVG), and enter from that FVG.
+  - Entry: On the lower entry timeframe after the dual HTF wick-only sweep (swing high + prior candle high), an SMT divergence forms against a correlated asset followed by a displacement FVG; enter on price returning to that LTF FVG.
+  - SL/Inv: 2 pips above the high of the lower-timeframe SMT divergence formation.
+  - Target: 1:2 risk-to-reward ratio (preferred) or the higher-timeframe draw on liquidity.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Simple and Beginning Friendly Entry Model #forextips #forexeducation  #forextradingforbeginners.webm** (score 4)
+  - Rule: Candle Sweep Entry: Wait for price to retrace into a Point of Interest (e.g., a bullish Fair Value Gap formed after a liquidity sweep and Market Structure Shift), then enter only after a candle sweeps the previous candle's low, closes back above that prior low, and finishes as a bullish candle (ignore if bearish).
+  - Entry: Inside a bullish FVG, wait for a candle with low < prior candle's low, close > prior candle's low, and close > open (bullish close); enter long at the close of that sweep candle.
+  - SL/Inv: Place stop loss approximately 3 pips below the sweep candle's low.
+  - Target: Target at least a 1:2 Risk-to-Reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The right way to trade a liquidity sweep #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Do not immediately enter a reversal just because price wicks past a swing high or low (which may only tap an FVG for trend continuation); wait for confirmation that price disrespects (closes through/invalidates) an opposing Fair Value Gap near the swept level.
+  - Entry: After price sweeps a prior swing high (or swing low), wait for a candle to close through and disrespect the nearest opposing Fair Value Gap in the reversal direction, then enter on that FVG invalidation/retest.
+  - SL/Inv: Place stop loss above the high of the liquidity sweep candle (for shorts) or below the low of the liquidity sweep candle (for longs).
+  - Target: Target the opposing prior swing low (for bearish reversals) or prior swing high (for bullish reversals).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Try it out for yourself #trading #forextrading #forextradingforbeginners #forex #forexeducation.webm** (score 4)
+  - Rule: Combine Liquidity Sweep and Fair Value Gap (FVG): wait for price to sweep a swing high/low and displace impulsively in the opposite direction leaving an FVG behind (with a Market Structure Shift / Break of Structure as added confluence).
+  - Entry: Enter on the retracement back into the displacement FVG formed after the liquidity sweep (optionally confirmed by MSS/BOS).
+  - SL/Inv: Stop loss placed above the swept swing high (for shorts) or below the swept swing low (for longs).
+  - Target: Fixed 1:2 Risk-to-Reward ratio target (video illustrates 1% risk per trade).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Two Simple Ways to Confirm Liquidity Sweeps.webm** (score 5)
+  - Rule: Confirm a valid liquidity sweep at a marked swing high/low with two OHLC rules: (1) price wicks beyond the swing point without a candle body closing beyond it; (2) a subsequent rejection candle sweeps that sweeping candle's extreme and closes back inside/below (or above) it.
+  - Entry: Enter short (or long) on the confirmation rejection candle that sweeps the prior sweeping candle's high/low and closes back below/above it, or drop to a lower timeframe after that confirmation for a refined entry.
+  - SL/Inv: Stop loss placed above the rejection/sweeping candle high (for shorts) or below the low (for longs).
+  - Target: Not explicitly specified numerically; chart illustrates targeting downside swing liquidity (>1:2 RR).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Understand this and you're good to go. #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Never trade an SMT (Smart Money Technique) divergence between correlated pairs (e.g., EUR/USD vs GBP/USD) in isolation. An SMT divergence is only high-probability when it forms directly at a Higher Timeframe Point of Interest (HTF POI), specifically an HTF liquidity raid (HTF SSL/BSL sweep) or an HTF Fair Value Gap (FVG).
+  - Entry: Correlated pairs diverge at a swing point (one pair sweeps a low/high while the correlated pair fails to break its corresponding low/high) inside an unmitigated HTF FVG or immediately after sweeping an HTF SSL/BSL, followed by an engulfing/displacement candle in the reversal direction.
+  - SL/Inv: Placed beyond the extreme wick of the SMT sweep low (for longs) or sweep high (for shorts).
+  - Target: Opposing swing liquidity / range high (for bullish SMT at HTF SSL/FVG) or range low (for bearish SMT).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\What to Look for After ERL Is Taken.webm** (score 4)
+  - Rule: After External Range Liquidity (ERL) is swept, distinguish between a retracement-continuation and a full reversal by inspecting two conditions: (1) whether the ERL-sweeping leg creates a new Internal Range Liquidity (IRL / FVG) and (2) whether further Draw on Liquidity (DOL) targets remain beyond the swept ERL. New IRL + further DOL signals retracement to IRL then continuation; no new IRL + no further DOL signals reversal.
+  - Entry: For continuation: ERL is taken, the sweeping leg forms a new unmitigated IRL (FVG), and deeper DOL targets existâ€”look for retracement into the new IRL to enter with-trend. For reversal: ERL is taken with no new IRL formed in the sweeping leg and no remaining DOL beyond itâ€”look for immediate opposing displacement to enter reversal.
+  - SL/Inv: Beyond the swept ERL extreme (for reversals) or beyond the swing high/low bounding the newly created IRL (for retracement continuations).
+  - Target: For retracement-continuation: first the newly formed IRL, then the remaining DOL/ERL beyond the swept level. For reversal: opposing HTF liquidity pools.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\5 Liquidity Patterns Every Trader Should Knowï¼š Trendline, Equal Highs, Session and HTF Sweeps.webm** (score 4)
+  - Rule: Identify stop-loss liquidity pools (rising/falling trendline, equal highs/lows, untouched old swing high/low, session high/low such as Asia/London/NY, or higher-timeframe previous day/week high/low). Wait for a sweep candle whose wick pierces beyond the level and closes back inside it (with wick longer than body), then confirm reversal when the next candle closes beyond the sweep candle's opposite extreme.
+  - Entry: Bullish: sweep candle wicks below trendline or swing/equal/session/HTF low and closes back above, followed by the next candle closing above the sweep candle's high. Bearish: sweep candle wicks above equal/swing/session/HTF high and closes back below, followed by the next candle closing below the sweep candle's low.
+  - SL/Inv: Sweep fails if price keeps going past the swept liquidity level instead of closing back inside and confirming in the reversal direction (no explicit stop-loss level specified).
+  - Target: Not specified in video (notes price may move away fast after confirmation, while respecting higher-timeframe levels such as previous week's high).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Breakout or Trapï¼Ÿ 3 Checks to Tell Them Apart (Beginner Guide).webm** (score 4)
+  - Rule: Evaluate a surge through equal highs (stop-order pool) using 3 close-based checks: (1) Close check - wait for the breakout candle to close (finishing back below the high indicates seller absorption and trapped late buyers); (2) Next close check - the following candle must also close/hold above the high; (3) Retest check - when price returns to the old high, it must bounce and hold as support rather than falling back into the prior range.
+  - Entry: Enter long after the breakout candle closes above equal highs, the next candle closes/holds above that level, and price retests the old high and bounces (support flip).
+  - SL/Inv: Breakout candle closing back below the equal highs (immediate trap) or price falling back into the prior range on retest.
+  - Target: Not explicitly specified (continuation higher after confirmed support flip).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\How to Trade Liquidityï¼š Sweep, Fair Value Gap & Entry (Beginner).webm** (score 5)
+  - Rule: Mark a 4H liquidity level (e.g., swing low where stop orders rest), then drop to the 15M chart to observe price sweeping below that 4H low and closing back above it, followed by displacement creating a 3-candle Fair Value Gap (space between candle 1 and candle 3).
+  - Entry: Wait for 15M price to retrace and tap the Fair Value Gap, then enter on a bullish engulfing candle.
+  - SL/Inv: Stop loss placed below the 15M Fair Value Gap; idea is invalidated if price closes below the gap.
+  - Target: Target the next opposing liquidity level (e.g., prior swing high).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Liquidity Sweep of Equal Highs Explained for Beginnersï¼š 5 Short Clues.webm** (score 4)
+  - Rule: Five-clue bearish reversal setup after an equal-highs sweep: (1) equal highs form at resistance, price pokes above to sweep resting stop losses and closes back below; (2) resistance zone aligns with prior turn-down highs; (3) RSI drops below 50 on the bounce/turn and fails to reclaim 50; (4) Change of Character (CHoCH) via a candle close below the last higher low (wick alone does not count); and (5) price retests the broken higher low from below and prints a shooting star (small bottom body, long upper wick).
+  - Entry: Short entry on the shooting star (with optional confirming candle) retesting the broken higher-low level from below after equal-highs sweep, RSI < 50, and close-confirmed CHoCH.
+  - SL/Inv: Stop loss placed above the retest high; if a candle closes above the stop loss level, the trade idea fails.
+  - Target: Previous swing low below (illustrated at ~2.1R).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Liquidity Sweep or Just a Wickï¼Ÿ Three Signs Explained for Beginners.webm** (score 4)
+  - Rule: Three-sign filter to distinguish a true liquidity sweep above a prior swing high from a mere wick: (1) a wick takes the prior high and closes back below; (2) price delivers a strong move down that either closes a candle body completely below the bullish FVG inside the up-leg (flipping it) or breaks below the last higher low (MSS) if no FVG existed in the up-leg; and (3) the downward move leaves a bearish FVG behind.
+  - Entry: After the wick above the high is followed by a strong drop breaking the up-leg's bullish FVG (full body close below) or the last higher low (MSS) and leaving a bearish FVG, enter short when price retraces back into that bearish FVG.
+  - SL/Inv: No fixed SL price rule is explicitly stated; setup fails if the move down does not break the up-leg's FVG (body close below) or the last higher low (MSS), or if price reclaims above the bearish FVG/swept high.
+  - Target: Old swing lows resting below the range.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\London & New York Session Liquidity Explained for Beginners.webm** (score 5)
+  - Rule: London & New York session liquidity sweep model: after Asia forms a range and London breaks it to establish the London High and London Low, mark both London extremes before New York opens; wait for New York to sweep one side of the London range, close a candle back inside the London range, and print a Change of Character (CHoCH) in the opposite direction.
+  - Entry: During the New York session, after one side of the London High/Low range is swept and a candle closes back inside the range, enter upon a CHoCH in the opposite direction.
+  - SL/Inv: If price closes outside the London range and holds outside, the idea is cancelled (stay out); for entered trades, stop loss sits at the New York sweep extreme.
+  - Target: Opposite extreme of the London session range (e.g., London Low when London High is swept).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Support Tested 3 Timesï¼š Stronger or Weakerï¼Ÿ Stop Losses, Liquidity and the Sweep Explained.webm** (score 4)
+  - Rule: Repeated tests of a support zone (e.g., 3 touches with progressively shorter bounces on 15M) consume resting buy orders and build a pool of sell-stop liquidity just below the zone, making the support weaker rather than stronger; do not buy a 3rd touch blindlyâ€”wait for either a liquidity sweep below the zone followed by a close back above it (bullish reclaim) or a close that stays below the zone (bearish breakdown).
+  - Entry: Bullish sweep: price breaches/sweeps below the multi-touch support zone and a candle closes back above the support zone. Bearish breakdown: a candle closes below the support zone and stays below it.
+  - SL/Inv: Not explicitly specified (a candle closing and holding below the swept support invalidates the bullish reclaim; reclaiming above the zone invalidates the breakdown).
+  - Target: Not specified.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Why Buy the Breakï¼Ÿ Liquidity Sweep + Fair Value Gap Explained.webm** (score 4)
+  - Rule: Identify equal lows and wait for price to dip below them and close back above (liquidity sweep), forming a bullish Fair Value Gap (first candle's high strictly below third candle's low). Do not chase the displacement candle; wait for price to retrace into the FVG and hold.
+  - Entry: After a liquidity sweep below equal lows (candle wicks/dips below equal lows and closes back above) leaves a bullish FVG (candle 1 high < candle 3 low), enter long when price retraces back into the FVG and the gap holds.
+  - SL/Inv: Setup is invalidated if price closes below the bottom of the Fair Value Gap; place Stop Loss slightly below the sweep low.
+  - Target: Take profit target at the prior swing highs above the structure.
+
+## MarketStructure_CISD (20 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\CISD EXPLAINED #forexeducation #forextradingforbeginners #tradingeducation #forextradingeducation.webm** (score 5)
+  - Rule: Bearish CISD (Change in State of Delivery) occurs when price closes below the open of the last bullish candle (or the first candle's open in a consecutive series of bullish candles). Bullish CISD occurs when price closes above the open of the last bearish candle (or the first candle's open in a consecutive series of bearish candles). Apply multi-timeframe by marking a higher-timeframe (e.g., 1H) FVG, waiting for price to tap and react from it, and confirming reversal on a lower timeframe (e.g., 5m).
+  - Entry: Enter on the close of the lower-timeframe (5m) candle that closes above the open of the last bearish candle/series (Bullish CISD) or below the open of the last bullish candle/series (Bearish CISD) after price reacts from an HTF (1H) FVG.
+  - SL/Inv: Stop loss placed below the lower-timeframe swing low (for longs) or above the lower-timeframe swing high (for shorts).
+  - Target: Fixed 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Difference between a BOS and a MSS. #forexeducation #forextradingforbeginners #tradingeducation.webm** (score 4)
+  - Rule: A Break of Structure (BOS) occurs when price continues in the existing trend direction by breaking and closing beyond the previous swing high (in an uptrend) or swing low (in a downtrend), confirming trend continuation. A Market Structure Shift (MSS) occurs when price breaks and closes beyond the opposing prior higher low (in an uptrend) or lower high (in a downtrend), creating a lower low (or higher high) and signaling a potential trend reversal.
+  - Entry: BOS confirms trend-continuation bias in the ongoing trend direction; MSS (candle close below prior HL in an uptrend or above prior LH in a downtrend) signals a potential reversal bias.
+  - SL/Inv: Not specified in the video (trend-continuation bias from BOS is invalidated if an MSS close occurs against the trend).
+  - Target: Not specified in the video (structural classification used for directional bias).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to identify a valid market structure shift. #forexeducation #tradingeducation #forexforbeginners.webm** (score 5)
+  - Rule: A valid Market Structure Shift (MSS) requires a prior trend swing sequence followed by a candle-body close beyond the opposite swing point: for a Bullish MSS, price in a downtrend must form a low, a lower high, and a lower low, then close (body close) above the previous lower high (if price breaches it only by a wick without closing above, it is a liquidity sweep, not an MSS). For a Bearish MSS, price in an uptrend must form a high, a higher low, and a higher high, then close (body close) below the previous higher low (failure to close below is only a liquidity sweep).
+  - Entry: Candle-body close above the previous lower high (valid Bullish MSS) or candle-body close below the previous higher low (valid Bearish MSS).
+  - SL/Inv: Not explicitly stated; a wick-only breach without a candle-body close beyond the prior lower high / higher low invalidates the MSS (classifying it as a liquidity sweep instead).
+  - Target: Not explicitly stated; confirms structural trend shift from bearish to bullish or bullish to bearish.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The M Formation Setup #forextips #forextradingforbeginners #tradingeducation #forexeducation.webm** (score 4)
+  - Rule: For a bearish setup inside Higher Timeframe Internal Range Liquidity (HTF IRL), wait on the aligned lower timeframe for an M formation (two swing highs, preferably both occurring inside the HTF IRL zone), followed by a bearish Market Structure Shift (MSS) that leaves behind a bearish Fair Value Gap (FVG). Use explicit HTF-to-LTF alignment: Daily IRL -> 1H entry, 4H IRL -> 15m entry, 1H IRL -> 5m entry.
+  - Entry: On the aligned LTF (1H for Daily, 15m for 4H, 5m for 1H), after an M formation inside HTF IRL and an MSS with a bearish FVG, enter short on retracement into that bearish FVG.
+  - SL/Inv: Stop loss placed above the M formation swing high / above the HTF IRL zone.
+  - Target: Target opposing lower liquidity / HTF External Range Liquidity (ERL).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The meaning and importance of Swing Points.webm** (score 5)
+  - Rule: A Swing Point is a 3-candle formation independent of candle colors: a Swing Low has a middle candle low strictly lower than both adjacent candles' lows (`low[i] < low[i-1] && low[i] < low[i+1]`), and a Swing High has a middle candle high strictly higher than both adjacent candles' highs (`high[i] > high[i-1] && high[i] > high[i+1]`). Buyside liquidity rests above Swing Highs; sellside liquidity rests below Swing Lows.
+  - Entry: Foundational structural rule (no standalone entry trigger; used to map liquidity pools and invalidation levels).
+  - SL/Inv: For long trades, place stop loss at/below the Swing Low that invalidates the setup; for short trades, place stop loss at/above the Swing High that invalidates the setup.
+  - Target: Buyside liquidity above Swing Highs (for longs) or sellside liquidity below Swing Lows (for shorts).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The real meaning of BUY LOW & SELL HIGH. #forexeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Trade with market structure rather than counter-trend: in a bearish downtrend (Lower Lows and Lower Highs), sell high at Lower High retracements (premium zone); in a bullish uptrend (Higher Highs and Higher Lows), buy low at Higher Low pullbacks (discount zone).
+  - Entry: Enter short at a Lower High swing point in a confirmed downtrend, or enter long at a Higher Low swing point in a confirmed uptrend.
+  - SL/Inv: Place stop loss above the Lower High (for shorts) or below the Higher Low (for longs); breaking the Lower High or Higher Low invalidates the trend structure.
+  - Target: Target a new Lower Low below the previous Lower Low (for shorts) or a new Higher High above the previous Higher High (for longs).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Simplest Explanation of SMT Divergence.webm** (score 4)
+  - Rule: SMT Divergence occurs when two positively correlated assets (e.g., EURUSD/GBPUSD, AUDUSD/NZDUSD, XAUUSD/XAGUSD, NASDAQ/S&P 500) break correlation at a swing pointâ€”one makes a Higher High while the other makes a Lower High (or LL vs HL). SMT alone is only an early warning and must be confirmed with additional structural confluences (such as MSS and an FVG).
+  - Entry: Identify SMT divergence between correlated pairs (e.g., Pair A prints HH while Pair B prints LH), then wait for a Market Structure Shift (MSS) and FVG formation on the traded pair before entering.
+  - SL/Inv: None explicitly drawn in the video; structurally invalidated above the divergent swing high (for bearish SMT) or below the divergent swing low (for bullish SMT).
+  - Target: Target the opposing liquidity/draw in the direction of the confirmed MSS (video illustrates downside continuation after bearish MSS + FVG).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\This is how to identify a high value market structure shift#forextips #forexbeginner #forextrading.webm** (score 4)
+  - Rule: A high-probability Market Structure Shift (MSS) requires context: price must first sweep a prior swing high/low (liquidity), then push away aggressively with displacement to break the opposing structural swing while leaving behind one or more Fair Value Gaps; a slow break of structure without a prior sweep, displacement, or FVGs is low probability.
+  - Entry: Price sweeps external/internal swing liquidity, then breaks the opposing swing point with strong displacement candles that create at least one FVG; enter on pullback into the displacement FVG(s).
+  - SL/Inv: Discard MSS setups lacking prior liquidity sweep, displacement, or FVG creation; stop loss beyond the swept swing extreme.
+  - Target: Target opposing liquidity / structural high or low (approx. 2R+ shown).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\This one little change can evolve your trading #forexeducation #forextradingforbeginners #trading.webm** (score 4)
+  - Rule: Even when Daily Draw on Liquidity (DOL) and a 4H POI (bearish FVG) are aligned, do not enter on a 15m Market Structure Shift that lacks displacement and leaves no FVG; wait for a subsequent 15m MSS driven by displacement that creates a 15m FVG, and enter on the retracement into that FVG.
+  - Entry: With Daily DOL bearish and price inside a 4H bearish FVG, wait for a 15m MSS with displacement that forms a 15m FVG, then enter short when price retraces into that 15m FVG.
+  - SL/Inv: Skip any LTF MSS without displacement/FVG (likely to be swept); place stop loss above the swing high created prior to the displaced 15m MSS.
+  - Target: Target the Daily Draw on Liquidity (DOL) / opposing swing lows.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\When Does Price Return to Internal Range Liquidityï¼Ÿ.webm** (score 5)
+  - Rule: After External Range Liquidity (ERL) is swept, determine whether price is ready to retrace to Internal Range Liquidity (IRL) by checking the sweep candle's close relative to the swept candle's extreme: a close back inside the prior candle's range (above the swept low in a downtrend) signals immediate retracement to IRL; a close beyond the swept low indicates ongoing bearish pressure, requiring a drop to the lower order-flow timeframe to wait for a bullish market structure shift.
+  - Entry: In a bearish leg sweeping ERL: either (1) the sweep candle closes back above the previous candle's low (enter long toward IRL), or (2) if it closes below the previous candle's low, drop to the order-flow timeframe and enter long after price breaks bullish structure (BOS) and retests a newly formed bullish FVG.
+  - SL/Inv: Below the ERL sweep low (direct candle-close trigger) or below the LTF swing low / order-flow FVG (LTF shift trigger).
+  - Target: The unmitigated Higher Timeframe / Daily Internal Range Liquidity (IRL / FVG) above price.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Which of them is price likely to take out firstï¼Ÿ #forextips #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: Price is likely to sweep Buyside Liquidity before Sellside Liquidity when it disrespects a bearish FVG, shifts into bullish market structure (Higher Low followed by Higher High), and reacts strongly off a newly formed bullish FVG.
+  - Entry: After a bearish FVG is disrespected to the upside and price prints a Higher Low then Higher High, enter long on the bullish rejection/reaction from the bullish FVG.
+  - SL/Inv: Stop loss placed just below the bullish Fair Value Gap.
+  - Target: Target the opposing Buyside Liquidity (the prior major swing high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Which Setup Is the A+ Setupï¼Ÿ#forexeducation #tradingeducation #forextradingforbeginners #daytrading.webm** (score 4)
+  - Rule: An A+ bearish setup stacks five confluences rather than three: a bearish POI (FVG), a corrective (non-impulsive) retracement into it, a liquidity sweep of the retracement high, a bearish Market Structure Shift (MSS), and entry on the resulting bearish FVG.
+  - Entry: Price taps a bearish FVG POI via a corrective climb, sweeps a local retracement high, breaks below the retracement low (bearish MSS) leaving a bearish FVG, and retraces into that new bearish FVG.
+  - SL/Inv: Stop loss placed above the liquidity sweep high within/above the bearish POI.
+  - Target: Bearish expansion toward the lower swing low / opposing liquidity (~1:2+ R:R depicted).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\You don't always need to wait for a market structure shift #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: Skip waiting for a Market Structure Shift (MSS) when price returns into a Point of Interest (POI), sweeps sell-side liquidity (SSL), disrespects a bearish FVG, and leaves an overlapping bullish FVG (forming a Balanced Price Range / BPR), as those confluences already confirm an impulsive move.
+  - Entry: Inside a POI after an SSL sweep, price impulsively disrespects a bearish FVG and creates an overlapping bullish FVG (BPR); enter long from the BPR.
+  - SL/Inv: Not explicitly specified in the video (implicitly below the swept SSL swing low / POI).
+  - Target: Internal Range Liquidity (IRL) at the prior swing high.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\You don't need a Market Structure Shift before taking a trade #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: Do not wait for a Market Structure Shift (MSS) when price reacts from a Higher Timeframe Point of Interest (HTF POI) with a strong impulsive displacement move that leaves behind a Fair Value Gap (FVG).
+  - Entry: Price enters an HTF POI, reacts with strong bearish impulsive displacement creating a bearish FVG, and retraces back into that bearish FVG; enter short on the FVG retrace.
+  - SL/Inv: Stop loss placed at the swing high above the HTF POI reaction.
+  - Target: Opposing liquidity (prior swing low) or at least a 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\BOS vs CHoCH Explainedï¼š Break of Structure vs Change of Character for Beginners.webm** (score 4)
+  - Rule: Only candle closes (not wicks) confirm structural breaks. In an uptrend (HH/HL), a close above the prior swing high is a Break of Structure (BOS, continuation), while the first close below the last Higher Low (HL) before the newest high is a Change of Character (CHoCH, reversal warning). Rules invert in a downtrend (close below swing low = BOS; first close above last Lower High = CHoCH). After a bearish CHoCH, mark the high-to-low range of the last up candle before the drop as a Supply Zone.
+  - Entry: After a bearish CHoCH and drop, wait for a pullback into the Supply Zone (last up candle before the drop) and enter short at the zone.
+  - SL/Inv: Stop loss placed above the Supply Zone high (1R risk in the example; any break can fail).
+  - Target: Target the swing lows below (3R reward-to-risk shown in the example).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\CHoCH vs Liquidity Sweepï¼š How to Tell a Real Change of Character.webm** (score 4)
+  - Rule: In an uptrend, distinguish a liquidity sweep from a Change of Character (CHoCH) at the last higher low by waiting for the candle close: a wick-only dip below the higher low that closes back above it is a liquidity sweep (uptrend intact), whereas a candle body closing below the higher low with bearish follow-through is a CHoCH.
+  - Entry: Candle close strictly below the last higher low followed by subsequent candles staying/falling below that level (early trend-turn warning).
+  - SL/Inv: If the candle only wicks below the higher low and closes back above it, no CHoCH is triggered (treated as a liquidity sweep).
+  - Target: Not specified (early warning of trend reversal; requires chart-specific backtesting).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Is Your Trendline Really Brokenï¼Ÿ.webm** (score 4)
+  - Rule: The One Close Rule for validating a broken rising trendline (drawn across at least 2 rising swing lows, optionally confirmed by a 3rd touch): a wick poking below the trendline is noise; wait for a candle close below the trendline as the first warning, then inspect the next candle to confirm failure below the line rather than reclaiming above it.
+  - Entry: First candle closes below the rising trendline, followed by the next candle retesting the broken trendline from below and failing to close/reclaim back above it.
+  - SL/Inv: If the candle closes back above the trendline or the next candle climbs back above it, the break is a false break and the trendline may still be holding.
+  - Target: Not specified (focuses solely on mechanical trendline break validation rather than trade exit targets).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Market Structure Shift Down in an Uptrendï¼š Buy or Sellï¼Ÿ (Beginner Explained).webm** (score 4)
+  - Rule: In an established uptrend (HH/HL) with bullish displacement leaving a Fair Value Gap (FVG) and a BOS, a local Market Structure Shift (MSS) down (close below a short-term range low) is not automatically a sell if pullback red candles are small/overlapping and price remains inside the FVG above the last Higher Low (HL). Wait for price to hold the FVG and shift structure back up (MSS up) to trade bullish continuation.
+  - Entry: After an upper-range MSS down, price pulls back into the bullish FVG without any candle closing below the FVG or the last Higher Low (HL), and then a candle closes above the last lower high (MSS up) -> enter long.
+  - SL/Inv: Setup is cancelled if a candle closes below the FVG / last Higher Low (HL); Stop Loss is placed below the pullback low.
+  - Target: Illustrative 3x risk (3R) target shown as an example (explicitly noted as one popular example rather than a strict rule).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\What is BOS and CHoCHï¼Ÿ.webm** (score 4)
+  - Rule: BOS (Break of Structure) is a candle closing beyond a swing point in the direction of the trend (close > previous swing high in an uptrend; close < previous swing low in a downtrend). CHoCH (Change of Character) is the first candle closing beyond a swing point against the trend (in an uptrend: price fails to make a new high, forms a lower high, and closes < the most recent higher low; in a downtrend: price closes > the most recent lower high). Both BOS and CHoCH strictly require a candle close beyond the swing level, never just a wick.
+  - Entry: None specified (structural classification only: trend continuation on BOS close; potential reversal on CHoCH close).
+  - SL/Inv: None specified; wick-only breaks without a candle close are invalid.
+  - Target: None specified.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Which Move Is Real Displacementï¼Ÿ.webm** (score 4)
+  - Rule: Real bullish displacement requires how price moves rather than distance alone, verified by three checks: (1) consecutive candles with large bodies and short wicks closing near their highs (not a single candle with a long upper rejection wick or slow overlapping candles), (2) a Fair Value Gap (FVG) left behind where candle 1's high and candle 3's low do not overlap (strict rule: no FVG, no displacement), and (3) a Break of Structure (BOS) closing above the prior swing high.
+  - Entry: Displacement itself is not an entry signal; wait for price to pull back into the displacement FVG/BOS zone and show confirmation.
+  - SL/Inv: Not explicitly specified beyond lack of confirmation on pullback or failure of the displacement structure.
+  - Target: Not explicitly specified (video emphasizes backtesting the pullback/confirmation setup on historical charts first).
+
+## MultiTimeframe_Bias (26 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\2 Step Process to Consistent Profitability #forexeducation #tradingeducation #forextradingeducation.webm** (score 4)
+  - Rule: Two-step top-down bullish model: (1) On the Daily chart, establish bullish bias when price reacts from Daily Internal Range Liquidity (IRL/FVG) and closes above the previous daily candle's high, maintaining bullish bias until Daily External Range Liquidity (swing high ERL) is taken; (2) on the lower timeframe (LTF), ignore early bearish movement and wait for LTF alignment via a bullish Market Structure Shift (MSS) creating bullish order flow (FVGs), then enter on bullish FVG pullbacks toward the Daily ERL.
+  - Entry: Daily price rejects Daily IRL and closes above the previous Daily candle's high; drop to LTF, wait for a bullish MSS (close above LTF swing high), and enter long on retracement into a newly formed LTF bullish Fair Value Gap (FVG).
+  - SL/Inv: Stop loss placed below the LTF FVG / displacement swing low (visualized beneath the FVG candle); Daily bullish bias ends once Daily ERL is swept.
+  - Target: Exit at the Daily Higher Timeframe External Range Liquidity (ERL swing high).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\A Simple Two-Timeframe Trading Model.webm** (score 4)
+  - Rule: Two-timeframe top-down model using 4HR and 15m only: identify 4HR market structure (e.g., bearish taking out prior lows) and mark a 4HR Internal Range Liquidity (FVG) aligned with that structure. Wait for price to tap the 4HR IRL, then drop to 15m for a 3-step confirmation: Liquidity Sweep, Market Structure Shift (impulsive displacement), and a newly created 15m Fair Value Gap.
+  - Entry: Enter on retracement into the 15m FVG formed after a 15m liquidity sweep of a recent swing high/low and an impulsive 15m Market Structure Shift inside the 4HR IRL.
+  - SL/Inv: Place stop loss 1 to 2 pips beyond the swept 15m swing high (for shorts) or swing low (for longs).
+  - Target: Target a fixed 1:2 Risk-to-Reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Daily - Bias... 4hr - Orderflow... 15mins - Entry.webm** (score 4)
+  - Rule: Top-down 3-timeframe alignment model (bullish example; inverse for bearish): (1) Daily Bias: bullish Break of Structure (BOS) leaving a Daily IRL (FVG) followed by a Daily candle sweep inside that IRL, targeting Daily ERL; (2) 4H Orderflow: impulsive 4H push creating a 4H IRL (FVG), retracement into it, and a 4H candle sweep confirming continuation toward 4H ERL; (3) 15m Entry: inside the 4H IRL zone, price sweeps local sell-side liquidity, prints an immediate Market Structure Shift (MSS) upward, and leaves a 15m FVG.
+  - Entry: Enter on retracement into the 15-minute Fair Value Gap (FVG) created immediately after the 15m liquidity sweep and Market Structure Shift (MSS) inside the aligned 4H IRL zone.
+  - SL/Inv: Stop loss placed 1â€“2 pips below the 15m liquidity sweep low (for longs) or 1â€“2 pips above the 15m liquidity sweep high (for shorts).
+  - Target: Fixed 1:2 risk-to-reward ratio (aligned with HTF ERL direction).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Daily Bias Test.webm** (score 4)
+  - Rule: Establish a bullish daily bias on the 1D chart even inside consolidation when: (1) price shifts into bullish order flow by closing above an opposing bearish FVG while forming higher highs and higher lows, (2) breaks structure (BOS) to the upside with an impulsive move leaving a new bullish FVG (Internal Range Liquidity), and (3) retraces into that FVG and prints a bullish candle sweep (sweeping the previous candle's low and closing back above it).
+  - Entry: Look for buying opportunities on lower timeframes over the next ~3 days after 1D price retraces into the newly formed bullish FVG (IRL) and forms a candle sweep (low < prior candle low, close > prior candle low).
+  - SL/Inv: No explicit stop-loss stated; structurally invalidated if 1D price breaks bullish order flow by closing below the bullish FVG instead of sweeping and holding above it.
+  - Target: Target External Range Liquidity (ERL) at the swing high created by the BOS move, followed by the next prior 1D swing high.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Do lower timeframe opposing fair value gaps matter when taking a tradeï¼Ÿ.webm** (score 4)
+  - Rule: When price reaches a Higher Timeframe (HTF) Point of Interest (POI) and prints an entry confirmation on the Lower Timeframe (LTF, e.g., 5m or 15m), still take the trade even if LTF opposing FVGs were left behind. Prioritize HTF opposing FVGs as significant obstacles/targets; LTF opposing FVGs typically cause only minor retracements (often back into the entry) or brief consolidation before being disrespected.
+  - Entry: Price taps the HTF POI and produces an LTF confirmation (e.g., MSS + entry FVG), ignoring LTF opposing FVGs unless an HTF opposing FVG blocks the setup.
+  - SL/Inv: Chart diagram depicts SL placed below the LTF swing low inside the HTF POI (not verbally specified as a hard SL rule; setup filtering should instead defer to HTF opposing FVGs).
+  - Target: Chart diagram depicts targeting higher liquidity beyond the LTF opposing FVGs (expects LTF opposing FVGs to eventually be disrespected).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Does a Market Structure Shift Inside an FVG Confirm a Reversalï¼Ÿ.webm** (score 4)
+  - Rule: A lower-timeframe Market Structure Shift (MSS / CHoCH) inside a Fair Value Gap (FVG) only provides high-probability confirmation when both the FVG and the MSS align with the prevailing higher-timeframe market structure/bias. Counter-trend FVGs with an LTF MSS against the overall trend have a high probability of being disrespected.
+  - Entry: In a clear prevailing trend (e.g., bearish structure), wait for price to form a trend-aligned FVG, retrace into that FVG, and print an LTF Market Structure Shift (MSS) breaking structure in the trend direction; skip counter-trend LTF MSS setups inside opposing FVGs.
+  - SL/Inv: Price disrespects (closes/pushes through) the FVG against the expected direction and breaks the prevailing trend bias.
+  - Target: Continuation in the direction of the prevailing higher-timeframe trend beyond the prior impulse extreme (no fixed RR specified).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Higher Timeframe Context. #forexeducation #tradingeducation #forextradingforbeginners #forextrader.webm** (score 4)
+  - Rule: Require higher-timeframe alignment before taking a lower-timeframe setup: (1) determine Daily directional bias from a Daily liquidity sweep (e.g., PDH sweep sets bearish bias), (2) wait for a 4-hour Market Structure Shift (MSS) and price retracing into a 4-hour Internal Range Liquidity (4HR IRL / 4HR bearish FVG), and (3) drop to the lower timeframe inside that 4HR IRL to execute only after an LTF liquidity sweep, LTF MSS, and LTF FVG form in the Daily bias direction.
+  - Entry: Daily bearish bias confirmed by PDH sweep + price inside 4HR bearish FVG (IRL) + LTF liquidity sweep + LTF bearish MSS + entry on LTF bearish FVG.
+  - SL/Inv: Stop loss placed above the LTF sweep high / 4HR IRL FVG zone (structural invalidation of the LTF reversal inside the 4HR IRL).
+  - Target: Either a fixed 1:2 risk-to-reward (1:2 RR) target or the 4-hour External Range Liquidity (4HR ERL / swing low).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to align Bias, Orderflow and Entry to get a high probability trade #forextrading #forextips.webm** (score 4)
+  - Rule: Align top-down timeframes from HTF draw on liquidity to LTF execution: (1) Identify overall Daily bias and a Daily FVG acting as an interim upside draw before bearish continuation; (2) On 4H, confirm a bullish Market Structure Shift (MSS), wait for price to dip into the 4H bullish FVG and form a candle sweep; (3) Drop to 1H and wait for another bullish MSS plus retracement into a 1H FVG; (4) Drop to 5M for execution inside the 1H FVG.
+  - Entry: Once price retraces into the 1H FVG, wait for a 5M SMT divergence followed by an impulsive move up leaving FVGs, then enter long on retracement into the lower (discounted) 5M FVG rather than the upper FVG.
+  - SL/Inv: Stop loss placed at the 5M swing low beneath the SMT/FVG setup.
+  - Target: Fixed 1:2 risk-to-reward ratio or the Daily Fair Value Gap (D FVG) draw on liquidity.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to know the best days to trade. #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Trade only on days when the intermediate timeframe (4H) aligns with the Higher Timeframe (Daily) bias. Daily bias is set by candle close relative to the previous day's range (e.g., if Tuesday's Daily candle closes above Monday's Daily high, Wednesday's bias is bullish expansion). On the trading day: (1) if 4H opens expanding in the bias direction, look for retracements into a 4H IRL (FVG) targeting the 4H ERL; (2) if 4H opens counter to the Daily bias, wait until 4H aligns with the Daily bias (forms/holds a bias-aligned IRL/FVG); (3) if 4H never aligns with the Daily bias, do not trade that day.
+  - Entry: Once the 4H timeframe aligns with the Daily candle-close bias, enter on a retracement into a 4H bias-aligned Internal Range Liquidity (FVG) zone.
+  - SL/Inv: Skip the entire trading day (no trade) if 4H price action fails to align with the Daily bias.
+  - Target: Target the 4H External Range Liquidity (ERL / prior swing high or low in the bias direction).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to Scalp Using The BOE Model.webm** (score 4)
+  - Rule: Three-timeframe BOE (Bias, Orderflow, Entry) scalping model: establish 4H Bias when a liquidity sweep also sweeps the previous 4H candle's high (low) and closes back below (above) it toward equal lows (highs); confirm 15M Orderflow aligned with the bias (disrespecting opposing FVGs, forming LL/LH or HH/HL) as price retraces into a 15M IRL (FVG); execute on 1M on an SMT divergence with a correlated pair (e.g., EUR-USD) followed by a Market Structure Shift (MSS) leaving a 1M FVG.
+  - Entry: Inside the 15M IRL (FVG) zone, observe a 1M SMT divergence between GBP-USD and EUR-USD followed by a 1M MSS, then enter on retracement into the 1M FVG created by the MSS.
+  - SL/Inv: Stop loss placed a few pips above the 1M swing high (below the 1M swing low for longs).
+  - Target: 1:2 Risk-to-Reward ratio (aligned in the direction of the 4H equal lows/highs draw on liquidity).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to use context to identify a valid FVG #forexeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Resolve conflicting opposing Fair Value Gaps on a lower timeframe using Higher Timeframe (Daily) candle-sweep context: if the Daily chart sweeps the prior Daily candle's high, bias remains bearish until the prior Daily candle's low is taken out, indicating the LTF bearish FVG should hold while the opposing bullish FVG fails.
+  - Entry: 1) Daily candle sweeps prior Daily candle's high to establish bearish bias toward prior Daily low; 2) On LTF, price taps into the bearish FVG (potentially after a brief reaction off the opposing bullish FVG) and forms an SMT divergence before expanding lower.
+  - SL/Inv: Invalidation above the LTF bearish FVG / swing high (exact SL not explicitly plotted in video).
+  - Target: Target below the LTF swing low / prior Daily candle's low.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to use the BOE Model #forextradingforbeginners #forexeducation #tradingeducation #forextips.webm** (score 4)
+  - Rule: Execute the 3-step BOE Model (Bias, Orderflow, Entry): establish HTF Bias from IRL-to-ERL alignment (Weekly FVG reaction confirmed by a Daily candle sweep), confirm intermediate Orderflow via a newly formed 4H IRL (FVG) in the bias direction, and take the Entry on 15M when price retraces into the 4H IRL and prints an SMT divergence followed by an FVG.
+  - Entry: 1) Bias: 1W price reacts from bullish FVG (IRL) targeting 1W ERL + 1D prints a bullish candle-low sweep; 2) Orderflow: 4H creates a new bullish FVG (IRL) and price retraces into it; 3) Entry: on 15M inside the 4H IRL, price forms SMT divergence followed by a bullish FVG -> enter at the 15M FVG.
+  - SL/Inv: Stop loss placed at the 15M swing low formed during the SMT divergence inside the 4H IRL.
+  - Target: Fixed 1:2 risk-to-reward ratio (in the direction of the 4H/Weekly ERL).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How well do you understand Daily Biasï¼Ÿ.webm** (score 4)
+  - Rule: Determine daily bias by aligning three 1D confluences: (1) existing trend direction (higher highs and higher lows for bullish), (2) price retracing into Internal Range Liquidity (IRL / 3-candle FVG), and (3) a daily candle sweep inside the IRL (wick below the prior candle's low with close back above it); once aligned, anticipate expansion from IRL to External Range Liquidity (ERL) and drop to lower timeframes for entry confirmation in that direction.
+  - Entry: On the 1D chart, price taps into an IRL (FVG) aligned with the trend and prints a candle sweep (breaks prior daily candle low and closes back above it), then drop to lower timeframes to take a confirmed entry in the daily bias direction.
+  - SL/Inv: Not explicitly specified in the video (implicit invalidation if price fails to hold the IRL or breaks below the daily sweep candle low).
+  - Target: External Range Liquidity (ERL) â€” the recent opposing 1D swing high (or swing low in a bearish trend).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Master Top Down Analysis #forexeducation #tradingeducation #forextradingforbeginners #forextips.webm** (score 4)
+  - Rule: Top-down analysis requires aligning three timeframes in the same direction: (1) Daily draw on liquidity sets directional bias (e.g., clear equal highs above price = bullish bias); (2) Intermediate timeframe (4H or 1H) breaks structure in that direction and retraces into an intermediate POI; (3) Entry timeframe (15m) prints an aligned shift in structure inside that intermediate POI before execution.
+  - Entry: With Daily equal highs above price (bullish bias), wait for 4H/1H to print a bullish Break of Structure (higher highs/higher lows) and retrace into a 4H/1H POI, then enter long when the 15m timeframe prints a bullish shift in structure inside that POI.
+  - SL/Inv: Place stop loss below the 15m entry swing low / 15m demand zone inside the 4H POI.
+  - Target: Take profit at the Daily draw on liquidity (the Daily equal highs).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Simple but Effective... #forexeducation #tradingeducation #forextradingforbeginners #forextrading.webm** (score 4)
+  - Rule: Identify higher-timeframe trend via Break of Structure (BOS), locate a trend-aligned HTF Fair Value Gap (e.g., 1H FVG or 4H IRL), drop to the 15m or 5m timeframe when price taps it, and execute on a liquidity sweep followed by an engulfing candle.
+  - Entry: Once price enters the trend-aligned HTF FVG, switch to the 15m or 5m chart and enter on the close of an engulfing candle immediately following a lower-timeframe liquidity sweep.
+  - SL/Inv: Place stop loss beyond the lower-timeframe swing low (for longs) or swing high (for shorts).
+  - Target: Target a 1:2 Risk-to-Reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Stop trading SMT the wrong way #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Do not trade Smart Money Technique (SMT) divergence in isolation expecting an immediate reversal; only trade an SMT divergence between correlated assets when it forms inside or aligned with a Higher Timeframe Point of Interest (HTF POI, such as an HTF FVG or zone).
+  - Entry: Correlated-asset SMT divergence (one asset makes a lower low/higher high at a swing while the correlated asset fails to) occurring directly at an active HTF POI zone.
+  - SL/Inv: Stop loss placed beyond the SMT swing extreme (above the SMT high for bearish setups, below the SMT low for bullish setups).
+  - Target: Hold for the directional reversal away from the HTF POI toward opposing liquidity/structure (shown as a multi-R move).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Strategy Breakdown... #forexeducation #forextradingforbeginners #forextrading #tradingeducation.webm** (score 5)
+  - Rule: Execute a 4-condition top-down checklist across aligned timeframes (4HR HTF -> 1HR or 15M LTF; 1HR HTF -> 15M or 5M LTF): wait for price to enter an HTF FVG, then on the LTF observe an SMT divergence, followed by a Market Structure Shift (MSS), and enter from an LTF FVG created after the MSS with a fixed 1:2 R:R target.
+  - Entry: After price enters an HTF FVG, drop to the aligned LTF and confirm in sequence: (1) LTF SMT divergence, (2) LTF MSS, (3) LTF FVG formed after the MSS, and enter on retracement to that LTF FVG.
+  - SL/Inv: Stop loss placed just below the LTF SMT low (for longs) or just above the LTF SMT high (for shorts); skip trade if any of the 4 checklist conditions fail to align.
+  - Target: Fixed 1:2 Risk-to-Reward (R:R) take-profit target.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Best Time to Look for a Trade #forextradingforbeginners #forexeducation #tradingeducation.webm** (score 4)
+  - Rule: Trade only when 4H order flow aligns with Daily candle bias: establish bullish bias when Daily candle N closes above candle N-1's high (or bearish when closing below N-1's low), then on Day N+1 drop to the 4H timeframe and either enter a retracement into a 4H IRL/FVG after an impulsive open in the bias direction, or wait for an early counter-bias move to disrespect/invert a 4H opposing FVG and form an overlapping FVG in the bias direction.
+  - Entry: On the 4H chart of Day N+1 (with Daily bullish bias from Day N closing > Day N-1 high): (A) if price opens with upward expansion, enter long on retracement into a 4H bullish IRL/FVG; (B) if price opens downward, wait for price to disrespect a 4H bearish FVG and create an overlapping 4H bullish FVG, then enter long from that bullish FVG.
+  - SL/Inv: Break below the 4H bullish FVG / swing low formed during the 4H retracement or inversion shift.
+  - Target: Daily upside expansion above Day N's high (for bullish bias) or downside expansion below Day N's low (for bearish bias).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The best timeframe to trade Fair Value Gaps.webm** (score 4)
+  - Rule: Never trade FVGs on a single timeframe; pair an HTF FVG (trade location) with an LTF FVG (entry timing) using fixed timeframe pairings (4H->15m, 1H->5m, or 15m->1m): wait for price to enter the HTF FVG, then drop to the paired LTF for a liquidity sweep or SMT divergence followed by an LTF FVG.
+  - Entry: Price taps an HTF FVG (4H, 1H, or 15m), then on the paired LTF (15m, 5m, or 1m) sweeps a local swing high/low (or prints SMT divergence) and forms a displacement LTF FVG in the reversal direction; enter on retracement into the LTF FVG.
+  - SL/Inv: Beyond the LTF liquidity-sweep swing extreme formed inside the HTF FVG (or full invalidation of the HTF FVG).
+  - Target: Opposing external swing liquidity in the direction of the HTF FVG reaction (not explicitly parameterized in the video).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Importance of Aligning Order Flow With Directional Bias #forextips #forex #tradingeducation.webm** (score 4)
+  - Rule: Determine HTF (Daily) directional bias and Draw on Liquidity (DOL): if a Daily candle closes below the previous Daily candle's low, next-day bias is bearish targeting that prior Daily low. Align intermediate timeframe (4H) order flow before entering: while 4H respects bullish FVGs and creates new bullish FVGs, do not sell. Wait for 4H price to impulsively disrespect unmitigated bullish FVGs and create a bearish FVG to confirm bearish order flow alignment.
+  - Entry: After Daily bias is bearish and 4H order flow shifts bearish (disrespects bullish FVGs and prints a bearish FVG), enter short when price retraces into the bearish FVG, prints a candle sweep, and respects the FVG (or on retracements into subsequent bearish FVGs).
+  - SL/Inv: Not explicitly specified in the video (structurally above the respected bearish FVG / sweep high).
+  - Target: The HTF Draw on Liquidity (the previous Daily candle's low for bearish bias).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Top Down Analysis in a nutshell #forextips #forexeducation #tradingeducation #forextrading.webm** (score 4)
+  - Rule: Three-timeframe top-down alignment (Daily -> 1H -> 5m): establish Daily directional bias from a Daily FVG tap plus a candle sweep, confirm 1H orderflow via a liquidity sweep + Market Structure Shift (MSS) leaving a 1H FVG, and execute on the 5m timeframe inside that 1H FVG.
+  - Entry: Price taps into the 1H FVG, prints SMT divergence on the 5m chart, breaks structure downward (5m MSS) leaving behind a 5m FVG, and retraces into that 5m FVG.
+  - SL/Inv: Stop loss placed at the 5m swing high above the SMT/swept high.
+  - Target: Target either a fixed 1:2 Risk-to-Reward ratio or the Sell-Side Liquidity (SSL) swing low below price.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Try this and thank me later #forexeducation #forextradingforbeginners #forextradingeducation.webm** (score 4)
+  - Rule: Three-step top-down trading process: (1) Bias on HTF via a candle sweeping the prior candle's low/high and closing back inside range plus defining the Draw on Liquidity (DOL); (2) Intermediate-TF orderflow alignment (MSS/structure in bias direction) forming a higher low/lower high inside a POI; (3) LTF execution inside that POI.
+  - Entry: On the lower timeframe inside the intermediate-TF POI, wait for a liquidity sweep followed by an engulfing candle inside the POI and enter on the engulfing candle.
+  - SL/Inv: Stop loss placed below the lower-timeframe swing low (for longs) or above the swing high (for shorts).
+  - Target: Fixed 1:2 Risk-to-Reward ratio target aligned with the HTF Draw on Liquidity.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\When Should You Reset Your Daily Biasï¼Ÿ.webm** (score 4)
+  - Rule: Daily bias is invalidated when intraday order flow on the 4H or 1H timeframe persistently moves in the opposite direction throughout the day. On two-way days where price has a structural reason to move in either direction (e.g., bearish daily sweep-and-close below PDH while an unmitigated Daily IRL sits above), let 4H/1H order flow dictate direction: if 4H/1H prints bullish order flow, reset Daily bias to bullish.
+  - Entry: Identify a two-way Daily setup (e.g., PDH sweep + close below PDH, with unmitigated Daily IRL above); monitor 4H/1H order flowâ€”enter bearish from LTF IRL if 4H/1H forms bearish FVGs, or reset bias bullish and enter long from LTF bullish FVGs if 4H/1H creates consecutive bullish FVGs and higher highs.
+  - SL/Inv: Below the 4H/1H bullish order-flow FVG / higher low (for reset bullish bias), or above the 4H/1H bearish FVG / lower high (when bearish order flow holds).
+  - Target: The unmitigated Daily IRL above price (when bias is reset bullish), or lower Draws on Liquidity (when bearish order flow holds).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\You Don't Need Every ICT Concept #forextips #tradingeducation #forexeducation #daytrading #education.webm** (score 4)
+  - Rule: Combine three core ICT conceptsâ€”Fair Value Gaps (FVG), SMT Divergence, and Breaker Blocksâ€”using either (1) HTF FVG POI -> SMT divergence -> Breaker Block confirmation entry, or (2) HTF SMT divergence -> drop to LTF -> aligned Breaker Block and FVG overlap entry.
+  - Entry: Model 1: Price returns into an HTF FVG POI, forms an SMT divergence, then forms a Breaker Block (enter from Breaker Block). Model 2: Identify an HTF SMT divergence, drop to LTF, and enter where a Breaker Block and FVG line up together.
+  - SL/Inv: Stop loss placed above or below the swing point (swing high for shorts, swing low for longs).
+  - Target: At least a 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Multi-Timeframe Analysis for Beginnersï¼š 4H Bias, 1H Liquidity, 5M Entry (Top-Down Trading).webm** (score 4)
+  - Rule: Use top-down timeframe alignment ('step down two rungs', skipping 1M noise): 1D/4H establishes directional bias, 1H identifies structure and liquidity pools (old highs/lows where stops rest), and 15M/5M provides entry timing. Do not trade if higher and lower timeframes disagree. In a bearish 4H bias, wait for price to reach a 1H old high and execute on 5M.
+  - Entry: With 4H bias bearish and price climbing back to an old 1H high (liquidity), switch to the 5M chart: wait for price to push above that 1H high and close back below it (liquidity sweep), followed by a 5M candle closing below its last higher low (5M structure break) -> enter short.
+  - SL/Inv: Stop Loss placed above the 5M liquidity sweep high; no clear trade if higher timeframe direction and lower timeframe structure disagree.
+  - Target: Target the prior swing low on the 1H chart ('fall toward the low').
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Top-Down Analysis for Beginnersï¼š Daily Sweep to Order Block Entry.webm** (score 4)
+  - Rule: Three-timeframe top-down long model: (1) On 1D, mark previous day's high and low; wait for price to dip below yesterday's low to sweep stops and climb/close back inside. (2) On 4H, locate the range at that daily low and confirm price pokes below the range bottom and rejects back inside. (3) On 15M, wait for a push higher and mark the bullish Order Block (the last down candle before a strong move up).
+  - Entry: Price retraces back into the 15M bullish Order Block after the 1D previous-day-low sweep and 4H range bottom rejection.
+  - SL/Inv: Stop loss placed below the 15M Order Block; a candle close below the stop loss invalidates the setup.
+  - Target: Target 1 at the nearest 15M swing high; Target 2 at the 4H range high (3x risk / 3R).
+
+## OrderBlock_Breaker (16 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to Identify a High Value OB #forexeducation #tradingeducation #forextradingforbeginners #forex.webm** (score 5)
+  - Rule: A High Value Order Block is the last opposing candle before an impulsive displacement leg (e.g., last bullish candle before a bearish move) that satisfies three sequential criteria: (1) a sweep of prior swing liquidity (e.g., buy-side liquidity above a prior high), (2) a Market Structure Shift (MSS) breaking structure in the opposite direction, and (3) an impulsive move leaving behind a Fair Value Gap (FVG).
+  - Entry: Wait for price to retrace back into the High Value Order Block candle zone (after liquidity sweep, MSS, and FVG are all confirmed) and enter in the direction of the MSS.
+  - SL/Inv: Stop loss placed just above the High Value Order Block high (for bearish OB) or below its low (for bullish OB).
+  - Target: Opposing liquidity / beyond the MSS swing low (shown as ~1:2+ RR extending past the impulse low).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to identify a valid Mitigation Block #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: A Mitigation Block is formed by a failed swing sequenceâ€”Bullish: Low -> Higher Low -> Higher High (BOS above the intermediate high); Bearish: High -> Lower High -> Lower Low (BOS below the intermediate low)â€”marked on the last opposing candle before the Break of Structure (last down-close candle at the Higher Low for bullish, last up-close candle at the Lower High for bearish). To be valid and high-probability, the Mitigation Block must align/overlap with a Fair Value Gap (FVG) left behind during the BOS impulse.
+  - Entry: Price retraces back into the overlapping Mitigation Block and Fair Value Gap (FVG) confluence zone after the Break of Structure.
+  - SL/Inv: Not explicitly stated as a stop-loss value in the video; structurally invalidated if price fails to hold the Mitigation Block + FVG confluence zone.
+  - Target: Not explicitly specified; continuation in the direction of the Break of Structure after bouncing from the Mitigation Block + FVG zone.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to identify a valid order block  #forexeducation #tradingeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: A valid Bullish Order Block (+OB) requires three sequential conditions: (1) price reaches a Higher Timeframe Point of Interest (HTF POI, e.g., 4H Bullish FVG confluent with an overlapping 1H Bullish FVG), (2) Lower Timeframe (e.g., 15M) price sweeps sell-side liquidity below a prior swing low, and (3) price closes above a series of consecutive down-close (bearish) candles (+OB confirmation).
+  - Entry: Retest / limit entry at the open price of the down-close candle series (+OB level) after a candle closes above that down-close series.
+  - SL/Inv: Place stop loss below the LTF swing low that performed the sell-side liquidity sweep.
+  - Target: Target the next LTF swing high or at least a 1:2 risk-to-reward ratio.
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Stop making these mistakes while trading with Order blocks #forexeducation #forextradingforbeginners.webm** (score 4)
+  - Rule: Treat an Order Block (OB) as a zone of interest rather than a blind limit-order level: skip any OB that price impulsively displaces through, and only enter after price enters the OB, prints rejection candles respecting the OB's 50% midpoint level, and closes an engulfing candle in the reversal direction.
+  - Entry: Price taps into the OB zone, shows rejection candle(s) that respect the 50% level of the OB, and prints an engulfing move/candle closing in the trade direction.
+  - SL/Inv: Setup is invalidated (skip OB) if price impulsively displaces through/above a bearish OB (or below a bullish OB); stop loss is placed just beyond the OB outer boundary (above OB high for shorts).
+  - Target: Target opposing Sell-Side Liquidity (SSL) / swing low for shorts (or Buy-Side Liquidity / swing high for longs).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\The Most Effective ICT Entry Model... #forexeducation #forextradingforbeginners #tradingeducation.webm** (score 4)
+  - Rule: ICT Unicorn Model (4-part confluence): (1) Price sweeps a liquidity level (e.g., prior swing low), (2) price displaces aggressively away to form a Market Structure Shift (MSS), (3) identify a Breaker Block created during the displacement that overlaps with a Fair Value Gap (FVG). The overlapping Breaker Block + FVG forms the Unicorn support/resistance zone.
+  - Entry: Price retraces back into the overlapping Breaker Block and Fair Value Gap zone after the liquidity sweep and MSS.
+  - SL/Inv: Not explicitly specified in the video (structurally beyond the Unicorn zone / liquidity sweep extreme).
+  - Target: Continuation past the MSS swing toward higher/opposing liquidity (exact exit level not explicitly specified in the video).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\4 Smart Money Concepts Every Beginner Must Know (FVG, Liquidity Sweep, BOS, Order Block).webm** (score 4)
+  - Rule: Combines four SMC concepts: (1) FVG: 3-candle sequence where candle 1 and candle 3 do not overlap around an impulsive candle 2; (2) Liquidity Sweep: spike through equal highs that closes back below with a long upper wick; (3) Structure: candle close (not wick alone) above last high = BOS, while close below the must-hold Higher Low = CHoCH; (4) Order Block: last opposing (red) candle before the BOS move, typically larger than the candle immediately preceding it.
+  - Entry: Wait for price to pull back into the marked Order Block zone (high to low of the last red candle before BOS) and print a reversal candle inside the zone; enter after the reversal candle. (Do not chase sweep wicks directlyâ€”wait for structure confirmation.)
+  - SL/Inv: Stop loss placed below the Order Block zone; a candle close below the entire Order Block zone cancels/invalidates the setup.
+  - Target: Not explicitly specified beyond targeting continuation after BOS/OB bounce.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\5 Checks Before an Order Block Entry.webm** (score 4)
+  - Rule: Strict 5-step sequential bullish Order Block checklist: (1) Sweep: price sweeps below a marked swing low (sell-side liquidity) and closes back above it; (2) CHoCH: candle closes above the last swing high before the drop; (3) Order Block: mark the last red candle before the move that broke the swing high (in example, the sweep candle itself); (4) FVG & Unmitigated Check: confirm a non-overlapping FVG between the OB red candle's high and the second green candle's low, and verify no prior candle has returned into the OB yet (mitigated OBs are skipped); (5) Entry trigger on retest.
+  - Entry: Price returns into the FVG/unmitigated Order Block zone and prints a rejection candle that dips into the gap/OB leaving a long lower wick and closes back up.
+  - SL/Inv: Stop loss sits below the Order Block low; a candle close below the Order Block invalidates the trade idea.
+  - Target: Liquidity resting above the old swing high.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\A or Bï¼Ÿ One Rule for Order Blocks.webm** (score 5)
+  - Rule: Filter valid bullish Order Blocks with a strict 4-step sequence: (1) Sweep liquidity below a range low and close back above it; (2) Mark the last swing high and require a candle to close above it (Market Structure Shift / MSSâ€”a wick poke above is invalid); (3) The displacement must leave a Fair Value Gap (FVG) between the sweep candle's high and the third candle's low; (4) Define the last red candle before the displacement (the sweep candle) as the Order Block.
+  - Entry: Enter long when price retraces back to tap the validated Order Block zone.
+  - SL/Inv: Invalidated if a candle closes below the Order Block.
+  - Target: Not specified in video (expects price to bounce from the Order Block tap).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\How to Find a Real Order Blockï¼š 3 Checks for Beginners (BOS and FVG).webm** (score 4)
+  - Rule: A valid bullish Order Block (1H) must pass 3 checks: (1) it is the last bearish (red) candle before a strong move up; (2) that move closes above the last swing high (Break of Structure / BOS); and (3) the impulse moves fast enough to leave a 3-candle Fair Value Gap (FVG).
+  - Entry: After BOS and FVG confirm the Order Block, enter long when price retraces back into the Order Block candle zone.
+  - SL/Inv: Stop loss just below the Order Block low; setup is cancelled if price closes below the entire Order Block.
+  - Target: Target the recent swing high (3R shown in the example).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Order Block Entry After a Liquidity Sweepï¼š When to Wait vs When to Enter.webm** (score 4)
+  - Rule: After a liquidity sweep below a prior lower low and a Change of Character (CHoCH) close above the last lower high, do not chase the breakout candle. Wait for price to pull back into the bullish Order Block (the last down/bearish candle before the strong upward move that broke structure).
+  - Entry: 1) Price sweeps below the last lower low and snaps back; 2) A candle closes above the last lower high (CHoCH); 3) Enter long when price pulls back into the bullish Order Block zone. If price never returns to the Order Block, take no trade.
+  - SL/Inv: Stop Loss placed just below the Order Block low; a candle close below the entire Order Block cancels the setup.
+  - Target: Target buy-side liquidity resting above the old swing high.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Order Block Sell Setup Explainedï¼š Break of Structure + Inducement for Beginners.webm** (score 5)
+  - Rule: Bearish Order Block + Inducement setup (shown on 15M): after a candle closes below a previous swing low (BOS), identify the inducement (the first small swing high formed in the drop where early sellers' stops rest) and the bearish Order Block above it (the last green/bullish candle before the drop). Sell only after the inducement is swept into the Order Block.
+  - Entry: 1) Bearish BOS (candle closes below previous swing low); 2) Wait for price to rally and take out the inducement (first small swing high in the drop); 3) Enter short at the lower edge of the bearish Order Block (last green candle before the drop).
+  - SL/Inv: Stop Loss placed above the Order Block high; pushing through the Order Block hits the Stop Loss and invalidates the idea.
+  - Target: Take Profit placed at the newest swing low (formed after the BOS).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Order Blocks Explained for Beginnersï¼š 5 Checks.webm** (score 4)
+  - Rule: A bullish Order Block (last bearish candle before a strong upward displacement) is only valid if it passes 5 checks: (1) Liquidity Sweep of prior equal lows/sell-side stops, (2) Displacement up leaving a Fair Value Gap (FVG), (3) Market Structure Shift (candle close above the last lower high), (4) Fresh/unmitigated zone (not yet retested), and (5) Zone sits in discount (below the 50% midpoint of the swing move). Skip the Order Block if any check is missing.
+  - Entry: Price returns for the first time (unmitigated) into the validated bullish Order Block zone located below the 50% discount level of the move.
+  - SL/Inv: Set stop loss below the swept low before entering; exit immediately if a candle closes below that swept low.
+  - Target: Not specified in video (rule focuses on 5-check filtering and strict SL exit below the swept low).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Order Blocks Explained for Beginnersï¼š Which One Is Worth Tradingï¼Ÿ.webm** (score 4)
+  - Rule: Filter bullish Order Blocks (last bearish candle before an upward move) using 3 mandatory checks: (1) the Order Block candle or sequence must sweep below a prior swing low to take sell-side stops, (2) the subsequent move up must be fast displacement that leaves a Fair Value Gap (FVG) rather than small overlapping candles, and (3) the Order Block zone must be fresh/unmitigated (no prior return touch).
+  - Entry: First unmitigated return of price into a bullish Order Block that swept a prior low and displaced upward with an FVG.
+  - SL/Inv: A candle close below the Order Block zone cancels/invalidates the setup (stop loss sits below the swept low).
+  - Target: Not specified in video.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\These Two Charts Look the Same. One Is a Breaker Block..webm** (score 4)
+  - Rule: Differentiate a Bullish Breaker Block from a Mitigation Block on 1H by whether sell-side liquidity was swept: in a Breaker Block, price sweeps below a prior swing low before an impulsive displacement move closes above the intervening swing high, invalidating the bearish order block that started the drop and flipping it into support; if price forms a higher low (failure swing) without sweeping the prior low, the failed bearish order block is a Mitigation Block where liquidity remains untouched below.
+  - Entry: Do not enter on the first touch; wait for price to retest the flipped Breaker Block zone and print a bullish confirmation candle.
+  - SL/Inv: Set invalidation before entering: a candle closing below the Breaker Block zone cancels/invalidates the setup.
+  - Target: Not specified.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Where to Draw Fibonacciï¼š Premium, Discount and Confluence Explained for Beginners.webm** (score 4)
+  - Rule: Identify an impulsive bullish move that breaks the last swing high (BOS), draw a Fibonacci retracement from its swing low (1) to swing high (0) to split the range at 50% (equilibrium) into premium (>50%, look for sells) and discount (<50%, look for buys), and mark the bullish order block (last down candle before the push) inside the discount zone for confluence.
+  - Entry: Price retraces below the 50% equilibrium into the discount zone and taps the bullish order block (confluence area shown around 0.618-0.786).
+  - SL/Inv: Setup can fail if buyers do not defend the discount order block (no explicit stop-loss price given; conceptually below the order block / swing low).
+  - Target: Not explicitly specified in the video (expects bullish continuation/reaction from the discount order block).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Which Box Is the Breaker Blockï¼Ÿ A or B.webm** (score 4)
+  - Rule: After a drop to a swing low and a bounce, mark the last green (up) candle before the next drop. Price must then drop below the first swing low and close back above it (liquidity sweep), and subsequently rally and close above the marked green candle's highâ€”flipping that sellers' zone into a bullish breaker block (distinct from an unbroken order block, which is the last red candle before the up move).
+  - Entry: Price pulls back to retest the flipped bullish breaker block zone (the marked green candle's range) as support.
+  - SL/Inv: A candle closes below the entire breaker block zone.
+  - Target: Price runs higher after holding the breaker block retest (no specific fixed take-profit level defined).
+
+## Other (4 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\Can you answer these 3 questions on SMT Divergenceï¼Ÿ Tell me your score in the comments.webm** (score 4)
+  - Rule: SMT Divergence requires a break in expected correlation between two correlated assets at corresponding swing points: (1) Positively correlated pairs (e.g., EURUSD & GBPUSD) both making Higher Highs is NOT SMT Divergence; one must make a HH while the other makes a LH. (2) Negatively correlated pairs (e.g., EURUSD & DXY) making HH on EURUSD and LL on DXY is NOT SMT Divergence; the inverse pair must fail to make a corresponding LL (forming a failure swing / HL on DXY instead). (3) An existing SMT Divergence (e.g., XAUUSD LH vs XAGUSD HH) is invalidated/resolved if the lagging asset subsequently breaks higher and makes a new HH alongside the leading asset's new HH.
+  - Entry: Confirmed divergence at matching swing points where correlated pairs break expected correlation (positive pair: one HH vs one LH, or one LL vs one HL; negative pair: one HH while the inverse fails to make a LL).
+  - SL/Inv: SMT divergence is invalidated/resolved when the lagging asset breaks its prior swing point to match the leading asset (e.g., XAUUSD pushing past its prior high to form a HH while XAGUSD also forms a HH).
+  - Target: Not explicitly specified in the video (concept/validation quiz only).
+- **C:\Users\mavin\Downloads\youtube-videos\ChartTactix\How to accurately draw a Fibonacci.webm** (score 5)
+  - Rule: Anchor the Fibonacci retracement tool strictly from the start of the impulse swing (level 1) to the end of the impulse swing (level 0): in a bullish market, draw from the swing low (1) up to the swing high (0); in a bearish market, draw from the swing high (1) down to the swing low (0). Reversing 1 and 0 invalidates all derived levels.
+  - Entry: None (structural measurement rule: identify market directionâ€”bullish or bearishâ€”and the complete impulse swing between swing low and swing high).
+  - SL/Inv: Not specified in the video (anchoring 1 and 0 incorrectly invalidates the Fibonacci levels).
+  - Target: Not specified in the video (sets 1 at swing origin and 0 at swing terminus).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Bollinger Band Squeeze Explainedï¼š Low Volatility, No Direction.webm** (score 4)
+  - Rule: Compute Bollinger Bands (20-period SMA middle line; upper/lower bands at +/-2 standard deviations of close) and Bandwidth = (Upper Band - Lower Band) / Middle Line. When Bandwidth falls to a low relative to its recent past, a Squeeze is active, indicating low volatility and a potential upcoming expansion move without indicating direction.
+  - Entry: None specified; the video explicitly warns that neither a Squeeze nor a band touch is a standalone buy/sell signal and direction is unknown until price breaks out upward or downward.
+  - SL/Inv: Not specified in the video.
+  - Target: Not specified in the video (volatility expansion expected after squeeze).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Butterfly Harmonic Pattern Explainedï¼š XABCD with the 0.786 and 1.27 Fibonacci Ratios (XAUUSD).webm** (score 4)
+  - Rule: Identify a 5-point XABCD Butterfly Harmonic Pattern on the 4H chart (bullish rules; invert for bearish): XA pushes up, B retraces to ~0.786 of XA while remaining above X, price bounces to C, then drops past X to the D zone at the 1.27 Fibonacci extension of XA. Do not enter early when price breaks X; wait for the 1.27 XA D-zone and lower-timeframe confirmation.
+  - Entry: Zoom into the 1H chart once price reaches the 4H 1.27 XA D-zone and enter long when a 1H candle closes back above the D-zone.
+  - SL/Inv: Stop loss placed below the 1.618 Fibonacci extension of XA; if a 4H candle closes below the 1.618 level before entry, the setup is cancelled.
+  - Target: Target 1 at the 0.382 Fibonacci retracement of the A-to-D leg; Target 2 at the 0.618 Fibonacci retracement of the A-to-D leg.
+
+## Volume_Delta_TPO (4 items with score >= 4)
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Volume Profile in 3 Partsï¼š POC, Value Area High and Low.webm** (score 4)
+  - Rule: Compute three Volume Profile levels over a range: Point of Control (POC, the price with highest traded volume), Value Area High (VAH, top of the ~70% volume zone), and Value Area Low (VAL, bottom of the ~70% volume zone). Price treats the Value Area as fair value and tends to react at VAH, POC, and VAL.
+  - Entry: Price drops to VAL, pokes below VAL, and closes back inside the Value Area (VAL rejection).
+  - SL/Inv: Price breaks and closes below VAL instead of holding inside the Value Area.
+  - Target: Target a bounce back toward the Point of Control (POC).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\Volume Profile, Delta and TPO Explained for Beginners.webm** (score 4)
+  - Rule: Order-flow confluence at a single price level combining three signals: (1) heavy traded volume on Volume Profile, (2) TPO single prints (price stayed for only one time block and moved fast), and (3) large positive/buying Delta. This marks a level where resting limit buyers may absorb market sellers on a retest.
+  - Entry: Price returns to the stacked heavy-volume + TPO single-print + big buying-delta level, market sellers push in, and resting buy orders absorb the selling so price holds and turns higher.
+  - SL/Inv: Absorption fails and price breaks/continues downward through the stacked level.
+  - Target: Ride the upward turn from the absorbed level (no fixed numeric target specified).
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\What Is VWAPï¼Ÿ Volume Weighted Average Price Explained for Beginners.webm** (score 5)
+  - Rule: Session-anchored VWAP calculation and bias rule: reset cumulative totals at each session open; for each candle compute Typical Price TP = (High + Low + Close) / 3, then cumulative VWAP = sum(TP_i * Volume_i) / sum(Volume_i). Used intraday as an institutional benchmark: price above VWAP is read as bullish for the day, and price below VWAP is read as bearish. Requires real volume data, reacts more slowly later in the session as cumulative volume grows, and price is not required to revert to VWAP.
+  - Entry: None specified (intraday directional bias filter: price > VWAP = bullish, price < VWAP = bearish).
+  - SL/Inv: None specified (explicitly notes price does not have to return to VWAP).
+  - Target: None specified.
+- **C:\Users\mavin\Downloads\youtube-videos\imperialresearchofficial\What Your Volume Bars Count on Goldï¼š Tick Volume Explained.webm** (score 4)
+  - Rule: Volume, Delta, and TPO data-validity rules on Gold: (1) Spot gold (XAUUSD) trades OTC with no central exchange, so volume bars count ticks (number of price changes inside each candle = activity, not ounces or dollars) and differ across feeds; (2) Gold futures trade on an exchange, so volume counts actual contracts traded (futures market only, not spot); (3) Delta = aggressive buying volume minus aggressive selling volume, which requires every trade and aggressor side (spot feeds lack this, so spot delta is only an estimate from up/down ticks); (4) TPO (Time Price Opportunity) counts how many periods (typically 30 minutes each) price traded at each level, requiring only price and time, making TPO valid on spot gold.
+  - Entry: None specified (indicator/feed selection rule: use TPO rather than true-volume/delta assumptions on spot gold feeds).
+  - SL/Inv: None specified.
+  - Target: None specified.
+

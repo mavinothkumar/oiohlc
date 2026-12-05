@@ -1,0 +1,708 @@
+@extends('layouts.app')
+
+@section('title', 'Order Flow Lab — FII/DII Institutional Pattern Radar')
+
+@push('styles')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+    .lab-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .lab-scroll::-webkit-scrollbar-track { background: #0b1120; }
+    .lab-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    @keyframes pulseRing {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+        70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .pulse-active { animation: pulseRing 2s infinite; }
+</style>
+@endpush
+
+@section('content')
+<div class="min-h-screen bg-[#070b14] text-slate-100 p-3 sm:p-5 font-sans antialiased">
+
+    {{-- Enterprise Toast Stack (No native JS alerts) --}}
+    <div id="lab-toast-stack" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 w-80 sm:w-96 pointer-events-none"></div>
+
+    {{-- Top Control Header --}}
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 mb-5 border-b border-slate-800/80">
+        <div class="flex items-center gap-3 flex-wrap">
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-lg">
+                FL
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Order Flow &amp; FII/DII Pattern Lab</h1>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Isolated from V2</span>
+                    <span id="tick-source-badge" class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-slate-800 text-slate-400 border border-slate-700">Loading...</span>
+                </div>
+                <p class="text-xs text-slate-400">7 Institutional Patterns &middot; Volume + Delta + TPO Profile &middot; Timestamped DB Logging</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <select id="lab-symbol" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500">
+                <option value="NIFTY" {{ $symbol === 'NIFTY' ? 'selected' : '' }}>NIFTY</option>
+                <option value="BANKNIFTY" {{ $symbol === 'BANKNIFTY' ? 'selected' : '' }}>BANKNIFTY</option>
+            </select>
+
+            <input type="date" id="lab-date" value="{{ $workingDate }}" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500" />
+
+            <button id="btn-run-analyze" class="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition cursor-pointer">
+                Analyze &amp; Log
+            </button>
+
+            <button id="btn-auto-refresh" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 transition cursor-pointer">
+                Auto: <span id="auto-refresh-label">ON</span>
+            </button>
+
+            <button id="btn-open-settings" class="px-3.5 py-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition cursor-pointer">
+                &#9881; Lab Settings
+            </button>
+        </div>
+    </div>
+
+    {{-- KPI & Visual Confluence Strip --}}
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+        {{-- Overall Confluence Gauge --}}
+        <div class="col-span-2 lg:col-span-1 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+            <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400">Overall Score</div>
+                <div id="kpi-overall-score" class="text-3xl font-extrabold text-white mt-0.5">0%</div>
+                <div id="kpi-trigger-source" class="text-[11px] text-slate-400 mt-1">Scanning...</div>
+            </div>
+            <div class="relative h-16 w-16">
+                <svg class="h-16 w-16 -rotate-90" viewBox="0 0 36 36">
+                    <path class="text-slate-800" stroke="currentColor" stroke-width="3.5" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                    <path id="kpi-score-ring" class="text-cyan-400 transition-all duration-500" stroke="currentColor" stroke-width="3.5" stroke-dasharray="0, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                </svg>
+            </div>
+        </div>
+
+        {{-- Signal Action --}}
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Active Action (<span id="kpi-bar-time">--:--</span>)</div>
+            <div id="kpi-action-badge" class="mt-2 inline-flex items-center px-3 py-1 rounded-lg text-sm font-bold bg-slate-800 text-slate-300">WAIT</div>
+            <div id="kpi-price-close" class="text-xs text-slate-400 mt-1.5">Close: --</div>
+        </div>
+
+        {{-- Active Patterns Count --}}
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Patterns Passed</div>
+            <div class="flex items-baseline gap-1.5 mt-1">
+                <span id="kpi-active-count" class="text-2xl font-bold text-emerald-400">0</span>
+                <span class="text-xs text-slate-500">/ 7</span>
+            </div>
+            <div id="kpi-bias-pill" class="text-xs text-slate-400 mt-1">Bias: NEUTRAL</div>
+        </div>
+
+        {{-- Net Delta & CVD --}}
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">5m Delta / CVD</div>
+            <div id="kpi-net-delta" class="text-xl font-bold text-slate-200 mt-1">0</div>
+            <div id="kpi-cvd" class="text-xs text-slate-400 mt-1">CVD: 0</div>
+        </div>
+
+        {{-- Key Levels --}}
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">POC / PDH / PDL</div>
+            <div id="kpi-poc" class="text-sm font-bold text-amber-400 mt-1">POC: --</div>
+            <div id="kpi-pdhl" class="text-[11px] text-slate-400 mt-1">PDH: -- | PDL: --</div>
+        </div>
+    </div>
+
+    {{-- Main Visual Grid: Left (8 cols) = Chart + Scrubber + 7-Pattern Matrix + Alert Log | Right (4 cols) = Full-Height Volume/Delta/TPO Profile --}}
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+        {{-- LEFT COLUMN --}}
+        <div class="xl:col-span-8 flex flex-col gap-4">
+            {{-- Chart + 5m Timeline Scrubber --}}
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                    <h2 class="text-sm font-semibold text-slate-200">5m Price Action &amp; Institutional Levels <span class="text-xs font-normal text-slate-400">(Click any bar to inspect)</span></h2>
+                    <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> BUY_CE</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span> BUY_PE</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-white bg-cyan-400 inline-block"></span> Selected</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> POC / 50%</span>
+                    </div>
+                </div>
+                <div class="relative h-72 sm:h-80 w-full">
+                    <canvas id="priceChart"></canvas>
+                </div>
+
+                {{-- 5m Visual Timeline Scrubber with Timestamps --}}
+                <div class="mt-3 pt-3 border-t border-slate-800">
+                    <div class="text-[11px] text-slate-400 mb-2 flex justify-between items-center">
+                        <span>5-Minute Bar Confluence Timeline (Click any time block to mark on chart)</span>
+                        <span id="scrubber-hint" class="text-cyan-300 font-semibold">Latest Bar Selected</span>
+                    </div>
+                    <div id="timeline-scrubber" class="flex items-end gap-1 overflow-x-auto lab-scroll pb-1.5"></div>
+                </div>
+            </div>
+
+            {{-- 7-Pattern Live Visual Matrix (Below Chart) --}}
+            <div>
+                <div class="flex items-center justify-between mb-2.5">
+                    <h2 class="text-sm font-semibold text-slate-200">7-Pattern Live Matrix (Individual Score + Solo Trigger + Overall Contribution)</h2>
+                    <span class="text-xs text-slate-400">Toggle any pattern ON/OFF directly</span>
+                </div>
+                <div id="pattern-matrix" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5"></div>
+            </div>
+
+            {{-- Enterprise Alert History Feed (Below Chart & Matrix) --}}
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold text-slate-200">Enterprise Alert Log (Filtered &ge; <span id="alert-min-level-label">{{ $settings->min_alert_level }}</span>%)</h2>
+                    <span id="alert-count-badge" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-300">0 alerts</span>
+                </div>
+                <div id="alert-feed" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto lab-scroll"></div>
+            </div>
+        </div>
+
+        {{-- RIGHT COLUMN: Full-Height Aligned Volume · Delta · TPO Profile --}}
+        <div class="xl:col-span-4 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-sm font-semibold text-slate-200">Volume &middot; Delta &middot; TPO Profile</h2>
+                <span class="text-[10px] text-slate-400">Stacked = LVN + 1-TPO + Delta</span>
+            </div>
+            {{-- Sticky Column Headers for Alignment --}}
+            <div class="grid grid-cols-12 items-center gap-1.5 px-2 py-1.5 mb-1 rounded bg-slate-950 border border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <div class="col-span-2">Price</div>
+                <div class="col-span-3 text-orange-300">Volume</div>
+                <div class="col-span-3 text-emerald-300">Delta</div>
+                <div class="col-span-2 text-amber-300">TPO</div>
+                <div class="col-span-2 text-right">Flag</div>
+            </div>
+            <div id="profile-visualizer" class="flex-1 overflow-y-auto lab-scroll max-h-[820px] space-y-1 pr-1 text-[11px]">
+                <div class="text-slate-500 text-center py-12">Waiting for profile data...</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Slide-out Enterprise Settings Drawer --}}
+    <div id="settings-drawer-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden"></div>
+    <aside id="settings-drawer" class="fixed top-0 right-0 h-full w-full sm:w-[460px] bg-slate-950 border-l border-slate-800 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-bold text-white">Order Flow Lab Settings</h3>
+                <p class="text-xs text-slate-400">All thresholds, weights, alerts &amp; toggles persist to DB</p>
+            </div>
+            <button id="btn-close-settings" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">&times;</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto lab-scroll p-4 space-y-5 text-xs">
+            {{-- Global Parameters --}}
+            <div class="space-y-3 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+                <div class="font-semibold text-cyan-400 uppercase tracking-wider text-[11px]">Global &amp; Alert Thresholds</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="block">
+                        <span class="text-slate-400">Price Bin Size (pts)</span>
+                        <input id="set-bin-size" type="number" min="5" max="50" step="5" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">TPO Block (mins)</span>
+                        <input id="set-tpo-mins" type="number" min="5" max="60" step="5" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">50% Chop Buffer (pts)</span>
+                        <input id="set-chop-buf" type="number" min="0" max="100" step="5" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">Min Overall Score (%)</span>
+                        <input id="set-min-overall" type="number" min="40" max="100" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">Min Alert Display (%)</span>
+                        <input id="set-min-alert" type="number" min="30" max="100" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                    <label class="block">
+                        <span class="text-slate-400">Auto Refresh (sec)</span>
+                        <input id="set-refresh-sec" type="number" min="5" max="120" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                    </label>
+                </div>
+                <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                    <input id="set-sound" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-cyan-500" />
+                    <span class="text-slate-300">Enable Enterprise Audio Chime on New Signal</span>
+                </label>
+            </div>
+
+            {{-- Per-Pattern Controls --}}
+            <div class="space-y-3">
+                <div class="font-semibold text-indigo-400 uppercase tracking-wider text-[11px]">Per-Pattern Weights &amp; Solo Triggers</div>
+                <div id="settings-pattern-list" class="space-y-2.5"></div>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-800 flex items-center justify-end gap-2">
+            <button id="btn-save-settings" class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs transition cursor-pointer">
+                Save Settings &amp; Re-Analyze
+            </button>
+        </div>
+    </aside>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+(() => {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    let state = {
+        symbol: document.getElementById('lab-symbol').value,
+        date: document.getElementById('lab-date').value,
+        settings: @json($settings),
+        timeline: [],
+        profile: null,
+        alerts: [],
+        selectedIdx: -1,
+        autoRefresh: true,
+        timer: null,
+        seenAlertKeys: new Set(),
+        priceChart: null
+    };
+
+    // Enterprise Toast Notification (Zero native alert/confirm)
+    function showEnterpriseToast(title, subtitle, severity = 'info', meta = null) {
+        const stack = document.getElementById('lab-toast-stack');
+        const colors = {
+            bull: 'border-emerald-500/60 bg-slate-900/95 text-emerald-300',
+            bear: 'border-rose-500/60 bg-slate-900/95 text-rose-300',
+            warn: 'border-amber-500/60 bg-slate-900/95 text-amber-300',
+            info: 'border-cyan-500/60 bg-slate-900/95 text-cyan-300'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-xl border p-3.5 shadow-2xl backdrop-blur-md transition-all ${colors[severity] || colors.info}`;
+        el.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <div class="font-bold text-xs">${title}</div>
+                <button class="text-slate-400 hover:text-white text-xs cursor-pointer" onclick="this.closest('div.pointer-events-auto').remove()">&times;</button>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-1">${subtitle}</div>
+            ${meta ? `<div class="mt-2 pt-2 border-t border-slate-800 text-[10px] text-slate-400 flex justify-between">${meta}</div>` : ''}
+        `;
+        stack.prepend(el);
+        setTimeout(() => el.remove(), 9000);
+
+        if (state.settings.sound_alerts_enabled && (severity === 'bull' || severity === 'bear')) {
+            playChime(severity === 'bull' ? 660 : 440);
+        }
+    }
+
+    function playChime(freq) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.06, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.25);
+        } catch (e) {}
+    }
+
+    async function loadAnalysis(isManual = false) {
+        state.symbol = document.getElementById('lab-symbol').value;
+        state.date = document.getElementById('lab-date').value;
+        const btn = document.getElementById('btn-run-analyze');
+        if (isManual && btn) {
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+            btn.classList.add('opacity-70');
+        }
+        try {
+            const res = await fetch(`/api/order-flow-lab/analyze?symbol=${encodeURIComponent(state.symbol)}&date=${encodeURIComponent(state.date)}`);
+            const data = await res.json();
+            if (!data.success) {
+                showEnterpriseToast('No Data', data.message || 'Could not load candles.', 'warn');
+                return;
+            }
+            state.settings = data.settings;
+            state.timeline = data.timeline || [];
+            state.profile = data.latest_profile;
+            state.alerts = data.alerts || [];
+            if (state.selectedIdx < 0 || state.selectedIdx >= state.timeline.length || isManual) {
+                state.selectedIdx = state.timeline.length - 1;
+            }
+
+            const badge = document.getElementById('tick-source-badge');
+            badge.textContent = data.has_real_ticks ? '30-Depth Live Ticks' : 'Candle-Flow Mode';
+            badge.className = data.has_real_ticks
+                ? 'px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                : 'px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+
+            renderAll();
+            triggerNewAlertToasts();
+
+            if (isManual) {
+                const latest = state.timeline[state.selectedIdx];
+                showEnterpriseToast(
+                    `Analysis Complete · ${state.date}`,
+                    `Logged ${state.timeline.length} 5m bars & ${state.alerts.length} alerts. Latest: ${latest?.bar_time ?? '--'} (${latest?.signal_action ?? 'WAIT'} ${latest?.overall_score ?? 0}%)`,
+                    'info'
+                );
+            }
+        } catch (err) {
+            showEnterpriseToast('Sync Error', err.message, 'warn');
+        } finally {
+            if (isManual && btn) {
+                btn.disabled = false;
+                btn.textContent = 'Analyze & Log';
+                btn.classList.remove('opacity-70');
+            }
+        }
+    }
+
+    function triggerNewAlertToasts() {
+        for (const a of state.alerts) {
+            const key = `${a.alert_time}_${a.alert_type}_${a.pattern_id}`;
+            if (!state.seenAlertKeys.has(key)) {
+                state.seenAlertKeys.add(key);
+                if (state.seenAlertKeys.size <= 15 && !a.acknowledged_at) {
+                    const sev = a.direction === 'BULLISH' ? 'bull' : (a.direction === 'BEARISH' ? 'bear' : 'warn');
+                    showEnterpriseToast(
+                        `${a.alert_time} · ${a.title}`,
+                        `Price: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'}`,
+                        sev,
+                        `<span>Type: ${a.alert_type}</span><span>Score: ${a.score}%</span>`
+                    );
+                }
+            }
+        }
+    }
+
+    function renderAll() {
+        renderKpis();
+        renderPriceChart();
+        renderScrubber();
+        renderProfile();
+        renderPatternMatrix();
+        renderAlertFeed();
+        populateSettingsDrawer();
+    }
+
+    function renderKpis() {
+        const snap = state.timeline[state.selectedIdx];
+        if (!snap) return;
+
+        document.getElementById('kpi-overall-score').textContent = `${snap.overall_score}%`;
+        document.getElementById('kpi-score-ring').setAttribute('stroke-dasharray', `${snap.overall_score}, 100`);
+        document.getElementById('kpi-trigger-source').textContent = `Trigger: ${snap.trigger_source}`;
+        document.getElementById('kpi-bar-time').textContent = snap.bar_time;
+        document.getElementById('kpi-price-close').textContent = `Close: ${snap.close}`;
+        document.getElementById('kpi-active-count').textContent = snap.active_patterns_count;
+        document.getElementById('kpi-bias-pill').textContent = `Bias: ${snap.bias}`;
+        document.getElementById('kpi-net-delta').textContent = snap.net_delta.toLocaleString();
+        document.getElementById('kpi-net-delta').className = `text-xl font-bold mt-1 ${snap.net_delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('kpi-cvd').textContent = `CVD: ${snap.cvd.toLocaleString()}`;
+
+        const lv = snap.levels_json || {};
+        document.getElementById('kpi-poc').textContent = `POC: ${lv.poc ?? '--'}`;
+        document.getElementById('kpi-pdhl').textContent = `PDH: ${lv.pdh ?? '--'} | PDL: ${lv.pdl ?? '--'}`;
+
+        const act = document.getElementById('kpi-action-badge');
+        act.textContent = snap.signal_action;
+        act.className = 'mt-2 inline-flex items-center px-3 py-1 rounded-lg text-sm font-bold ' + (
+            snap.signal_action === 'BUY_CE' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 pulse-active' :
+            snap.signal_action === 'BUY_PE' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 pulse-active' :
+            snap.signal_action === 'VETO' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
+            'bg-slate-800 text-slate-300'
+        );
+    }
+
+    function renderPriceChart() {
+        const ctx = document.getElementById('priceChart').getContext('2d');
+        const labels = state.timeline.map(s => s.bar_time);
+        const closes = state.timeline.map(s => s.close);
+        const snap = state.timeline[state.selectedIdx] || {};
+        const lv = snap.levels_json || {};
+
+        const buyPoints = state.timeline.map(s => s.signal_action === 'BUY_CE' ? s.close : null);
+        const sellPoints = state.timeline.map(s => s.signal_action === 'BUY_PE' ? s.close : null);
+        const selectedPoints = state.timeline.map((s, idx) => idx === state.selectedIdx ? s.close : null);
+
+        const levelLine = (val, label, color) => val ? ({
+            label,
+            data: labels.map(() => val),
+            borderColor: color,
+            borderWidth: 1,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false,
+        }) : null;
+
+        const datasets = [
+            { label: 'Futures Close', data: closes, borderColor: '#38bdf8', borderWidth: 2, pointRadius: 1.5, tension: 0.15 },
+            { label: 'Selected', data: selectedPoints, borderColor: '#ffffff', backgroundColor: '#22d3ee', borderWidth: 3, pointRadius: 10, pointHoverRadius: 12, showLine: false },
+            { label: 'BUY_CE', data: buyPoints, borderColor: '#10b981', backgroundColor: '#10b981', pointStyle: 'triangle', pointRadius: 7, showLine: false },
+            { label: 'BUY_PE', data: sellPoints, borderColor: '#f43f5e', backgroundColor: '#f43f5e', pointStyle: 'rectRot', pointRadius: 7, showLine: false },
+            levelLine(lv.poc, 'POC', 'rgba(251, 191, 36, 0.7)'),
+            levelLine(lv.pdh, 'PDH', 'rgba(244, 63, 94, 0.5)'),
+            levelLine(lv.pdl, 'PDL', 'rgba(16, 185, 129, 0.5)'),
+            levelLine(lv.eq_50, '50% EQ', 'rgba(148, 163, 184, 0.45)'),
+        ].filter(Boolean);
+
+        if (state.priceChart) state.priceChart.destroy();
+        state.priceChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: (_, els) => {
+                    if (els.length > 0) {
+                        window.__selectLabBar(els[0].index);
+                    }
+                },
+                plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 10, font: { size: 10 } } } },
+                scales: {
+                    x: { ticks: { color: '#64748b', maxTicksLimit: 12, font: { size: 10 } }, grid: { color: 'rgba(30,41,59,0.5)' } },
+                    y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(30,41,59,0.5)' } }
+                }
+            }
+        });
+    }
+
+    function renderScrubber() {
+        const container = document.getElementById('timeline-scrubber');
+        container.innerHTML = state.timeline.map((s, idx) => {
+            const isSel = idx === state.selectedIdx;
+            const bg = s.signal_action === 'BUY_CE' ? 'bg-emerald-500' :
+                       s.signal_action === 'BUY_PE' ? 'bg-rose-500' :
+                       s.active_patterns_count > 0 ? 'bg-cyan-500/70' : 'bg-slate-700';
+            const showTime = isSel || idx === 0 || idx === state.timeline.length - 1 || s.bar_time.endsWith(':00') || s.bar_time.endsWith(':30');
+            return `<button onclick="window.__selectLabBar(${idx})" title="${s.bar_time} | Close ${s.close} | Score ${s.overall_score}% | ${s.signal_action}"
+                class="flex flex-col items-center gap-0.5 shrink-0 cursor-pointer group">
+                <span class="h-6 w-3.5 rounded-sm ${bg} ${isSel ? 'ring-2 ring-white scale-110' : 'opacity-75 group-hover:opacity-100'} transition"></span>
+                <span class="text-[9px] font-mono ${isSel ? 'text-white font-bold' : 'text-slate-500'}">${showTime ? s.bar_time : ''}</span>
+            </button>`;
+        }).join('');
+        const sel = state.timeline[state.selectedIdx];
+        document.getElementById('scrubber-hint').textContent = sel ? `Inspecting ${sel.bar_time} · Close ${sel.close} (${sel.overall_score}%)` : '';
+    }
+
+    window.__selectLabBar = (idx) => {
+        state.selectedIdx = idx;
+        renderKpis();
+        renderPriceChart();
+        renderPatternMatrix();
+        renderScrubber();
+    };
+
+    function renderProfile() {
+        const el = document.getElementById('profile-visualizer');
+        const bins = (state.profile?.bins || []).slice().reverse();
+        if (!bins.length) {
+            el.innerHTML = '<div class="text-slate-500 text-center py-12">No profile bins yet.</div>';
+            return;
+        }
+        const maxVol = Math.max(...bins.map(b => b.volume), 1);
+        const maxTpo = Math.max(...bins.map(b => b.tpo_count), 1);
+        const maxAbsDelta = Math.max(...bins.map(b => Math.abs(b.delta)), 1);
+
+        el.innerHTML = bins.map(b => {
+            const vPct = Math.round((b.volume / maxVol) * 100);
+            const tPct = Math.round((b.tpo_count / maxTpo) * 100);
+            const dPct = Math.round((Math.abs(b.delta) / maxAbsDelta) * 100);
+            const rowRing = b.is_poc ? 'border-amber-400/70 bg-amber-500/10' :
+                            b.is_trap ? 'border-rose-500/50 bg-rose-500/10' :
+                            b.is_stacked ? 'border-cyan-400/60 bg-cyan-500/10' : 'border-slate-800/60';
+            const tag = b.is_poc ? '<span class="text-amber-400 font-bold">POC</span>' :
+                        b.is_trap ? '<span class="text-rose-400 font-bold">TRAP</span>' :
+                        b.is_stacked ? '<span class="text-cyan-300 font-bold">STACK</span>' :
+                        b.is_single_print ? '<span class="text-slate-400">1TPO</span>' : '';
+            return `
+                <div class="grid grid-cols-12 items-center gap-1.5 px-2 py-1 rounded border ${rowRing}">
+                    <div class="col-span-2 font-mono text-slate-300">${b.price}</div>
+                    <div class="col-span-3 bg-slate-800 h-2.5 rounded overflow-hidden" title="Vol: ${b.volume}">
+                        <div class="h-full bg-orange-400" style="width:${vPct}%"></div>
+                    </div>
+                    <div class="col-span-3 bg-slate-800 h-2.5 rounded overflow-hidden" title="Delta: ${b.delta}">
+                        <div class="h-full ${b.delta >= 0 ? 'bg-emerald-400' : 'bg-purple-400'}" style="width:${dPct}%"></div>
+                    </div>
+                    <div class="col-span-2 bg-slate-800 h-2.5 rounded overflow-hidden" title="TPO: ${b.tpo_count}">
+                        <div class="h-full bg-amber-300" style="width:${tPct}%"></div>
+                    </div>
+                    <div class="col-span-2 text-right text-[9px]">${tag}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderPatternMatrix() {
+        const snap = state.timeline[state.selectedIdx];
+        const container = document.getElementById('pattern-matrix');
+        const patterns = snap?.patterns_json || [];
+        container.innerHTML = patterns.map(p => {
+            const border = !p.enabled ? 'border-slate-800 opacity-50' :
+                           p.solo_triggered ? 'border-emerald-400 bg-emerald-500/10 pulse-active' :
+                           p.active ? 'border-cyan-500/60 bg-cyan-500/5' : 'border-slate-800 bg-slate-900/90';
+            const dirColor = p.direction === 'BULLISH' ? 'text-emerald-400' : (p.direction === 'BEARISH' ? 'text-rose-400' : 'text-slate-500');
+            const barColor = p.score >= p.min_individual_score ? 'bg-emerald-400' : (p.active ? 'bg-cyan-400' : 'bg-slate-600');
+            return `
+                <div class="rounded-xl border p-3 flex flex-col justify-between ${border}">
+                    <div>
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-bold text-white truncate">${p.short}</span>
+                            <label class="inline-flex items-center cursor-pointer" title="Toggle ${p.name}">
+                                <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="window.__togglePattern('${p.id}', this.checked)" class="accent-cyan-500 cursor-pointer">
+                            </label>
+                        </div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">${p.name}</div>
+                    </div>
+
+                    <div class="my-2.5">
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-xl font-extrabold text-white">${p.score}%</span>
+                            <span class="text-[10px] font-semibold ${dirColor}">${p.direction}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                            <div class="h-full ${barColor} transition-all duration-300" style="width:${p.score}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="text-[10px] text-slate-400 flex items-center justify-between border-t border-slate-800/80 pt-1.5">
+                        <span>W:${p.weight} · Min:${p.min_individual_score}</span>
+                        ${p.solo_triggered ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">SOLO</span>' : ''}
+                    </div>
+                    <div class="text-[10px] text-slate-300 mt-1 truncate" title="${p.reason}">${p.reason}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderAlertFeed() {
+        document.getElementById('alert-min-level-label').textContent = state.settings.min_alert_level;
+        document.getElementById('alert-count-badge').textContent = `${state.alerts.length} alerts`;
+        const el = document.getElementById('alert-feed');
+        if (!state.alerts.length) {
+            el.innerHTML = '<div class="text-xs text-slate-500 col-span-full py-4 text-center">No alerts above minimum level yet.</div>';
+            return;
+        }
+        el.innerHTML = state.alerts.map(a => {
+            const isBull = a.direction === 'BULLISH';
+            const cls = isBull ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5';
+            return `
+                <div class="rounded-lg border p-2.5 text-xs ${cls}">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${a.alert_time} · ${a.title}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${a.score}%</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1">Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'} | T2: ${a.t2_price ?? '--'}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function populateSettingsDrawer() {
+        const s = state.settings;
+        document.getElementById('set-bin-size').value = s.bin_size_pts;
+        document.getElementById('set-tpo-mins').value = s.tpo_period_mins;
+        document.getElementById('set-chop-buf').value = s.eq_chop_buffer_pts;
+        document.getElementById('set-min-overall').value = s.min_overall_score;
+        document.getElementById('set-min-alert').value = s.min_alert_level;
+        document.getElementById('set-refresh-sec').value = s.auto_refresh_sec;
+        document.getElementById('set-sound').checked = !!s.sound_alerts_enabled;
+
+        const list = document.getElementById('settings-pattern-list');
+        const cfgs = s.pattern_configs || {};
+        list.innerHTML = Object.values(cfgs).map(c => `
+            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2" data-pat-id="${c.id}">
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-white">${c.name}</span>
+                    <input type="checkbox" class="pat-enabled accent-cyan-500" ${c.enabled ? 'checked' : ''} />
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="block"><span class="text-slate-400">Weight</span>
+                        <input type="number" class="pat-weight mt-0.5 w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white" value="${c.weight}" />
+                    </label>
+                    <label class="block"><span class="text-slate-400">Solo Min %</span>
+                        <input type="number" class="pat-min mt-0.5 w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white" value="${c.min_individual_score}" />
+                    </label>
+                    <label class="flex items-center gap-1.5 pt-4 cursor-pointer">
+                        <input type="checkbox" class="pat-solo accent-emerald-500" ${c.can_trigger_solo ? 'checked' : ''} />
+                        <span class="text-slate-300">Solo Trigger</span>
+                    </label>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.__togglePattern = async (id, enabled) => {
+        const cfgs = structuredClone(state.settings.pattern_configs || {});
+        if (cfgs[id]) cfgs[id].enabled = enabled;
+        await saveSettingsPayload({ pattern_configs: cfgs });
+    };
+
+    async function saveSettingsPayload(payload) {
+        const res = await fetch('/api/order-flow-lab/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify({ symbol: state.symbol, ...payload })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showEnterpriseToast('Settings Saved', 'Re-evaluating 5m timeline with updated parameters.', 'info');
+            await loadAnalysis();
+        }
+    }
+
+    // Drawer & Button Bindings
+    const drawer = document.getElementById('settings-drawer');
+    const backdrop = document.getElementById('settings-drawer-backdrop');
+    const toggleDrawer = (open) => {
+        drawer.classList.toggle('translate-x-full', !open);
+        backdrop.classList.toggle('hidden', !open);
+    };
+    document.getElementById('btn-open-settings').addEventListener('click', () => toggleDrawer(true));
+    document.getElementById('btn-close-settings').addEventListener('click', () => toggleDrawer(false));
+    backdrop.addEventListener('click', () => toggleDrawer(false));
+
+    document.getElementById('btn-save-settings').addEventListener('click', async () => {
+        const pattern_configs = structuredClone(state.settings.pattern_configs || {});
+        document.querySelectorAll('#settings-pattern-list > div').forEach(row => {
+            const id = row.dataset.patId;
+            if (pattern_configs[id]) {
+                pattern_configs[id].enabled = row.querySelector('.pat-enabled').checked;
+                pattern_configs[id].weight = parseInt(row.querySelector('.pat-weight').value || '10', 10);
+                pattern_configs[id].min_individual_score = parseInt(row.querySelector('.pat-min').value || '65', 10);
+                pattern_configs[id].can_trigger_solo = row.querySelector('.pat-solo').checked;
+            }
+        });
+        await saveSettingsPayload({
+            bin_size_pts: parseInt(document.getElementById('set-bin-size').value, 10),
+            tpo_period_mins: parseInt(document.getElementById('set-tpo-mins').value, 10),
+            eq_chop_buffer_pts: parseFloat(document.getElementById('set-chop-buf').value),
+            min_overall_score: parseInt(document.getElementById('set-min-overall').value, 10),
+            min_alert_level: parseInt(document.getElementById('set-min-alert').value, 10),
+            auto_refresh_sec: parseInt(document.getElementById('set-refresh-sec').value, 10),
+            sound_alerts_enabled: document.getElementById('set-sound').checked,
+            pattern_configs
+        });
+        toggleDrawer(false);
+    });
+
+    document.getElementById('btn-run-analyze').addEventListener('click', () => loadAnalysis(true));
+    document.getElementById('lab-symbol').addEventListener('change', () => loadAnalysis(true));
+    document.getElementById('lab-date').addEventListener('change', () => loadAnalysis(true));
+
+    document.getElementById('btn-auto-refresh').addEventListener('click', () => {
+        state.autoRefresh = !state.autoRefresh;
+        document.getElementById('auto-refresh-label').textContent = state.autoRefresh ? 'ON' : 'OFF';
+        setupAutoRefresh();
+    });
+
+    function setupAutoRefresh() {
+        if (state.timer) clearInterval(state.timer);
+        if (state.autoRefresh) {
+            const ms = Math.max(5000, (state.settings.auto_refresh_sec || 15) * 1000);
+            state.timer = setInterval(loadAnalysis, ms);
+        }
+    }
+
+    loadAnalysis();
+    setupAutoRefresh();
+})();
+</script>
+@endpush

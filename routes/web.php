@@ -61,6 +61,13 @@ Route::delete( '/api/order-flow/liquidity-alerts', [ \App\Http\Controllers\Order
 Route::post( '/api/order-flow/sync-analytics', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'syncOrderFlowAnalytics' ] )->name( 'api.order-flow.sync-analytics' );
 Route::get( '/api/order-flow/analytics', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getOrderFlowAnalytics' ] )->name( 'api.order-flow.analytics' );
 
+// Order Flow & FII/DII Institutional Pattern Lab (Isolated from V2)
+Route::get( '/order-flow-lab', [ \App\Http\Controllers\OrderFlowLabController::class, 'index' ] )->name( 'order-flow-lab.index' );
+Route::get( '/api/order-flow-lab/analyze', [ \App\Http\Controllers\OrderFlowLabController::class, 'analyze' ] )->name( 'api.order-flow-lab.analyze' );
+Route::get( '/api/order-flow-lab/settings', [ \App\Http\Controllers\OrderFlowLabController::class, 'getSettings' ] )->name( 'api.order-flow-lab.settings.get' );
+Route::post( '/api/order-flow-lab/settings', [ \App\Http\Controllers\OrderFlowLabController::class, 'saveSettings' ] )->name( 'api.order-flow-lab.settings.save' );
+Route::post( '/api/order-flow-lab/alerts/{id}/ack', [ \App\Http\Controllers\OrderFlowLabController::class, 'acknowledgeAlert' ] )->name( 'api.order-flow-lab.alerts.ack' );
+
 // Institutional NIFTY Option Trader Desk (Integrated with 0Click.in)
 Route::get( '/nifty-option-trader', [ \App\Http\Controllers\NiftyOptionTraderController::class, 'index' ] )->name( 'nifty.option.trader' );
 Route::post( '/api/nifty-option-trader/dispatch', [ \App\Http\Controllers\NiftyOptionTraderController::class, 'dispatchOrder' ] )->name( 'api.nifty.option.trader.dispatch' );
