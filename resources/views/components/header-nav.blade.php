@@ -6,7 +6,7 @@
     // Route group active helpers
     $isMonitorsActive = request()->routeIs([
         'nifty.unified.*', 'nifty.weightage.*', 'options.breadth.*',
-        'trending-oi.*', 'live.strike.chart', 'delta.neutral', 'order-flow-depth.*', 'gamma-blast.*'
+        'trending-oi.*', 'live.strike.chart', 'delta.neutral', 'order-flow-depth.*', 'order-flow-lab.*', 'gamma-blast.*'
     ]);
 
     $isAnalyticsActive = request()->routeIs([
@@ -155,6 +155,10 @@
                                     <a href="{{ route('order-flow-depth.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-amber-600 hover:bg-white/80 transition">
                                         <span class="font-medium">30-Depth Radar</span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-1 py-0.2 rounded">Live Flow</span>
+                                    </a>
+                                    <a href="{{ route('order-flow-lab.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-cyan-600 hover:bg-white/80 transition">
+                                        <span class="font-bold text-cyan-700">Order Flow Lab</span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-1 py-0.2 rounded">FII/DII</span>
                                     </a>
                                     <a href="{{ route('gamma-blast.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-fuchsia-600 hover:bg-white/80 transition">
                                         <span class="font-medium">Gamma Blast Radar</span>
@@ -481,6 +485,14 @@
                     <span class="whitespace-nowrap">30-Depth</span>
                 </a>
 
+                <!-- 3b. Order Flow & FII/DII Pattern Lab -->
+                <a href="{{ route('order-flow-lab.index') }}"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('order-flow-lab.*') ? 'bg-cyan-600 text-white border-cyan-600 ring-1 ring-cyan-300 shadow-xs' : 'bg-white hover:bg-cyan-50 text-slate-700 border-slate-200 hover:border-cyan-300' }}"
+                   title="Order Flow &amp; FII/DII Institutional Pattern Lab">
+                    <span class="w-2 h-2 rounded-full {{ request()->routeIs('order-flow-lab.*') ? 'bg-white' : 'bg-cyan-500' }}"></span>
+                    <span class="whitespace-nowrap">Flow Lab</span>
+                </a>
+
                 <!-- 4. Live Trade Execution & Journal -->
                 <a href="{{ route('trading-journal.index') }}"
                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('trading-journal.*') ? 'bg-indigo-600 text-white border-indigo-600 ring-1 ring-indigo-300 shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300' }}"
@@ -570,6 +582,9 @@
                 <a href="{{ route('order-flow-depth.index') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-semibold shadow-xs">
                     <span>30-Depth</span>
                 </a>
+                <a href="{{ route('order-flow-lab.index') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 text-white text-xs font-semibold shadow-xs">
+                    <span>Flow Lab</span>
+                </a>
                 <a href="{{ route('trading-journal.index') }}" class="flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold shadow-xs">
                     <span>Live Trade</span>
                 </a>
@@ -596,6 +611,7 @@
                     <a href="{{ route('live.straddle.radar') }}" class="block py-1 text-rose-600 font-bold">🔴 Straddle Radar 🔔</a>
                     <a href="{{ route('expiry.oi.volume.analysis') }}" class="block py-1 text-purple-700 font-semibold">⚡ Expiry Dynamics</a>
                     <a href="{{ route('order-flow-depth.index') }}" class="block py-1 text-amber-700 font-semibold">30-Depth Radar</a>
+                    <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>
                     <a href="{{ route('nifty.option.trader') }}" class="block py-1 text-emerald-700 font-bold">🎯 Option Trader</a>
                     <a href="{{ route('trading-journal.index') }}" class="block py-1 text-indigo-600 font-bold">⚡ Live Trade &amp; Journal</a>
@@ -617,6 +633,7 @@
                     <a href="{{ route('nifty.unified.monitor') }}" class="block py-1 text-indigo-600 font-bold">⚡ Unified Cockpit (Flagship)</a>
                     <a href="{{ route('nifty.option.trader') }}" class="block py-1 text-emerald-700 font-bold">🎯 NIFTY Option Trader (0Click Desk)</a>
                     <a href="{{ route('order-flow-depth.index') }}" class="block py-1 text-amber-700 font-semibold">30-Depth Radar</a>
+                    <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>
                     <a href="{{ route('nifty.weightage.monitor') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Nifty 50 Weightage</a>
                     <a href="{{ route('options.breadth.monitor') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Options Greek Breadth</a>
