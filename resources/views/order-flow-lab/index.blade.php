@@ -235,20 +235,24 @@
         </div>
     </div>
 
-    {{-- Floating Enterprise Alert Log Widget (Toggleable, does not push chart off screen) --}}
-    <div id="floating-alert-widget" class="fixed bottom-4 left-4 z-40 w-[680px] max-w-[94vw] bg-slate-950/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl hidden flex-col overflow-hidden">
-        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+    {{-- Floating Enterprise Alert Log Widget (Movable, Expandable, Resizable & Synced) --}}
+    <div id="floating-alert-widget" class="fixed bottom-4 left-4 z-40 w-[760px] max-w-[94vw] bg-slate-950/95 backdrop-blur-md border border-slate-700 rounded-2xl shadow-2xl hidden flex-col overflow-hidden resize">
+        <div id="floating-alert-header" class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between cursor-move select-none shrink-0">
             <div class="flex items-center gap-2">
+                <span class="text-slate-500 text-xs">&#x2630;</span>
                 <span class="text-xs font-bold text-white">Enterprise Alert Log</span>
-                <span class="text-[10px] text-slate-400">(Filtered &ge; <span id="alert-min-level-label">{{ $settings->min_alert_level }}</span>%)</span>
+                <span class="text-[10px] text-slate-400">(Filtered &ge; <span id="alert-min-level-label">{{ $settings->min_alert_level }}</span>% &middot; Drag to move)</span>
             </div>
-            <button id="btn-close-alerts-widget" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold cursor-pointer">&times;</button>
+            <div class="flex items-center gap-1.5">
+                <button id="btn-expand-alerts-widget" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] font-semibold cursor-pointer" title="Expand / Restore">&#x2922; Expand</button>
+                <button id="btn-close-alerts-widget" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold cursor-pointer">&times;</button>
+            </div>
         </div>
-        <div class="grid grid-cols-12 gap-3 px-3 py-1.5 border-b border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-950">
-            <div class="col-span-2">Time</div>
-            <div class="col-span-10">Events (Latest at Top)</div>
+        <div class="grid grid-cols-12 gap-3 px-3 py-1.5 border-b border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-950 shrink-0">
+            <div class="col-span-2 sm:col-span-1">Time</div>
+            <div class="col-span-10 sm:col-span-11">Events (Latest at Top &middot; Click row to sync chart)</div>
         </div>
-        <div id="alert-feed" class="divide-y divide-slate-800/80 max-h-72 overflow-y-auto lab-scroll p-2"></div>
+        <div id="alert-feed" class="divide-y divide-slate-800/80 flex-1 max-h-72 overflow-y-auto lab-scroll p-2"></div>
     </div>
 
     {{-- Slide-out Enterprise Settings Drawer --}}
@@ -993,11 +997,11 @@
                               (a.alert_type === 'CONFLUENCE_TRIGGER' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-bold">CONFLUENCE</span>' : '');
                 return `
                     <div class="rounded-lg border px-3 py-2 text-xs ${cls}">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${a.title}</span>
-                            <div class="flex items-center gap-1.5 shrink-0">${badge}<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">${a.score}%</span></div>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-1.5">${badge}<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">${a.score}%</span></div>
                         </div>
-                        <div class="text-[11px] text-slate-400 mt-1">Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'} | T2: ${a.t2_price ?? '--'}</div>
+                        <div class="font-bold text-[11px] leading-snug ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${a.title}</div>
+                        <div class="text-[10px] text-slate-400 mt-1">Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'} | T2: ${a.t2_price ?? '--'}</div>
                     </div>
                 `;
             }).join('');
@@ -1141,6 +1145,11 @@
     });
 
     const alertWidget = document.getElementById('floating-alert-widget');
+    const alertHeader = document.getElementById('floating-alert-header');
+    const alertFeed = document.getElementById('alert-feed');
+    const btnExpandAlerts = document.getElementById('btn-expand-alerts-widget');
+    let alertsExpanded = false;
+
     document.getElementById('btn-toggle-alerts-widget').addEventListener('click', () => {
         alertWidget.classList.toggle('hidden');
         alertWidget.classList.toggle('flex');
@@ -1149,6 +1158,46 @@
         alertWidget.classList.add('hidden');
         alertWidget.classList.remove('flex');
     });
+    btnExpandAlerts.addEventListener('click', (e) => {
+        e.stopPropagation();
+        alertsExpanded = !alertsExpanded;
+        if (alertsExpanded) {
+            alertWidget.style.width = '92vw';
+            alertWidget.style.height = '72vh';
+            alertWidget.style.left = '4vw';
+            alertWidget.style.top = '14vh';
+            alertWidget.style.bottom = 'auto';
+            alertFeed.classList.remove('max-h-72');
+            btnExpandAlerts.innerHTML = '&#x2921; Restore';
+        } else {
+            alertWidget.style.width = '';
+            alertWidget.style.height = '';
+            alertWidget.style.left = '1rem';
+            alertWidget.style.top = 'auto';
+            alertWidget.style.bottom = '1rem';
+            alertFeed.classList.add('max-h-72');
+            btnExpandAlerts.innerHTML = '&#x2922; Expand';
+        }
+    });
+
+    // Drag-to-move for Floating Alert Log Widget
+    let dragState = null;
+    alertHeader.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button')) return;
+        const rect = alertWidget.getBoundingClientRect();
+        dragState = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+        alertWidget.style.bottom = 'auto';
+        alertWidget.style.left = `${rect.left}px`;
+        alertWidget.style.top = `${rect.top}px`;
+    });
+    document.addEventListener('mousemove', (e) => {
+        if (!dragState) return;
+        const x = Math.max(8, Math.min(window.innerWidth - 180, e.clientX - dragState.dx));
+        const y = Math.max(8, Math.min(window.innerHeight - 80, e.clientY - dragState.dy));
+        alertWidget.style.left = `${x}px`;
+        alertWidget.style.top = `${y}px`;
+    });
+    document.addEventListener('mouseup', () => { dragState = null; });
 
     document.getElementById('btn-run-analyze').addEventListener('click', () => loadAnalysis(true));
     document.getElementById('btn-replay-alarm').addEventListener('click', () => {
