@@ -182,7 +182,14 @@
             {{-- Chart + 5m Timeline Scrubber --}}
             <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col">
                 <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-                    <h2 class="text-sm font-semibold text-slate-200">5m Price Action &amp; Institutional Levels <span class="text-xs font-normal text-slate-400">(Click any bar to inspect)</span></h2>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <h2 class="text-sm font-semibold text-slate-200">5m Price Action &amp; Institutional Levels <span class="text-xs font-normal text-slate-400">(Click any bar to inspect)</span></h2>
+                        <div class="inline-flex rounded-lg bg-slate-950 border border-slate-800 p-0.5 text-[11px]">
+                            <button type="button" data-chart-mode="candle" class="chart-mode-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">Candle</button>
+                            <button type="button" data-chart-mode="ha" class="chart-mode-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">Heikin Ashi</button>
+                            <button type="button" data-chart-mode="line" class="chart-mode-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">Line</button>
+                        </div>
+                    </div>
                     <div class="flex items-center gap-3 text-[11px] text-slate-400">
                         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> BUY_CE</span>
                         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span> BUY_PE</span>
@@ -375,7 +382,8 @@
         priceChart: null,
         alarmInterval: null,
         activeModalAlert: null,
-        audioCtx: null
+        audioCtx: null,
+        chartMode: localStorage.getItem('ofl_chart_mode') || 'candle'
     };
 
     // Enterprise Toast Notification (Zero native alert/confirm)
@@ -653,18 +661,45 @@
         );
     }
 
+    function computeHeikinAshi(bars) {
+        const ha = [];
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            const haClose = (b.open + b.high + b.low + b.close) / 4;
+            const haOpen = i === 0 ? (b.open + b.close) / 2 : (ha[i - 1].open + ha[i - 1].close) / 2;
+            const haHigh = Math.max(b.high, haOpen, haClose);
+            const haLow = Math.min(b.low, haOpen, haClose);
+            ha.push({ open: haOpen, high: haHigh, low: haLow, close: haClose });
+        }
+        return ha;
+    }
+
+    function updateChartModeButtons() {
+        document.querySelectorAll('.chart-mode-btn').forEach(btn => {
+            const active = btn.dataset.chartMode === state.chartMode;
+            btn.className = 'chart-mode-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer ' +
+                (active ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-400 hover:text-white');
+        });
+    }
+
     function renderPriceChart() {
+        updateChartModeButtons();
         const ctx = document.getElementById('priceChart').getContext('2d');
         const labels = state.timeline.map(s => s.bar_time);
         const closes = state.timeline.map(s => s.close);
         const snap = state.timeline[state.selectedIdx] || {};
         const lv = snap.levels_json || {};
 
+        const ohlcBars = state.chartMode === 'ha'
+            ? computeHeikinAshi(state.timeline)
+            : state.timeline.map(s => ({ open: s.open, high: s.high, low: s.low, close: s.close }));
+
         const buyPoints = state.timeline.map(s => s.signal_action === 'BUY_CE' ? s.close : null);
         const sellPoints = state.timeline.map(s => s.signal_action === 'BUY_PE' ? s.close : null);
         const selectedPoints = state.timeline.map((s, idx) => idx === state.selectedIdx ? s.close : null);
 
         const levelLine = (val, label, color) => val ? ({
+            type: 'line',
             label,
             data: labels.map(() => val),
             borderColor: color,
@@ -676,17 +711,66 @@
 
         const vwapSeries = state.timeline.map(s => s.levels_json?.vwap ?? null);
 
+        const priceDataset = state.chartMode === 'line'
+            ? {
+                type: 'line',
+                label: 'Futures Close',
+                data: closes,
+                borderColor: '#38bdf8',
+                borderWidth: 2,
+                pointRadius: 1.5,
+                tension: 0.15
+            }
+            : {
+                type: 'bar',
+                label: state.chartMode === 'ha' ? 'Heikin Ashi' : 'Futures Candle',
+                data: ohlcBars.map(b => [Math.min(b.open, b.close), Math.max(b.open, b.close)]),
+                backgroundColor: ohlcBars.map(b => b.close >= b.open ? 'rgba(16, 185, 129, 0.85)' : 'rgba(244, 63, 94, 0.85)'),
+                borderColor: ohlcBars.map(b => b.close >= b.open ? '#10b981' : '#f43f5e'),
+                borderWidth: 1,
+                borderSkipped: false,
+                barPercentage: 0.65,
+                categoryPercentage: 0.85,
+                minBarLength: 2,
+                order: 3
+            };
+
         const datasets = [
-            { label: 'Futures Close', data: closes, borderColor: '#38bdf8', borderWidth: 2, pointRadius: 1.5, tension: 0.15 },
-            { label: 'VWAP', data: vwapSeries, borderColor: '#c084fc', borderWidth: 1.5, borderDash: [3, 3], pointRadius: 0, fill: false },
-            { label: 'Selected', data: selectedPoints, borderColor: '#ffffff', backgroundColor: '#22d3ee', borderWidth: 3, pointRadius: 10, pointHoverRadius: 12, showLine: false },
-            { label: 'BUY_CE', data: buyPoints, borderColor: '#10b981', backgroundColor: '#10b981', pointStyle: 'triangle', pointRadius: 7, showLine: false },
-            { label: 'BUY_PE', data: sellPoints, borderColor: '#f43f5e', backgroundColor: '#f43f5e', pointStyle: 'rectRot', pointRadius: 7, showLine: false },
+            priceDataset,
+            { type: 'line', label: 'VWAP', data: vwapSeries, borderColor: '#c084fc', borderWidth: 1.5, borderDash: [3, 3], pointRadius: 0, fill: false, order: 2 },
+            { type: 'line', label: 'Selected', data: selectedPoints, borderColor: '#ffffff', backgroundColor: '#22d3ee', borderWidth: 3, pointRadius: 10, pointHoverRadius: 12, showLine: false, order: 0 },
+            { type: 'line', label: 'BUY_CE', data: buyPoints, borderColor: '#10b981', backgroundColor: '#10b981', pointStyle: 'triangle', pointRadius: 7, showLine: false, order: 1 },
+            { type: 'line', label: 'BUY_PE', data: sellPoints, borderColor: '#f43f5e', backgroundColor: '#f43f5e', pointStyle: 'rectRot', pointRadius: 7, showLine: false, order: 1 },
             levelLine(lv.poc, 'POC', 'rgba(251, 191, 36, 0.7)'),
             levelLine(lv.pdh, 'PDH', 'rgba(244, 63, 94, 0.5)'),
             levelLine(lv.pdl, 'PDL', 'rgba(16, 185, 129, 0.5)'),
             levelLine(lv.eq_50, '50% EQ', 'rgba(148, 163, 184, 0.45)'),
         ].filter(Boolean);
+
+        const candlestickWicksPlugin = {
+            id: 'candlestickWicks',
+            afterDatasetsDraw(chart) {
+                if (state.chartMode === 'line') return;
+                const { ctx: c, scales } = chart;
+                const meta = chart.getDatasetMeta(0);
+                if (!meta || !meta.data || !scales.y) return;
+                c.save();
+                c.lineWidth = 1.5;
+                ohlcBars.forEach((b, i) => {
+                    const elem = meta.data[i];
+                    if (!elem) return;
+                    const x = elem.x;
+                    const yHigh = scales.y.getPixelForValue(b.high);
+                    const yLow = scales.y.getPixelForValue(b.low);
+                    c.strokeStyle = b.close >= b.open ? '#10b981' : '#f43f5e';
+                    c.beginPath();
+                    c.moveTo(x, yHigh);
+                    c.lineTo(x, yLow);
+                    c.stroke();
+                });
+                c.restore();
+            }
+        };
 
         const levelSpecs = [
             { val: lv.vwap, label: 'VWAP', color: '#c084fc' },
@@ -725,11 +809,16 @@
             }
         };
 
+        const allLows = ohlcBars.map(b => b.low).filter(v => v > 0);
+        const allHighs = ohlcBars.map(b => b.high).filter(v => v > 0);
+        const minY = allLows.length ? Math.floor(Math.min(...allLows) - 15) : undefined;
+        const maxY = allHighs.length ? Math.ceil(Math.max(...allHighs) + 15) : undefined;
+
         if (state.priceChart) state.priceChart.destroy();
         state.priceChart = new Chart(ctx, {
-            type: 'line',
+            type: state.chartMode === 'line' ? 'line' : 'bar',
             data: { labels, datasets },
-            plugins: [rightLevelLabelsPlugin],
+            plugins: [candlestickWicksPlugin, rightLevelLabelsPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -742,7 +831,7 @@
                 plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 10, font: { size: 10 } } } },
                 scales: {
                     x: { ticks: { color: '#64748b', maxTicksLimit: 12, font: { size: 10 } }, grid: { color: 'rgba(30,41,59,0.5)' } },
-                    y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(30,41,59,0.5)' } }
+                    y: { min: minY, max: maxY, ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(30,41,59,0.5)' } }
                 }
             }
         });
@@ -1029,6 +1118,14 @@
             pattern_configs
         });
         toggleDrawer(false);
+    });
+
+    document.querySelectorAll('.chart-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.chartMode = btn.dataset.chartMode;
+            localStorage.setItem('ofl_chart_mode', state.chartMode);
+            renderPriceChart();
+        });
     });
 
     document.getElementById('btn-run-analyze').addEventListener('click', () => loadAnalysis(true));
