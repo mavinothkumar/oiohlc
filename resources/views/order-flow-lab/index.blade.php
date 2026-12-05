@@ -694,8 +694,13 @@
             ? computeHeikinAshi(state.timeline)
             : state.timeline.map(s => ({ open: s.open, high: s.high, low: s.low, close: s.close }));
 
-        const buyPoints = state.timeline.map(s => s.signal_action === 'BUY_CE' ? s.close : null);
-        const sellPoints = state.timeline.map(s => s.signal_action === 'BUY_PE' ? s.close : null);
+        const allLows = ohlcBars.map(b => b.low).filter(v => v > 0);
+        const allHighs = ohlcBars.map(b => b.high).filter(v => v > 0);
+        const priceSpan = (allHighs.length && allLows.length) ? (Math.max(...allHighs) - Math.min(...allLows)) : 200;
+        const markerOffset = Math.max(8, Math.round(priceSpan * 0.045));
+
+        const buyPoints = state.timeline.map((s, idx) => s.signal_action === 'BUY_CE' ? (ohlcBars[idx].low - markerOffset) : null);
+        const sellPoints = state.timeline.map((s, idx) => s.signal_action === 'BUY_PE' ? (ohlcBars[idx].high + markerOffset) : null);
         const selectedPoints = state.timeline.map((s, idx) => idx === state.selectedIdx ? s.close : null);
 
         const levelLine = (val, label, color) => val ? ({
@@ -739,8 +744,8 @@
             priceDataset,
             { type: 'line', label: 'VWAP', data: vwapSeries, borderColor: '#c084fc', borderWidth: 1.5, borderDash: [3, 3], pointRadius: 0, fill: false, order: 2 },
             { type: 'line', label: 'Selected', data: selectedPoints, borderColor: '#ffffff', backgroundColor: '#22d3ee', borderWidth: 3, pointRadius: 10, pointHoverRadius: 12, showLine: false, order: 0 },
-            { type: 'line', label: 'BUY_CE', data: buyPoints, borderColor: '#10b981', backgroundColor: '#10b981', pointStyle: 'triangle', pointRadius: 7, showLine: false, order: 1 },
-            { type: 'line', label: 'BUY_PE', data: sellPoints, borderColor: '#f43f5e', backgroundColor: '#f43f5e', pointStyle: 'rectRot', pointRadius: 7, showLine: false, order: 1 },
+            { type: 'line', label: 'BUY_CE', data: buyPoints, borderColor: '#ffffff', borderWidth: 1.5, backgroundColor: '#10b981', pointStyle: 'triangle', pointRadius: 8, pointHoverRadius: 10, showLine: false, order: 0 },
+            { type: 'line', label: 'BUY_PE', data: sellPoints, borderColor: '#ffffff', borderWidth: 1.5, backgroundColor: '#f43f5e', pointStyle: 'triangle', rotation: 180, pointRadius: 8, pointHoverRadius: 10, showLine: false, order: 0 },
             levelLine(lv.poc, 'POC', 'rgba(251, 191, 36, 0.7)'),
             levelLine(lv.pdh, 'PDH', 'rgba(244, 63, 94, 0.5)'),
             levelLine(lv.pdl, 'PDL', 'rgba(16, 185, 129, 0.5)'),
@@ -809,10 +814,8 @@
             }
         };
 
-        const allLows = ohlcBars.map(b => b.low).filter(v => v > 0);
-        const allHighs = ohlcBars.map(b => b.high).filter(v => v > 0);
-        const minY = allLows.length ? Math.floor(Math.min(...allLows) - 15) : undefined;
-        const maxY = allHighs.length ? Math.ceil(Math.max(...allHighs) + 15) : undefined;
+        const minY = allLows.length ? Math.floor(Math.min(...allLows) - markerOffset - 12) : undefined;
+        const maxY = allHighs.length ? Math.ceil(Math.max(...allHighs) + markerOffset + 12) : undefined;
 
         if (state.priceChart) state.priceChart.destroy();
         state.priceChart = new Chart(ctx, {
