@@ -55,6 +55,11 @@
                 Auto: <span id="auto-refresh-label">ON</span>
             </button>
 
+            <button id="btn-zen-mode" onclick="window.toggleGlobalZenMode && window.toggleGlobalZenMode()" class="zen-mode-toggle-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer flex items-center gap-1.5" title="Toggle Fullscreen / Zen Mode">
+                <span id="zen-btn-icon" class="zen-btn-icon">&#x26F6;</span>
+                <span id="zen-btn-label" class="zen-btn-label">Full Screen</span>
+            </button>
+
             <button id="btn-open-settings" class="px-3.5 py-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition cursor-pointer">
                 &#9881; Lab Settings
             </button>
@@ -129,11 +134,17 @@
                     <canvas id="priceChart"></canvas>
                 </div>
 
-                {{-- 5m Visual Timeline Scrubber with Timestamps --}}
+                {{-- 5m Visual Timeline Scrubber with Left/Right Arrows & Timestamps --}}
                 <div class="mt-3 pt-3 border-t border-slate-800">
-                    <div class="text-[11px] text-slate-400 mb-2 flex justify-between items-center">
-                        <span>5-Minute Bar Confluence Timeline (Click any time block to mark on chart)</span>
-                        <span id="scrubber-hint" class="text-cyan-300 font-semibold">Latest Bar Selected</span>
+                    <div class="text-[11px] text-slate-400 mb-2 flex justify-between items-center gap-2">
+                        <span>5-Minute Bar Confluence Timeline (Click any time block or use arrows)</span>
+                        <div class="flex items-center gap-2">
+                            <span id="scrubber-hint" class="text-cyan-300 font-semibold">Latest Bar Selected</span>
+                            <div class="flex items-center gap-1">
+                                <button id="btn-prev-bar" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs cursor-pointer" title="Previous 5m Bar (Left Arrow)">&larr;</button>
+                                <button id="btn-next-bar" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs cursor-pointer" title="Next 5m Bar (Right Arrow)">&rarr;</button>
+                            </div>
+                        </div>
                     </div>
                     <div id="timeline-scrubber" class="flex items-end gap-1 overflow-x-auto lab-scroll pb-1.5"></div>
                 </div>
@@ -148,13 +159,17 @@
                 <div id="pattern-matrix" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5"></div>
             </div>
 
-            {{-- Enterprise Alert History Feed (Below Chart & Matrix) --}}
+            {{-- Enterprise Alert History Feed (2-Column Time | Events, Latest First) --}}
             <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-sm font-semibold text-slate-200">Enterprise Alert Log (Filtered &ge; <span id="alert-min-level-label">{{ $settings->min_alert_level }}</span>%)</h2>
                     <span id="alert-count-badge" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-300">0 alerts</span>
                 </div>
-                <div id="alert-feed" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto lab-scroll"></div>
+                <div class="grid grid-cols-12 gap-3 px-2 py-1.5 border-b border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div class="col-span-2 sm:col-span-1">Time</div>
+                    <div class="col-span-10 sm:col-span-11">Events (Latest at Top)</div>
+                </div>
+                <div id="alert-feed" class="divide-y divide-slate-800/80 max-h-80 overflow-y-auto lab-scroll"></div>
             </div>
         </div>
 
@@ -172,7 +187,7 @@
                 <div class="col-span-2 text-amber-300">TPO</div>
                 <div class="col-span-2 text-right">Flag</div>
             </div>
-            <div id="profile-visualizer" class="flex-1 overflow-y-auto lab-scroll max-h-[820px] space-y-1 pr-1 text-[11px]">
+            <div id="profile-visualizer" class="flex-1 space-y-1 pr-1 text-[11px]">
                 <div class="text-slate-500 text-center py-12">Waiting for profile data...</div>
             </div>
         </div>
@@ -256,12 +271,16 @@
         autoRefresh: true,
         timer: null,
         seenAlertKeys: new Set(),
+        isInitialLoad: true,
         priceChart: null
     };
 
     // Enterprise Toast Notification (Zero native alert/confirm)
     function showEnterpriseToast(title, subtitle, severity = 'info', meta = null) {
         const stack = document.getElementById('lab-toast-stack');
+        while (stack.children.length >= 3) {
+            stack.lastElementChild.remove();
+        }
         const colors = {
             bull: 'border-emerald-500/60 bg-slate-900/95 text-emerald-300',
             bear: 'border-rose-500/60 bg-slate-900/95 text-rose-300',
@@ -355,11 +374,20 @@
     }
 
     function triggerNewAlertToasts() {
+        if (state.isInitialLoad) {
+            for (const a of state.alerts) {
+                state.seenAlertKeys.add(`${a.alert_time}_${a.alert_type}_${a.pattern_id}`);
+            }
+            state.isInitialLoad = false;
+            return;
+        }
+        let shown = 0;
         for (const a of state.alerts) {
             const key = `${a.alert_time}_${a.alert_type}_${a.pattern_id}`;
             if (!state.seenAlertKeys.has(key)) {
                 state.seenAlertKeys.add(key);
-                if (state.seenAlertKeys.size <= 15 && !a.acknowledged_at) {
+                if (shown < 3 && !a.acknowledged_at) {
+                    shown++;
                     const sev = a.direction === 'BULLISH' ? 'bull' : (a.direction === 'BEARISH' ? 'bear' : 'warn');
                     showEnterpriseToast(
                         `${a.alert_time} · ${a.title}`,
@@ -443,13 +471,51 @@
             levelLine(lv.eq_50, '50% EQ', 'rgba(148, 163, 184, 0.45)'),
         ].filter(Boolean);
 
+        const levelSpecs = [
+            { val: lv.poc, label: 'POC', color: '#fbbf24' },
+            { val: lv.pdh, label: 'PDH', color: '#f43f5e' },
+            { val: lv.pdl, label: 'PDL', color: '#10b981' },
+            { val: lv.eq_50, label: '50% EQ', color: '#94a3b8' },
+        ].filter(x => x.val !== null && x.val !== undefined);
+
+        const rightLevelLabelsPlugin = {
+            id: 'rightLevelLabels',
+            afterDatasetsDraw(chart) {
+                const { ctx: c, chartArea, scales } = chart;
+                if (!chartArea || !scales.y) return;
+                c.save();
+                c.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+                c.textBaseline = 'middle';
+                c.textAlign = 'left';
+                levelSpecs.forEach(sp => {
+                    const y = scales.y.getPixelForValue(sp.val);
+                    if (y < chartArea.top || y > chartArea.bottom) return;
+                    const text = `${sp.label} ${Math.round(sp.val)}`;
+                    const w = c.measureText(text).width + 8;
+                    const x = chartArea.right + 4;
+                    c.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                    c.strokeStyle = sp.color;
+                    c.lineWidth = 1;
+                    c.beginPath();
+                    c.roundRect(x, y - 8, w, 16, 4);
+                    c.fill();
+                    c.stroke();
+                    c.fillStyle = sp.color;
+                    c.fillText(text, x + 4, y);
+                });
+                c.restore();
+            }
+        };
+
         if (state.priceChart) state.priceChart.destroy();
         state.priceChart = new Chart(ctx, {
             type: 'line',
             data: { labels, datasets },
+            plugins: [rightLevelLabelsPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: { padding: { right: 86 } },
                 onClick: (_, els) => {
                     if (els.length > 0) {
                         window.__selectLabBar(els[0].index);
@@ -472,7 +538,7 @@
                        s.signal_action === 'BUY_PE' ? 'bg-rose-500' :
                        s.active_patterns_count > 0 ? 'bg-cyan-500/70' : 'bg-slate-700';
             const showTime = isSel || idx === 0 || idx === state.timeline.length - 1 || s.bar_time.endsWith(':00') || s.bar_time.endsWith(':30');
-            return `<button onclick="window.__selectLabBar(${idx})" title="${s.bar_time} | Close ${s.close} | Score ${s.overall_score}% | ${s.signal_action}"
+            return `<button id="scrubber-btn-${idx}" onclick="window.__selectLabBar(${idx})" title="${s.bar_time} | Close ${s.close} | Score ${s.overall_score}% | ${s.signal_action}"
                 class="flex flex-col items-center gap-0.5 shrink-0 cursor-pointer group">
                 <span class="h-6 w-3.5 rounded-sm ${bg} ${isSel ? 'ring-2 ring-white scale-110' : 'opacity-75 group-hover:opacity-100'} transition"></span>
                 <span class="text-[9px] font-mono ${isSel ? 'text-white font-bold' : 'text-slate-500'}">${showTime ? s.bar_time : ''}</span>
@@ -480,10 +546,13 @@
         }).join('');
         const sel = state.timeline[state.selectedIdx];
         document.getElementById('scrubber-hint').textContent = sel ? `Inspecting ${sel.bar_time} · Close ${sel.close} (${sel.overall_score}%)` : '';
+        const selBtn = document.getElementById(`scrubber-btn-${state.selectedIdx}`);
+        if (selBtn) selBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
 
     window.__selectLabBar = (idx) => {
-        state.selectedIdx = idx;
+        if (!state.timeline.length) return;
+        state.selectedIdx = Math.max(0, Math.min(state.timeline.length - 1, idx));
         renderKpis();
         renderPriceChart();
         renderPatternMatrix();
@@ -577,19 +646,36 @@
         document.getElementById('alert-count-badge').textContent = `${state.alerts.length} alerts`;
         const el = document.getElementById('alert-feed');
         if (!state.alerts.length) {
-            el.innerHTML = '<div class="text-xs text-slate-500 col-span-full py-4 text-center">No alerts above minimum level yet.</div>';
+            el.innerHTML = '<div class="text-xs text-slate-500 py-6 text-center">No alerts above minimum level yet.</div>';
             return;
         }
-        el.innerHTML = state.alerts.map(a => {
-            const isBull = a.direction === 'BULLISH';
-            const cls = isBull ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5';
-            return `
-                <div class="rounded-lg border p-2.5 text-xs ${cls}">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${a.alert_time} · ${a.title}</span>
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${a.score}%</span>
+        // Group by alert_time sorted newest first
+        const grouped = {};
+        const sorted = [...state.alerts].sort((a, b) => (b.alert_time || '').localeCompare(a.alert_time || ''));
+        for (const a of sorted) {
+            const t = a.alert_time || '--:--';
+            if (!grouped[t]) grouped[t] = [];
+            grouped[t].push(a);
+        }
+
+        el.innerHTML = Object.entries(grouped).map(([time, items]) => {
+            const eventsHtml = items.map(a => {
+                const isBull = a.direction === 'BULLISH';
+                const cls = isBull ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5';
+                return `
+                    <div class="rounded-lg border px-3 py-2 text-xs ${cls}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${a.title}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">${a.score}%</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-1">Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'} | T2: ${a.t2_price ?? '--'}</div>
                     </div>
-                    <div class="text-[11px] text-slate-400 mt-1">Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'} | T2: ${a.t2_price ?? '--'}</div>
+                `;
+            }).join('');
+            return `
+                <div class="grid grid-cols-12 gap-3 py-2.5 px-2 items-start">
+                    <div class="col-span-2 sm:col-span-1 font-mono text-xs font-bold text-cyan-300 pt-1">${time}</div>
+                    <div class="col-span-10 sm:col-span-11 space-y-1.5">${eventsHtml}</div>
                 </div>
             `;
         }).join('');
@@ -684,8 +770,15 @@
     });
 
     document.getElementById('btn-run-analyze').addEventListener('click', () => loadAnalysis(true));
-    document.getElementById('lab-symbol').addEventListener('change', () => loadAnalysis(true));
-    document.getElementById('lab-date').addEventListener('change', () => loadAnalysis(true));
+    document.getElementById('lab-symbol').addEventListener('change', () => { state.isInitialLoad = true; state.seenAlertKeys.clear(); loadAnalysis(true); });
+    document.getElementById('lab-date').addEventListener('change', () => { state.isInitialLoad = true; state.seenAlertKeys.clear(); loadAnalysis(true); });
+    document.getElementById('btn-prev-bar').addEventListener('click', () => window.__selectLabBar(state.selectedIdx - 1));
+    document.getElementById('btn-next-bar').addEventListener('click', () => window.__selectLabBar(state.selectedIdx + 1));
+    document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        if (e.key === 'ArrowLeft') window.__selectLabBar(state.selectedIdx - 1);
+        if (e.key === 'ArrowRight') window.__selectLabBar(state.selectedIdx + 1);
+    });
 
     document.getElementById('btn-auto-refresh').addEventListener('click', () => {
         state.autoRefresh = !state.autoRefresh;
