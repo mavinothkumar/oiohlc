@@ -557,6 +557,7 @@
         renderPriceChart();
         renderPatternMatrix();
         renderScrubber();
+        renderAlertFeed(true);
     };
 
     function renderProfile() {
@@ -641,7 +642,7 @@
         }).join('');
     }
 
-    function renderAlertFeed() {
+    function renderAlertFeed(scrollToSelected = false) {
         document.getElementById('alert-min-level-label').textContent = state.settings.min_alert_level;
         document.getElementById('alert-count-badge').textContent = `${state.alerts.length} alerts`;
         const el = document.getElementById('alert-feed');
@@ -649,6 +650,8 @@
             el.innerHTML = '<div class="text-xs text-slate-500 py-6 text-center">No alerts above minimum level yet.</div>';
             return;
         }
+        const selectedTime = state.timeline[state.selectedIdx]?.bar_time || null;
+
         // Group by alert_time sorted newest first
         const grouped = {};
         const sorted = [...state.alerts].sort((a, b) => (b.alert_time || '').localeCompare(a.alert_time || ''));
@@ -659,27 +662,45 @@
         }
 
         el.innerHTML = Object.entries(grouped).map(([time, items]) => {
+            const isSelectedRow = selectedTime && time === selectedTime;
+            const rowHighlight = isSelectedRow ? 'bg-cyan-500/10 ring-1 ring-inset ring-cyan-400/70 rounded-lg' : 'hover:bg-slate-800/40';
             const eventsHtml = items.map(a => {
                 const isBull = a.direction === 'BULLISH';
                 const cls = isBull ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5';
+                const badge = a.alert_type === 'CONFLUENCE_TRIGGER' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-bold">CONFLUENCE</span>' :
+                              a.alert_type === 'SOLO_TRIGGER' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">SOLO</span>' : '';
                 return `
                     <div class="rounded-lg border px-3 py-2 text-xs ${cls}">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-bold ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${a.title}</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">${a.score}%</span>
+                            <div class="flex items-center gap-1.5 shrink-0">${badge}<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">${a.score}%</span></div>
                         </div>
                         <div class="text-[11px] text-slate-400 mt-1">Entry: ${a.price} | SL: ${a.sl_price ?? '--'} | T1: ${a.t1_price ?? '--'} | T2: ${a.t2_price ?? '--'}</div>
                     </div>
                 `;
             }).join('');
             return `
-                <div class="grid grid-cols-12 gap-3 py-2.5 px-2 items-start">
-                    <div class="col-span-2 sm:col-span-1 font-mono text-xs font-bold text-cyan-300 pt-1">${time}</div>
+                <div data-alert-time="${time}" onclick="window.__jumpToBarTime('${time}')" class="grid grid-cols-12 gap-3 py-2.5 px-2 items-start cursor-pointer transition ${rowHighlight}">
+                    <div class="col-span-2 sm:col-span-1 font-mono text-xs font-bold ${isSelectedRow ? 'text-white' : 'text-cyan-300'} pt-1">${time}</div>
                     <div class="col-span-10 sm:col-span-11 space-y-1.5">${eventsHtml}</div>
                 </div>
             `;
         }).join('');
+
+        if (scrollToSelected && selectedTime) {
+            const targetRow = el.querySelector(`[data-alert-time="${selectedTime}"]`);
+            if (targetRow) {
+                targetRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
     }
+
+    window.__jumpToBarTime = (barTime) => {
+        const idx = state.timeline.findIndex(s => s.bar_time === barTime);
+        if (idx >= 0) {
+            window.__selectLabBar(idx);
+        }
+    };
 
     function populateSettingsDrawer() {
         const s = state.settings;

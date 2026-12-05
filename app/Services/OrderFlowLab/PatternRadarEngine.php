@@ -149,28 +149,58 @@ class PatternRadarEngine
                 );
             }
 
-            // Generate Enterprise Alerts if score >= min_alert_level
-            if ($eval['signal_action'] !== 'WAIT' && $eval['overall_score'] >= $settings->min_alert_level) {
-                $alertPayload = [
+            // Generate Enterprise Alerts for EVERY qualifying pattern + Overall Confluence
+            $barAlerts = [];
+            foreach ($eval['patterns'] as $pat) {
+                if (! $pat['enabled'] || ! $pat['active'] || $pat['score'] < $settings->min_alert_level) {
+                    continue;
+                }
+                $patAction = $pat['direction'] === 'BULLISH' ? 'BUY_CE' : 'BUY_PE';
+                $barAlerts[] = [
                     'trade_date'   => $date,
                     'alert_time'   => $barTime,
                     'symbol'       => $symbol,
-                    'alert_type'   => $eval['trigger_source'] === 'SOLO_PATTERN' ? 'SOLO_TRIGGER' : 'CONFLUENCE_TRIGGER',
-                    'pattern_id'   => $eval['lead_pattern_id'],
+                    'alert_type'   => $pat['solo_triggered'] ? 'SOLO_TRIGGER' : 'PATTERN_PASS',
+                    'pattern_id'   => $pat['id'],
+                    'direction'    => $pat['direction'],
+                    'score'        => $pat['score'],
+                    'price'        => $bar['close'],
+                    'sl_price'     => $eval['sl_price'],
+                    't1_price'     => $eval['t1_price'],
+                    't2_price'     => $eval['t2_price'],
+                    'title'        => "{$patAction} ({$pat['score']}%) — {$pat['name']} · {$pat['reason']}",
+                    'details_json' => [
+                        'trigger_source' => $pat['solo_triggered'] ? 'SOLO_PATTERN' : 'INDIVIDUAL_PASS',
+                        'net_delta'      => $netDelta,
+                        'poc'            => $profile['poc'],
+                    ],
+                ];
+            }
+
+            if ($eval['trigger_source'] === 'OVERALL_CONFLUENCE' && $eval['overall_score'] >= $settings->min_alert_level && $eval['bias'] !== 'NEUTRAL') {
+                $barAlerts[] = [
+                    'trade_date'   => $date,
+                    'alert_time'   => $barTime,
+                    'symbol'       => $symbol,
+                    'alert_type'   => 'CONFLUENCE_TRIGGER',
+                    'pattern_id'   => 'overall_confluence',
                     'direction'    => $eval['bias'],
                     'score'        => $eval['overall_score'],
                     'price'        => $bar['close'],
                     'sl_price'     => $eval['sl_price'],
                     't1_price'     => $eval['t1_price'],
                     't2_price'     => $eval['t2_price'],
-                    'title'        => "{$eval['signal_action']} ({$eval['overall_score']}%) — {$eval['lead_pattern_name']}",
+                    'title'        => "OVERALL {$eval['signal_action']} ({$eval['overall_score']}%) — {$eval['active_count']} Patterns Aligned",
                     'details_json' => [
                         'active_patterns' => $eval['active_count'],
-                        'trigger_source'  => $eval['trigger_source'],
+                        'trigger_source'  => 'OVERALL_CONFLUENCE',
                         'net_delta'       => $netDelta,
                         'poc'             => $profile['poc'],
                     ],
                 ];
+            }
+
+            foreach ($barAlerts as $alertPayload) {
                 if ($persist) {
                     OrderFlowLabAlert::updateOrCreate(
                         [
