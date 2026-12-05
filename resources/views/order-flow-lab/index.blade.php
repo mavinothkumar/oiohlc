@@ -682,7 +682,7 @@
             return `
                 <div data-alert-time="${time}" onclick="window.__jumpToBarTime('${time}')" class="grid grid-cols-12 gap-3 py-2.5 px-2 items-start cursor-pointer transition ${rowHighlight}">
                     <div class="col-span-2 sm:col-span-1 font-mono text-xs font-bold ${isSelectedRow ? 'text-white' : 'text-cyan-300'} pt-1">${time}</div>
-                    <div class="col-span-10 sm:col-span-11 space-y-1.5">${eventsHtml}</div>
+                    <div class="col-span-10 sm:col-span-11 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">${eventsHtml}</div>
                 </div>
             `;
         }).join('');
