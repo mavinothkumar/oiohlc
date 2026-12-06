@@ -355,12 +355,19 @@
                 } else if (!currentTrade.t3Hit && currentTrade.t2Hit && ((isBull && cHigh >= currentTrade.t3) || (!isBull && cLow <= currentTrade.t3))) {
                     currentTrade.t3Hit = true;
                     candleState = 'TARGET_HIT';
-                    verdictBadge = '<span class="px-1.5 py-0.2 rounded text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-600 font-bold">🎯 T3 FULL PROFIT</span>';
-                    verdictText = 'Runner Target Hit';
-                    diagnosticReason = `Target 3 hit at ${currentTrade.t3.toFixed(1)}. Complete profit booked.`;
-                    currentTrade.status = 'TARGET_HIT';
-                    completedTrades.push({ ...currentTrade, pnlRupees: totalPnlRs, pnlPoints: totalPts });
-                    currentTrade = null;
+                    verdictBadge = '<span class="px-1.5 py-0.2 rounded text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-600 font-bold">🎯 T3 HIT • SL → T2</span>';
+                    verdictText = 'Target 3 Reached';
+                    diagnosticReason = `Target 3 hit at ${currentTrade.t3.toFixed(1)}. Runner open. SL trailed from T1 to Target 2 (${currentTrade.t2.toFixed(1)}).`;
+                    currentTrade.currentSl = currentTrade.t2;
+                    currentTrade.slType = 'TRAILED_TO_T2';
+                } else if (currentTrade.t3Hit && !currentTrade.t3TrailSlLocked && ((isBull && cHigh >= (currentTrade.t3 + 10)) || (!isBull && cLow <= (currentTrade.t3 - 10)))) {
+                    currentTrade.t3TrailSlLocked = true;
+                    candleState = 'TARGET_HIT';
+                    verdictBadge = '<span class="px-1.5 py-0.2 rounded text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-500 font-bold">🔒 SL LOCKED AT T3</span>';
+                    verdictText = 'SL Locked at T3';
+                    diagnosticReason = `Moved +10 pts beyond T3. SL trailed from T2 to Target 3 (${currentTrade.t3.toFixed(1)}).`;
+                    currentTrade.currentSl = currentTrade.t3;
+                    currentTrade.slType = 'TRAILED_TO_T3';
                 } else if ((isBull && cLow <= currentTrade.currentSl) || (!isBull && cHigh >= currentTrade.currentSl)) {
                     // SL Hit
                     candleState = 'EXIT_SL';

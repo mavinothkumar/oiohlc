@@ -79,9 +79,11 @@ class TradingJournalController extends Controller {
         $defaultExpiry = $expiries->first()->expiry ?? null;
 
         foreach ( $panels as $panel ) {
-            // Find closest ohlc_quotes time matching panel->entry_time for today
+            // Find closest ohlc_quotes time matching panel->entry_time (and exit_time if set) for today
             $today         = Carbon::today()->format( 'Y-m-d' );
             $entryDateTime = $today . ' ' . $panel->entry_time;
+            $exitDateTime  = $panel->exit_time ? ( $today . ' ' . $panel->exit_time ) : null;
+            $nowDateTime   = Carbon::now()->format( 'Y-m-d H:i:s' );
 
             foreach ( $panel->legs as $leg ) {
                 $expiryToUse = $expiryMap[$leg->expiry_type] ?? $defaultExpiry;
@@ -95,6 +97,7 @@ class TradingJournalController extends Controller {
 
                 $leg->instrument_key = $instrument ? $instrument->instrument_key : null;
                 $leg->entry_price    = 0;
+                $leg->exit_price     = null;
 
                 if ( $leg->instrument_key ) {
                     $ohlc_quotes = getTableName( 'ohlc_quotes' );
@@ -108,6 +111,32 @@ class TradingJournalController extends Controller {
                     if ( $quote ) {
                         $leg->entry_price = $quote->open; // or close, depending on preference
                     }
+
+                    // Fetch exit price from DB if exit_time is configured
+                    if ( $exitDateTime ) {
+                        $exitQuote = DB::table( $ohlc_quotes )
+                                       ->where( 'instrument_key', $leg->instrument_key )
+                                       ->where( 'ts_at', '>=', $exitDateTime )
+                                       ->where( 'ts_at', '<=', $today . ' 23:59:59' )
+                                       ->orderBy( 'ts_at', 'asc' )
+                                       ->first();
+
+                        if ( $exitQuote ) {
+                            $leg->exit_price = $exitQuote->open;
+                        } elseif ( $nowDateTime >= $exitDateTime ) {
+                            // Fallback for market-close boundary (e.g. 15:30 when last 1m candle is 15:29)
+                            $lastQuote = DB::table( $ohlc_quotes )
+                                           ->where( 'instrument_key', $leg->instrument_key )
+                                           ->where( 'ts_at', '<=', $exitDateTime )
+                                           ->where( 'ts_at', '>=', $today . ' 09:15:00' )
+                                           ->orderBy( 'ts_at', 'desc' )
+                                           ->first();
+
+                            if ( $lastQuote ) {
+                                $leg->exit_price = $lastQuote->close;
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -120,6 +149,7 @@ class TradingJournalController extends Controller {
             'id'                  => 'nullable|exists:strategy_panels,id',
             'name'                => 'required|string',
             'entry_time'          => 'required',
+            'exit_time'           => 'nullable|string',
             'legs'                => 'required|array',
             'legs.*.strike_price' => 'required|numeric',
             'legs.*.option_type'  => 'required|string|in:CE,PE',
@@ -140,6 +170,7 @@ class TradingJournalController extends Controller {
             [
                 'name'       => $validated['name'],
                 'entry_time' => $validated['entry_time'],
+                'exit_time'  => $validated['exit_time'] ?? null,
                 'sort_order' => $isNew ? 0 : DB::raw( 'sort_order' ), // keep existing order on update
             ]
         );
@@ -173,10 +204,21 @@ class TradingJournalController extends Controller {
 
     public function updateAllTimes( Request $request ) {
         $validated = $request->validate( [
-            'entry_time' => 'required',
+            'entry_time' => 'nullable|string',
+            'exit_time'  => 'nullable|string',
         ] );
 
-        StrategyPanel::query()->update( [ 'entry_time' => $validated['entry_time'] ] );
+        $updates = [];
+        if ( $request->filled( 'entry_time' ) ) {
+            $updates['entry_time'] = $validated['entry_time'];
+        }
+        if ( $request->exists( 'exit_time' ) ) {
+            $updates['exit_time'] = $validated['exit_time'] ?: null;
+        }
+
+        if ( ! empty( $updates ) ) {
+            StrategyPanel::query()->update( $updates );
+        }
 
         return response()->json( [ 'success' => true ] );
     }
@@ -204,6 +246,8 @@ class TradingJournalController extends Controller {
             'strategy_id' => 'required|integer',
             'atm'         => 'required|numeric',
             'expiry_type' => 'nullable|string',
+            'entry_time'  => 'nullable|string',
+            'exit_time'   => 'nullable|string',
         ]);
 
         // 1. Fetch template strategy definition
@@ -216,7 +260,8 @@ class TradingJournalController extends Controller {
         $parameters = json_decode($strategy->parameters, true);
 
         $atm = (float) $validated['atm'];
-        $entryTime = $parameters['entry_time'] ?? '09:15';
+        $entryTime = !empty($validated['entry_time']) ? $validated['entry_time'] : ($parameters['entry_time'] ?? '09:15');
+        $exitTime = !empty($validated['exit_time']) ? $validated['exit_time'] : null;
         $targetExpiryType = $validated['expiry_type'] ?? 'Current';
 
         // Shift existing panels down so newly generated strategy appears at top
@@ -226,6 +271,7 @@ class TradingJournalController extends Controller {
         $panel = StrategyPanel::create([
             'name'       => $strategy->name . ' (ATM ' . $atm . ')',
             'entry_time' => $entryTime,
+            'exit_time'  => $exitTime,
             'sort_order' => 0,
         ]);
 

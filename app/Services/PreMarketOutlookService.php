@@ -412,60 +412,30 @@ class PreMarketOutlookService
 
     protected function collectFiiDiiData(): array
     {
-        $token = config('services.upstox.analytics_token');
-        if (!$token) {
-            return ['available' => false, 'note' => 'Upstox analytics token not configured'];
+        // Refresh internal DB from Upstox v2 when token is valid; fall back to stored DB row otherwise
+        app(\App\Services\FiiDiiCollectorService::class)->collectLatest('1D');
+
+        $latest = \App\Models\FiiDiiFlow::orderByDesc('trade_date')->first();
+        if (!$latest) {
+            return [
+                'available' => false,
+                'date' => null,
+                'fii_cash_net' => null,
+                'dii_cash_net' => null,
+                'fii_idx_fut_net' => null,
+                'fii_idx_fut_long_pct' => null,
+                'note' => 'No FII/DII data in DB and Upstox analytics token unavailable',
+            ];
         }
 
-        $out = [
-            'available' => false,
-            'date' => null,
-            'fii_cash_net' => null,
-            'dii_cash_net' => null,
-            'fii_idx_fut_net' => null,
-            'fii_idx_fut_long_pct' => null,
+        return [
+            'available' => true,
+            'date' => $latest->trade_date?->toDateString(),
+            'fii_cash_net' => $latest->fii_cash_net,
+            'dii_cash_net' => $latest->dii_cash_net,
+            'fii_idx_fut_net' => $latest->fii_idx_fut_net,
+            'fii_idx_fut_long_pct' => $latest->fii_idx_fut_long_pct,
         ];
-
-        try {
-            $client = Http::withToken($token)->acceptJson()->timeout(10);
-            $fiiRes = $client->get('https://api.upstox.com/v3/market/fii?data_type=NSE_EQ%7CCASH&data_type=NSE_FO%7CINDEX_FUTURES&interval=1D');
-            $diiRes = $client->get('https://api.upstox.com/v3/market/dii?data_type=NSE_EQ%7CCASH&interval=1D');
-
-            if ($fiiRes->successful()) {
-                $fiiRows = $fiiRes->json('data', []);
-                foreach ($fiiRows as $seg) {
-                    $dt = $seg['data_type'] ?? '';
-                    $first = $seg['data'][0] ?? null;
-                    if (!$first) continue;
-                    $out['available'] = true;
-                    $out['date'] = $out['date'] ?? ($first['date'] ?? null);
-                    $net = (float) ($first['net'] ?? (($first['buy'] ?? 0) - ($first['sell'] ?? 0)));
-                    if (str_contains($dt, 'CASH')) {
-                        $out['fii_cash_net'] = round($net, 2);
-                    } elseif (str_contains($dt, 'INDEX_FUTURES')) {
-                        $out['fii_idx_fut_net'] = round($net, 2);
-                        $buy = (float) ($first['buy'] ?? 0);
-                        $sell = (float) ($first['sell'] ?? 0);
-                        if (($buy + $sell) > 0) {
-                            $out['fii_idx_fut_long_pct'] = round(($buy / ($buy + $sell)) * 100, 1);
-                        }
-                    }
-                }
-            }
-
-            if ($diiRes->successful()) {
-                $diiRows = $diiRes->json('data', []);
-                $firstDii = $diiRows[0]['data'][0] ?? null;
-                if ($firstDii) {
-                    $out['available'] = true;
-                    $out['dii_cash_net'] = round((float) ($firstDii['net'] ?? (($firstDii['buy'] ?? 0) - ($firstDii['sell'] ?? 0))), 2);
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning('PreMarketOutlook: FII/DII fetch failed: ' . $e->getMessage());
-        }
-
-        return $out;
     }
 
     protected function collectNewsAndEventsData(string $date): array

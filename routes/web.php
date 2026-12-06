@@ -384,6 +384,7 @@ Route::get('/api/multi-timeframe-v2/settings', [\App\Http\Controllers\NiftyMulti
 Route::post('/api/multi-timeframe-v2/settings', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'saveSettings'])->name('api.multi-timeframe-v2.settings.save');
 Route::post('/api/multi-timeframe-v2/persist-session', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'persistSession'])->name('api.multi-timeframe-v2.persist-session');
 Route::get('/api/multi-timeframe-v2/decision-logs', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'queryDecisionLogs'])->name('api.multi-timeframe-v2.decision-logs');
+Route::get('/oi-2candle-research', [\App\Http\Controllers\Oi2CandleResearchController::class, 'index'])->name('oi.2candle.research');
 
 // Automated Trading Engine (V2 Backtest & Multi-Day Performance Analytics)
 Route::get('/automated-trading-backtest', [\App\Http\Controllers\AutoTradingBacktestController::class, 'index'])->name('automated.trading.backtest');

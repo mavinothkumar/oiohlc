@@ -449,28 +449,12 @@
             ════════════════════════════════════════════════════════════════════ -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
-                <!-- 1. Nifty Multi-TF Cockpit -->
-                <a href="{{ route('nifty.multi.timeframe.monitor') }}"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shadow-xs {{ request()->routeIs('nifty.multi.timeframe.monitor') ? 'bg-sky-600 text-white ring-2 ring-sky-300 ring-offset-1' : 'bg-slate-900 hover:bg-slate-800 text-cyan-300' }}"
-                   title="NIFTY 50 Multi-Timeframe Cockpit (1m, 3m, 5m, 15m, 30m, 60m, 1D)">
-                    <span class="text-xs">⏱️</span>
-                    <span class="whitespace-nowrap">Nifty Multi-TF</span>
-                </a>
-
-                <!-- 2. V2 (Nifty Multi-Timeframe Monitor V2) -->
+                <!-- 1. V2 (Nifty Multi-Timeframe Monitor V2) -->
                 <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}"
                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shadow-xs {{ request()->routeIs('nifty.multi.timeframe.monitor.v2') ? 'bg-sky-600 text-white ring-2 ring-sky-300 ring-offset-1' : 'bg-slate-900 hover:bg-slate-800 text-cyan-300' }}"
                    title="NIFTY 50 Multi-Timeframe Cockpit V2">
                     <span class="text-xs">🚀</span>
                     <span class="whitespace-nowrap">V2</span>
-                </a>
-
-                <!-- 3. Automated Trading Backtest (V2 Engine) -->
-                <a href="{{ route('automated.trading.backtest') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shadow-xs {{ request()->routeIs('automated.trading.*') ? 'bg-emerald-600 text-white ring-2 ring-emerald-300 ring-offset-1' : 'bg-slate-900 hover:bg-slate-800 text-emerald-300' }}"
-                   title="Automated Trading Engine Multi-Day Performance Analytics & Backtest">
-                    <span class="text-xs">🤖</span>
-                    <span class="whitespace-nowrap">Auto Backtest</span>
                 </a>
 
                 <!-- 3. 30-Depth Order Flow Confluence Radar -->
@@ -566,18 +550,10 @@
         <div class="space-y-3">
             
             <!-- Cherry-Picked Quick Trading Pills in Mobile -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pb-2 border-b border-slate-100">
-                <a href="{{ route('nifty.multi.timeframe.monitor') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold shadow-xs">
-                    <span>⏱️</span>
-                    <span>Nifty Multi-TF</span>
-                </a>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-2 border-b border-slate-100">
                 <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold shadow-xs">
                     <span>🚀</span>
                     <span>V2</span>
-                </a>
-                <a href="{{ route('automated.trading.backtest') }}" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-xs">
-                    <span>🤖</span>
-                    <span>Auto Backtest</span>
                 </a>
                 <a href="{{ route('order-flow-depth.index') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-semibold shadow-xs">
                     <span>30-Depth</span>

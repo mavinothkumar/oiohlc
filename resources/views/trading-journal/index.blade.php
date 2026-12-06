@@ -35,15 +35,19 @@
         </div>
         <div class="flex flex-wrap gap-3 items-center">
             <!-- Common / Bulk Time Update Control -->
-            <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700/80 px-3 py-1.5 rounded-lg shadow-lg">
+            <div class="flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 px-3 py-1.5 rounded-lg shadow-lg">
                 <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     Common Time:
                 </span>
+                <label class="text-xs text-slate-400">Entry</label>
                 <input type="time" x-model="commonEntryTime" min="09:15" max="15:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm text-white focus:ring-2 focus:ring-amber-500 outline-none">
-                <button @click="updateAllTimes()" :disabled="isUpdatingTimes" class="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white px-3 py-1 rounded text-sm font-medium transition-colors flex items-center gap-1.5 shadow-sm" title="Apply this time to all strategies and recalculate entry prices">
+                <label class="text-xs text-slate-400">Exit</label>
+                <input type="time" x-model="commonExitTime" min="09:15" max="15:30" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                <button x-show="commonExitTime" @click="commonExitTime = ''" type="button" class="text-slate-400 hover:text-rose-400 text-xs px-1.5 py-1 rounded bg-slate-900 border border-slate-700" title="Clear Common Exit Time">&times;</button>
+                <button @click="updateAllTimes()" :disabled="isUpdatingTimes" class="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white px-3 py-1 rounded text-sm font-medium transition-colors flex items-center gap-1.5 shadow-sm" title="Apply entry & exit times to all strategies and recalculate prices">
                     <svg x-show="!isUpdatingTimes" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -121,6 +125,12 @@
                             <input type="time" x-model="panel.entry_time" min="09:15" max="15:30" class="bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-white focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm text-slate-400">Exit Time:</label>
+                            <input type="time" x-model="panel.exit_time" min="09:15" max="15:30" class="bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                            <button x-show="panel.exit_time" @click="panel.exit_time = null" type="button" class="text-slate-400 hover:text-rose-400 text-xs px-2 py-1.5 rounded bg-slate-900 border border-slate-700 transition-colors" title="Clear Exit Time (Use Live Stream)">&times;</button>
+                        </div>
+
                         <!-- Alert Notification Badge in Strategy Header -->
                         <div x-show="getAlertLegsCount(panel) > 0" @click="if(!panel.is_expanded) togglePanel(panel)" class="cursor-pointer flex items-center gap-1.5 bg-rose-500/20 border border-rose-500/50 hover:bg-rose-500/30 text-rose-300 px-3 py-1 rounded-lg text-xs font-semibold animate-pulse shadow-sm transition-colors" title="Click to view alerting strikes">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-rose-400 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
@@ -134,6 +144,8 @@
                         <div class="px-4 py-1.5 rounded-lg bg-slate-900 border border-slate-700 flex items-center gap-3 min-w-[230px]">
                             <span class="text-sm text-slate-400">Total P&L:</span>
                             <span class="font-bold text-lg" :class="calculatePanelPnL(panel) >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="formatCurrency(calculatePanelPnL(panel))"></span>
+                            <span x-show="isPanelExited(panel)" class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Exited</span>
+                            <span x-show="!isPanelExited(panel)" class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Live</span>
                         </div>
 
                         <button @click="clonePanel(panel)" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-md text-sm transition-colors flex items-center gap-1">
@@ -163,7 +175,7 @@
                                 <th class="pb-3 px-2 font-medium">Qty (Lots)</th>
                                 <th class="pb-3 px-2 font-medium">Side</th>
                                 <th class="pb-3 px-2 font-medium text-right">Entry Price</th>
-                                <th class="pb-3 px-2 font-medium text-right">Live Price</th>
+                                <th class="pb-3 px-2 font-medium text-right" x-text="isPanelExited(panel) ? 'Exit Price' : 'Live Price'"></th>
                                 <th class="pb-3 px-2 font-medium text-right">Diff Pts</th>
                                 <th class="pb-3 px-2 font-medium text-right">Change %</th>
                                 <th class="pb-3 px-2 font-medium text-right">P&L</th>
@@ -172,9 +184,9 @@
                             </thead>
                             <tbody class="text-sm">
                             <template x-for="(leg, lIndex) in panel.legs" :key="lIndex">
-                                <tr :class="isChangeAlert(leg) ? 'bg-rose-950/40 border-b border-rose-800/40 hover:bg-rose-900/40 transition-colors' : 'border-b border-slate-700/30 hover:bg-slate-800/30 transition-colors'">
+                                <tr :class="isChangeAlert(leg, panel) ? 'bg-rose-950/40 border-b border-rose-800/40 hover:bg-rose-900/40 transition-colors' : 'border-b border-slate-700/30 hover:bg-slate-800/30 transition-colors'">
                                     <td class="py-3 px-2">
-                                        <input type="number" x-model="leg.strike_price" placeholder="Strike" :class="isChangeAlert(leg) ? 'w-24 bg-slate-900 border border-rose-500/70 text-rose-200 rounded px-2 py-1 focus:ring-1 focus:ring-rose-500 outline-none' : 'w-24 bg-slate-900 border border-slate-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 outline-none'">
+                                        <input type="number" x-model="leg.strike_price" placeholder="Strike" :class="isChangeAlert(leg, panel) ? 'w-24 bg-slate-900 border border-rose-500/70 text-rose-200 rounded px-2 py-1 focus:ring-1 focus:ring-rose-500 outline-none' : 'w-24 bg-slate-900 border border-slate-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 outline-none'">
                                     </td>
                                     <td class="py-3 px-2">
                                         <select x-model="leg.option_type" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 outline-none text-white">
@@ -207,12 +219,12 @@
                                         </select>
                                     </td>
                                     <td class="py-3 px-2 text-right font-mono" x-text="formatPrice(leg.entry_price)"></td>
-                                    <td class="py-3 px-2 text-right font-mono font-medium text-emerald-400" x-text="formatPrice(getLivePrice(leg))"></td>
-                                    <td class="py-3 px-2 text-right font-mono" :class="calculateLegPnL(leg) >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="getDiffPts(leg) > 0 ? '+'+getDiffPts(leg).toFixed(2) : getDiffPts(leg).toFixed(2)"></td>
+                                    <td class="py-3 px-2 text-right font-mono font-medium" :class="(panel.exit_time && leg.exit_price !== null && leg.exit_price !== undefined) ? 'text-amber-300' : 'text-emerald-400'" x-text="formatPrice(getLivePrice(leg, panel))"></td>
+                                    <td class="py-3 px-2 text-right font-mono" :class="calculateLegPnL(leg, panel) >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="getDiffPts(leg, panel) > 0 ? '+'+getDiffPts(leg, panel).toFixed(2) : getDiffPts(leg, panel).toFixed(2)"></td>
                                     <td class="py-3 px-2 text-right font-mono text-xs">
-                                        <span :class="isChangeAlert(leg) ? 'inline-block bg-rose-500/25 text-rose-300 border border-rose-500/50 font-bold px-1.5 py-0.5 rounded shadow-sm' : (calculateLegPnL(leg) >= 0 ? 'text-emerald-400' : 'text-rose-400')" x-text="(getChangePct(leg) > 0 ? '+' : '') + getChangePct(leg).toFixed(2) + '%'"></span>
+                                        <span :class="isChangeAlert(leg, panel) ? 'inline-block bg-rose-500/25 text-rose-300 border border-rose-500/50 font-bold px-1.5 py-0.5 rounded shadow-sm' : (calculateLegPnL(leg, panel) >= 0 ? 'text-emerald-400' : 'text-rose-400')" x-text="(getChangePct(leg, panel) > 0 ? '+' : '') + getChangePct(leg, panel).toFixed(2) + '%'"></span>
                                     </td>
-                                    <td class="py-3 px-2 text-right font-mono font-bold" :class="calculateLegPnL(leg) >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="formatCurrency(calculateLegPnL(leg))"></td>
+                                    <td class="py-3 px-2 text-right font-mono font-bold" :class="calculateLegPnL(leg, panel) >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="formatCurrency(calculateLegPnL(leg, panel))"></td>
                                     <td class="py-3 px-2 text-center">
                                         <button @click="panel.legs.splice(lIndex, 1)" class="text-slate-500 hover:text-rose-400 transition-colors p-1" title="Remove Leg">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
@@ -249,24 +261,141 @@
     </div>
 </div>
 
-<!-- Modal Popup: New Strategy From Template -->
-<div x-show="showTemplateModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <!-- Backdrop -->
-        <div x-show="showTemplateModal" @click="showTemplateModal = false" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"></div>
+<!-- Enterprise Toast Notifications -->
+<div class="fixed top-5 right-5 z-[70] flex flex-col gap-3 w-full max-w-sm pointer-events-none">
+    <template x-for="toast in toasts" :key="toast.id">
+        <div
+            x-show="toast.visible"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95"
+            class="pointer-events-auto rounded-xl bg-slate-900/95 backdrop-blur-md border shadow-2xl p-4 flex items-start gap-3"
+            :class="{
+                'border-emerald-500/40 shadow-emerald-950/40': toast.type === 'success',
+                'border-rose-500/40 shadow-rose-950/40': toast.type === 'error',
+                'border-amber-500/40 shadow-amber-950/40': toast.type === 'warning',
+                'border-blue-500/40 shadow-blue-950/40': toast.type === 'info'
+            }"
+        >
+            <div class="flex-shrink-0 mt-0.5">
+                <template x-if="toast.type === 'success'">
+                    <div class="h-8 w-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                    </div>
+                </template>
+                <template x-if="toast.type === 'error'">
+                    <div class="h-8 w-8 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                    </div>
+                </template>
+                <template x-if="toast.type === 'warning'">
+                    <div class="h-8 w-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                    </div>
+                </template>
+                <template x-if="toast.type === 'info'">
+                    <div class="h-8 w-8 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                    </div>
+                </template>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-white" x-text="toast.title"></p>
+                <p class="text-xs text-slate-400 mt-0.5 leading-relaxed" x-text="toast.message"></p>
+            </div>
+            <button @click="dismissToast(toast.id)" class="text-slate-500 hover:text-slate-200 transition-colors p-0.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+            </button>
+        </div>
+    </template>
+</div>
 
-        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+<!-- Enterprise Confirmation Modal -->
+<div x-show="confirmModal.show" x-cloak @keydown.escape.window="if(confirmModal.show && !confirmModal.isProcessing) confirmModal.show = false" class="fixed inset-0 z-[60] overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 py-6 text-center">
+        <div x-show="confirmModal.show"
+             x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+             x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+             @click="if(!confirmModal.isProcessing) confirmModal.show = false"
+             class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
+
+        <div x-show="confirmModal.show"
+             x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 scale-95 translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+             class="relative inline-block w-full max-w-md text-left align-middle bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-6">
+                <div class="flex items-start gap-4">
+                    <div class="flex-shrink-0 h-11 w-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-lg font-semibold text-white" x-text="confirmModal.title"></h3>
+                        <p class="text-sm text-slate-300 mt-1" x-text="confirmModal.message"></p>
+                        <div x-show="confirmModal.detail" class="mt-3 px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700/70 text-xs font-medium text-slate-200" x-text="confirmModal.detail"></div>
+                        <p class="text-xs text-slate-500 mt-3" x-text="confirmModal.subtext"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-950/60 border-t border-slate-800 px-6 py-3.5 flex items-center justify-end gap-3">
+                <button type="button" :disabled="confirmModal.isProcessing" @click="confirmModal.show = false" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700/80 transition-colors disabled:opacity-50" x-text="confirmModal.cancelText"></button>
+                <button type="button" :disabled="confirmModal.isProcessing" @click="executeConfirm()" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 shadow-lg shadow-rose-600/25 transition-colors flex items-center gap-2 disabled:opacity-50">
+                    <svg x-show="confirmModal.isProcessing" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <span x-text="confirmModal.isProcessing ? 'Deleting...' : confirmModal.confirmText"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Popup: New Strategy From Template (Enterprise) -->
+<div x-show="showTemplateModal" x-cloak @keydown.escape.window="if(showTemplateModal && !isGenerating) showTemplateModal = false" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 py-6 text-center">
+        <!-- Backdrop -->
+        <div x-show="showTemplateModal"
+             x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+             x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+             @click="if(!isGenerating) showTemplateModal = false"
+             class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
 
         <!-- Modal Card -->
-        <div class="inline-block align-bottom glass-panel rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6 border border-slate-700">
-            <h3 class="text-xl font-bold text-white mb-4">Generate Strategy from Template</h3>
+        <div x-show="showTemplateModal"
+             x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 scale-95 translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+             class="relative inline-block w-full max-w-xl text-left align-middle bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-slate-800/60 border-b border-slate-700/70 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="h-10 w-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7z" />
+                            <path fill-rule="evenodd" d="M4 7a1 1 0 011-1h10a1 1 0 011 1v11a1 1 0 01-1 1H5a1 1 0 01-1-1V7zm3 4a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="modal-title" class="text-lg font-semibold text-white">Generate Strategy from Template</h3>
+                        <p class="text-xs text-slate-400">Configure strike selection, expiry, and execution window</p>
+                    </div>
+                </div>
+                <button type="button" @click="showTemplateModal = false" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-700/50 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </button>
+            </div>
 
             <form @submit.prevent="generateFromTemplate()">
-                <div class="space-y-4">
+                <div class="p-6 space-y-5">
                     <!-- Strategy Selection -->
                     <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1">Select Strategy</label>
-                        <select x-model="templateForm.strategy_id" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Strategy Template</label>
+                        <select x-model="templateForm.strategy_id" required class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
                             <option value="">-- Choose Strategy --</option>
                             <template x-for="strat in backtestStrategies" :key="strat.id">
                                 <option :value="strat.id" x-text="strat.name + ' (v' + strat.version + ')'"></option>
@@ -274,35 +403,63 @@
                         </select>
                     </div>
 
-                    <!-- Target Expiry Selection -->
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1">Target Expiry</label>
-                        <select x-model="templateForm.expiry_type" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-blue-500 outline-none">
-                            <template x-for="exp in availableExpiries" :key="exp.value">
-                                <option :value="exp.value" x-text="exp.label"></option>
-                            </template>
-                            <template x-if="!availableExpiries || availableExpiries.length === 0">
-                                <option value="Current">Current</option>
-                                <option value="Next">Next</option>
-                            </template>
-                        </select>
+                    <!-- Expiry & ATM Strike -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Target Expiry</label>
+                            <select x-model="templateForm.expiry_type" class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                                <template x-for="exp in availableExpiries" :key="exp.value">
+                                    <option :value="exp.value" x-text="exp.label"></option>
+                                </template>
+                                <template x-if="!availableExpiries || availableExpiries.length === 0">
+                                    <option value="Current">Current</option>
+                                    <option value="Next">Next</option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">NIFTY ATM Strike</label>
+                            <input type="number" step="50" x-model="templateForm.atm" placeholder="e.g. 24500" required class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        </div>
                     </div>
 
-                    <!-- NIFTY ATM Strike Input -->
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1">NIFTY Index ATM Strike</label>
-                        <input type="number" step="50" x-model="templateForm.atm" placeholder="e.g. 24500" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-blue-500 outline-none">
-                        <p class="text-xs text-slate-500 mt-1">Legs will be auto-calculated (ITM: ATM-50 | OTM: ATM+50)</p>
+                    <!-- Start Time & End Time -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Start Time (Entry)</label>
+                            <input type="time" x-model="templateForm.entry_time" min="09:15" max="15:30" required class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">End Time (Exit)</label>
+                                <button x-show="templateForm.exit_time" @click="templateForm.exit_time = ''" type="button" class="text-[11px] text-rose-400 hover:text-rose-300 font-medium">Clear (Live)</button>
+                            </div>
+                            <input type="time" x-model="templateForm.exit_time" min="09:15" max="15:30" class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Info Callout -->
+                    <div class="rounded-xl bg-slate-800/50 border border-slate-700/60 px-4 py-3 flex items-start gap-2.5 text-xs text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Legs auto-calculate from ATM (ITM: ATM-50, OTM: ATM+50). Leave <strong>End Time</strong> blank to stream live P&amp;L, or set an End Time to compute from database history.</span>
                     </div>
                 </div>
 
-                <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" @click="showTemplateModal = false" class="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors">
+                <!-- Modal Footer -->
+                <div class="bg-slate-950/60 border-t border-slate-800 px-6 py-4 flex items-center justify-end gap-3">
+                    <button type="button" :disabled="isGenerating" @click="showTemplateModal = false" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700/80 transition-colors disabled:opacity-50">
                         Cancel
                     </button>
-                    <button type="submit" :disabled="isGenerating" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50">
-                        <span x-show="!isGenerating">Generate Legs</span>
-                        <span x-show="isGenerating">Generating...</span>
+                    <button type="submit" :disabled="isGenerating" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-lg text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-colors flex items-center gap-2 disabled:opacity-50">
+                        <svg x-show="isGenerating" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                        </svg>
+                        <span x-text="isGenerating ? 'Generating...' : 'Generate Strategy'"></span>
                     </button>
                 </div>
             </form>
@@ -321,7 +478,22 @@
 
             // Common Time State
             commonEntryTime: '09:20',
+            commonExitTime: '',
             isUpdatingTimes: false,
+
+            // Toast & Confirm Modal State
+            toasts: [],
+            confirmModal: {
+                show: false,
+                title: '',
+                message: '',
+                detail: '',
+                subtext: '',
+                confirmText: 'Confirm',
+                cancelText: 'Cancel',
+                onConfirm: null,
+                isProcessing: false,
+            },
 
             // Modal State
             showTemplateModal: false,
@@ -331,7 +503,50 @@
             templateForm: {
                 strategy_id: @json($backtestStrategies->first()->id ?? ''),
                 expiry_type: 'Current',
-                atm: ''
+                atm: '',
+                entry_time: '09:20',
+                exit_time: ''
+            },
+
+            notify(type, title, message, duration = 4000) {
+                const id = Date.now() + Math.random();
+                this.toasts.push({ id, type, title, message, visible: true });
+                if (duration > 0) {
+                    setTimeout(() => this.dismissToast(id), duration);
+                }
+            },
+
+            dismissToast(id) {
+                const toast = this.toasts.find(t => t.id === id);
+                if (toast) toast.visible = false;
+                setTimeout(() => {
+                    this.toasts = this.toasts.filter(t => t.id !== id);
+                }, 200);
+            },
+
+            openConfirm({ title, message, detail = '', subtext = '', confirmText = 'Confirm', cancelText = 'Cancel', onConfirm }) {
+                this.confirmModal = {
+                    show: true,
+                    title,
+                    message,
+                    detail,
+                    subtext,
+                    confirmText,
+                    cancelText,
+                    onConfirm,
+                    isProcessing: false,
+                };
+            },
+
+            async executeConfirm() {
+                if (!this.confirmModal.onConfirm || this.confirmModal.isProcessing) return;
+                this.confirmModal.isProcessing = true;
+                try {
+                    await this.confirmModal.onConfirm();
+                    this.confirmModal.show = false;
+                } finally {
+                    this.confirmModal.isProcessing = false;
+                }
             },
 
             async init() {
@@ -349,18 +564,19 @@
 
             async updateAllTimes() {
                 if (!this.commonEntryTime) {
-                    alert('Please select a valid time.');
+                    this.notify('warning', 'Missing Entry Time', 'Please select a valid entry time before applying.');
                     return;
                 }
 
                 if (this.panels.length === 0) {
-                    alert('No strategies available to update.');
+                    this.notify('info', 'No Strategies', 'There are no strategy panels to update.');
                     return;
                 }
 
                 // 1. Instantly update all panels in local state
                 this.panels.forEach(panel => {
                     panel.entry_time = this.commonEntryTime;
+                    panel.exit_time = this.commonExitTime || null;
                 });
 
                 this.isUpdatingTimes = true;
@@ -368,15 +584,17 @@
                 try {
                     // 2. Persist in database for all panels
                     await axios.post('/trading-journal/update-all-times', {
-                        entry_time: this.commonEntryTime
+                        entry_time: this.commonEntryTime,
+                        exit_time: this.commonExitTime || null
                     });
 
                     // 3. Re-fetch panels in merge-only mode to update entry_price matching new entry time without disturbing panel orders
                     await this.fetchPanels(true);
                     this.subscribeToInstruments();
+                    this.notify('success', 'Times Updated', 'Entry and exit times applied across all strategies.');
                 } catch (error) {
                     console.error('Error updating all strategy times:', error);
-                    alert('Failed to update all strategy times.');
+                    this.notify('error', 'Update Failed', 'Failed to update all strategy times.');
                 } finally {
                     this.isUpdatingTimes = false;
                 }
@@ -384,7 +602,7 @@
 
             async generateFromTemplate() {
                 if (!this.templateForm.strategy_id || !this.templateForm.atm) {
-                    alert('Please select strategy and enter ATM strike.');
+                    this.notify('warning', 'Incomplete Form', 'Please select a strategy template and enter an ATM strike.');
                     return;
                 }
 
@@ -394,7 +612,9 @@
                     const response = await axios.post('/trading-journal/from-template', {
                         strategy_id: this.templateForm.strategy_id,
                         atm: this.templateForm.atm,
-                        expiry_type: this.templateForm.expiry_type || 'Current'
+                        expiry_type: this.templateForm.expiry_type || 'Current',
+                        entry_time: this.templateForm.entry_time || '09:15',
+                        exit_time: this.templateForm.exit_time || null
                     });
 
                     if (response.data.success) {
@@ -403,12 +623,13 @@
                         this.subscribeToInstruments();
                         this.showTemplateModal = false;
 
-                        // Reset form
+                        // Reset ATM
                         this.templateForm.atm = '';
+                        this.notify('success', 'Strategy Generated', 'New strategy panel created from template.');
                     }
                 } catch (error) {
                     console.error('Error generating strategy from template:', error);
-                    alert(error.response?.data?.error || 'Failed to generate strategy.');
+                    this.notify('error', 'Generation Failed', error.response?.data?.error || 'Failed to generate strategy.');
                 } finally {
                     this.isGenerating = false;
                 }
@@ -521,9 +742,10 @@
                     temp_id: 'temp_' + Date.now(),
                     name: 'New Strategy',
                     entry_time: '09:15',
+                    exit_time: null,
                     is_expanded: true, // Remains open by default on creation
                     legs: [
-                        { strike_price: '', option_type: 'CE', expiry_type: 'Current', quantity: 65, side: 'Sell', entry_price: 0, instrument_key: null }
+                        { strike_price: '', option_type: 'CE', expiry_type: 'Current', quantity: 65, side: 'Sell', entry_price: 0, exit_price: null, instrument_key: null }
                     ]
                 });
             },
@@ -536,13 +758,14 @@
                     quantity: 65,
                     side: 'Sell',
                     entry_price: 0,
+                    exit_price: null,
                     instrument_key: null
                 });
             },
 
             async savePanel(panel) {
                 if (!panel.name || panel.legs.length === 0) {
-                    alert('Please fill out strategy name and add at least one leg.');
+                    this.notify('warning', 'Validation Error', 'Please fill out the strategy name and add at least one leg.');
                     return;
                 }
                 try {
@@ -563,51 +786,72 @@
                         // without reordering the panels array.
                         await this.fetchPanels(true);
                         this.subscribeToInstruments();
+                        this.notify('success', 'Panel Saved', `"${panel.name}" has been updated.`);
                     }
                 } catch (error) {
                     console.error('Error saving panel:', error);
-                    alert('Failed to save panel.');
+                    this.notify('error', 'Save Failed', 'Failed to save strategy panel.');
                 }
             },
 
-            async deletePanel(id, index) {
-                if (confirm('Are you sure you want to delete this panel?')) {
-                    if (id) {
-                        try {
-                            await axios.post(`/trading-journal/panel/delete/${id}`);
-                        } catch (e) {
-                            console.error('Error deleting panel:', e);
+            deletePanel(id, index) {
+                const panel = this.panels[index];
+                const legCount = panel?.legs?.length || 0;
+                this.openConfirm({
+                    title: 'Delete Strategy Panel',
+                    message: 'Are you sure you want to delete this strategy panel?',
+                    detail: `${panel?.name || 'Untitled Strategy'} • ${legCount} ${legCount === 1 ? 'leg' : 'legs'}`,
+                    subtext: 'This action permanently removes the strategy and its legs from your journal.',
+                    confirmText: 'Delete Strategy',
+                    cancelText: 'Cancel',
+                    onConfirm: async () => {
+                        if (id) {
+                            try {
+                                await axios.post(`/trading-journal/panel/delete/${id}`);
+                            } catch (e) {
+                                console.error('Error deleting panel:', e);
+                                this.notify('error', 'Delete Failed', 'Could not delete the strategy panel.');
+                                return;
+                            }
                         }
+                        this.panels.splice(index, 1);
+                        this.notify('success', 'Panel Deleted', `"${panel?.name || 'Strategy'}" has been removed.`);
                     }
-                    this.panels.splice(index, 1);
-                }
+                });
             },
 
-            getLivePrice(leg) {
+            isPanelExited(panel) {
+                return Boolean(panel && panel.exit_time && panel.legs && panel.legs.some(l => l.exit_price !== null && l.exit_price !== undefined));
+            },
+
+            getLivePrice(leg, panel = null) {
+                if (panel && panel.exit_time && leg.exit_price !== null && leg.exit_price !== undefined) {
+                    return parseFloat(leg.exit_price);
+                }
                 if (leg.instrument_key && this.livePrices[leg.instrument_key]) {
                     return this.livePrices[leg.instrument_key];
                 }
                 return leg.entry_price || 0; // fallback to entry if live not available
             },
 
-            getDiffPts(leg) {
-                let live = this.getLivePrice(leg);
+            getDiffPts(leg, panel = null) {
+                let live = this.getLivePrice(leg, panel);
                 let entry = parseFloat(leg.entry_price) || 0;
                 if (entry === 0) return 0;
                 return live - entry;
             },
 
-            getChangePct(leg) {
-                let diff = this.getDiffPts(leg);
+            getChangePct(leg, panel = null) {
+                let diff = this.getDiffPts(leg, panel);
                 let entry = parseFloat(leg.entry_price) || 0;
                 if (entry === 0) return 0;
                 return (diff / entry) * 100;
             },
 
-            isChangeAlert(leg) {
+            isChangeAlert(leg, panel = null) {
                 let entry = parseFloat(leg.entry_price) || 0;
                 if (entry === 0) return false;
-                let pct = this.getChangePct(leg);
+                let pct = this.getChangePct(leg, panel);
                 
                 if (leg.side === 'Sell') {
                     // For Sell: price increasing by +50% or more is a loss (going against us)
@@ -620,11 +864,11 @@
 
             getAlertLegsCount(panel) {
                 if (!panel || !panel.legs || panel.legs.length === 0) return 0;
-                return panel.legs.filter(leg => this.isChangeAlert(leg)).length;
+                return panel.legs.filter(leg => this.isChangeAlert(leg, panel)).length;
             },
 
-            calculateLegPnL(leg) {
-                let diff = this.getDiffPts(leg);
+            calculateLegPnL(leg, panel = null) {
+                let diff = this.getDiffPts(leg, panel);
                 let qty = parseInt(leg.quantity) || 0;
                 // If Sell, diff is reversed (lower price = profit)
                 if (leg.side === 'Sell') {
@@ -635,7 +879,7 @@
             },
 
             calculatePanelPnL(panel) {
-                return panel.legs.reduce((total, leg) => total + this.calculateLegPnL(leg), 0);
+                return panel.legs.reduce((total, leg) => total + this.calculateLegPnL(leg, panel), 0);
             },
 
             formatPrice(val) {

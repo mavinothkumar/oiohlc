@@ -139,16 +139,19 @@ class OptionsBreadthMonitorController extends Controller
         $reqStrike = $request->input('strike', 'auto');
         $basketMode = $request->input('basket_mode', 'dynamic'); // 'dynamic' (auto-floating ATM) or 'fixed'
         $basis = strtolower($request->input('basis', 'spot')) === 'future' ? 'future' : 'spot';
-        $cacheKey = "options_breadth_{$symbol}_{$date}_{$selectedExpiry}_{$range}_{$metric}_{$reqStrike}_{$basketMode}_{$interval}_{$basis}";
+        $days = $this->normalizeDailyDaysParam($request->input('days', 'all'));
+        $cacheKey = $interval === 375
+            ? "options_breadth_{$symbol}_{$date}_{$selectedExpiry}_{$range}_{$metric}_{$reqStrike}_{$basketMode}_{$interval}_{$basis}_{$days}"
+            : "options_breadth_{$symbol}_{$date}_{$selectedExpiry}_{$range}_{$metric}_{$reqStrike}_{$basketMode}_{$interval}_{$basis}";
 
         if ($request->boolean('refresh')) {
             Cache::store('file')->forget($cacheKey);
         }
 
-        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($request, $table, $symbol, $selectedExpiry, $startTs, $endTs, $range, $metric, $date, $isToday, $isMarketHours, $nowKolkata, $basketMode, $interval, $defaultStrike, $strikeStep, $basis) {
+        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($request, $table, $symbol, $selectedExpiry, $startTs, $endTs, $range, $metric, $date, $isToday, $isMarketHours, $nowKolkata, $basketMode, $interval, $defaultStrike, $strikeStep, $basis, $days) {
             // Multi-Day Day-wise view (1D / 375m): Load historical daily candles with daily options balance
             if ($interval === 375) {
-                return $this->getDailyMultiDayOptionsBreadthData($date, $symbol, $basis, $range, $basketMode, $selectedExpiry);
+                return $this->getDailyMultiDayOptionsBreadthData($date, $symbol, $basis, $range, $basketMode, $selectedExpiry, $days);
             }
 
             // 2. Fetch Strikes and determine ATM strike
@@ -447,7 +450,22 @@ class OptionsBreadthMonitorController extends Controller
      * Build Day-wise Multi-Day Options Breadth Data
      * Computes net Call vs Put OI flow and balance for each day across available trading days.
      */
-    protected function getDailyMultiDayOptionsBreadthData(string $date, string $symbol, string $basis, int $range, string $basketMode, ?string $selectedExpiry): array
+    protected function normalizeDailyDaysParam($rawDays): string
+    {
+        $val = strtolower(trim((string) ($rawDays ?? 'all')));
+        if ($val === '' || $val === 'all') {
+            return 'all';
+        }
+        if (in_array($val, ['2y', '1y', '6m', '3m'], true)) {
+            return $val;
+        }
+        if (is_numeric($val) && (int) $val > 0) {
+            return (string) (int) $val;
+        }
+        return 'all';
+    }
+
+    protected function getDailyMultiDayOptionsBreadthData(string $date, string $symbol, string $basis, int $range, string $basketMode, ?string $selectedExpiry, string $days = 'all'): array
     {
         // 1. Resolve trading days up to $date
         $allDays = DB::table('ohlc_5m_quotes')
@@ -468,7 +486,18 @@ class OptionsBreadthMonitorController extends Controller
                 ->toArray();
         }
 
-        $tradingDays = array_slice($allDays, -30);
+        if ($days === 'all') {
+            $tradingDays = $allDays;
+        } else {
+            $limit = match ($days) {
+                '2y' => 504,
+                '1y' => 252,
+                '6m' => 126,
+                '3m' => 63,
+                default => is_numeric($days) ? max(1, (int) $days) : 0,
+            };
+            $tradingDays = $limit > 0 ? array_slice($allDays, -$limit) : $allDays;
+        }
         if (empty($tradingDays)) {
             $tradingDays = [$date];
         }

@@ -112,10 +112,180 @@
                 </div>
             </div>
 
-            <!-- First Few Candles Playbook -->
-            <div class="rounded-xl bg-slate-950/75 border border-slate-800 px-4 py-3 text-xs leading-relaxed text-slate-200">
-                <span class="font-black text-cyan-300 uppercase tracking-wider mr-1.5">⚡ First Few Candles (09:15–09:45) Playbook:</span>
-                {{ $outlook->first_candles_playbook }}
+            <!-- Enterprise Step-by-Step First Few Candles Playbook -->
+            @php
+                $supLabel = !empty($lh['yd_sup']) ? number_format((float) $lh['yd_sup'], 0) : 'Prev Day Low';
+                $resLabel = !empty($lh['yd_res']) ? number_format((float) $lh['yd_res'], 0) : 'Prev Day High';
+                $scoreFormatted = ($outlook->bias_score >= 0 ? '+' : '') . number_format($outlook->bias_score, 1);
+                $isHighVol = $outlook->volatility_regime === 'HIGH_EVENT';
+
+                $playbookSteps = match($outlook->bias) {
+                    'BULLISH' => [
+                        [
+                            'step' => '01',
+                            'tag'  => '09:15 BIAS',
+                            'title' => 'Opening Bias & Key Levels',
+                            'accent' => 'border-emerald-500/40 bg-emerald-950/25',
+                            'badge' => 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                            'points' => [
+                                "Directional Bias: BULLISH (Score {$scoreFormatted})",
+                                "Key Support (YD Sup): {$supLabel}",
+                                "Upside Target (YD Res): {$resLabel}",
+                            ],
+                        ],
+                        [
+                            'step' => '02',
+                            'tag'  => '09:15–09:30',
+                            'title' => 'First 2–3 Candles Trigger',
+                            'accent' => 'border-cyan-500/40 bg-slate-950/75',
+                            'badge' => 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+                            'points' => [
+                                'Watch initial 5m candles holding above VWAP',
+                                "Defending YD Support ({$supLabel}) confirms buyers",
+                                'Avoid chasing if price gaps straight into resistance',
+                            ],
+                        ],
+                        [
+                            'step' => '03',
+                            'tag'  => 'V2 GATE',
+                            'title' => 'Entry Confirmation Checklist',
+                            'accent' => 'border-indigo-500/40 bg-slate-950/75',
+                            'badge' => 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+                            'points' => [
+                                'V2 Live 30-Depth Bullish score ≥ 75',
+                                'Nifty 50 Stocks breadth ≥ 70% Green',
+                                "Enter CE / Bullish setup targeting {$resLabel}",
+                            ],
+                        ],
+                    ],
+                    'BEARISH' => [
+                        [
+                            'step' => '01',
+                            'tag'  => '09:15 BIAS',
+                            'title' => 'Opening Bias & Key Levels',
+                            'accent' => 'border-rose-500/40 bg-rose-950/25',
+                            'badge' => 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+                            'points' => [
+                                "Directional Bias: BEARISH (Score {$scoreFormatted})",
+                                "Key Resistance (YD Res): {$resLabel}",
+                                "Downside Target (YD Sup): {$supLabel}",
+                            ],
+                        ],
+                        [
+                            'step' => '02',
+                            'tag'  => '09:15–09:30',
+                            'title' => 'First 2–3 Candles Trigger',
+                            'accent' => 'border-cyan-500/40 bg-slate-950/75',
+                            'badge' => 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+                            'points' => [
+                                'Watch initial 5m candles rejecting VWAP',
+                                "Rejection near YD Resistance ({$resLabel}) confirms supply",
+                                'Do not short blindly into immediate support',
+                            ],
+                        ],
+                        [
+                            'step' => '03',
+                            'tag'  => 'V2 GATE',
+                            'title' => 'Entry Confirmation Checklist',
+                            'accent' => 'border-indigo-500/40 bg-slate-950/75',
+                            'badge' => 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+                            'points' => [
+                                'V2 Live 30-Depth Bearish score ≥ 75',
+                                'Nifty 50 Stocks breadth ≥ 70% Red',
+                                "Enter PE / Bearish breakdown toward {$supLabel}",
+                            ],
+                        ],
+                    ],
+                    default => [
+                        [
+                            'step' => '01',
+                            'tag'  => '09:15 BIAS',
+                            'title' => 'Opening Bias & Key Levels',
+                            'accent' => 'border-amber-500/40 bg-amber-950/20',
+                            'badge' => 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                            'points' => [
+                                "Directional Bias: NEUTRAL / TWO-WAY ({$scoreFormatted})",
+                                "Range Floor (YD Sup): {$supLabel}",
+                                "Range Ceiling (YD Res): {$resLabel}",
+                            ],
+                        ],
+                        [
+                            'step' => '02',
+                            'tag'  => '09:15–09:35',
+                            'title' => 'Opening Range Formation',
+                            'accent' => 'border-cyan-500/40 bg-slate-950/75',
+                            'badge' => 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+                            'points' => [
+                                'No strong overnight directional edge',
+                                "Let 09:15–09:35 range form between {$supLabel} & {$resLabel}",
+                                'Avoid early whipsaws in first 15 minutes',
+                            ],
+                        ],
+                        [
+                            'step' => '03',
+                            'tag'  => 'V2 GATE',
+                            'title' => 'Breakout Confirmation',
+                            'accent' => 'border-indigo-500/40 bg-slate-950/75',
+                            'badge' => 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+                            'points' => [
+                                'Wait for clean Opening Range breakout',
+                                'Require V1 Structural + V2 30-Depth alignment',
+                                'Follow confirmed breakout direction only',
+                            ],
+                        ],
+                    ],
+                };
+
+                $playbookSteps[] = [
+                    'step' => '04',
+                    'tag'  => $isHighVol ? 'HIGH EVENT VOL' : 'RISK / SL',
+                    'title' => 'Volatility & Risk Protocol',
+                    'accent' => $isHighVol ? 'border-rose-500/50 bg-rose-950/30' : 'border-slate-700 bg-slate-950/75',
+                    'badge' => $isHighVol ? 'bg-rose-500/25 text-rose-300 border-rose-500/50' : 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                    'points' => $isHighVol ? [
+                        'HIGH EVENT VOLATILITY: Expect wide opening swings',
+                        'Prefer Breakout Confirmation or V2-SCALP mode',
+                        'Use strict Stop Loss & reduced position sizing',
+                    ] : [
+                        'Normal volatility regime active',
+                        'Wait for 09:35 structural breadth confirmation',
+                        'Scale in only with V2 30-Depth alignment',
+                    ],
+                ];
+            @endphp
+
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black text-cyan-300 uppercase tracking-wider">⚡ First Few Candles Execution Playbook</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-300">09:15–09:45 IST</span>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-400">Follow Steps 01 → 04 in sequence</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+                    @foreach($playbookSteps as $ps)
+                        <div class="rounded-xl border {{ $ps['accent'] }} p-3.5 flex flex-col justify-between space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-md border text-[10px] font-black font-mono uppercase tracking-wider {{ $ps['badge'] }}">
+                                    STEP {{ $ps['step'] }}
+                                </span>
+                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                                    {{ $ps['tag'] }}
+                                </span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white tracking-tight">{{ $ps['title'] }}</h3>
+                            <ul class="space-y-1.5 text-xs text-slate-200 leading-snug">
+                                @foreach($ps['points'] as $pt)
+                                    <li class="flex items-start gap-2">
+                                        <span class="text-cyan-400 font-bold mt-0.5">›</span>
+                                        <span>{{ $pt }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </section>
 

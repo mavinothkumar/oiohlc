@@ -147,20 +147,23 @@ class NiftyWeightageMonitorController extends Controller
         // Multi-timeframe interval support: 1, 3, 5, 15, 30, 60, 375 (1D)
         $interval = \App\Services\TimeframeResampler::normalizeInterval($request->input('interval', $request->input('timeframe', 5)));
         $basis = strtolower($request->input('basis', 'spot')) === 'future' ? 'future' : 'spot';
+        $days = $this->normalizeDailyDaysParam($request->input('days', 'all'));
 
         // Cache TTL: For today, keep cache short (15s during market, 30s outside market)
         // so live/incoming candles are never blocked. For past dates, cache for 1 day.
         $cacheTtl = $isToday ? ($isMarketHours ? 15 : 30) : 86400;
-        $cacheKey = "nifty_weightage_data_{$date}_{$interval}_{$basis}";
+        $cacheKey = $interval === 375
+            ? "nifty_weightage_data_{$date}_{$interval}_{$basis}_{$days}"
+            : "nifty_weightage_data_{$date}_{$interval}_{$basis}";
 
         if ($request->boolean('refresh')) {
             Cache::store('file')->forget($cacheKey);
         }
 
-        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis) {
+        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days) {
             // Multi-Day Day-wise view (1D / 375m): Load historical daily candles with daily stock breadth
             if ($interval === 375) {
-                return $this->getDailyMultiDayWeightageData($date, $basis, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr);
+                return $this->getDailyMultiDayWeightageData($date, $basis, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $days);
             }
 
             // Dynamic constituent configuration for this specific date
@@ -1219,10 +1222,48 @@ class NiftyWeightageMonitorController extends Controller
     }
 
     /**
-     * Build Day-wise Multi-Day Candlesticks and 50 Constituent Stock Breadths
-     * Returns full historical daily candles across recent available trading days with synchronized stock weightage.
+     * Normalize daily lookback range parameter ('all', '2y', '1y', '6m', '3m', or positive integer days).
      */
-    protected function getDailyMultiDayWeightageData(string $date, string $basis, bool $isMarketHours, bool $isPreMarket, Carbon $nowKolkata, string $curTimeStr): array
+    protected function normalizeDailyDaysParam($rawDays): string
+    {
+        $val = strtolower(trim((string) ($rawDays ?? 'all')));
+        if ($val === '' || $val === 'all') {
+            return 'all';
+        }
+        if (in_array($val, ['2y', '1y', '6m', '3m'], true)) {
+            return $val;
+        }
+        if (is_numeric($val) && (int) $val > 0) {
+            return (string) (int) $val;
+        }
+        return 'all';
+    }
+
+    /**
+     * Resolve trading days slice for the requested daily lookback range.
+     */
+    protected function sliceDailyTradingDays(array $allDays, string $days): array
+    {
+        if (empty($allDays) || $days === 'all') {
+            return $allDays;
+        }
+
+        $limit = match ($days) {
+            '2y' => 504,
+            '1y' => 252,
+            '6m' => 126,
+            '3m' => 63,
+            default => is_numeric($days) ? max(1, (int) $days) : 0,
+        };
+
+        return $limit > 0 ? array_slice($allDays, -$limit) : $allDays;
+    }
+
+    /**
+     * Build Day-wise Multi-Day Candlesticks and 50 Constituent Stock Breadths
+     * Returns full historical daily candles across available trading days with synchronized stock weightage.
+     */
+    protected function getDailyMultiDayWeightageData(string $date, string $basis, bool $isMarketHours, bool $isPreMarket, Carbon $nowKolkata, string $curTimeStr, string $days = 'all'): array
     {
         // 1. Resolve trading days up to $date
         $allDays = DB::table('ohlc_5m_quotes')
@@ -1243,8 +1284,7 @@ class NiftyWeightageMonitorController extends Controller
                 ->toArray();
         }
 
-        // Keep recent 30 trading days
-        $tradingDays = array_slice($allDays, -30);
+        $tradingDays = $this->sliceDailyTradingDays($allDays, $days);
         if (empty($tradingDays)) {
             $tradingDays = [$date];
         }
@@ -1331,22 +1371,58 @@ class NiftyWeightageMonitorController extends Controller
         }
 
         // 3. Aggregate all 50 constituent stocks for these trading days
-        $stockDaily = DB::table('ohlc_5m_quotes')
-            ->where('instrument_type', 'EQ')
-            ->where('ts_at', '>=', "{$tradingDays[0]} 00:00:00")
-            ->where('ts_at', '<=', "{$date} 23:59:59")
-            ->selectRaw("
-                DATE(ts_at) as dt,
-                trading_symbol,
-                SUBSTRING_INDEX(GROUP_CONCAT(open ORDER BY ts_at ASC), ',', 1) as day_open,
-                MAX(high) as day_high,
-                MIN(low) as day_low,
-                SUBSTRING_INDEX(GROUP_CONCAT(close ORDER BY ts_at DESC), ',', 1) as day_close,
-                SUM(volume) as day_volume
-            ")
-            ->groupBy('dt', 'trading_symbol')
-            ->get()
-            ->groupBy('dt');
+        // Cache immutable historical days (< $date) for 7 days so multi-year 1D loads stay fast
+        $histEndDay = null;
+        foreach (array_reverse($tradingDays) as $td) {
+            if ($td < $date) {
+                $histEndDay = $td;
+                break;
+            }
+        }
+
+        $stockDaily = collect([]);
+        if ($histEndDay !== null) {
+            $histCacheKey = "nifty_weightage_daily_stock_hist_{$tradingDays[0]}_{$histEndDay}";
+            $histRows = Cache::store('file')->remember($histCacheKey, 86400 * 7, function () use ($tradingDays, $histEndDay) {
+                return DB::table('ohlc_5m_quotes')
+                    ->where('instrument_type', 'EQ')
+                    ->where('ts_at', '>=', "{$tradingDays[0]} 00:00:00")
+                    ->where('ts_at', '<=', "{$histEndDay} 23:59:59")
+                    ->selectRaw("
+                        DATE(ts_at) as dt,
+                        trading_symbol,
+                        SUBSTRING_INDEX(GROUP_CONCAT(open ORDER BY ts_at ASC), ',', 1) as day_open,
+                        MAX(high) as day_high,
+                        MIN(low) as day_low,
+                        SUBSTRING_INDEX(GROUP_CONCAT(close ORDER BY ts_at DESC), ',', 1) as day_close,
+                        SUM(volume) as day_volume
+                    ")
+                    ->groupBy('dt', 'trading_symbol')
+                    ->get();
+            });
+            $stockDaily = $histRows->groupBy('dt');
+        }
+
+        if (in_array($date, $tradingDays, true)) {
+            $todayRows = DB::table('ohlc_5m_quotes')
+                ->where('instrument_type', 'EQ')
+                ->where('ts_at', '>=', "{$date} 00:00:00")
+                ->where('ts_at', '<=', "{$date} 23:59:59")
+                ->selectRaw("
+                    DATE(ts_at) as dt,
+                    trading_symbol,
+                    SUBSTRING_INDEX(GROUP_CONCAT(open ORDER BY ts_at ASC), ',', 1) as day_open,
+                    MAX(high) as day_high,
+                    MIN(low) as day_low,
+                    SUBSTRING_INDEX(GROUP_CONCAT(close ORDER BY ts_at DESC), ',', 1) as day_close,
+                    SUM(volume) as day_volume
+                ")
+                ->groupBy('dt', 'trading_symbol')
+                ->get();
+            if ($todayRows->isNotEmpty()) {
+                $stockDaily[$date] = $todayRows;
+            }
+        }
 
         $breadthByTime = [];
         $matrix = [];

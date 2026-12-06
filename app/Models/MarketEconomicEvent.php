@@ -28,11 +28,13 @@ class MarketEconomicEvent extends Model
         'market_reaction',
         'description',
         'source',
+        'pre_alert_sent_at',
     ];
 
     protected $casts = [
-        'event_at'   => 'datetime',
-        'event_date' => 'date',
-        'importance' => 'integer',
+        'event_at'          => 'datetime',
+        'event_date'        => 'date',
+        'importance'        => 'integer',
+        'pre_alert_sent_at' => 'datetime',
     ];
 }

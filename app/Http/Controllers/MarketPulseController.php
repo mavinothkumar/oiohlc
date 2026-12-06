@@ -150,11 +150,31 @@ class MarketPulseController extends Controller
         $todayIst = Carbon::now('Asia/Kolkata')->toDateString();
         $briefing = MarketDailyBriefing::where('briefing_date', $todayIst)->first();
 
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $preAlerts = MarketEconomicEvent::where('importance', 1)
+            ->where('status', 'upcoming')
+            ->whereBetween('event_at', [
+                $nowIst->format('Y-m-d H:i:s'),
+                $nowIst->copy()->addMinutes(10)->format('Y-m-d H:i:s'),
+            ])
+            ->orderBy('event_at')
+            ->get()
+            ->map(fn (MarketEconomicEvent $ev) => [
+                'id'       => $ev->id,
+                'title'    => $ev->title,
+                'country'  => $ev->country,
+                'time_ist' => $ev->event_at->format('h:i A') . ' IST',
+                'mins'     => max(1, (int) $nowIst->diffInMinutes($ev->event_at, false)),
+                'forecast' => $ev->forecast,
+                'previous' => $ev->previous,
+            ]);
+
         return response()->json([
             'events'      => $events,
             'india_news'  => $newsQuery('india'),
             'global_news' => $newsQuery('global'),
             'briefing'    => $briefing,
+            'pre_alerts'  => $preAlerts,
             'today_ist'   => $todayIst,
         ]);
     }

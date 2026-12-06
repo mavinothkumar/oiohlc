@@ -286,8 +286,23 @@ Schedule::command('market:send-daily-briefing --skip-fetch')
 
 // Market Pulse: 10-minute pre-event alert for High-impact events only
 Schedule::command('market:send-pre-event-alerts')
+        ->weekdays()
         ->everyMinute()
+        ->between('08:30', '15:50')
         ->timezone('Asia/Kolkata')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/market-pulse.log'));
+
+// FII/DII Flows: Collect from Upstox v2 into internal fii_dii_flows table (pre-market & EOD)
+Schedule::command('market:collect-fii-dii --interval=1D')
+        ->weekdays()
+        ->dailyAt('08:35')
+        ->timezone('Asia/Kolkata')
+        ->appendOutputTo(storage_path('logs/fii-dii.log'));
+
+Schedule::command('market:collect-fii-dii --interval=1D')
+        ->weekdays()
+        ->dailyAt('19:30')
+        ->timezone('Asia/Kolkata')
+        ->appendOutputTo(storage_path('logs/fii-dii.log'));
 
