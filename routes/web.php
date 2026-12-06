@@ -472,6 +472,10 @@ Route::post('/api/market-pulse/refresh', [\App\Http\Controllers\MarketPulseContr
 Route::post('/api/market-pulse/briefing/acknowledge', [\App\Http\Controllers\MarketPulseController::class, 'acknowledgeBriefing'])->name('market-pulse.briefing.acknowledge');
 Route::post('/api/market-pulse/briefing/send', [\App\Http\Controllers\MarketPulseController::class, 'sendBriefing'])->name('market-pulse.briefing.send');
 
+// NIFTY 09:15 Open=High / Open=Low Directional Confidence Monitor
+Route::get('/open-high-low', [\App\Http\Controllers\OpenHighLowController::class, 'index'])->name('open-high-low.index');
+Route::get('/api/open-high-low/data', [\App\Http\Controllers\OpenHighLowController::class, 'getData'])->name('api.open-high-low.data');
+
 
 
 

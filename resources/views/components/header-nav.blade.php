@@ -6,7 +6,7 @@
     // Route group active helpers
     $isMonitorsActive = request()->routeIs([
         'nifty.unified.*', 'nifty.weightage.*', 'options.breadth.*',
-        'trending-oi.*', 'live.strike.chart', 'delta.neutral', 'order-flow-depth.*', 'order-flow-lab.*', 'gamma-blast.*'
+        'trending-oi.*', 'live.strike.chart', 'delta.neutral', 'order-flow-depth.*', 'order-flow-lab.*', 'gamma-blast.*', 'open-high-low.*'
     ]);
 
     $isAnalyticsActive = request()->routeIs([
@@ -105,6 +105,13 @@
                                             09:15 Pre-Market Outlook
                                         </span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded">Bias</span>
+                                    </a>
+                                    <a href="{{ route('open-high-low.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-white/80 transition">
+                                        <span class="font-bold flex items-center gap-1.5 text-indigo-700">
+                                            <span>💎</span>
+                                            09:15 Open = High / Low
+                                        </span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-1 py-0.2 rounded">NIFTY</span>
                                     </a>
                                     <a href="{{ route('nifty.multi.timeframe.monitor') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-sky-600 hover:bg-white/80 transition">
                                         <span class="font-medium flex items-center gap-1.5">
@@ -501,6 +508,14 @@
                    title="09:15 IST Pre-Market Bias &amp; First-Candles Playbook">
                     <span class="text-xs">🌅</span>
                     <span class="whitespace-nowrap">09:15 Outlook</span>
+                </a>
+
+                <!-- 7. OH (09:15 Open = High / Low Monitor) -->
+                <a href="{{ route('open-high-low.index') }}"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition border {{ request()->routeIs('open-high-low.*') ? 'bg-cyan-600 text-white border-cyan-600 ring-1 ring-cyan-300 shadow-xs' : 'bg-white hover:bg-cyan-50 text-slate-700 border-slate-200 hover:border-cyan-300' }}"
+                   title="NIFTY 09:15 Open = High / Low Monitor">
+                    <span class="text-xs">💎</span>
+                    <span class="whitespace-nowrap">OH</span>
                 </a>
 
                 <div class="hidden xl:block h-4 w-px bg-slate-200"></div>

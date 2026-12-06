@@ -270,6 +270,14 @@
                 <span id="quant-edge-status-label">Edge 5/5</span>
             </button>
 
+            <!-- 09:15 Open = High / Low Regime Pill -->
+            <a id="v2-ohl-pill" href="{{ route('open-high-low.index') }}" target="_blank"
+               title="09:15 NIFTY Open = High / Low Regime • Click to open full O=H/O=L Monitor"
+               class="hidden md:flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60 transition shrink-0">
+                <span id="v2-ohl-pill-icon">⏳</span>
+                <span id="v2-ohl-pill-text">O=H/L: Loading</span>
+            </a>
+
             <!-- 0Click Signal Logs Button -->
             <button id="btn-open-logs" title="View 0Click.in Signal Execution & Internal Audit Logs" class="flex items-center gap-1 px-1.5 py-0.5 bg-[#1a1e29] hover:bg-gray-800 border border-gray-700 text-sky-400 hover:text-sky-300 rounded text-xs font-semibold transition cursor-pointer shrink-0">
                 <span>📋</span>
@@ -1445,6 +1453,21 @@
 
                 <!-- ── SEPARATE DECISION WIDGET (NET DIFF HERO & OI METRICS) ── -->
                 <div id="toi-decision-widget" class="mt-1.5 pt-1.5 border-t border-gray-800/80 flex flex-col gap-1 select-none cockpit-data-panel">
+                    <!-- 09:15 Open=High / Open=Low Morning Regime Strip -->
+                    <div id="v2-ohl-decision-bar" class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border border-slate-800 bg-[#101521] text-[10.5px] font-mono">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="v2-ohl-bar-badge" class="shrink-0 px-1.5 py-0.5 rounded font-black text-[9.5px] uppercase bg-slate-800 text-slate-300 border border-slate-700">
+                                ⏳ 09:15 O=H/L
+                            </span>
+                            <span id="v2-ohl-bar-msg" class="text-slate-300 truncate">
+                                Checking 09:15 option &amp; spot alignment...
+                            </span>
+                        </div>
+                        <a id="v2-ohl-bar-link" href="{{ route('open-high-low.index') }}" target="_blank"
+                           class="shrink-0 text-[9.5px] font-bold text-cyan-400 hover:text-cyan-300 underline whitespace-nowrap">
+                            Details &rarr;
+                        </a>
+                    </div>
                     <!-- Top Hero: Net Diff (OI Skew) & Direction Conviction -->
                     <div class="flex items-center justify-between bg-gradient-to-r from-[#121622] via-[#161d2d] to-[#121622] px-2.5 py-1.5 rounded-lg border border-slate-700/60 shadow-inner flex-wrap gap-2">
                         <div class="flex items-baseline gap-2 flex-nowrap">
@@ -24118,6 +24141,171 @@
         setupAutoRefresh();
     });
 
+})();
+</script>
+
+<!-- Isolated 09:15 Open = High / Low Regime & Alert Integration -->
+<div id="v2-ohl-toast-container" class="fixed top-16 right-4 z-[9999] flex flex-col gap-2 max-w-md pointer-events-none"></div>
+<script>
+(function () {
+    const OHL_API = @json(route('api.open-high-low.data'));
+    const OHL_PAGE = @json(route('open-high-low.index'));
+    let lastDateFetched = null;
+    let alertedKeys = new Set();
+
+    const TIER_META = {
+        DIAMOND:     { icon: '💎', pillCls: 'bg-cyan-950/90 text-cyan-200 border-cyan-400/70',   barCls: 'border-cyan-500/50 bg-cyan-950/30',   badgeCls: 'bg-cyan-400 text-slate-950', toastCls: 'border-cyan-400 bg-slate-950/95 text-cyan-100' },
+        GOLD:        { icon: '🥇', pillCls: 'bg-amber-950/90 text-amber-200 border-amber-400/70', barCls: 'border-amber-500/50 bg-amber-950/30', badgeCls: 'bg-amber-400 text-slate-950', toastCls: 'border-amber-400 bg-slate-950/95 text-amber-100' },
+        SILVER:      { icon: '🥈', pillCls: 'bg-slate-800 text-slate-100 border-slate-400/60',    barCls: 'border-slate-500/50 bg-slate-900/80', badgeCls: 'bg-slate-200 text-slate-900', toastCls: 'border-slate-400 bg-slate-950/95 text-slate-100' },
+        VOLATILITY:  { icon: '⚡', pillCls: 'bg-rose-950/90 text-rose-200 border-rose-500/70',   barCls: 'border-rose-500/60 bg-rose-950/35',   badgeCls: 'bg-rose-500 text-white',      toastCls: 'border-rose-500 bg-slate-950/95 text-rose-100' },
+        INVALIDATED: { icon: '🚨', pillCls: 'bg-red-950 text-rose-200 border-rose-500 animate-pulse', barCls: 'border-rose-500 bg-red-950/45', badgeCls: 'bg-rose-600 text-white', toastCls: 'border-rose-500 bg-red-950/95 text-rose-100' },
+        CHOP:        { icon: '⏸️', pillCls: 'bg-slate-900/90 text-slate-400 border-slate-700',    barCls: 'border-slate-800 bg-[#101521]',       badgeCls: 'bg-slate-700 text-slate-300', toastCls: 'border-slate-700 bg-slate-950/95 text-slate-200' },
+        NO_DATA:     { icon: '⏳', pillCls: 'bg-slate-900/90 text-slate-400 border-slate-700',    barCls: 'border-slate-800 bg-[#101521]',       badgeCls: 'bg-slate-800 text-slate-400', toastCls: 'border-slate-700 bg-slate-950/95 text-slate-300' },
+    };
+
+    function playOhlChime(isWarning) {
+        const toggle = document.getElementById('alarm-active-toggle');
+        if (toggle && !toggle.checked) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = isWarning ? 'sawtooth' : 'sine';
+            osc.frequency.setValueAtTime(isWarning ? 520 : 880, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(isWarning ? 340 : 1174, ctx.currentTime + 0.18);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.35);
+        } catch (e) {}
+    }
+
+    function showOhlToast(tier, title, body) {
+        const container = document.getElementById('v2-ohl-toast-container');
+        if (!container) return;
+        const meta = TIER_META[tier] || TIER_META.CHOP;
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-lg border-l-4 p-3 shadow-2xl text-xs font-mono transition-all ${meta.toastCls}`;
+        toast.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <div class="font-extrabold text-[11.5px]">${meta.icon} ${title}</div>
+                <button type="button" class="text-white/60 hover:text-white font-bold leading-none cursor-pointer">&times;</button>
+            </div>
+            <div class="text-[10.5px] opacity-90 mt-1 leading-snug">${body}</div>
+        `;
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+        setTimeout(() => { if (toast.parentNode) toast.remove(); }, 18000);
+    }
+
+    function getActiveDate() {
+        const el = document.getElementById('date-select');
+        return el && el.value ? el.value.trim() : '';
+    }
+
+    async function refreshOhlStatus(forceAlertCheck = true) {
+        const dt = getActiveDate();
+        if (!dt) return;
+        try {
+            const res = await fetch(`${OHL_API}?date=${encodeURIComponent(dt)}&_t=${Date.now()}`, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const d = await res.json();
+
+            const pill = document.getElementById('v2-ohl-pill');
+            const pillIcon = document.getElementById('v2-ohl-pill-icon');
+            const pillText = document.getElementById('v2-ohl-pill-text');
+            const bar = document.getElementById('v2-ohl-decision-bar');
+            const barBadge = document.getElementById('v2-ohl-bar-badge');
+            const barMsg = document.getElementById('v2-ohl-bar-msg');
+            const barLink = document.getElementById('v2-ohl-bar-link');
+
+            if (pill) pill.href = `${OHL_PAGE}?date=${encodeURIComponent(dt)}`;
+            if (barLink) barLink.href = `${OHL_PAGE}?date=${encodeURIComponent(dt)}`;
+
+            const v = d.verdict || { tier: 'NO_DATA', direction: 'NO DATA', no_opp_prob: '—', headline: 'No 09:15 data' };
+            const tier = v.tier || 'NO_DATA';
+            const meta = TIER_META[tier] || TIER_META.CHOP;
+
+            let spotRef = '';
+            if (d.hasData && d.spot) {
+                if (v.direction && v.direction.includes('BULLISH') && d.spot.low_915) {
+                    spotRef = ` · 09:15 Low: ${Number(d.spot.low_915).toFixed(1)}`;
+                } else if (v.direction && v.direction.includes('BEARISH') && d.spot.high_915) {
+                    spotRef = ` · 09:15 High: ${Number(d.spot.high_915).toFixed(1)}`;
+                }
+            }
+
+            const spotTag = v.spot_divergent
+                ? ` · ⚠️ Spot ${v.spot_candle_915} (DIVERGENT)`
+                : (v.spot_aligned ? ` · ✓ Spot ${v.spot_candle_915}` : '');
+
+            if (pill && pillIcon && pillText) {
+                pill.className = `hidden md:flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition shrink-0 ${meta.pillCls}`;
+                pillIcon.textContent = meta.icon;
+                if (tier === 'NO_DATA') {
+                    pillText.textContent = 'O=H/L: Waiting';
+                } else if (tier === 'INVALIDATED') {
+                    pillText.textContent = `O=H/L: INVALIDATED (${v.no_opp_prob})`;
+                } else if (v.spot_divergent) {
+                    pillText.textContent = `O=H/L: ${tier} ⚠️ DIV`;
+                } else {
+                    pillText.textContent = `O=H/L: ${tier} (${v.no_opp_prob})`;
+                }
+                pill.title = `${v.direction} | ${v.headline}${spotRef}`;
+            }
+
+            if (bar && barBadge && barMsg) {
+                bar.className = `flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border text-[10.5px] font-mono ${meta.barCls}`;
+                barBadge.className = `shrink-0 px-1.5 py-0.5 rounded font-black text-[9.5px] uppercase ${meta.badgeCls}`;
+                barBadge.textContent = `${meta.icon} 09:15 ${tier}`;
+                barMsg.textContent = d.hasData
+                    ? `${v.direction} (${v.no_opp_prob})${spotTag}${spotRef}`
+                    : 'Waiting for 09:15 NIFTY 5-min option & spot candles...';
+            }
+
+            // Fire one-time toast + chime for actionable tiers or trap invalidation
+            if (forceAlertCheck && d.hasData && ['DIAMOND', 'GOLD', 'SILVER', 'VOLATILITY', 'INVALIDATED'].includes(tier)) {
+                const alertKey = `${dt}_${tier}_${v.spot_divergent ? 'DIV' : 'OK'}`;
+                if (!alertedKeys.has(alertKey)) {
+                    alertedKeys.add(alertKey);
+                    const isWarn = (tier === 'INVALIDATED' || tier === 'VOLATILITY' || !!v.spot_divergent);
+                    const toastTitle = v.spot_divergent && tier !== 'INVALIDATED'
+                        ? `09:15 O=H/L: ${tier} — CAUTION (SPOT DIVERGENT)`
+                        : `09:15 O=H/L: ${v.direction}`;
+                    const toastBody = `${v.headline}${spotRef}${v.spot_divergent ? ' — Wait for Spot to reclaim 09:15 Open before entering.' : ''}`;
+                    showOhlToast(v.spot_divergent && tier !== 'INVALIDATED' ? 'VOLATILITY' : tier, toastTitle, toastBody);
+                    playOhlChime(isWarn);
+                }
+            }
+        } catch (e) {
+            // Silent fail so V2 core is never disrupted
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        refreshOhlStatus(true);
+        // Watch for date-select changes in V2 (input is readonly, updated via buttons/flatpickr)
+        setInterval(() => {
+            const cur = getActiveDate();
+            if (cur && cur !== lastDateFetched) {
+                lastDateFetched = cur;
+                refreshOhlStatus(true);
+            }
+        }, 1200);
+
+        // Poll every 15s during morning window (09:15 - 11:05 IST) for live invalidation updates
+        setInterval(() => {
+            const now = new Date();
+            const mins = now.getHours() * 60 + now.getMinutes();
+            if (mins >= 555 && mins <= 665) {
+                refreshOhlStatus(true);
+            }
+        }, 15000);
+    });
 })();
 </script>
 @endpush
