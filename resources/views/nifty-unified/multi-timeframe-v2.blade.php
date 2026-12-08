@@ -566,6 +566,12 @@
                                         <option value="600" class="bg-[#131722] text-white">600px</option>
                                     </select>
                                 </div>
+                                <div class="flex items-center bg-[#151924] border border-blue-500/40 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0 ml-1" title="Draw Blue High & Low Lines with Light Blue Background for Selected Candle (09:15 to 15:30, default 09:50)">
+                                    <span class="text-blue-400 font-bold">H/L:</span>
+                                    <select id="w-ol-time-select" onchange="setCandleOpenLowTime('w', this.value)" class="bg-transparent text-blue-300 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
+                                        <option value="09:50" class="bg-[#131722] text-white">09:50</option>
+                                    </select>
+                                </div>
                                 <button type="button" id="w-fullscreen-btn" onclick="toggleChartFullscreen(1)"
                                     class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/40 bg-[#151924] text-sky-300 hover:bg-sky-900/60 hover:text-white transition cursor-pointer shrink-0"
                                     title="Expand Chart 1 to full screen (Press Esc to exit)">
@@ -995,6 +1001,12 @@
                                         <option value="500" class="bg-[#131722] text-white">500px</option>
                                         <option value="550" class="bg-[#131722] text-white">550px</option>
                                         <option value="600" class="bg-[#131722] text-white">600px</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center bg-[#151924] border border-blue-500/40 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0 ml-1" title="Draw Blue High & Low Lines with Light Blue Background for Selected Candle (15M default: 09:45-10:00)">
+                                    <span class="text-blue-400 font-bold">H/L:</span>
+                                    <select id="o-ol-time-select" onchange="setCandleOpenLowTime('o', this.value)" class="bg-transparent text-blue-300 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
+                                        <option value="09:45" class="bg-[#131722] text-white">09:45-10:00</option>
                                     </select>
                                 </div>
                                 <button type="button" id="o-fullscreen-btn" onclick="toggleChartFullscreen(2)"
@@ -5068,6 +5080,7 @@
         wTimeframe = tf;
         try { localStorage.setItem('nifty_unified_w_tf', tf); } catch(e){}
         updateTimeframeButtonsUI();
+        if (typeof populateOpenLowTimeDropdown === 'function') populateOpenLowTimeDropdown('w');
         if (typeof updateCandleCloseCountdown === 'function') updateCandleCloseCountdown();
         reloadChart1Weightage();
     }
@@ -5078,6 +5091,7 @@
         oTimeframe = tf;
         try { localStorage.setItem('nifty_unified_o_tf', tf); } catch(e){}
         updateTimeframeButtonsUI();
+        if (typeof populateOpenLowTimeDropdown === 'function') populateOpenLowTimeDropdown('o');
         if (typeof updateCandleCloseCountdown === 'function') updateCandleCloseCountdown();
         reloadChart2Options();
     }
@@ -5128,6 +5142,7 @@
 
         updateCandleStyleUI();
         updateChartBasisUI();
+        if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
     }
@@ -7269,6 +7284,9 @@
                         wCandleSeries.update(liveBar);
                     } catch (e) {}
                 }
+                if (typeof renderCandleOpenLowZone === 'function' && lastCandle.time_str === window._wOlCandleTime) {
+                    renderCandleOpenLowZone('w');
+                }
 
                 if (activeCandleIndex >= timestampsList.length - 1) {
                     const closeEl = document.getElementById('w-chart-close');
@@ -7357,6 +7375,9 @@
                     }
                 } else {
                     oCandleSeries.update(liveBar);
+                }
+                if (typeof renderCandleOpenLowZone === 'function' && lastCandle.time_str === window._oOlCandleTime) {
+                    renderCandleOpenLowZone('o');
                 }
 
                 if (activeCandleIndex >= timestampsList.length - 1) {
@@ -7747,6 +7768,7 @@
         } catch(e) {}
         updateCandleStyleUI();
         updateChartBasisUI();
+        if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
         renderWeightageColumn();
@@ -7770,6 +7792,7 @@
         } catch(e) {}
         updateCandleStyleUI();
         updateChartBasisUI();
+        if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
         renderOptionsBreadthColumn();
@@ -10653,6 +10676,7 @@
         updateTvToolsUI();
         updateCandleStyleUI();
         updateChartBasisUI();
+        if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
         renderAllChartOverlays();
@@ -10697,6 +10721,7 @@
             buildMasterTimeline();
             updateCandleStyleUI();
         updateChartBasisUI();
+        if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
             if (typeof syncActiveCandleIndex === 'function' && typeof activeCandleIndex !== 'undefined') {
@@ -10753,6 +10778,7 @@
             buildMasterTimeline();
             updateCandleStyleUI();
         updateChartBasisUI();
+        if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
             if (typeof syncActiveCandleIndex === 'function' && typeof activeCandleIndex !== 'undefined') {
@@ -11755,6 +11781,7 @@
             if (wChart) adjustChartTimeScale(wChart, todayCandles, yesterdayCandles, wTimeframe);
             drawWeightageQuantLines();
             drawWeightageOrderFlowLines();
+            if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('w');
             renderWeightageOverlays();
             setTimeout(updateDaySeparators, 50);
             setTimeout(updateDaySeparators, 200);
@@ -12056,6 +12083,7 @@
             if (oChart) adjustChartTimeScale(oChart, todayCandles, yesterdayCandles, oTimeframe);
             drawOptionsQuantLines();
             drawOptionsOrderFlowLines();
+            if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('o');
             renderOptionsOverlays();
             setTimeout(updateDaySeparators, 50);
             setTimeout(updateDaySeparators, 200);
@@ -12165,6 +12193,198 @@
             series.attachPrimitive(series._circleBadgePrimitive);
         }
         series._circleBadgePrimitive.setBadges(badges);
+    }
+
+    // ── Candle Open/Low Blue Reference Zone (Lines + Light Blue Background) ──
+    class OpenLowBandSeriesPrimitive {
+        constructor() {
+            this._series = null;
+            this._requestUpdate = null;
+            this._openPrice = null;
+            this._lowPrice = null;
+        }
+        attached(param) {
+            this._series = param.series;
+            this._requestUpdate = param.requestUpdate;
+        }
+        detached() {
+            this._series = null;
+            this._requestUpdate = null;
+        }
+        setRange(openPrice, lowPrice) {
+            this._openPrice = (openPrice !== null && openPrice !== undefined && !isNaN(openPrice)) ? Number(openPrice) : null;
+            this._lowPrice = (lowPrice !== null && lowPrice !== undefined && !isNaN(lowPrice)) ? Number(lowPrice) : null;
+            if (this._requestUpdate) this._requestUpdate();
+        }
+        updateAllViews() {}
+        paneViews() {
+            const self = this;
+            return [{
+                zOrder: () => 'bottom',
+                renderer: () => ({
+                    draw: (target) => {
+                        if (!self._series || self._openPrice === null || self._lowPrice === null) return;
+                        const yOpen = self._series.priceToCoordinate(self._openPrice);
+                        const yLow = self._series.priceToCoordinate(self._lowPrice);
+                        if (yOpen === null && yLow === null) return;
+                        target.useBitmapCoordinateSpace((scope) => {
+                            const ctx = scope.context;
+                            const h = scope.bitmapSize.height;
+                            const w = scope.bitmapSize.width;
+                            const vR = scope.verticalPixelRatio;
+                            const pyOpen = (yOpen !== null) ? yOpen * vR : (self._openPrice > self._lowPrice ? 0 : h);
+                            const pyLow = (yLow !== null) ? yLow * vR : (self._lowPrice < self._openPrice ? h : 0);
+                            const yTop = Math.max(0, Math.min(pyOpen, pyLow));
+                            const yBot = Math.min(h, Math.max(pyOpen, pyLow));
+                            if (yBot <= 0 || yTop >= h) return;
+                            const bandH = Math.max(2 * vR, yBot - yTop);
+                            ctx.save();
+                            ctx.fillStyle = 'rgba(59, 130, 246, 0.13)';
+                            ctx.fillRect(0, yTop, w, bandH);
+                            ctx.restore();
+                        });
+                    }
+                })
+            }];
+        }
+    }
+
+    function getOpenLowDefaultForTf(tf) {
+        if (tf === '15m' || tf === '30m') return '09:45';
+        if (tf === '1h' || tf === '60m') return '09:15';
+        return '09:50';
+    }
+
+    function buildOpenLowOptionsForTf(tf) {
+        const opts = [{ value: 'off', label: 'OFF' }];
+        const step = (tf === '15m') ? 15 : ((tf === '30m') ? 30 : ((tf === '1h' || tf === '60m') ? 60 : 5));
+        const startMin = 9 * 60 + 15;
+        const endMin = 15 * 60 + 30;
+        const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        for (let m = startMin; m <= endMin; m += step) {
+            if (step > 5 && m >= endMin) break;
+            const s = fmt(m);
+            const label = (step > 5) ? `${s}-${fmt(Math.min(endMin, m + step))}` : s;
+            opts.push({ value: s, label });
+        }
+        return opts;
+    }
+
+    function populateOpenLowTimeDropdown(which) {
+        const isW = (which === 'w');
+        const sel = document.getElementById(isW ? 'w-ol-time-select' : 'o-ol-time-select');
+        const tf = isW ? wTimeframe : oTimeframe;
+        const storageKey = isW ? 'nifty_unified_w_ol_time' : 'nifty_unified_o_ol_time';
+        const tfKey = `${storageKey}_${tf}`;
+        if (!sel) return;
+
+        const opts = buildOpenLowOptionsForTf(tf);
+        const defVal = getOpenLowDefaultForTf(tf);
+        let savedVal = null;
+        try {
+            savedVal = localStorage.getItem(tfKey) || localStorage.getItem(storageKey);
+        } catch (e) {}
+
+        const validValues = new Set(opts.map(o => o.value));
+        const chosen = (savedVal && validValues.has(savedVal)) ? savedVal : defVal;
+
+        sel.innerHTML = opts.map(o => `<option value="${o.value}" class="bg-[#131722] text-white">${o.label}</option>`).join('');
+        sel.value = chosen;
+
+        if (isW) window._wOlCandleTime = chosen;
+        else window._oOlCandleTime = chosen;
+    }
+
+    function setCandleOpenLowTime(which, val) {
+        const isW = (which === 'w');
+        const tf = isW ? wTimeframe : oTimeframe;
+        const storageKey = isW ? 'nifty_unified_w_ol_time' : 'nifty_unified_o_ol_time';
+        try {
+            localStorage.setItem(storageKey, val);
+            localStorage.setItem(`${storageKey}_${tf}`, val);
+        } catch (e) {}
+        if (isW) window._wOlCandleTime = val;
+        else window._oOlCandleTime = val;
+        renderCandleOpenLowZone(which);
+    }
+    window.setCandleOpenLowTime = setCandleOpenLowTime;
+
+    function clearCandleOpenLowZone(which) {
+        const isW = (which === 'w');
+        const series = isW ? wCandleSeries : oCandleSeries;
+        const lineKey = isW ? '_wOlPriceLines' : '_oOlPriceLines';
+        if (series && Array.isArray(window[lineKey])) {
+            window[lineKey].forEach(pl => {
+                try { series.removePriceLine(pl); } catch (e) {}
+            });
+        }
+        window[lineKey] = [];
+        if (series && series._openLowBandPrimitive) {
+            series._openLowBandPrimitive.setRange(null, null);
+        }
+    }
+
+    function renderCandleOpenLowZone(which, overrideCandles = null) {
+        const isW = (which === 'w');
+        const series = isW ? wCandleSeries : oCandleSeries;
+        const tf = isW ? wTimeframe : oTimeframe;
+        const targetTime = isW ? (window._wOlCandleTime || getOpenLowDefaultForTf(tf)) : (window._oOlCandleTime || getOpenLowDefaultForTf(tf));
+        clearCandleOpenLowZone(which);
+
+        if (!series || !targetTime || targetTime === 'off' || tf === '1D') return;
+
+        const candles = overrideCandles || (isW ? window._unifiedTodayCandles : window._unifiedOptionsTodayCandles) || [];
+        if (!candles.length) return;
+
+        const match = candles.find(c => {
+            if (c.time_str) return c.time_str === targetTime || c.time_str.startsWith(targetTime);
+            const d = new Date((Number(c.time) - 19800) * 1000);
+            const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            return hhmm === targetTime;
+        });
+
+        if (!match || isNaN(Number(match.high)) || isNaN(Number(match.low))) return;
+
+        const highPrice = Number(match.high);
+        const lowPrice = Number(match.low);
+        const sel = document.getElementById(isW ? 'w-ol-time-select' : 'o-ol-time-select');
+        const lbl = sel?.options[sel.selectedIndex]?.text || targetTime;
+
+        if (typeof series.attachPrimitive === 'function') {
+            if (!series._openLowBandPrimitive) {
+                series._openLowBandPrimitive = new OpenLowBandSeriesPrimitive();
+                series.attachPrimitive(series._openLowBandPrimitive);
+            }
+            series._openLowBandPrimitive.setRange(highPrice, lowPrice);
+        }
+
+        const lines = [];
+        try {
+            lines.push(series.createPriceLine({
+                price: highPrice,
+                color: '#3b82f6',
+                lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true,
+                title: `${lbl} H`
+            }));
+            lines.push(series.createPriceLine({
+                price: lowPrice,
+                color: '#60a5fa',
+                lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true,
+                title: `${lbl} L`
+            }));
+        } catch (e) {}
+
+        if (isW) window._wOlPriceLines = lines;
+        else window._oOlPriceLines = lines;
+    }
+
+    function initCandleOpenLowControls() {
+        populateOpenLowTimeDropdown('w');
+        populateOpenLowTimeDropdown('o');
     }
 
     // ── 8. Render Column 2 (Right 25%): 3 Rows ────────────────────────────────────
@@ -13869,6 +14089,20 @@
 
         updateTimeframeButtonsUI();
         updateChartBasisUI();
+        if (typeof populateOpenLowTimeDropdown === 'function') {
+            try {
+                localStorage.setItem('nifty_unified_w_ol_time', '09:50');
+                localStorage.setItem('nifty_unified_w_ol_time_5m', '09:50');
+                localStorage.setItem('nifty_unified_o_ol_time', '09:45');
+                localStorage.setItem('nifty_unified_o_ol_time_15m', '09:45');
+            } catch (e) {}
+            populateOpenLowTimeDropdown('w');
+            populateOpenLowTimeDropdown('o');
+            if (typeof renderCandleOpenLowZone === 'function') {
+                renderCandleOpenLowZone('w');
+                renderCandleOpenLowZone('o');
+            }
+        }
         if (typeof updateCandleCloseCountdown === 'function') updateCandleCloseCountdown();
 
         // 2. Candle Style: Stocks CANDLE, Options HA
@@ -16967,6 +17201,9 @@
                 const visibleBadges = (window._wCircleBadges || []).filter(b => Number(b.time) <= curTimestamp);
                 setSeriesCircleBadges(wCandleSeries, wChart, visibleBadges);
             }
+            if (typeof renderCandleOpenLowZone === 'function') {
+                renderCandleOpenLowZone('w', visibleToday);
+            }
 
             // Lock time scale to natural session width so candles never stretch or zoom out of control
             if (wChart) {
@@ -17011,6 +17248,9 @@
                     const visibleOptBadges = (window._oCircleBadges || []).filter(b => Number(b.time) <= curOptTimestamp);
                     setSeriesCircleBadges(oCandleSeries, oChart, visibleOptBadges);
                 }
+                if (typeof renderCandleOpenLowZone === 'function') {
+                    renderCandleOpenLowZone('o', visibleOptToday);
+                }
 
                 if (oChart) {
                     maintainReplayTimeScale(oChart, optSliceCount - 1, oTimeframe, window._unifiedOptionsYesterdayCandles);
@@ -17038,6 +17278,7 @@
                 if (typeof setSeriesCircleBadges === 'function') {
                     setSeriesCircleBadges(wCandleSeries, wChart, window._wCircleBadges || []);
                 }
+                if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('w');
                 if (wChart) adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles, wTimeframe);
             } catch (e) {}
         }
@@ -17050,6 +17291,7 @@
                 if (typeof setSeriesCircleBadges === 'function') {
                     setSeriesCircleBadges(oCandleSeries, oChart, window._oCircleBadges || []);
                 }
+                if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('o');
                 if (oChart) adjustChartTimeScale(oChart, window._unifiedOptionsTodayCandles, window._unifiedOptionsYesterdayCandles, oTimeframe);
             } catch (e) {}
         }
@@ -17971,6 +18213,170 @@
         return rows.find(r => Number(r.strike_price) === stNum && String(r.option_type).toUpperCase() === typeUpper) || null;
     }
 
+    function getV2DaysToExpiry(dateStr, expiryStr) {
+        if (!dateStr || !expiryStr) return null;
+        const d1 = new Date(`${dateStr}T00:00:00`);
+        const d2 = new Date(`${expiryStr}T00:00:00`);
+        if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return null;
+        return Math.round((d2.getTime() - d1.getTime()) / 86400000);
+    }
+
+    function getV2MinRequiredOptionLtp(action) {
+        const optSlPts = Number(tradeEngineConfig?.optSlPts) || 30;
+        const optT1Pts = Number(tradeEngineConfig?.optT1Pts) || 30;
+        const optT2Pts = Number(tradeEngineConfig?.optT2Pts) || 50;
+        const optT3Pts = Number(tradeEngineConfig?.optT3Pts) || 80;
+        const maxTargetPts = Math.max(optT1Pts, optT2Pts, optT3Pts);
+        const act = String(action || '').toUpperCase();
+        if (act === 'SELL') {
+            // Selling: keep ₹10 buffer below max target so option price does not need to fall below ₹10
+            return maxTargetPts + 10;
+        }
+        // Buying: entry premium must exceed max target/SL points
+        return Math.max(maxTargetPts, optSlPts);
+    }
+
+    /**
+     * Select an option strike whose LTP > minRequiredLtp (max target/SL points, plus ₹10 buffer for SELL).
+     * Steps inward towards ITM in 50-pt increments (PE: higher strike, CE: lower strike) when the
+     * default strike is too cheap (common on expiry day and 1 day before expiry).
+     */
+    function selectEligibleOptionStrike(tStr, action, optType, baseStrike, spotPrice = null) {
+        const typeUpper = String(optType || '').toUpperCase();
+        const actUpper = String(action || '').toUpperCase();
+        const minLtp = getV2MinRequiredOptionLtp(actUpper);
+        const defaultStrike = Number(baseStrike);
+
+        if (typeUpper !== 'CE' && typeUpper !== 'PE') {
+            return { strike: defaultStrike, ltp: null, adjusted: false, minLtp, baseStrike: defaultStrike };
+        }
+
+        const rows = tStr ? v2OptionSnapCache.get(getV2OptionSnapKey(tStr)) : null;
+        if (Array.isArray(rows) && rows.length > 0) {
+            const sideRows = rows
+                .filter(r => String(r.option_type || '').toUpperCase() === typeUpper && Number(r.ltp) > 0)
+                .map(r => ({ strike: Number(r.strike_price), ltp: Number(r.ltp), row: r }));
+
+            if (sideRows.length > 0) {
+                // Sort from least ITM -> most ITM starting from defaultStrike
+                // PE: higher strike = higher premium (ascending)
+                // CE: lower strike = higher premium (descending)
+                const candidates = sideRows
+                    .filter(r => (typeUpper === 'PE' ? r.strike >= defaultStrike : r.strike <= defaultStrike))
+                    .sort((a, b) => (typeUpper === 'PE' ? a.strike - b.strike : b.strike - a.strike));
+
+                const firstEligible = candidates.find(r => r.ltp > minLtp);
+                if (firstEligible) {
+                    return {
+                        strike: firstEligible.strike,
+                        ltp: Math.round(firstEligible.ltp * 10) / 10,
+                        adjusted: firstEligible.strike !== defaultStrike,
+                        minLtp,
+                        baseStrike: defaultStrike,
+                        row: firstEligible.row
+                    };
+                }
+
+                // Fallback: pick highest LTP available on this side if all are <= minLtp
+                const bestAvailable = sideRows.slice().sort((a, b) => b.ltp - a.ltp)[0];
+                if (bestAvailable) {
+                    return {
+                        strike: bestAvailable.strike,
+                        ltp: Math.round(bestAvailable.ltp * 10) / 10,
+                        adjusted: bestAvailable.strike !== defaultStrike,
+                        minLtp,
+                        baseStrike: defaultStrike,
+                        row: bestAvailable.row
+                    };
+                }
+            }
+        }
+
+        // Live WebSocket fallback (when snapshot cache is not yet loaded)
+        if (typeof getLiveOptionLtp === 'function') {
+            const step = (typeUpper === 'PE') ? 50 : -50;
+            for (let k = 0; k <= 14; k++) {
+                const cand = defaultStrike + (k * step);
+                const liveLtp = getLiveOptionLtp(cand, typeUpper);
+                if (liveLtp !== null && liveLtp > minLtp) {
+                    return {
+                        strike: cand,
+                        ltp: Math.round(liveLtp * 10) / 10,
+                        adjusted: cand !== defaultStrike,
+                        minLtp,
+                        baseStrike: defaultStrike
+                    };
+                }
+            }
+        }
+
+        if (tStr && typeof prefetchV2OptionSnapshot === 'function') {
+            prefetchV2OptionSnapshot(tStr);
+        }
+
+        const baseRow = tStr ? lookupV2OptionRow(tStr, defaultStrike, typeUpper) : null;
+        return {
+            strike: defaultStrike,
+            ltp: (baseRow && Number(baseRow.ltp) > 0) ? Math.round(Number(baseRow.ltp) * 10) / 10 : null,
+            adjusted: false,
+            minLtp,
+            baseStrike: defaultStrike,
+            row: baseRow
+        };
+    }
+
+    function resolveTradeStrikeAndPrice(tStr, strategy, action, optType, entrySpot) {
+        const atmStrike = Math.round(Number(entrySpot || 0) / 100) * 100;
+        const isBull = (strategy === 'COMBO_BULL' || strategy === 'BUY_CE' || strategy === 'SELL_PE');
+
+        if (action === 'COMBO') {
+            const sellOpt = isBull ? 'PE' : 'CE';
+            const buyOpt = isBull ? 'CE' : 'PE';
+            const sellBase = isBull ? (atmStrike - 100) : (atmStrike + 100);
+            const buyBase = atmStrike;
+            const sellPick = selectEligibleOptionStrike(tStr, 'SELL', sellOpt, sellBase, entrySpot);
+            const buyPick = selectEligibleOptionStrike(tStr, 'BUY', buyOpt, buyBase, entrySpot);
+            const instrument = `NIFTY ${sellPick.strike} ${sellOpt} (SELL) + ${buyPick.strike} ${buyOpt} (BUY)`;
+            const entryOptPrice = (buyPick.ltp && buyPick.ltp > 0) ? buyPick.ltp : 120.0;
+            const notes = [];
+            if (sellPick.adjusted) notes.push(`Sell ${sellBase}➔${sellPick.strike} ${sellOpt} (>₹${sellPick.minLtp})`);
+            if (buyPick.adjusted) notes.push(`Buy ${buyBase}➔${buyPick.strike} ${buyOpt} (>₹${buyPick.minLtp})`);
+            return {
+                atmStrike,
+                strike: buyPick.strike,
+                sellStrike: sellPick.strike,
+                buyStrike: buyPick.strike,
+                instrument,
+                entryOptPrice,
+                adjustedNote: notes.length ? notes.join(' | ') : null
+            };
+        }
+
+        let baseStrike = atmStrike;
+        if (strategy === 'SELL_PE') baseStrike = atmStrike - 100;
+        if (strategy === 'SELL_CE') baseStrike = atmStrike + 100;
+
+        const pick = selectEligibleOptionStrike(tStr, action, optType, baseStrike, entrySpot);
+        const strike = pick.strike;
+        const instrument = `NIFTY ${strike} ${optType}`;
+        const entryOptPrice = (pick.ltp && pick.ltp > 0)
+            ? pick.ltp
+            : ((action === 'BUY') ? 135.0 : 85.0);
+        const adjustedNote = pick.adjusted
+            ? `Strike ${baseStrike}➔${strike} ${optType} (LTP ₹${entryOptPrice} > ₹${pick.minLtp} min)`
+            : null;
+
+        return {
+            atmStrike,
+            strike,
+            sellStrike: (action === 'SELL') ? strike : null,
+            buyStrike: (action === 'BUY') ? strike : null,
+            instrument,
+            entryOptPrice,
+            adjustedNote
+        };
+    }
+
     window._wPanicMarkers = window._wPanicMarkers || [];
     window._oPanicMarkers = window._oPanicMarkers || [];
     window._latestSellerPanic = null;
@@ -18655,6 +19061,14 @@
                 }
                 if (res && res.success && Array.isArray(res.rows)) {
                     v2OptionSnapCache.set(key, res.rows);
+                    if (res.rows.length > 0 && Array.isArray(window._lastReplayArgs) && typeof runHighProbabilityTradeEngine === 'function') {
+                        clearTimeout(window._v2SnapReplayTimer);
+                        window._v2SnapReplayTimer = setTimeout(() => {
+                            if (Array.isArray(window._lastReplayArgs) && typeof runHighProbabilityTradeEngine === 'function') {
+                                runHighProbabilityTradeEngine(...window._lastReplayArgs);
+                            }
+                        }, 150);
+                    }
                 } else {
                     v2OptionSnapCache.set(key, []);
                 }
@@ -18970,14 +19384,10 @@
                         }
                     }
 
-                    const atmStrike = Math.round(entrySpot / 100) * 100;
-                    let strike = atmStrike;
-                    if (strategy === 'SELL_PE') strike = atmStrike - 100;
-                    if (strategy === 'SELL_CE') strike = atmStrike + 100;
-
-                    let instrument = `NIFTY ${strike} ${optType}`;
-                    if (strategy === 'COMBO_BULL') instrument = `NIFTY ${strike - 100} PE (SELL) + ${strike} CE (BUY)`;
-                    if (strategy === 'COMBO_BEAR') instrument = `NIFTY ${strike + 100} CE (SELL) + ${strike} PE (BUY)`;
+                    const strikePlan = resolveTradeStrikeAndPrice(tStr, strategy, action, optType, entrySpot);
+                    const atmStrike = strikePlan.atmStrike;
+                    const strike = strikePlan.strike;
+                    const instrument = strikePlan.instrument;
 
                     const baseSl = pendingBreakout.baseSl;
                     const riskPts = Math.max(Math.abs(entrySpot - baseSl), 20.0);
@@ -18990,11 +19400,10 @@
                     const t2 = isBull ? Math.round((entrySpot + t2Pts) * 10) / 10 : Math.round((entrySpot - t2Pts) * 10) / 10;
                     const t3 = isBull ? Math.round((entrySpot + t3Pts) * 10) / 10 : Math.round((entrySpot - t3Pts) * 10) / 10;
 
-                    const entrySnapRow = (action !== 'COMBO') ? lookupV2OptionRow(tStr, strike, optType) : null;
-                    if (!entrySnapRow && action !== 'COMBO') prefetchV2OptionSnapshot(tStr);
-                    const entryOptPrice = (entrySnapRow && Number(entrySnapRow.ltp) > 0)
-                        ? Math.round(Number(entrySnapRow.ltp) * 10) / 10
-                        : ((action === 'BUY') ? 135.0 : (action === 'COMBO' ? 120.0 : 85.0));
+                    const entryOptPrice = strikePlan.entryOptPrice;
+                    if (strikePlan.adjustedNote && pendingBreakout.setupReason && !pendingBreakout.setupReason.includes('Strike ')) {
+                        pendingBreakout.setupReason += ` • 🎯 ${strikePlan.adjustedNote}`;
+                    }
                     const baseEntryLots = Number(tradeEngineConfig.entryLots) || 3;
                     const climaxScaled = (tradeEngineConfig.climaxScalingEnabled !== false && pendingBreakout.isClimaxRisk && baseEntryLots > 1);
                     const hpMeta = pendingBreakout.highProbMeta || null;
@@ -19031,6 +19440,8 @@
                         instrument: instrument,
                         strike: strike,
                         atmStrike: atmStrike,
+                        sellStrike: strikePlan.sellStrike,
+                        buyStrike: strikePlan.buyStrike,
                         signalTime: pendingBreakout.time,
                         entryTime: candle.time_str,
                         entryIndex: i,
@@ -19201,10 +19612,14 @@
                 // Calculate Dual Leg Metrics (Seller vs Buyer) using real option snapshots + live WebSocket LTP
                 const legMetrics = calcLegMetrics(currentTrade.direction, currentTrade.entrySpot, cClose, i, currentTrade.entryIndex);
                 const atmRounded = currentTrade.atmStrike || Math.round(currentTrade.entrySpot / 100) * 100;
-                const sellStrike = isBull ? (atmRounded - 100) : (atmRounded + 100);
                 const sellOptType = isBull ? 'PE' : 'CE';
-                const buyStrike = atmRounded;
                 const buyOptType = isBull ? 'CE' : 'PE';
+                const sellStrike = (currentTrade.action === 'SELL')
+                    ? currentTrade.strike
+                    : (currentTrade.sellStrike || selectEligibleOptionStrike(currentTrade.entryTime, 'SELL', sellOptType, isBull ? (atmRounded - 100) : (atmRounded + 100), currentTrade.entrySpot).strike);
+                const buyStrike = (currentTrade.action === 'BUY')
+                    ? currentTrade.strike
+                    : (currentTrade.buyStrike || selectEligibleOptionStrike(currentTrade.entryTime, 'BUY', buyOptType, atmRounded, currentTrade.entrySpot).strike);
 
                 const sellEntrySnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(currentTrade.entryTime, sellStrike, sellOptType) : null;
                 if (!sellEntrySnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(currentTrade.entryTime);
@@ -19725,14 +20140,11 @@
                                     }
                                 }
 
-                                const atmStrike = Math.round(entrySpot / 100) * 100;
-                                let strike = atmStrike;
-                                if (strategy === 'SELL_PE') strike = atmStrike - 100;
-                                if (strategy === 'SELL_CE') strike = atmStrike + 100;
-
-                                let instrument = `NIFTY ${strike} ${optType}`;
-                                if (strategy === 'COMBO_BULL') instrument = `NIFTY ${strike - 100} PE (SELL) + ${strike} CE (BUY)`;
-                                if (strategy === 'COMBO_BEAR') instrument = `NIFTY ${strike + 100} CE (SELL) + ${strike} PE (BUY)`;
+                                const entryTimeStr = nextCandle.time_str || tStr;
+                                const strikePlan = resolveTradeStrikeAndPrice(entryTimeStr, strategy, action, optType, entrySpot);
+                                const atmStrike = strikePlan.atmStrike;
+                                const strike = strikePlan.strike;
+                                const instrument = strikePlan.instrument;
 
                                 const baseSl = (triggeredDirection === 'BULL') ? Number(candle.low) : Number(candle.high);
                                 const riskPts = Math.max(Math.abs(entrySpot - baseSl), 20.0);
@@ -19745,11 +20157,10 @@
                                 const t2 = (triggeredDirection === 'BULL') ? Math.round((entrySpot + t2Pts) * 10) / 10 : Math.round((entrySpot - t2Pts) * 10) / 10;
                                 const t3 = (triggeredDirection === 'BULL') ? Math.round((entrySpot + t3Pts) * 10) / 10 : Math.round((entrySpot - t3Pts) * 10) / 10;
 
-                                const entrySnapRow = (action !== 'COMBO') ? lookupV2OptionRow(tStr, strike, optType) : null;
-                    if (!entrySnapRow && action !== 'COMBO') prefetchV2OptionSnapshot(tStr);
-                    const entryOptPrice = (entrySnapRow && Number(entrySnapRow.ltp) > 0)
-                        ? Math.round(Number(entrySnapRow.ltp) * 10) / 10
-                        : ((action === 'BUY') ? 135.0 : (action === 'COMBO' ? 120.0 : 85.0));
+                                const entryOptPrice = strikePlan.entryOptPrice;
+                                if (strikePlan.adjustedNote && !setupReason.includes('Strike ')) {
+                                    setupReason += ` • 🎯 ${strikePlan.adjustedNote}`;
+                                }
                                 const baseEntryLots = Number(tradeEngineConfig.entryLots) || 3;
                                 const climaxScaled = (tradeEngineConfig.climaxScalingEnabled !== false && evalRes.isClimaxRisk && baseEntryLots > 1);
                                 const entryLots = climaxScaled ? 1 : baseEntryLots;
@@ -19781,6 +20192,8 @@
                                     instrument: instrument,
                                     strike: strike,
                                     atmStrike: atmStrike,
+                                    sellStrike: strikePlan.sellStrike,
+                                    buyStrike: strikePlan.buyStrike,
                                     signalTime: candle.time_str,
                                     entryTime: nextCandle.time_str,
                                     entryIndex: i + 1,
@@ -21186,7 +21599,7 @@
     window._breakoutInitialLoadDone = false;
     setTimeout(() => { window._breakoutInitialLoadDone = true; }, 1800);
 
-    function getBreakoutTradePlan(direction, spotPrice, isConf = true) {
+    function getBreakoutTradePlan(direction, spotPrice, isConf = true, timeStr = null) {
         const isBull = (direction === 'BULL');
         const mode = (typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.strategyMode) ? tradeEngineConfig.strategyMode : 'auto';
         let strategy = null, action = null, optType = null;
@@ -21209,14 +21622,11 @@
                 optType = isConf ? 'PE' : 'CE';
             }
         }
-        const atmStrike = Math.round(Number(spotPrice || 0) / 100) * 100;
-        let strike = atmStrike;
-        if (strategy === 'SELL_PE') strike = atmStrike - 100;
-        if (strategy === 'SELL_CE') strike = atmStrike + 100;
-
-        let instrument = `NIFTY ${strike} ${optType}`;
-        if (strategy === 'COMBO_BULL') instrument = `NIFTY ${strike - 100} PE (SELL) + ${strike} CE (BUY)`;
-        if (strategy === 'COMBO_BEAR') instrument = `NIFTY ${strike + 100} CE (SELL) + ${strike} PE (BUY)`;
+        const refTime = timeStr || (Array.isArray(window._lastReplayArgs) ? window._lastReplayArgs[1] : null);
+        const strikePlan = resolveTradeStrikeAndPrice(refTime, strategy, action, optType, spotPrice);
+        const atmStrike = strikePlan.atmStrike;
+        const strike = strikePlan.strike;
+        const instrument = strikePlan.instrument;
 
         const atm50 = Math.round(Number(spotPrice || 0) / 50) * 50;
         const primaryOptType = (optType === 'CE' || optType === 'PE') ? optType : (isBull ? 'CE' : 'PE');
@@ -24125,6 +24535,7 @@
         updateTvToolsUI();
         updateCandleStyleUI();
         updateChartBasisUI();
+        if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
         const toiStrikesList = document.getElementById('toi-strikes-list');
