@@ -419,8 +419,25 @@
                         <span id="candle-timer-tf2-label" class="text-purple-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">C2 (15M):</span>
                         <span id="candle-timer-countdown2" class="font-mono font-black text-purple-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--</span>
                     </div>
+                    <span id="candle-timer-divider2" class="text-slate-600 font-bold text-base leading-none">|</span>
+                    <div class="flex items-baseline gap-1.5" title="Current IST Time">
+                        <span class="text-amber-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">TIME:</span>
+                        <span id="candle-timer-current-time" class="font-mono font-black text-amber-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--:--</span>
+                    </div>
                 </div>
             </div>
+        </div>
+
+        <!-- 2.5 Common 30m Opening Range Mid-Price Lines Dropdown (Before Quant Levels) -->
+        <div class="flex items-center shrink-0">
+            <button id="btn-or-mid-dropdown" type="button" onclick="toggleOrMidDropdown(event)"
+                    title="Common 30m Opening Range Mid-Price Lines (09:15–09:45 & 09:30–10:00) applied to both charts"
+                    class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-[#141b2d] border-amber-500/50 hover:border-amber-400 hover:bg-amber-950/30 cursor-pointer text-amber-200 shadow-xs">
+                <span>📏</span>
+                <span class="text-slate-300">Mid:</span>
+                <span id="or-mid-btn-badge" class="font-extrabold text-gray-400">OFF</span>
+                <span class="text-[8px] text-slate-400">▼</span>
+            </button>
         </div>
 
         <!-- 3. Right: Institutional Quant Levels -->
@@ -619,7 +636,7 @@
                                 <button type="button" onclick="cycleWeightageFibMode()" id="w-tv-fib" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="Fibonacci Retracement (Auto / Manual / Off)">
                                     Fib
                                 </button>
-                                <button type="button" onclick="cycleWeightageSuperTrendMode()" id="w-tv-st" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="SuperTrend Indicator (10,3 / 10,2 / Off)">
+                                <button type="button" onclick="cycleWeightageSuperTrendMode()" id="w-tv-st" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="SuperTrend Indicator (10,3 / 10,2 / TV / Off)">
                                     ST
                                 </button>
                                 <button type="button" onclick="toggleWeightageVwapMode()" id="w-tv-vwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs" title="Thick VWAP Line (On / Off)">
@@ -1056,7 +1073,7 @@
                                 <button type="button" onclick="cycleOptionsFibMode()" id="o-tv-fib" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="Fibonacci Retracement (Auto / Manual / Off)">
                                     Fib
                                 </button>
-                                <button type="button" onclick="cycleOptionsSuperTrendMode()" id="o-tv-st" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="SuperTrend Indicator (10,3 / 10,2 / Off)">
+                                <button type="button" onclick="cycleOptionsSuperTrendMode()" id="o-tv-st" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="SuperTrend Indicator (10,3 / 10,2 / TV / Off)">
                                     ST
                                 </button>
                                 <button type="button" onclick="toggleOptionsVwapMode()" id="o-tv-vwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs" title="Thick VWAP Line (On / Off)">
@@ -1894,6 +1911,32 @@
                 </div>
             </div>
 
+            <!-- 30m Opening Range Mid-Price Lines (Common to Both Charts) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#141926] border border-amber-900/40 text-xs">
+                <div class="flex items-center gap-2">
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="cfg-or-mid-enabled" class="sr-only peer" checked>
+                        <div class="w-8 h-4 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                    <div>
+                        <div class="font-bold text-amber-300 text-[11px]">📏 30m Opening Range Mid-Lines (Common)</div>
+                        <div class="text-[9.5px] text-gray-400">Half-hour High/Low average price line on both charts</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 font-mono text-[11px]">
+                    <label class="flex items-center gap-1.5 cursor-pointer text-amber-300">
+                        <input type="checkbox" id="cfg-or-mid-915" class="accent-amber-500 cursor-pointer">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+                        <span>09:15–09:45</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-pink-300">
+                        <input type="checkbox" id="cfg-or-mid-930" class="accent-pink-500 cursor-pointer">
+                        <span class="w-2 h-2 rounded-full bg-pink-500 inline-block"></span>
+                        <span>09:30–10:00</span>
+                    </label>
+                </div>
+            </div>
+
             <!-- Tab Switcher (5 Split Sections) -->
             <div class="flex items-center gap-1.5 p-1 bg-[#131722] rounded-lg border border-gray-800 text-xs font-semibold">
                 <button type="button" class="alarm-tab-btn flex-1 py-1.5 px-2 rounded-md transition text-center cursor-pointer bg-blue-600 text-white font-bold" data-tab="stocks">
@@ -2650,6 +2693,54 @@
                     Save &amp; Apply
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- ════════════ COMMON 30M OPENING RANGE MID-PRICE DROPDOWN ════════════ -->
+    <div id="or-mid-dropdown-menu" class="fixed z-50 hidden bg-[#131722]/98 backdrop-blur-md border border-amber-500/50 rounded-xl shadow-2xl p-2.5 w-[290px] text-xs text-gray-200 font-sans select-none">
+        <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-gray-800">
+            <span class="font-bold text-amber-300 text-[11px] flex items-center gap-1">
+                <span>📏</span>
+                <span>30m Index Mid-Price Lines</span>
+            </span>
+            <span id="or-mid-menu-status" class="text-[9.5px] font-mono px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/40">ENABLED</span>
+        </div>
+
+        <div id="or-mid-disabled-notice" class="hidden mb-2 p-2 rounded bg-rose-950/50 border border-rose-500/40 text-[10px] text-rose-200 flex items-center justify-between gap-2">
+            <span>Disabled in Settings</span>
+            <button type="button" onclick="enableOrMidFromDropdown()" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold text-[9.5px] cursor-pointer">Enable</button>
+        </div>
+
+        <div class="space-y-1.5">
+            <!-- Item 1: 09:15 - 09:45 -->
+            <button type="button" id="or-mid-opt-915" onclick="toggleOrMidWindow('915')"
+                    class="w-full text-left p-2 rounded-lg border border-gray-800 bg-[#1a1e29] hover:border-amber-500/60 transition cursor-pointer flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2">
+                    <span id="or-mid-chk-915" class="mt-0.5 w-3.5 h-3.5 rounded border border-amber-500/70 flex items-center justify-center text-[9px] font-bold text-amber-300 bg-transparent"></span>
+                    <div>
+                        <div class="font-bold text-amber-300 text-[11px] flex items-center gap-1.5">
+                            <span class="w-2.5 h-0.5 bg-amber-400 inline-block rounded"></span>
+                            <span>09:15 (09:15 – 09:45)</span>
+                        </div>
+                        <div id="or-mid-info-915" class="text-[10px] font-mono text-gray-400 mt-0.5">Waiting for candles...</div>
+                    </div>
+                </div>
+            </button>
+
+            <!-- Item 2: 09:30 - 10:00 -->
+            <button type="button" id="or-mid-opt-930" onclick="toggleOrMidWindow('930')"
+                    class="w-full text-left p-2 rounded-lg border border-gray-800 bg-[#1a1e29] hover:border-pink-500/60 transition cursor-pointer flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2">
+                    <span id="or-mid-chk-930" class="mt-0.5 w-3.5 h-3.5 rounded border border-pink-500/70 flex items-center justify-center text-[9px] font-bold text-pink-300 bg-transparent"></span>
+                    <div>
+                        <div class="font-bold text-pink-300 text-[11px] flex items-center gap-1.5">
+                            <span class="w-2.5 h-0.5 bg-pink-400 inline-block rounded"></span>
+                            <span>09:30 (09:30 – 10:00)</span>
+                        </div>
+                        <div id="or-mid-info-930" class="text-[10px] font-mono text-gray-400 mt-0.5">Waiting for candles...</div>
+                    </div>
+                </div>
+            </button>
         </div>
     </div>
 
@@ -3912,9 +4003,14 @@
                                 🎯 STANDARD
                             </span>
                         </div>
-                        <span id="at-status-badge" class="px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold bg-sky-950 text-sky-300 border border-sky-800">
-                            ACTIVE
-                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <span id="at-opt-caution-badge" class="hidden px-2 py-0.5 rounded text-[10px] font-mono font-black bg-amber-950/90 text-amber-300 border border-amber-500/70 animate-pulse" title="Opposing Option Flow detected — consider trailing SL manually">
+                                ⚠️ OPPOSITE OPT FLOW
+                            </span>
+                            <span id="at-status-badge" class="px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold bg-sky-950 text-sky-300 border border-sky-800">
+                                ACTIVE
+                            </span>
+                        </div>
                     </div>
 
                     <!-- Overall Full-Width Trade Journey Meter (SL -> Entry -> T1 -> T2 -> T3) -->
@@ -3931,33 +4027,38 @@
                         </div>
 
                         <!-- Track + Checkpoints + Live Needle -->
-                        <div class="relative pt-10 pb-6 px-2">
+                        <div class="relative pt-11 pb-10 px-2">
                             <div class="relative h-3.5 rounded-full bg-[#090d16] border border-slate-700 overflow-hidden">
                                 <div id="at-meter-fill" class="h-full bg-gradient-to-r from-rose-500 via-sky-500 to-emerald-400 transition-all duration-300" style="width: 25%;"></div>
                             </div>
 
                             <!-- SL Pin placed ABOVE the track so it never overlaps ENTRY / T1 / T2 below -->
-                            <div id="at-pin-sl" class="absolute top-4 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10" style="left: 0%;">
+                            <div id="at-pin-sl" class="absolute top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10" style="left: 0%;">
                                 <span id="at-pin-sl-lbl" class="mb-0.5 px-1.5 py-0.2 rounded bg-rose-950/95 border border-rose-500/80 text-[9.5px] font-black text-rose-300 whitespace-nowrap shadow">🛡️ SL (Base)</span>
+                                <span id="at-pin-sl-opt" class="mb-0.5 text-[9px] font-bold text-rose-300/95 whitespace-nowrap">₹--</span>
                                 <div class="w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white shadow"></div>
                             </div>
 
                             <!-- Target & Entry Checkpoints BELOW the track -->
-                            <div id="at-pin-entry" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 25%;">
+                            <div id="at-pin-entry" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 25%;">
                                 <div class="w-3.5 h-3.5 rounded-full bg-slate-300 border-2 border-slate-900 shadow"></div>
                                 <span class="mt-1 text-[10px] font-bold text-gray-300 whitespace-nowrap">ENTRY</span>
+                                <span id="at-pin-entry-opt" class="text-[9px] font-bold text-amber-300 whitespace-nowrap">₹--</span>
                             </div>
-                            <div id="at-pin-t1" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 50%;">
+                            <div id="at-pin-t1" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 50%;">
                                 <div id="at-dot-t1" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-emerald-400 shadow"></div>
                                 <span id="at-lbl-t1" class="mt-1 text-[10px] font-bold text-emerald-300 whitespace-nowrap">T1</span>
+                                <span id="at-pin-t1-opt" class="text-[9px] font-bold text-emerald-300/95 whitespace-nowrap">₹--</span>
                             </div>
-                            <div id="at-pin-t2" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 75%;">
+                            <div id="at-pin-t2" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 75%;">
                                 <div id="at-dot-t2" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-cyan-400 shadow"></div>
                                 <span id="at-lbl-t2" class="mt-1 text-[10px] font-bold text-cyan-300 whitespace-nowrap">T2</span>
+                                <span id="at-pin-t2-opt" class="text-[9px] font-bold text-cyan-300/95 whitespace-nowrap">₹--</span>
                             </div>
-                            <div id="at-pin-t3" class="absolute top-10 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 100%;">
+                            <div id="at-pin-t3" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 100%;">
                                 <div id="at-dot-t3" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-amber-400 shadow"></div>
                                 <span id="at-lbl-t3" class="mt-1 text-[10px] font-bold text-amber-300 whitespace-nowrap">T3</span>
+                                <span id="at-pin-t3-opt" class="text-[9px] font-bold text-amber-300/95 whitespace-nowrap">₹--</span>
                             </div>
 
                             <!-- Live Movable Spot Needle -->
@@ -4087,6 +4188,7 @@
                                     <span id="at-sl-pct" class="text-xs font-black text-rose-400">0%</span>
                                 </div>
                                 <div id="at-sl-val" class="text-base sm:text-lg font-black text-rose-400 leading-tight">24,142.50</div>
+                                <div id="at-sl-opt-sub" class="text-[11px] font-bold text-rose-300/90 leading-none"></div>
                                 <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
                                     <div id="at-sl-bar" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%;"></div>
                                 </div>
@@ -4103,6 +4205,7 @@
                                     <span id="at-t1-pct" class="text-xs font-black text-emerald-400">0%</span>
                                 </div>
                                 <div id="at-t1-val" class="text-base sm:text-lg font-black text-white leading-tight whitespace-nowrap">--</div>
+                                <div id="at-t1-opt-sub" class="text-[11px] font-bold text-emerald-300/90 leading-none"></div>
                                 <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
                                     <div id="at-t1-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
                                 </div>
@@ -4119,6 +4222,7 @@
                                     <span id="at-t2-pct" class="text-xs font-black text-cyan-400">0%</span>
                                 </div>
                                 <div id="at-t2-val" class="text-base sm:text-lg font-black text-white leading-tight whitespace-nowrap">--</div>
+                                <div id="at-t2-opt-sub" class="text-[11px] font-bold text-cyan-300/90 leading-none"></div>
                                 <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
                                     <div id="at-t2-bar" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%;"></div>
                                 </div>
@@ -4135,6 +4239,7 @@
                                     <span id="at-t3-pct" class="text-xs font-black text-amber-400">0%</span>
                                 </div>
                                 <div id="at-t3-val" class="text-base sm:text-lg font-black text-white leading-tight whitespace-nowrap">--</div>
+                                <div id="at-t3-opt-sub" class="text-[11px] font-bold text-amber-300/90 leading-none"></div>
                                 <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
                                     <div id="at-t3-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%;"></div>
                                 </div>
@@ -5024,6 +5129,7 @@
         updateChartBasisUI();
         drawWeightageOrderFlowLines();
         drawMultiDayOrderFlowLines();
+        if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
         reloadChart1Weightage();
     }
     window.setChart1CandleBasis = setChart1CandleBasis;
@@ -5035,6 +5141,7 @@
         updateChartBasisUI();
         drawOptionsOrderFlowLines();
         drawMultiDayOrderFlowLines();
+        if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
         reloadChart2Options();
     }
     window.setChart2CandleBasis = setChart2CandleBasis;
@@ -5280,7 +5387,12 @@
         ofLineStyleYesterday: 'solid',  // 'solid', 'dashed', 'dotted'
         ofLineStyleToday: 'dashed',     // 'dashed', 'solid', 'dotted'
         ofRankBy: 'cumulative',         // 'cumulative' (default) or 'peak'
-        ofCalibration: 'spot'           // 'spot' (calibrated to spot index) or 'future' (raw future levels)
+        ofCalibration: 'spot',          // 'spot' (calibrated to spot index) or 'future' (raw future levels)
+
+        // 7. Common 30m Opening Range Mid-Price Lines (09:15-09:45 & 09:30-10:00)
+        openingRangeMidEnabled: true,
+        openingRangeMid915: false,
+        openingRangeMid930: false
     };
 
     let alarmSettings = { ...defaultAlarmSettings };
@@ -5314,11 +5426,13 @@
     let wCandleSeries = null;
     let wStBullSeries = null;
     let wStBearSeries = null;
+    let wStFillPrimitive = null;
     let wVwapSeries = null;
     let oChart = null;
     let oCandleSeries = null;
     let oStBullSeries = null;
     let oStBearSeries = null;
+    let oStFillPrimitive = null;
     let oVwapSeries = null;
     let toiChartInstance = null;
     let buildupChartInstance = null;
@@ -5346,14 +5460,14 @@
 
     // Decoupled TradingView Dock & Overlay Settings per chart
     let wTvSettings = {
-        superTrend: localStorage.getItem('nifty_unified_w_st_mode') || 'off', // 'off', '10_3', '10_2'
+        superTrend: localStorage.getItem('nifty_unified_w_st_mode') || 'off', // 'off', '10_3', '10_2', 'tv'
         vwap: localStorage.getItem('nifty_unified_w_vwap_mode') || 'on', // 'on', 'off'
         fibMode: localStorage.getItem('nifty_unified_w_fib_mode') || 'off', // 'off', 'auto', 'manual'
         manualFibPoints: JSON.parse(localStorage.getItem('nifty_unified_w_manual_fib') || 'null'),
         manualHLines: JSON.parse(localStorage.getItem('nifty_unified_w_manual_hlines') || '[]'),
     };
     let oTvSettings = {
-        superTrend: localStorage.getItem('nifty_unified_o_st_mode') || 'off', // 'off', '10_3', '10_2'
+        superTrend: localStorage.getItem('nifty_unified_o_st_mode') || 'off', // 'off', '10_3', '10_2', 'tv'
         vwap: localStorage.getItem('nifty_unified_o_vwap_mode') || 'on', // 'on', 'off'
         fibMode: localStorage.getItem('nifty_unified_o_fib_mode') || 'off', // 'off', 'auto', 'manual'
         manualFibPoints: JSON.parse(localStorage.getItem('nifty_unified_o_manual_fib') || 'null'),
@@ -7923,6 +8037,7 @@
         let next = 'off';
         if (cur === 'off') next = '10_3';
         else if (cur === '10_3') next = '10_2';
+        else if (cur === '10_2') next = 'tv';
         else next = 'off';
 
         wTvSettings.superTrend = next;
@@ -7939,6 +8054,7 @@
         let next = 'off';
         if (cur === 'off') next = '10_3';
         else if (cur === '10_3') next = '10_2';
+        else if (cur === '10_2') next = 'tv';
         else next = 'off';
 
         oTvSettings.superTrend = next;
@@ -8359,6 +8475,9 @@
             } else if (wTvSettings.superTrend === '10_2') {
                 wStBadge.textContent = '10, 2';
                 wStBadge.className = 'font-mono text-cyan-300 font-extrabold';
+            } else if (wTvSettings.superTrend === 'tv') {
+                wStBadge.textContent = 'TV';
+                wStBadge.className = 'font-mono text-teal-300 font-extrabold';
             } else {
                 wStBadge.textContent = 'OFF';
                 wStBadge.className = 'font-mono text-gray-500 font-extrabold';
@@ -8373,6 +8492,9 @@
             } else if (oTvSettings.superTrend === '10_2') {
                 oStBadge.textContent = '10, 2';
                 oStBadge.className = 'font-mono text-cyan-300 font-extrabold';
+            } else if (oTvSettings.superTrend === 'tv') {
+                oStBadge.textContent = 'TV';
+                oStBadge.className = 'font-mono text-teal-300 font-extrabold';
             } else {
                 oStBadge.textContent = 'OFF';
                 oStBadge.className = 'font-mono text-gray-500 font-extrabold';
@@ -8426,7 +8548,21 @@
         if (wBtnHline) wBtnHline.className = (wActiveTvTool === 'hline') ? toolClasses.active : toolClasses.inactive;
         if (wBtnMeasure) wBtnMeasure.className = (wActiveTvTool === 'measure') ? toolClasses.active : toolClasses.inactive;
         if (wBtnFib) wBtnFib.className = (wActiveTvTool === 'fib_manual' || wTvSettings.fibMode !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-violet-200 bg-violet-900/80 border border-violet-500/50 font-mono text-[9px] font-black cursor-pointer' : toolClasses.inactive;
-        if (wBtnSt) wBtnSt.className = (wTvSettings.superTrend !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-900/80 border border-amber-500/50 font-mono text-[9px] font-black cursor-pointer' : toolClasses.inactive;
+        if (wBtnSt) {
+            if (wTvSettings.superTrend === 'tv') {
+                wBtnSt.textContent = 'TV';
+                wBtnSt.className = 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-emerald-200 bg-emerald-900/80 border border-emerald-500/60 font-mono text-[9px] font-black cursor-pointer';
+                wBtnSt.title = 'SuperTrend: TradingView (10,3) — Click to turn Off';
+            } else if (wTvSettings.superTrend !== 'off') {
+                wBtnSt.textContent = 'ST';
+                wBtnSt.className = 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-900/80 border border-amber-500/50 font-mono text-[9px] font-black cursor-pointer';
+                wBtnSt.title = `SuperTrend: ${wTvSettings.superTrend === '10_2' ? '10,2' : '10,3'} — Click to cycle`;
+            } else {
+                wBtnSt.textContent = 'ST';
+                wBtnSt.className = toolClasses.inactive + ' font-mono text-[9px] font-black';
+                wBtnSt.title = 'SuperTrend Indicator (10,3 / 10,2 / TV / Off)';
+            }
+        }
         if (wBtnVwap) wBtnVwap.className = (wTvSettings.vwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs' : toolClasses.inactive;
 
         // Row 2 dock
@@ -8441,7 +8577,21 @@
         if (oBtnHline) oBtnHline.className = (oActiveTvTool === 'hline') ? toolClasses.active : toolClasses.inactive;
         if (oBtnMeasure) oBtnMeasure.className = (oActiveTvTool === 'measure') ? toolClasses.active : toolClasses.inactive;
         if (oBtnFib) oBtnFib.className = (oActiveTvTool === 'fib_manual' || oTvSettings.fibMode !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-violet-200 bg-violet-900/80 border border-violet-500/50 font-mono text-[9px] font-black cursor-pointer' : toolClasses.inactive;
-        if (oBtnSt) oBtnSt.className = (oTvSettings.superTrend !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-900/80 border border-amber-500/50 font-mono text-[9px] font-black cursor-pointer' : toolClasses.inactive;
+        if (oBtnSt) {
+            if (oTvSettings.superTrend === 'tv') {
+                oBtnSt.textContent = 'TV';
+                oBtnSt.className = 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-emerald-200 bg-emerald-900/80 border border-emerald-500/60 font-mono text-[9px] font-black cursor-pointer';
+                oBtnSt.title = 'SuperTrend: TradingView (10,3) — Click to turn Off';
+            } else if (oTvSettings.superTrend !== 'off') {
+                oBtnSt.textContent = 'ST';
+                oBtnSt.className = 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-900/80 border border-amber-500/50 font-mono text-[9px] font-black cursor-pointer';
+                oBtnSt.title = `SuperTrend: ${oTvSettings.superTrend === '10_2' ? '10,2' : '10,3'} — Click to cycle`;
+            } else {
+                oBtnSt.textContent = 'ST';
+                oBtnSt.className = toolClasses.inactive + ' font-mono text-[9px] font-black';
+                oBtnSt.title = 'SuperTrend Indicator (10,3 / 10,2 / TV / Off)';
+            }
+        }
         if (oBtnVwap) oBtnVwap.className = (oTvSettings.vwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs' : toolClasses.inactive;
 
         updateTvHint();
@@ -8534,20 +8684,229 @@
         return { bull, bear, flips };
     }
 
+    // ── TradingView SuperTrend (ta.supertrend with whitespace line breaks & fill) ──
+    class SuperTrendFillPrimitive {
+        constructor() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+            this._points = [];
+        }
+        attached({ chart, series, requestUpdate }) {
+            this._chart = chart;
+            this._series = series;
+            this._requestUpdate = requestUpdate;
+        }
+        detached() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+        }
+        setData(points) {
+            this._points = Array.isArray(points) ? points : [];
+            if (this._requestUpdate) this._requestUpdate();
+        }
+        paneViews() {
+            const self = this;
+            return [{
+                zOrder() { return 'bottom'; },
+                renderer() {
+                    return {
+                        draw(target) {
+                            if (!self._chart || !self._series || self._points.length < 2) return;
+                            try {
+                                target.useBitmapCoordinateSpace(scope => {
+                                    const ctx = scope.context;
+                                    const hRatio = scope.horizontalPixelRatio || 1;
+                                    const vRatio = scope.verticalPixelRatio || 1;
+                                    const timeScale = self._chart.timeScale();
+
+                                    let run = [];
+                                    let runTrend = null;
+
+                                    const flushRun = () => {
+                                        if (run.length === 0) {
+                                            runTrend = null;
+                                            return;
+                                        }
+                                        ctx.save();
+                                        if (run.length >= 2) {
+                                            ctx.beginPath();
+                                            ctx.moveTo(run[0].x, run[0].yMid);
+                                            for (let k = 1; k < run.length; k++) {
+                                                ctx.lineTo(run[k].x, run[k].yMid);
+                                            }
+                                            for (let k = run.length - 1; k >= 0; k--) {
+                                                ctx.lineTo(run[k].x, run[k].ySt);
+                                            }
+                                            ctx.closePath();
+                                            ctx.fillStyle = runTrend === 1
+                                                ? 'rgba(16, 185, 129, 0.14)'
+                                                : 'rgba(239, 68, 68, 0.14)';
+                                            ctx.fill();
+
+                                            ctx.beginPath();
+                                            ctx.moveTo(run[0].x, run[0].ySt);
+                                            for (let k = 1; k < run.length; k++) {
+                                                ctx.lineTo(run[k].x, run[k].ySt);
+                                            }
+                                            ctx.strokeStyle = runTrend === 1 ? '#10b981' : '#ef4444';
+                                            ctx.lineWidth = Math.max(1.5, 2 * hRatio);
+                                            ctx.lineJoin = 'round';
+                                            ctx.lineCap = 'round';
+                                            ctx.stroke();
+                                        } else {
+                                            ctx.fillStyle = runTrend === 1 ? '#10b981' : '#ef4444';
+                                            ctx.beginPath();
+                                            ctx.arc(run[0].x, run[0].ySt, Math.max(1.5, 1.5 * hRatio), 0, Math.PI * 2);
+                                            ctx.fill();
+                                        }
+                                        ctx.restore();
+                                        run = [];
+                                        runTrend = null;
+                                    };
+
+                                    for (let i = 0; i < self._points.length; i++) {
+                                        const pt = self._points[i];
+                                        const xCoord = timeScale.timeToCoordinate(pt.time);
+                                        const yStCoord = self._series.priceToCoordinate(pt.stVal);
+                                        const yMidCoord = self._series.priceToCoordinate(pt.midVal);
+                                        if (xCoord === null || yStCoord === null || yMidCoord === null) {
+                                            flushRun();
+                                            continue;
+                                        }
+                                        if (runTrend !== null && pt.trend !== runTrend) {
+                                            flushRun();
+                                        }
+                                        runTrend = pt.trend;
+                                        run.push({
+                                            x: xCoord * hRatio,
+                                            ySt: yStCoord * vRatio,
+                                            yMid: yMidCoord * vRatio,
+                                        });
+                                    }
+                                    flushRun();
+                                });
+                            } catch (e) {}
+                        }
+                    };
+                }
+            }];
+        }
+    }
+
+    function calculateTradingViewSuperTrend(candles, period = 10, multiplier = 3) {
+        if (!candles || candles.length < period) return { bull: [], bear: [], fillPoints: [] };
+
+        const tr = [];
+        for (let i = 0; i < candles.length; i++) {
+            const c = candles[i];
+            if (i === 0) {
+                tr.push(c.high - c.low);
+            } else {
+                const prev = candles[i - 1];
+                tr.push(Math.max(c.high - c.low, Math.abs(c.high - prev.close), Math.abs(c.low - prev.close)));
+            }
+        }
+
+        const atr = [];
+        let sumTr = 0;
+        for (let i = 0; i < period; i++) sumTr += tr[i];
+        let prevAtr = sumTr / period;
+        atr[period - 1] = prevAtr;
+        for (let i = period; i < candles.length; i++) {
+            prevAtr = (prevAtr * (period - 1) + tr[i]) / period;
+            atr[i] = prevAtr;
+        }
+
+        const bull = [];
+        const bear = [];
+        const fillPoints = [];
+
+        let prevUpper = null;
+        let prevLower = null;
+        let prevTrend = 1;
+
+        for (let i = 0; i < candles.length; i++) {
+            const c = candles[i];
+            const t = Number(c.time || c.timestamp);
+            if (i < period - 1) {
+                bull.push({ time: t });
+                bear.push({ time: t });
+                continue;
+            }
+
+            const curAtr = atr[i];
+            const hl2 = (c.high + c.low) / 2;
+            const basicUpper = hl2 + (multiplier * curAtr);
+            const basicLower = hl2 - (multiplier * curAtr);
+
+            let upper = basicUpper;
+            let lower = basicLower;
+
+            if (prevUpper !== null && prevLower !== null) {
+                const prevC = candles[i - 1];
+                lower = (basicLower > prevLower || prevC.close < prevLower) ? basicLower : prevLower;
+                upper = (basicUpper < prevUpper || prevC.close > prevUpper) ? basicUpper : prevUpper;
+            }
+
+            let trend = prevTrend;
+            if (prevUpper === null) {
+                trend = (c.close < lower) ? -1 : 1;
+            } else if (prevTrend === -1) {
+                trend = (c.close > upper) ? 1 : -1;
+            } else {
+                trend = (c.close < lower) ? -1 : 1;
+            }
+
+            const val = Number(((trend === 1) ? lower : upper).toFixed(2));
+            if (trend === 1) {
+                bull.push({ time: t, value: val });
+                bear.push({ time: t });
+            } else {
+                bear.push({ time: t, value: val });
+                bull.push({ time: t });
+            }
+
+            fillPoints.push({
+                time: t,
+                trend,
+                stVal: val,
+                midVal: (Number(c.open) + Number(c.close)) / 2,
+            });
+
+            prevUpper = upper;
+            prevLower = lower;
+            prevTrend = trend;
+        }
+
+        return { bull, bear, fillPoints };
+    }
+
     function renderWeightageSuperTrend() {
         if (!wStBullSeries || !wStBearSeries) return;
         const mode = wTvSettings.superTrend;
         if (mode === 'off') {
             wStBullSeries.setData([]);
             wStBearSeries.setData([]);
+            if (wStFillPrimitive) wStFillPrimitive.setData([]);
             return;
         }
-        const mult = (mode === '10_2') ? 2 : 3;
         const allCandles = (wCandleStyle === 'heikin_ashi' && window._unifiedHaCandles && window._unifiedHaCandles.length > 0)
             ? window._unifiedHaCandles
             : (window._unifiedAllCandles || []);
         if (allCandles.length < 10) return;
 
+        if (mode === 'tv') {
+            const st = calculateTradingViewSuperTrend(allCandles, 10, 3);
+            wStBullSeries.setData([]);
+            wStBearSeries.setData([]);
+            if (wStFillPrimitive) wStFillPrimitive.setData(st.fillPoints);
+            return;
+        }
+
+        if (wStFillPrimitive) wStFillPrimitive.setData([]);
+        const mult = (mode === '10_2') ? 2 : 3;
         const st = calculateSuperTrend(allCandles, 10, mult);
         wStBullSeries.setData(st.bull);
         wStBearSeries.setData(st.bear);
@@ -8559,14 +8918,24 @@
         if (mode === 'off') {
             oStBullSeries.setData([]);
             oStBearSeries.setData([]);
+            if (oStFillPrimitive) oStFillPrimitive.setData([]);
             return;
         }
-        const mult = (mode === '10_2') ? 2 : 3;
         const allCandles = (oCandleStyle === 'heikin_ashi' && window._unifiedOptionsHaCandles && window._unifiedOptionsHaCandles.length > 0)
             ? window._unifiedOptionsHaCandles
             : (window._unifiedOptionsCandles || []);
         if (allCandles.length < 10) return;
 
+        if (mode === 'tv') {
+            const st = calculateTradingViewSuperTrend(allCandles, 10, 3);
+            oStBullSeries.setData([]);
+            oStBearSeries.setData([]);
+            if (oStFillPrimitive) oStFillPrimitive.setData(st.fillPoints);
+            return;
+        }
+
+        if (oStFillPrimitive) oStFillPrimitive.setData([]);
+        const mult = (mode === '10_2') ? 2 : 3;
         const st = calculateSuperTrend(allCandles, 10, mult);
         oStBullSeries.setData(st.bull);
         oStBearSeries.setData(st.bear);
@@ -9032,6 +9401,7 @@
     function drawQuantPriceLines() {
         drawWeightageQuantLines();
         drawOptionsQuantLines();
+        if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
     }
     window.drawQuantPriceLines = drawQuantPriceLines;
 
@@ -9040,6 +9410,306 @@
         clearOptionsQuantLines();
     }
     window.clearQuantPriceLines = clearQuantPriceLines;
+
+    // ── Common 30m Opening Range Mid-Price Lines (09:15–09:45 & 09:30–10:00) ──
+    window._orMidPriceLinesW = [];
+    window._orMidPriceLinesO = [];
+    window._orMid5mCache = { spot: {}, future: {} };
+    window._orMid5mPending = { spot: {}, future: {} };
+
+    function getOrMidCandleTimeStr(c) {
+        if (!c) return '';
+        if (c.time_str && /^\d{2}:\d{2}/.test(String(c.time_str))) {
+            return String(c.time_str).slice(0, 5);
+        }
+        const ts = Number(c.time || c.timestamp || 0);
+        if (!ts || isNaN(ts)) return '';
+        const d = new Date((ts - 19800) * 1000);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getOrMidCandles(basis = 'spot') {
+        const b = (basis === 'future') ? 'future' : 'spot';
+        const sub30Tfs = ['1m', '3m', '5m', '15m'];
+        const curWBasis = (typeof wChartBasis !== 'undefined' && wChartBasis === 'future') ? 'future' : 'spot';
+        const curOBasis = (typeof oChartBasis !== 'undefined' && oChartBasis === 'future') ? 'future' : 'spot';
+
+        if (curWBasis === b && sub30Tfs.includes(wTimeframe) && Array.isArray(window._unifiedTodayCandles) && window._unifiedTodayCandles.length > 0) {
+            return window._unifiedTodayCandles;
+        }
+        if (curOBasis === b && sub30Tfs.includes(oTimeframe) && Array.isArray(window._unifiedOptionsTodayCandles) && window._unifiedOptionsTodayCandles.length > 0) {
+            return window._unifiedOptionsTodayCandles;
+        }
+        const dateKey = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '';
+        if (!dateKey) return [];
+        if (Array.isArray(window._orMid5mCache[b][dateKey]) && window._orMid5mCache[b][dateKey].length > 0) {
+            return window._orMid5mCache[b][dateKey];
+        }
+        if (!window._orMid5mPending[b][dateKey]) {
+            window._orMid5mPending[b][dateKey] = fetch(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(dateKey)}&interval=5&basis=${b}&_t=${Date.now()}`)
+                .then(r => r.json())
+                .then(res => {
+                    const raw = res?.candles || res?.nifty_candles || [];
+                    window._orMid5mCache[b][dateKey] = raw.map(c => ({
+                        time: Number(c.time || c.timestamp),
+                        open: Number(c.open),
+                        high: Number(c.high),
+                        low: Number(c.low),
+                        close: Number(c.close),
+                        time_str: c.time_str,
+                    })).filter(c => c.time && !isNaN(c.high) && !isNaN(c.low));
+                    delete window._orMid5mPending[b][dateKey];
+                    const replayTime = (typeof isBarReplayMode === 'boolean' && isBarReplayMode && Array.isArray(window._lastReplayArgs)) ? window._lastReplayArgs[1] : null;
+                    drawOpeningRangeMidLines(replayTime);
+                })
+                .catch(() => {
+                    delete window._orMid5mPending[b][dateKey];
+                });
+        }
+        return [];
+    }
+
+    function computeOpeningRangeWindowStats(candles, startStr, endStr, maxTimeStr = null) {
+        if (!Array.isArray(candles) || candles.length === 0) return null;
+        let high = -Infinity;
+        let low = Infinity;
+        let count = 0;
+        for (let i = 0; i < candles.length; i++) {
+            const c = candles[i];
+            const t = getOrMidCandleTimeStr(c);
+            if (!t) continue;
+            if (t < startStr || t >= endStr) continue;
+            if (maxTimeStr && t > maxTimeStr) continue;
+            const h = Number(c.high);
+            const l = Number(c.low);
+            if (isNaN(h) || isNaN(l)) continue;
+            if (h > high) high = h;
+            if (l < low) low = l;
+            count++;
+        }
+        if (count === 0 || !isFinite(high) || !isFinite(low)) return null;
+        return {
+            high,
+            low,
+            mid: (high + low) / 2,
+            count,
+        };
+    }
+
+    function clearOpeningRangeMidLines() {
+        if (wCandleSeries && Array.isArray(window._orMidPriceLinesW)) {
+            window._orMidPriceLinesW.forEach(line => {
+                try { wCandleSeries.removePriceLine(line); } catch (e) {}
+            });
+        }
+        window._orMidPriceLinesW = [];
+        if (oCandleSeries && Array.isArray(window._orMidPriceLinesO)) {
+            window._orMidPriceLinesO.forEach(line => {
+                try { oCandleSeries.removePriceLine(line); } catch (e) {}
+            });
+        }
+        window._orMidPriceLinesO = [];
+    }
+    window.clearOpeningRangeMidLines = clearOpeningRangeMidLines;
+
+    function updateOrMidDropdownUI(stats915 = null, stats930 = null, basisLabel = 'spot') {
+        const masterEnabled = alarmSettings.openingRangeMidEnabled !== false;
+        const on915 = Boolean(alarmSettings.openingRangeMid915);
+        const on930 = Boolean(alarmSettings.openingRangeMid930);
+
+        const badge = document.getElementById('or-mid-btn-badge');
+        const btn = document.getElementById('btn-or-mid-dropdown');
+        if (badge && btn) {
+            if (!masterEnabled) {
+                badge.textContent = 'DISABLED';
+                badge.className = 'font-extrabold text-rose-400';
+                btn.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-[#141b2d] border-gray-700 hover:border-gray-500 cursor-pointer text-gray-400 shadow-xs';
+            } else if (on915 && on930) {
+                badge.textContent = '9:15 + 9:30';
+                badge.className = 'font-extrabold text-emerald-300';
+                btn.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-amber-950/50 border-amber-400/70 hover:bg-amber-950/70 cursor-pointer text-amber-200 shadow-xs';
+            } else if (on915) {
+                badge.textContent = '9:15';
+                badge.className = 'font-extrabold text-amber-300';
+                btn.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-amber-950/50 border-amber-500/70 hover:bg-amber-950/70 cursor-pointer text-amber-200 shadow-xs';
+            } else if (on930) {
+                badge.textContent = '9:30';
+                badge.className = 'font-extrabold text-pink-300';
+                btn.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-pink-950/40 border-pink-500/70 hover:bg-pink-950/60 cursor-pointer text-pink-200 shadow-xs';
+            } else {
+                badge.textContent = 'OFF';
+                badge.className = 'font-extrabold text-gray-400';
+                btn.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-[#141b2d] border-amber-500/40 hover:border-amber-400 hover:bg-amber-950/30 cursor-pointer text-slate-300 shadow-xs';
+            }
+        }
+
+        const menuStatus = document.getElementById('or-mid-menu-status');
+        const disabledNotice = document.getElementById('or-mid-disabled-notice');
+        if (menuStatus) {
+            menuStatus.textContent = masterEnabled ? 'ENABLED' : 'DISABLED';
+            menuStatus.className = masterEnabled
+                ? 'text-[9.5px] font-mono px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/40'
+                : 'text-[9.5px] font-mono px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 border border-rose-600/40';
+        }
+        if (disabledNotice) {
+            disabledNotice.classList.toggle('hidden', masterEnabled);
+        }
+
+        const chk915 = document.getElementById('or-mid-chk-915');
+        const opt915 = document.getElementById('or-mid-opt-915');
+        if (chk915 && opt915) {
+            chk915.textContent = on915 ? '✓' : '';
+            chk915.className = on915
+                ? 'mt-0.5 w-3.5 h-3.5 rounded border border-amber-400 bg-amber-500/30 flex items-center justify-center text-[9px] font-bold text-amber-200'
+                : 'mt-0.5 w-3.5 h-3.5 rounded border border-amber-500/50 flex items-center justify-center text-[9px] font-bold text-amber-300 bg-transparent';
+            opt915.className = on915
+                ? 'w-full text-left p-2 rounded-lg border border-amber-500/70 bg-amber-950/30 hover:border-amber-400 transition cursor-pointer flex items-start justify-between gap-2'
+                : 'w-full text-left p-2 rounded-lg border border-gray-800 bg-[#1a1e29] hover:border-amber-500/50 transition cursor-pointer flex items-start justify-between gap-2';
+        }
+
+        const chk930 = document.getElementById('or-mid-chk-930');
+        const opt930 = document.getElementById('or-mid-opt-930');
+        if (chk930 && opt930) {
+            chk930.textContent = on930 ? '✓' : '';
+            chk930.className = on930
+                ? 'mt-0.5 w-3.5 h-3.5 rounded border border-pink-400 bg-pink-500/30 flex items-center justify-center text-[9px] font-bold text-pink-200'
+                : 'mt-0.5 w-3.5 h-3.5 rounded border border-pink-500/50 flex items-center justify-center text-[9px] font-bold text-pink-300 bg-transparent';
+            opt930.className = on930
+                ? 'w-full text-left p-2 rounded-lg border border-pink-500/70 bg-pink-950/30 hover:border-pink-400 transition cursor-pointer flex items-start justify-between gap-2'
+                : 'w-full text-left p-2 rounded-lg border border-gray-800 bg-[#1a1e29] hover:border-pink-500/50 transition cursor-pointer flex items-start justify-between gap-2';
+        }
+
+        const fmtNum = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const basisWord = (basisLabel === 'future') ? 'future' : 'spot';
+        const basisTag = (basisLabel === 'future') ? '[FUT] ' : '';
+        const info915 = document.getElementById('or-mid-info-915');
+        if (info915) {
+            info915.textContent = stats915
+                ? `${basisTag}Mid: ₹${fmtNum(stats915.mid)} (H: ${fmtNum(stats915.high)} / L: ${fmtNum(stats915.low)})`
+                : `Waiting for 09:15–09:45 ${basisWord} candles...`;
+        }
+        const info930 = document.getElementById('or-mid-info-930');
+        if (info930) {
+            info930.textContent = stats930
+                ? `${basisTag}Mid: ₹${fmtNum(stats930.mid)} (H: ${fmtNum(stats930.high)} / L: ${fmtNum(stats930.low)})`
+                : `Waiting for 09:30–10:00 ${basisWord} candles...`;
+        }
+    }
+
+    function buildOrMidLineConfigs(stats915, stats930, suffix = '') {
+        const cfgs = [];
+        if (alarmSettings.openingRangeMid915 && stats915) {
+            cfgs.push({
+                price: stats915.mid,
+                color: '#f59e0b',
+                lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                axisLabelVisible: true,
+                title: `9:15-9:45 MID${suffix}`,
+            });
+        }
+        if (alarmSettings.openingRangeMid930 && stats930) {
+            cfgs.push({
+                price: stats930.mid,
+                color: '#ec4899',
+                lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                axisLabelVisible: true,
+                title: `9:30-10:00 MID${suffix}`,
+            });
+        }
+        return cfgs;
+    }
+
+    function drawOpeningRangeMidLines(maxTimeStr = null) {
+        clearOpeningRangeMidLines();
+
+        const effectiveMaxTime = maxTimeStr || ((typeof isBarReplayMode === 'boolean' && isBarReplayMode && Array.isArray(window._lastReplayArgs)) ? window._lastReplayArgs[1] : null);
+        const wBasis = (typeof wChartBasis !== 'undefined' && wChartBasis === 'future') ? 'future' : 'spot';
+        const oBasis = (typeof oChartBasis !== 'undefined' && oChartBasis === 'future') ? 'future' : 'spot';
+
+        const wCandles = getOrMidCandles(wBasis);
+        const wStats915 = computeOpeningRangeWindowStats(wCandles, '09:15', '09:45', effectiveMaxTime);
+        const wStats930 = computeOpeningRangeWindowStats(wCandles, '09:30', '10:00', effectiveMaxTime);
+
+        let oStats915 = wStats915;
+        let oStats930 = wStats930;
+        if (oBasis !== wBasis) {
+            const oCandles = getOrMidCandles(oBasis);
+            oStats915 = computeOpeningRangeWindowStats(oCandles, '09:15', '09:45', effectiveMaxTime);
+            oStats930 = computeOpeningRangeWindowStats(oCandles, '09:30', '10:00', effectiveMaxTime);
+        }
+
+        updateOrMidDropdownUI(wStats915, wStats930, wBasis);
+
+        if (alarmSettings.openingRangeMidEnabled === false) return;
+
+        if (wCandleSeries) {
+            const wLines = buildOrMidLineConfigs(wStats915, wStats930, wBasis === 'future' ? ' (FUT)' : '');
+            wLines.forEach(cfg => {
+                try { window._orMidPriceLinesW.push(wCandleSeries.createPriceLine(cfg)); } catch (e) {}
+            });
+        }
+        if (oCandleSeries) {
+            const oLines = buildOrMidLineConfigs(oStats915, oStats930, oBasis === 'future' ? ' (FUT)' : '');
+            oLines.forEach(cfg => {
+                try { window._orMidPriceLinesO.push(oCandleSeries.createPriceLine(cfg)); } catch (e) {}
+            });
+        }
+    }
+    window.drawOpeningRangeMidLines = drawOpeningRangeMidLines;
+
+    function toggleOrMidDropdown(e) {
+        if (e) e.stopPropagation();
+        const menu = document.getElementById('or-mid-dropdown-menu');
+        const btn = document.getElementById('btn-or-mid-dropdown');
+        if (!menu || !btn) return;
+        const isHidden = menu.classList.contains('hidden');
+        if (isHidden) {
+            const rect = btn.getBoundingClientRect();
+            const menuWidth = 290;
+            const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.left));
+            menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+            menu.style.left = `${Math.round(left)}px`;
+            drawOpeningRangeMidLines();
+            menu.classList.remove('hidden');
+        } else {
+            menu.classList.add('hidden');
+        }
+    }
+    window.toggleOrMidDropdown = toggleOrMidDropdown;
+
+    function toggleOrMidWindow(which) {
+        if (which === '915') {
+            alarmSettings.openingRangeMid915 = !alarmSettings.openingRangeMid915;
+        } else if (which === '930') {
+            alarmSettings.openingRangeMid930 = !alarmSettings.openingRangeMid930;
+        }
+        if (alarmSettings.openingRangeMidEnabled === false && (alarmSettings.openingRangeMid915 || alarmSettings.openingRangeMid930)) {
+            alarmSettings.openingRangeMidEnabled = true;
+        }
+        saveAlarmSettings();
+        syncModalFieldsWithSettings();
+        drawOpeningRangeMidLines();
+    }
+    window.toggleOrMidWindow = toggleOrMidWindow;
+
+    function enableOrMidFromDropdown() {
+        alarmSettings.openingRangeMidEnabled = true;
+        saveAlarmSettings();
+        syncModalFieldsWithSettings();
+        drawOpeningRangeMidLines();
+    }
+    window.enableOrMidFromDropdown = enableOrMidFromDropdown;
+
+    document.addEventListener('click', (e) => {
+        const menu = document.getElementById('or-mid-dropdown-menu');
+        const btn = document.getElementById('btn-or-mid-dropdown');
+        if (!menu || menu.classList.contains('hidden')) return;
+        if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+            menu.classList.add('hidden');
+        }
+    });
 
     function fmt(val) {
         if (val === null || val === undefined || isNaN(val)) return '0';
@@ -10471,6 +11141,8 @@
                 wickUpColor: '#10b981',
                 wickDownColor: '#ef4444',
             });
+            wStFillPrimitive = new SuperTrendFillPrimitive();
+            try { wCandleSeries.attachPrimitive(wStFillPrimitive); } catch (e) {}
 
             // SuperTrend Line Series (Green Bull Support & Red Bear Resistance)
             wStBullSeries = wChart.addLineSeries({
@@ -10562,6 +11234,8 @@
                 wickUpColor: '#10b981',
                 wickDownColor: '#ef4444',
             });
+            oStFillPrimitive = new SuperTrendFillPrimitive();
+            try { oCandleSeries.attachPrimitive(oStFillPrimitive); } catch (e) {}
 
             // SuperTrend Line Series (Green Bull Support & Red Bear Resistance)
             oStBullSeries = oChart.addLineSeries({
@@ -11498,6 +12172,298 @@
         requestAnimationFrame(applyRange);
     }
 
+    // ── Yesterday STK / OPT / TRAP Chart Badges ───────────────────────────────────
+    window._yesterdayBreadthCache = { stk: {}, opt: {} };
+    window._yesterdayBreadthPending = { stk: {}, opt: {} };
+
+    function computeCandleSignalBadges(candles, stkData, optData, opts = {}) {
+        const badges = [];
+        if (!Array.isArray(candles) || candles.length === 0) return badges;
+
+        const {
+            showStocks = true,
+            showOptions = false,
+            showTrap = true,
+            candleStyle = 'candle',
+            isOptionsChart = false,
+            sUpTh = 80,
+            sDownTh = 80,
+            sTrig = 'both',
+            oUpTh = 70,
+            oDownTh = 70,
+            useStocksHa = true,
+            useOptionsHa = true,
+        } = opts;
+
+        const stkByTime = stkData?.breadth_by_time || {};
+        const optByTime = optData?.breadth_by_time || {};
+        const optCandles = optData?.candles || optData?.nifty_candles || [];
+        const stkCandles = stkData?.candles || stkData?.nifty_candles || [];
+
+        candles.forEach(c => {
+            const candleTime = Number(c.time || c.timestamp);
+            if (!candleTime) return;
+            const timeStr = c.time_str || getOrMidCandleTimeStr(c);
+
+            let b = timeStr ? stkByTime[timeStr] : null;
+            if (!b && timeStr && stkCandles.length > 0 && typeof findCandleForTime === 'function') {
+                const sc = findCandleForTime(stkCandles, timeStr);
+                if (sc && sc.time_str) b = stkByTime[sc.time_str];
+            }
+
+            let oB = timeStr ? optByTime[timeStr] : null;
+            if (!oB && timeStr && optCandles.length > 0 && typeof findCandleForTime === 'function') {
+                const oc = findCandleForTime(optCandles, timeStr);
+                if (oc && oc.time_str) oB = optByTime[oc.time_str];
+            }
+
+            let sBull = false, sBear = false, sPct = 0;
+            if ((showStocks || showTrap) && b) {
+                if (sTrig === 'both') {
+                    sBull = (b.green_count_pct >= sUpTh && b.green_weight >= sUpTh);
+                    sBear = (b.red_count_pct >= sDownTh && b.red_weight >= sDownTh);
+                } else if (sTrig === 'either') {
+                    sBull = (b.green_count_pct >= sUpTh || b.green_weight >= sUpTh);
+                    sBear = (b.red_count_pct >= sDownTh || b.red_weight >= sDownTh);
+                } else if (sTrig === 'count') {
+                    sBull = (b.green_count_pct >= sUpTh);
+                    sBear = (b.red_count_pct >= sDownTh);
+                } else if (sTrig === 'weight') {
+                    sBull = (b.green_weight >= sUpTh);
+                    sBear = (b.red_weight >= sDownTh);
+                }
+                sPct = sBull ? Math.round(b.green_count_pct) : (sBear ? Math.round(b.red_count_pct) : 0);
+            }
+
+            let oBull = false, oBear = false, oPct = 0;
+            if ((showOptions || showTrap) && oB) {
+                const oUw = Number(oB.up_weight || 0);
+                const oDw = Number(oB.down_weight || 0);
+                oBull = (oUw >= oUpTh);
+                oBear = (oDw >= oDownTh);
+                oPct = oBull ? Math.round(oUw) : (oBear ? Math.round(oDw) : 0);
+            }
+
+            const wHaAnalysis = getCandleHaWickAnalysis(candleTime, false, timeStr);
+            const oHaAnalysis = getCandleHaWickAnalysis(candleTime, true, timeStr);
+            const primaryHa = isOptionsChart ? oHaAnalysis : wHaAnalysis;
+
+            const isRegularGreen = Number(c.close) >= Number(c.open);
+            const isHaGreen = primaryHa ? primaryHa.isHaBull : isRegularGreen;
+            const isCandleGreen = (candleStyle === 'heikin_ashi') ? isHaGreen : isRegularGreen;
+
+            let cleanStkBull = sBull, cleanStkBear = sBear;
+            if (useStocksHa) {
+                const sHa = wHaAnalysis || oHaAnalysis;
+                if (sHa) {
+                    if (sHa.hasBothWicks || !sHa.isCleanBullEntry) cleanStkBull = false;
+                    if (sHa.hasBothWicks || !sHa.isCleanBearEntry) cleanStkBear = false;
+                }
+            }
+            let cleanOptBull = oBull, cleanOptBear = oBear;
+            if (useOptionsHa) {
+                const oHa = oHaAnalysis || wHaAnalysis;
+                if (oHa) {
+                    if (oHa.hasBothWicks || !oHa.isCleanBullEntry) cleanOptBull = false;
+                    if (oHa.hasBothWicks || !oHa.isCleanBearEntry) cleanOptBear = false;
+                }
+            }
+
+            let stkSig = null;
+            if (showStocks && cleanStkBull && isCandleGreen) {
+                stkSig = { type: 'stk', pos: 'belowBar', color: '#0ea5e9', pct: sPct };
+            } else if (showStocks && cleanStkBear && !isCandleGreen) {
+                stkSig = { type: 'stk', pos: 'aboveBar', color: '#0ea5e9', pct: sPct };
+            } else if (showTrap && sBear && isCandleGreen) {
+                stkSig = { type: 'stk_trap', pos: 'aboveBar', color: '#f59e0b', pct: sPct };
+            } else if (showTrap && sBull && !isCandleGreen) {
+                stkSig = { type: 'stk_trap', pos: 'belowBar', color: '#f59e0b', pct: sPct };
+            }
+
+            let optSig = null;
+            if (showOptions && cleanOptBull && isCandleGreen) {
+                optSig = { type: 'opt', pos: 'belowBar', color: '#a855f7', pct: oPct };
+            } else if (showOptions && cleanOptBear && !isCandleGreen) {
+                optSig = { type: 'opt', pos: 'aboveBar', color: '#a855f7', pct: oPct };
+            } else if (showTrap && oBear && isCandleGreen) {
+                optSig = { type: 'opt_trap', pos: 'aboveBar', color: '#f59e0b', pct: oPct };
+            } else if (showTrap && oBull && !isCandleGreen) {
+                optSig = { type: 'opt_trap', pos: 'belowBar', color: '#f59e0b', pct: oPct };
+            }
+
+            const primarySig = isOptionsChart ? optSig : stkSig;
+            const secondarySig = isOptionsChart ? stkSig : optSig;
+
+            let confSig = null;
+            if (primarySig && secondarySig && primarySig.pos === secondarySig.pos) {
+                const isBull = (primarySig.pos === 'belowBar');
+                const avgPct = Math.round((Number(primarySig.pct || 0) + Number(secondarySig.pct || 0)) / 2);
+                const isBothTrend = isOptionsChart
+                    ? (primarySig.type === 'opt' && secondarySig.type === 'stk')
+                    : (primarySig.type === 'stk' && secondarySig.type === 'opt');
+                const isBothTrap = isOptionsChart
+                    ? (primarySig.type === 'opt_trap' && secondarySig.type === 'stk_trap')
+                    : (primarySig.type === 'stk_trap' && secondarySig.type === 'opt_trap');
+                if (isBothTrend) {
+                    confSig = { pos: primarySig.pos, color: isBull ? '#10b981' : '#f43f5e', ringColor: '#fde047', pct: avgPct };
+                } else if (isBothTrap) {
+                    confSig = { pos: primarySig.pos, color: '#f59e0b', ringColor: '#fde047', shape: 'square', pct: avgPct };
+                }
+            }
+
+            const priceAnchorAbove = Number(c.high ?? c.close ?? 0);
+            const priceAnchorBelow = Number(c.low ?? c.close ?? 0);
+
+            if (confSig) {
+                badges.push({
+                    time: candleTime,
+                    price: confSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                    pos: confSig.pos,
+                    color: confSig.color,
+                    ringColor: confSig.ringColor,
+                    shape: confSig.shape || 'circle',
+                    text: String(Math.round(confSig.pct)),
+                });
+            } else {
+                let pushedPrimary = false;
+                if (primarySig) {
+                    badges.push({
+                        time: candleTime,
+                        price: primarySig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                        pos: primarySig.pos,
+                        color: primarySig.color,
+                        shape: (primarySig.type === 'stk_trap' || primarySig.type === 'opt_trap') ? 'square' : 'circle',
+                        text: String(Math.round(primarySig.pct)),
+                    });
+                    pushedPrimary = true;
+                }
+                if (secondarySig) {
+                    const sameSideConflict = pushedPrimary && primarySig && (primarySig.pos === secondarySig.pos);
+                    if (!sameSideConflict) {
+                        badges.push({
+                            time: candleTime,
+                            price: secondarySig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
+                            pos: secondarySig.pos,
+                            color: secondarySig.color,
+                            shape: (secondarySig.type === 'stk_trap' || secondarySig.type === 'opt_trap') ? 'square' : 'circle',
+                            text: String(Math.round(secondarySig.pct)),
+                        });
+                    }
+                }
+            }
+        });
+
+        return badges;
+    }
+
+    function applyYesterdayCircleBadges(chartKey) {
+        const isOpt = (chartKey === 'o');
+        const series = isOpt ? oCandleSeries : wCandleSeries;
+        const chart = isOpt ? oChart : wChart;
+        if (!series || !chart) return;
+
+        const markerMode = alarmSettings.stocksMarkerMode || (alarmSettings.stocksShowMarkers ? 'breach' : 'off');
+        const showStocks = isOpt ? (alarmSettings.chart2ShowStocks === true) : (alarmSettings.chart1ShowStocks !== false);
+        const showOptions = isOpt ? (alarmSettings.chart2ShowOptions !== false) : (alarmSettings.chart1ShowOptions === true);
+        const showTrap = isOpt ? (alarmSettings.chart2ShowTrap !== false) : (alarmSettings.chart1ShowTrap !== false);
+        const todayBadges = (isOpt ? window._oTodayCircleBadges : window._wTodayCircleBadges) || [];
+
+        if (markerMode === 'off' || (!showStocks && !showOptions && !showTrap)) return;
+
+        const tf = isOpt ? oTimeframe : wTimeframe;
+        const mins = getTfMinutes(tf);
+        if (mins >= 375) return;
+
+        const yCandles = isOpt ? (window._unifiedOptionsYesterdayCandles || []) : (window._unifiedYesterdayCandles || []);
+        const yDate = isOpt
+            ? (breadthData?.yesterday_date || weightageData?.yesterday_date || '')
+            : (weightageData?.yesterday_date || breadthData?.yesterday_date || '');
+        if (!yDate || yCandles.length === 0) return;
+
+        const basis = isOpt
+            ? ((typeof oChartBasis !== 'undefined' && oChartBasis === 'future') ? 'future' : 'spot')
+            : ((typeof wChartBasis !== 'undefined' && wChartBasis === 'future') ? 'future' : 'spot');
+        const bMode = alarmSettings.optionsBasketMode || 'fixed';
+
+        const stkKey = `${yDate}_${mins}_${basis}`;
+        const optKey = `${yDate}_${mins}_${basis}_${bMode}`;
+
+        const needStk = (showStocks || showTrap);
+        const needOpt = (showOptions || showTrap);
+        const cachedStk = window._yesterdayBreadthCache.stk[stkKey];
+        const cachedOpt = window._yesterdayBreadthCache.opt[optKey];
+
+        const missingStk = needStk && !cachedStk && !window._yesterdayBreadthPending.stk[stkKey];
+        const missingOpt = needOpt && !cachedOpt && !window._yesterdayBreadthPending.opt[optKey];
+
+        if (missingStk || missingOpt) {
+            const tasks = [];
+            if (missingStk) {
+                window._yesterdayBreadthPending.stk[stkKey] = true;
+                tasks.push(
+                    fetchJsonSafe(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(yDate)}&interval=${mins}&basis=${basis}`)
+                        .then(d => {
+                            if (d && !d.error) {
+                                if (!d.candles && d.nifty_candles) d.candles = d.nifty_candles;
+                                window._yesterdayBreadthCache.stk[stkKey] = d;
+                            }
+                        })
+                        .catch(() => {})
+                        .finally(() => { delete window._yesterdayBreadthPending.stk[stkKey]; })
+                );
+            }
+            if (missingOpt) {
+                window._yesterdayBreadthPending.opt[optKey] = true;
+                tasks.push(
+                    fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${encodeURIComponent(yDate)}&range=5&basket_mode=${encodeURIComponent(bMode)}&interval=${mins}&basis=${basis}`)
+                        .then(d => {
+                            if (d && !d.error) {
+                                if (!d.candles && d.nifty_candles) d.candles = d.nifty_candles;
+                                window._yesterdayBreadthCache.opt[optKey] = d;
+                            }
+                        })
+                        .catch(() => {})
+                        .finally(() => { delete window._yesterdayBreadthPending.opt[optKey]; })
+                );
+            }
+            Promise.all(tasks).then(() => applyYesterdayCircleBadges(chartKey));
+            return;
+        }
+
+        if ((needStk && !cachedStk) || (needOpt && !cachedOpt)) return;
+
+        const yBadges = computeCandleSignalBadges(yCandles, cachedStk || null, cachedOpt || null, {
+            showStocks,
+            showOptions,
+            showTrap,
+            candleStyle: isOpt ? oCandleStyle : wCandleStyle,
+            isOptionsChart: isOpt,
+            sUpTh: alarmSettings.stocksUpThreshold || 80,
+            sDownTh: alarmSettings.stocksDownThreshold || 80,
+            sTrig: alarmSettings.stocksTriggerBy || 'both',
+            oUpTh: alarmSettings.optionsUpThreshold || 70,
+            oDownTh: alarmSettings.optionsDownThreshold || 70,
+            useStocksHa: (alarmSettings.stocksHaWickFilter !== false),
+            useOptionsHa: (alarmSettings.optionsHaWickFilter !== false),
+        });
+
+        const merged = [...yBadges, ...todayBadges].sort((a, b) => Number(a.time) - Number(b.time));
+        if (isOpt) {
+            window._oCircleBadges = merged;
+        } else {
+            window._wCircleBadges = merged;
+        }
+
+        if (typeof setSeriesCircleBadges === 'function') {
+            if (typeof isBarReplayMode === 'boolean' && isBarReplayMode && Array.isArray(window._lastReplayArgs)) {
+                const curTs = Number(window._lastReplayArgs[0] || 0);
+                setSeriesCircleBadges(series, chart, curTs ? merged.filter(b => Number(b.time) <= curTs) : merged);
+            } else {
+                setSeriesCircleBadges(series, chart, merged);
+            }
+        }
+    }
+
     // ── 6. Render Weightage Row ───────────────────────────────────────────────────
     function renderWeightageColumn() {
         const rawCandles = weightageData?.candles || weightageData?.nifty_candles;
@@ -11690,6 +12656,7 @@
                                 pos: stkSig.pos,
                                 color: '#f59e0b',
                                 ringColor: '#fde047',
+                                shape: 'square',
                                 pct: avgPct,
                             };
                         }
@@ -11706,6 +12673,7 @@
                             pos: confSig.pos,
                             color: confSig.color,
                             ringColor: confSig.ringColor,
+                            shape: confSig.shape || 'circle',
                             text: String(Math.round(confSig.pct)),
                         });
                         candleHasMarker = true;
@@ -11717,6 +12685,7 @@
                                 price: stkSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
                                 pos: stkSig.pos,
                                 color: stkSig.color,
+                                shape: (stkSig.type === 'stk_trap') ? 'square' : 'circle',
                                 text: String(Math.round(stkSig.pct)),
                             });
                             pushedStk = true;
@@ -11730,6 +12699,7 @@
                                     price: optSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
                                     pos: optSig.pos,
                                     color: optSig.color,
+                                    shape: (optSig.type === 'opt_trap') ? 'square' : 'circle',
                                     text: String(Math.round(optSig.pct)),
                                 });
                                 candleHasMarker = true;
@@ -11772,9 +12742,13 @@
             markers.sort((a, b) => a.time - b.time);
             window._wCandleMarkers = markers;
             wCandleSeries.setMarkers(markers);
+            window._wTodayCircleBadges = badges;
             window._wCircleBadges = badges;
             if (typeof setSeriesCircleBadges === 'function') {
                 setSeriesCircleBadges(wCandleSeries, wChart, badges);
+            }
+            if (typeof applyYesterdayCircleBadges === 'function') {
+                applyYesterdayCircleBadges('w');
             }
             window._wTodayFirstTime = todayCandles.length > 0 ? todayCandles[0].time : null;
             window._wYesterdayLastTime = yesterdayCandles.length > 0 ? yesterdayCandles[yesterdayCandles.length - 1].time : null;
@@ -11782,6 +12756,8 @@
             drawWeightageQuantLines();
             drawWeightageOrderFlowLines();
             if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('w');
+            if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
+            if (typeof renderTierAlertMarkersOnCharts === 'function') renderTierAlertMarkersOnCharts();
             renderWeightageOverlays();
             setTimeout(updateDaySeparators, 50);
             setTimeout(updateDaySeparators, 200);
@@ -11992,6 +12968,7 @@
                                 pos: optSig.pos,
                                 color: '#f59e0b',
                                 ringColor: '#fde047',
+                                shape: 'square',
                                 pct: avgPct,
                             };
                         }
@@ -12008,6 +12985,7 @@
                             pos: confSig.pos,
                             color: confSig.color,
                             ringColor: confSig.ringColor,
+                            shape: confSig.shape || 'circle',
                             text: String(Math.round(confSig.pct)),
                         });
                         candleHasMarker = true;
@@ -12019,6 +12997,7 @@
                                 price: optSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
                                 pos: optSig.pos,
                                 color: optSig.color,
+                                shape: (optSig.type === 'opt_trap') ? 'square' : 'circle',
                                 text: String(Math.round(optSig.pct)),
                             });
                             pushedOpt = true;
@@ -12032,6 +13011,7 @@
                                     price: stkSig.pos === 'aboveBar' ? priceAnchorAbove : priceAnchorBelow,
                                     pos: stkSig.pos,
                                     color: stkSig.color,
+                                    shape: (stkSig.type === 'stk_trap') ? 'square' : 'circle',
                                     text: String(Math.round(stkSig.pct)),
                                 });
                                 candleHasMarker = true;
@@ -12074,9 +13054,13 @@
             markers.sort((a, b) => a.time - b.time);
             window._oCandleMarkers = markers;
             oCandleSeries.setMarkers(markers);
+            window._oTodayCircleBadges = badges;
             window._oCircleBadges = badges;
             if (typeof setSeriesCircleBadges === 'function') {
                 setSeriesCircleBadges(oCandleSeries, oChart, badges);
+            }
+            if (typeof applyYesterdayCircleBadges === 'function') {
+                applyYesterdayCircleBadges('o');
             }
             window._oTodayFirstTime = todayCandles.length > 0 ? todayCandles[0].time : null;
             window._oYesterdayLastTime = yesterdayCandles.length > 0 ? yesterdayCandles[yesterdayCandles.length - 1].time : null;
@@ -12084,6 +13068,8 @@
             drawOptionsQuantLines();
             drawOptionsOrderFlowLines();
             if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('o');
+            if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
+            if (typeof renderTierAlertMarkersOnCharts === 'function') renderTierAlertMarkersOnCharts();
             renderOptionsOverlays();
             setTimeout(updateDaySeparators, 50);
             setTimeout(updateDaySeparators, 200);
@@ -12161,7 +13147,17 @@
                                 const cy = (y * vR) + dir * ((14 + sIdx * 20) * vR);
 
                                 ctx.beginPath();
-                                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                                if (b.shape === 'square') {
+                                    const size = r * 2;
+                                    const rad = 3 * Math.min(hR, vR);
+                                    if (typeof ctx.roundRect === 'function') {
+                                        ctx.roundRect(cx - r, cy - r, size, size, rad);
+                                    } else {
+                                        ctx.rect(cx - r, cy - r, size, size);
+                                    }
+                                } else {
+                                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                                }
                                 ctx.fillStyle = b.color || '#0ea5e9';
                                 ctx.fill();
 
@@ -12386,6 +13382,209 @@
         populateOpenLowTimeDropdown('w');
         populateOpenLowTimeDropdown('o');
     }
+
+    // ── Tier Alert Icons (💎 Diamond / 🥇 Gold / 🥈 Silver) Drawn Directly on Candles ──
+    class TierAlertSeriesPrimitive {
+        constructor() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+            this._items = [];
+        }
+        attached(param) {
+            this._chart = param.chart;
+            this._series = param.series;
+            this._requestUpdate = param.requestUpdate;
+        }
+        detached() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+        }
+        setItems(items) {
+            this._items = Array.isArray(items) ? items : [];
+            if (this._requestUpdate) this._requestUpdate();
+        }
+        updateAllViews() {}
+        paneViews() {
+            const self = this;
+            return [{
+                zOrder: () => 'top',
+                renderer: () => ({
+                    draw: (target) => {
+                        if (!self._chart || !self._series || !self._items.length) return;
+                        const timeScale = self._chart.timeScale();
+                        target.useBitmapCoordinateSpace((scope) => {
+                            const ctx = scope.context;
+                            const hR = scope.horizontalPixelRatio;
+                            const vR = scope.verticalPixelRatio;
+                            const scale = Math.min(hR, vR);
+
+                            ctx.save();
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+
+                            for (let i = 0; i < self._items.length; i++) {
+                                const it = self._items[i];
+                                const x = timeScale.timeToCoordinate(it.time);
+                                const yHigh = self._series.priceToCoordinate(it.high);
+                                const yLow = self._series.priceToCoordinate(it.low);
+                                const yMid = self._series.priceToCoordinate(it.midPrice);
+                                if (x === null || yMid === null) continue;
+
+                                const cx = x * hR;
+                                const cy = yMid * vR;
+
+                                // Subtle vertical aura around the candle body/wick
+                                if (yHigh !== null && yLow !== null) {
+                                    const topY = Math.min(yHigh, yLow) * vR - 3 * vR;
+                                    const botY = Math.max(yHigh, yLow) * vR + 3 * vR;
+                                    const colW = 14 * hR;
+                                    ctx.fillStyle = it.auraBg || 'rgba(34, 211, 238, 0.14)';
+                                    if (typeof ctx.roundRect === 'function') {
+                                        ctx.beginPath();
+                                        ctx.roundRect(cx - colW / 2, topY, colW, Math.max(8 * vR, botY - topY), 4 * scale);
+                                        ctx.fill();
+                                    } else {
+                                        ctx.fillRect(cx - colW / 2, topY, colW, Math.max(8 * vR, botY - topY));
+                                    }
+                                }
+
+                                // Crisp dark-backed glowing pill centered on the candle itself
+                                const pw = 18 * scale;
+                                const ph = 15 * scale;
+                                ctx.beginPath();
+                                if (typeof ctx.roundRect === 'function') {
+                                    ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 4 * scale);
+                                } else {
+                                    ctx.rect(cx - pw / 2, cy - ph / 2, pw, ph);
+                                }
+                                ctx.fillStyle = 'rgba(11, 15, 25, 0.92)';
+                                ctx.fill();
+                                ctx.lineWidth = 1.6 * scale;
+                                ctx.strokeStyle = it.borderColor || '#22d3ee';
+                                ctx.stroke();
+
+                                // Tier Icon (💎 / 🥇 / 🥈)
+                                ctx.font = `${Math.round(10.5 * scale)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+                                ctx.fillStyle = '#ffffff';
+                                ctx.fillText(it.icon, cx, cy + 0.5 * scale);
+                            }
+                            ctx.restore();
+                        });
+                    }
+                })
+            }];
+        }
+    }
+
+    function setSeriesTierAlertItems(series, items) {
+        if (!series || typeof series.attachPrimitive !== 'function') return;
+        if (!series._tierAlertPrimitive) {
+            series._tierAlertPrimitive = new TierAlertSeriesPrimitive();
+            series.attachPrimitive(series._tierAlertPrimitive);
+        }
+        series._tierAlertPrimitive.setItems(items);
+    }
+
+    function getTierVisualStyle(tier) {
+        if (tier === 'ELITE_81' || tier === 'DIAMOND') {
+            return { rank: 3, icon: '💎', borderColor: '#22d3ee', auraBg: 'rgba(34, 211, 238, 0.16)' };
+        }
+        if (tier === 'HIGH_72' || tier === 'GOLD') {
+            return { rank: 2, icon: '🥇', borderColor: '#fbbf24', auraBg: 'rgba(251, 191, 36, 0.15)' };
+        }
+        return { rank: 1, icon: '🥈', borderColor: '#cbd5e1', auraBg: 'rgba(203, 213, 225, 0.11)' };
+    }
+
+    function buildTierItemsForCandles(candles, eventsMap, isHigherTf = false) {
+        if (!Array.isArray(candles) || candles.length === 0 || !eventsMap.size) return [];
+        const byBucket = new Map();
+
+        eventsMap.forEach((ev, timeStr) => {
+            let targetCandle = null;
+            if (!isHigherTf) {
+                targetCandle = candles.find(c => c.time_str === timeStr);
+            }
+            if (!targetCandle) {
+                for (let i = candles.length - 1; i >= 0; i--) {
+                    if (candles[i].time_str && candles[i].time_str <= timeStr) {
+                        targetCandle = candles[i];
+                        break;
+                    }
+                }
+            }
+            if (!targetCandle) return;
+
+            const prev = byBucket.get(targetCandle.time);
+            if (!prev || ev.rank > prev.rank) {
+                const open = Number(targetCandle.open);
+                const close = Number(targetCandle.close);
+                const high = Number(targetCandle.high);
+                const low = Number(targetCandle.low);
+                const midPrice = (!isNaN(open) && !isNaN(close)) ? (open + close) / 2 : (high + low) / 2;
+                byBucket.set(targetCandle.time, {
+                    time: Number(targetCandle.time),
+                    high,
+                    low,
+                    midPrice,
+                    rank: ev.rank,
+                    icon: ev.icon,
+                    borderColor: ev.borderColor,
+                    auraBg: ev.auraBg
+                });
+            }
+        });
+
+        return Array.from(byBucket.values());
+    }
+
+    function renderTierAlertMarkersOnCharts() {
+        const eventsMap = new Map();
+
+        const addEvent = (timeStr, tier) => {
+            if (!timeStr) return;
+            const vis = getTierVisualStyle(tier);
+            const prev = eventsMap.get(timeStr);
+            if (!prev || vis.rank > prev.rank) {
+                eventsMap.set(timeStr, vis);
+            }
+        };
+
+        // 1. 09:15 O=H/L Regime Tier (if DIAMOND / GOLD / SILVER)
+        if (window._ohl915Tier && ['DIAMOND', 'GOLD', 'SILVER'].includes(window._ohl915Tier)) {
+            addEvent('09:15', window._ohl915Tier);
+        }
+
+        // 2. All Executed Trades + Active Trade + Pending Breakout from Trade Engine
+        const allTrades = [
+            ...(Array.isArray(sessionTrades) ? sessionTrades : []),
+            ...(activeTrade && activeTrade.status === 'ACTIVE' ? [activeTrade] : [])
+        ];
+        allTrades.forEach(t => {
+            const tTime = t.signalTime || t.entryTime;
+            const tier = t.highProbMeta?.tier || 'STANDARD';
+            addEvent(tTime, tier);
+        });
+        if (activePendingBreakout && activePendingBreakout.time) {
+            addEvent(activePendingBreakout.time, activePendingBreakout.highProbMeta?.tier || 'STANDARD');
+        }
+
+        const wCandles = (wCandleStyle === 'heikin_ashi')
+            ? (window._unifiedHaCandles || []).filter(c => Number(c.time) >= Number(window._unifiedTodayCandles?.[0]?.time || 0))
+            : (window._unifiedTodayCandles || []);
+        const oCandles = (oCandleStyle === 'heikin_ashi')
+            ? (window._unifiedOptionsHaCandles || []).filter(c => Number(c.time) >= Number(window._unifiedOptionsTodayCandles?.[0]?.time || 0))
+            : (window._unifiedOptionsTodayCandles || []);
+
+        if (wCandleSeries) {
+            setSeriesTierAlertItems(wCandleSeries, buildTierItemsForCandles(wCandles, eventsMap, wTimeframe !== '5m'));
+        }
+        if (oCandleSeries) {
+            setSeriesTierAlertItems(oCandleSeries, buildTierItemsForCandles(oCandles, eventsMap, oTimeframe !== '5m'));
+        }
+    }
+    window.renderTierAlertMarkersOnCharts = renderTierAlertMarkersOnCharts;
 
     // ── 8. Render Column 2 (Right 25%): 3 Rows ────────────────────────────────────
     function renderTrendingOiRows() {
@@ -16346,6 +17545,14 @@
             alarmSettings.exitRiskAlarmEnabled = document.getElementById('exit-risk-alarm-enabled')?.checked !== false;
             alarmSettings.exitRiskAlarmThreshold = Math.min(100, Math.max(15, parseInt(document.getElementById('exit-risk-threshold-input')?.value, 10) || 40));
 
+            // Common 30m Opening Range Mid-Price Lines
+            const orMidEnabledEl = document.getElementById('cfg-or-mid-enabled');
+            if (orMidEnabledEl) alarmSettings.openingRangeMidEnabled = orMidEnabledEl.checked;
+            const orMid915El = document.getElementById('cfg-or-mid-915');
+            if (orMid915El) alarmSettings.openingRangeMid915 = orMid915El.checked;
+            const orMid930El = document.getElementById('cfg-or-mid-930');
+            if (orMid930El) alarmSettings.openingRangeMid930 = orMid930El.checked;
+
             // 1. Stocks settings
             alarmSettings.stocksAlertEnabled = document.getElementById('stocks-alert-enabled').checked;
             alarmSettings.stocksUpThreshold = parseInt(document.getElementById('stocks-up-input').value, 10) || 80;
@@ -16453,6 +17660,7 @@
 
             saveAlarmSettings();
             syncAlarmToolbarUI();
+            if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
             alarmModal?.classList.add('hidden');
 
             if (basketModeChanged) {
@@ -16474,6 +17682,14 @@
         if (exitRiskEn) exitRiskEn.checked = alarmSettings.exitRiskAlarmEnabled !== false;
         const exitRiskIn = document.getElementById('exit-risk-threshold-input');
         if (exitRiskIn) exitRiskIn.value = alarmSettings.exitRiskAlarmThreshold || 40;
+
+        // Common 30m Opening Range Mid-Price Lines
+        const orMidEn = document.getElementById('cfg-or-mid-enabled');
+        if (orMidEn) orMidEn.checked = (alarmSettings.openingRangeMidEnabled !== false);
+        const orMid915 = document.getElementById('cfg-or-mid-915');
+        if (orMid915) orMid915.checked = Boolean(alarmSettings.openingRangeMid915);
+        const orMid930 = document.getElementById('cfg-or-mid-930');
+        if (orMid930) orMid930.checked = Boolean(alarmSettings.openingRangeMid930);
         const statusBadge = document.getElementById('alarm-status-badge');
         if (statusBadge) {
             statusBadge.textContent = alarmSettings.masterEnabled ? 'ENABLED' : 'MUTED';
@@ -16684,6 +17900,7 @@
                 alarmSettings = { ...alarmSettings, ...dbAlarm };
                 try { localStorage.setItem('nifty_unified_alarm_settings', JSON.stringify(alarmSettings)); } catch (e) {}
                 if (typeof syncAlarmToolbarUI === 'function') syncAlarmToolbarUI();
+                if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
             } else {
                 persistSettingsToDb('nifty_unified_alarm_settings', alarmSettings, 'initial_seed');
             }
@@ -16941,6 +18158,11 @@
         const minutes = parseInt(getPart('minute'), 10) || 0;
         const seconds = parseInt(getPart('second'), 10) || 0;
         const currentSecsOfDay = hours * 3600 + minutes * 60 + seconds;
+
+        const currentTimeEl = document.getElementById('candle-timer-current-time');
+        if (currentTimeEl) {
+            currentTimeEl.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
 
         const marketOpenSecs = 9 * 3600 + 15 * 60; // 09:15:00 = 33300
         const marketCloseSecs = 15 * 3600 + 30 * 60; // 15:30:00 = 55800
@@ -17265,6 +18487,9 @@
         if (typeof renderStrikeBuildupChart === 'function') {
             renderStrikeBuildupChart(curTimeStr);
         }
+        if (typeof drawOpeningRangeMidLines === 'function') {
+            drawOpeningRangeMidLines(curTimeStr);
+        }
     }
 
     function restoreFullDayCandles() {
@@ -17304,6 +18529,9 @@
         }
         if (typeof renderTop8TimeSlots === 'function') {
             renderTop8TimeSlots(null);
+        }
+        if (typeof drawOpeningRangeMidLines === 'function') {
+            drawOpeningRangeMidLines(null);
         }
     }
 
@@ -19134,6 +20362,22 @@
         });
     };
 
+    function getV2CandleCloseTimeStr(tStr) {
+        if (!tStr || typeof tStr !== 'string') return tStr;
+        const parts = tStr.split(':');
+        if (parts.length < 2) return tStr;
+        const hh = Number(parts[0]);
+        const mm = Number(parts[1]);
+        if (isNaN(hh) || isNaN(mm)) return tStr;
+        const tfMins = (typeof currentTfMinutes !== 'undefined' && Number(currentTfMinutes) > 0 && Number(currentTfMinutes) < 375)
+            ? Number(currentTfMinutes)
+            : 5;
+        const totalMins = Math.min(15 * 60 + 30, hh * 60 + mm + tfMins);
+        const outH = String(Math.floor(totalMins / 60)).padStart(2, '0');
+        const outM = String(totalMins % 60).padStart(2, '0');
+        return `${outH}:${outM}`;
+    }
+
     function calcOptPriceAndPoints(trade, spotPrice, candleIdx) {
         const rawCandles = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles;
         const candle = (rawCandles && rawCandles[candleIdx]) ? rawCandles[candleIdx] : null;
@@ -19159,11 +20403,16 @@
         }
 
         if (cTime && trade.action !== 'COMBO') {
-            const liveRow = lookupV2OptionRow(cTime, trade.strike, trade.optType);
+            // Candle time_str is the candle OPEN time; candle-close evaluations (cClose, SL, M2M) occur at candle CLOSE time
+            const closeTimeStr = getV2CandleCloseTimeStr(cTime);
+            const closeRow = closeTimeStr ? lookupV2OptionRow(closeTimeStr, trade.strike, trade.optType) : null;
+            if (closeTimeStr) prefetchV2OptionSnapshot(closeTimeStr);
+            const liveRow = closeRow || lookupV2OptionRow(cTime, trade.strike, trade.optType);
             if (liveRow && Number(liveRow.ltp) > 0) {
                 const baseLtp = Number(liveRow.ltp);
-                // Adjust intra-candle target/SL spotPrice relative to candle close so T1/T2/T3 don't reuse identical snapshot LTP
-                const favSpotDiff = isBull ? (spotPrice - cClose) : (cClose - spotPrice);
+                // Adjust intra-candle target/SL spotPrice relative to candle close (or snapshot spot if falling back to open-time snapshot)
+                const refSpot = (closeRow || !Number(liveRow.underlying_spot_price)) ? cClose : Number(liveRow.underlying_spot_price);
+                const favSpotDiff = isBull ? (spotPrice - refSpot) : (refSpot - spotPrice);
                 const adjDelta = (trade.action === 'BUY') ? favSpotDiff * deltaEst : -(favSpotDiff * deltaEst);
                 const curOptPrice = Math.max(1.0, Math.round((baseLtp + adjDelta) * 10) / 10);
                 const ptsGain = (trade.action === 'BUY')
@@ -19621,9 +20870,12 @@
                     ? currentTrade.strike
                     : (currentTrade.buyStrike || selectEligibleOptionStrike(currentTrade.entryTime, 'BUY', buyOptType, atmRounded, currentTrade.entrySpot).strike);
 
+                const curSnapTime = getV2CandleCloseTimeStr(tStr);
                 const sellEntrySnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(currentTrade.entryTime, sellStrike, sellOptType) : null;
                 if (!sellEntrySnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(currentTrade.entryTime);
-                const sellCurSnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(tStr, sellStrike, sellOptType) : null;
+                const sellCloseSnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(curSnapTime, sellStrike, sellOptType) : null;
+                if (!sellCloseSnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(curSnapTime);
+                const sellCurSnap = sellCloseSnap || ((typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(tStr, sellStrike, sellOptType) : null);
                 if (!sellCurSnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(tStr);
                 const sellLiveWs = (i === upToIndex && typeof getLiveOptionLtp === 'function') ? getLiveOptionLtp(sellStrike, sellOptType) : null;
 
@@ -19648,7 +20900,9 @@
 
                 const buyEntrySnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(currentTrade.entryTime, buyStrike, buyOptType) : null;
                 if (!buyEntrySnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(currentTrade.entryTime);
-                const buyCurSnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(tStr, buyStrike, buyOptType) : null;
+                const buyCloseSnap = (typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(curSnapTime, buyStrike, buyOptType) : null;
+                if (!buyCloseSnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(curSnapTime);
+                const buyCurSnap = buyCloseSnap || ((typeof lookupV2OptionRow === 'function') ? lookupV2OptionRow(tStr, buyStrike, buyOptType) : null);
                 if (!buyCurSnap && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(tStr);
                 const buyLiveWs = (i === upToIndex && typeof getLiveOptionLtp === 'function') ? getLiveOptionLtp(buyStrike, buyOptType) : null;
 
@@ -19760,21 +21014,51 @@
                     }
                 }
 
+                // Track opposing Option Flow caution & consecutive opposing-flow streak
+                const oppOptWt = isBull ? optDownWt : optUpWt;
+                const oppOptTh = isBull ? oDownTh : oUpTh;
+                const oppStkWt = isBull ? (b ? Number(b.red_weight || 0) : 0) : (b ? Number(b.green_weight || 0) : 0);
+                const oppVwapBroken = (curVwap > 0) ? (isBull ? (cClose < curVwap) : (cClose > curVwap)) : false;
+                const oppSideLabel = isBull ? 'PUT' : 'CALL';
+                if (oppOptWt >= oppOptTh) {
+                    if (!isLiveFormingCandle) {
+                        currentTrade.oppOptFlowStreak = (currentTrade.oppOptFlowStreak || 0) + 1;
+                    }
+                    currentTrade.optFlowCaution = true;
+                    currentTrade.optFlowCautionText = `⚠️ OPT FLOW: ${oppOptWt.toFixed(0)}% ${oppSideLabel} (Trail SL)`;
+                } else {
+                    if (!isLiveFormingCandle) {
+                        currentTrade.oppOptFlowStreak = 0;
+                    }
+                    currentTrade.optFlowCaution = false;
+                    currentTrade.optFlowCautionText = '';
+                }
+
                 if (!isLiveFormingCandle && !exitTriggered && tradeEngineConfig.f4_reverse && i > 0) {
                     const prevC = rawCandles[i - 1];
                     if (b) {
                         const oppStk = isBull
                             ? (b.red_count_pct >= sDownTh && b.red_weight >= sDownTh)
                             : (b.green_count_pct >= sUpTh && b.green_weight >= sUpTh);
-                        if (oppStk) {
-                            const crossedOver = isBull ? (cClose < Number(prevC.low)) : (cClose > Number(prevC.high));
-                            if (crossedOver) {
-                                exitTriggered = true;
-                                exitPrice = cClose;
-                                exitReason = isBull ? 'Opposing Bear Signal Crossover Exit' : 'Opposing Bull Signal Crossover Exit';
-                            }
+                        const crossedOver = isBull ? (cClose < Number(prevC.low)) : (cClose > Number(prevC.high));
+                        if (oppStk && crossedOver) {
+                            exitTriggered = true;
+                            exitPrice = cClose;
+                            exitReason = isBull ? 'Opposing Bear Signal Crossover Exit' : 'Opposing Bull Signal Crossover Exit';
+                        } else if (!currentTrade.t1Hit && (currentTrade.oppOptFlowStreak || 0) >= 2 && oppVwapBroken && oppStkWt >= 70) {
+                            exitTriggered = true;
+                            exitPrice = cClose;
+                            const oppSideTitle = isBull ? 'Put' : 'Call';
+                            exitReason = `2-Bar Opposing Opt Flow (${oppOptWt.toFixed(0)}% ${oppSideTitle}) + VWAP Break Exit`;
                         }
                     }
+                }
+
+                // F10: Mandatory 15:15 Daily Square-Off (avoid 15:15–15:45 extended close illiquidity/gamma)
+                if (!exitTriggered && tStr >= '15:15') {
+                    exitTriggered = true;
+                    exitPrice = cClose;
+                    exitReason = '15:15 Mandatory Daily Square-Off';
                 }
 
                 if (exitTriggered) {
@@ -19790,18 +21074,21 @@
                         currentTrade.pnlPoints = Math.round((currentTrade.pnlRupees / (currentTrade.entryLots * currentTrade.lotSize)) * 10) / 10;
                         currentTrade.currentOptPrice = exitCalc.optPrice;
                     }
-                    currentTrade.status = currentTrade.t1Hit ? 'PARTIAL_PROFIT_EXIT' : 'STOPPED_OUT';
+                    const isSquareOff1515 = exitReason === '15:15 Mandatory Daily Square-Off';
+                    currentTrade.status = (currentTrade.t1Hit || (isSquareOff1515 && currentTrade.pnlRupees >= 0)) ? 'PARTIAL_PROFIT_EXIT' : 'STOPPED_OUT';
                     currentTrade.exitTime = tStr;
                     currentTrade.exitSpot = exitPrice;
                     currentTrade.exitReason = exitReason;
 
                     candleState = 'STOP_LOSS';
                     const isStagnationExit = exitReason && exitReason.includes('Stagnation');
-                    verdictBadgeHtml = isStagnationExit
-                        ? '<span class="px-1.5 py-0.2 rounded text-[9px] bg-amber-950 text-amber-300 border border-amber-600 font-bold">⏳ STAGNATION EXIT</span>'
-                        : (currentTrade.t1Hit
-                            ? '<span class="px-1.5 py-0.2 rounded text-[9px] bg-amber-950 text-amber-300 border border-amber-700 font-bold">🛡️ TRAILED SL EXIT</span>'
-                            : '<span class="px-1.5 py-0.2 rounded text-[9px] bg-rose-950 text-rose-300 border border-rose-700 font-bold">🔴 STOPPED OUT</span>');
+                    verdictBadgeHtml = isSquareOff1515
+                        ? '<span class="px-1.5 py-0.2 rounded text-[9px] bg-sky-950 text-sky-300 border border-sky-600 font-bold">⏰ 15:15 SQUARE-OFF</span>'
+                        : (isStagnationExit
+                            ? '<span class="px-1.5 py-0.2 rounded text-[9px] bg-amber-950 text-amber-300 border border-amber-600 font-bold">⏳ STAGNATION EXIT</span>'
+                            : (currentTrade.t1Hit
+                                ? '<span class="px-1.5 py-0.2 rounded text-[9px] bg-amber-950 text-amber-300 border border-amber-700 font-bold">🛡️ TRAILED SL EXIT</span>'
+                                : '<span class="px-1.5 py-0.2 rounded text-[9px] bg-rose-950 text-rose-300 border border-rose-700 font-bold">🔴 STOPPED OUT</span>'));
                     diagnosticReason = `${exitReason} at ${exitPrice.toFixed(1)}. Session P&L: ${currentTrade.pnlPoints >= 0 ? '+' : ''}${currentTrade.pnlPoints.toFixed(1)} pts (₹${currentTrade.pnlRupees.toLocaleString('en-IN')}).`;
 
                     localSessionTrades.push({ ...currentTrade });
@@ -19836,6 +21123,9 @@
                     if (currentTrade.slType === 'STAGNATION_1TO1_TRAIL') {
                         verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-700 font-bold">🛡️ STAGNATION 1:1 TRAIL</span>';
                         diagnosticReason = `Stagnant ${elapsedMins}m (>= ${stagLimit}m). Dynamic 1:1 Trailing SL active at ${currentTrade.currentSl.toFixed(1)} (${stagBuffer}pt buffer behind peak ${currentTrade.peakSpot.toFixed(1)}). Buffer: ${distSl.toFixed(1)} pts safe.`;
+                    } else if (currentTrade.optFlowCaution) {
+                        verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-600 font-bold">⚠️ IN-TRADE CAUTION</span>';
+                        diagnosticReason = `Holding ${currentTrade.action} ${currentTrade.strike} ${currentTrade.optType} (${currentTrade.openLots}L). Spot: ${cClose.toFixed(1)} (${currentTrade.pnlPoints >= 0 ? '+' : ''}${currentTrade.pnlPoints.toFixed(1)} pts, ₹${currentTrade.pnlRupees.toLocaleString('en-IN')}). SL safe (${distSl.toFixed(1)} pts buffer). ⚠️ Caution: Opposite ${isBull ? 'Put' : 'Call'} option flow (${oppOptWt.toFixed(0)}%) — consider trailing SL.`;
                     } else {
                         verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-sky-950 text-sky-300 border border-sky-700">🔵 IN-TRADE HOLD</span>';
                         diagnosticReason = `Holding ${currentTrade.action} ${currentTrade.strike} ${currentTrade.optType} (${currentTrade.openLots}L). Spot: ${cClose.toFixed(1)} (${currentTrade.pnlPoints >= 0 ? '+' : ''}${currentTrade.pnlPoints.toFixed(1)} pts, ₹${currentTrade.pnlRupees.toLocaleString('en-IN')}). SL safe (${distSl.toFixed(1)} pts buffer).`;
@@ -20044,6 +21334,18 @@
                                     setupReason = `Extended ${Math.abs(evalRes.vwapDist).toFixed(1)}p from VWAP • High-Conf (${evalRes.totalScore}%) Reversal`;
                                 } else if (evalRes.vwapState === 'EXTENDED_CAUTION') {
                                     setupReason += ` (⚠️ Extended ${Math.abs(evalRes.vwapDist).toFixed(0)}p from VWAP — watch reversal risk)`;
+                                }
+                            }
+
+                            // Factor 6: Opposing 30-Depth Absorption Veto (Proven +160.2p / +₹31,217 across 39 V2 trades)
+                            if (!isVetoed && tradeEngineConfig.entry_f6_depth !== false && depthSnap && depthSnap.hasData) {
+                                const isOppBullAbs = (triggeredDirection === 'BEAR' && depthSnap.isBullAbs);
+                                const isOppBearAbs = (triggeredDirection === 'BULL' && depthSnap.isBearAbs);
+                                if (isOppBullAbs || isOppBearAbs) {
+                                    isVetoed = true;
+                                    vetoReason = isOppBullAbs
+                                        ? `Blocked by Opposing Bull Absorption (Buyers absorbing supply at ${cClose.toFixed(1)} • Δ ${Math.round(depthSnap.netDelta || 0)})`
+                                        : `Blocked by Opposing Bear Absorption (Sellers absorbing demand at ${cClose.toFixed(1)} • Δ ${Math.round(depthSnap.netDelta || 0)})`;
                                 }
                             }
 
@@ -20429,6 +21731,7 @@
             evaluateScalperS4Shadow(rawCandles, upToIndex);
         }
         updateTradePriceLines(activeTrade, activePendingBreakout);
+        if (typeof renderTierAlertMarkersOnCharts === 'function') renderTierAlertMarkersOnCharts();
         renderTelemetryTable();
         if (typeof checkBreakoutAlertsOnEngineRun === 'function' && typeof rawCandles !== 'undefined' && Array.isArray(rawCandles) && upToIndex >= rawCandles.length - 1) {
             checkBreakoutAlertsOnEngineRun(activeTrade, activePendingBreakout, upToIndex);
@@ -21048,6 +22351,54 @@
         syncDot('at-dot-t1', 'at-lbl-t1', !!trade.t1Hit, 'T1', 'bg-emerald-400', 'border-emerald-400');
         syncDot('at-dot-t2', 'at-lbl-t2', !!trade.t2Hit, 'T2', 'bg-emerald-400', 'border-cyan-400');
         syncDot('at-dot-t3', 'at-lbl-t3', !!trade.t3Hit, 'T3', 'bg-emerald-400', 'border-amber-400');
+
+        // Option ₹ values below SL, Entry, T1, T2, T3 (for placing limit orders)
+        const entryOptNum = Number(trade.entryOptPrice || 0);
+        const curOptNum = Number(trade.currentOptPrice || entryOptNum);
+        const refSpotNum = Number(trade.currentSpot || trade.entrySpot || 0);
+        const deltaEst = (trade.action === 'COMBO') ? 0.90 : (trade.action === 'BUY' ? 0.52 : 0.35);
+        const estOptAtSpot = (lvlSpot) => {
+            if (!(curOptNum > 0) || !(refSpotNum > 0)) return null;
+            const favDiff = isBull ? (lvlSpot - refSpotNum) : (refSpotNum - lvlSpot);
+            const adj = (trade.action === 'SELL') ? -(favDiff * deltaEst) : (favDiff * deltaEst);
+            return Math.max(1.0, Math.round((curOptNum + adj) * 10) / 10);
+        };
+        const exactOptByDelta = (deltaPts) => (trade.action === 'BUY')
+            ? Math.max(1.0, entryOptNum + deltaPts)
+            : Math.max(1.0, entryOptNum - deltaPts);
+
+        const slOptPx = useOptExit
+            ? exactOptByDelta(trade.t1Hit ? Number(trade.optSlTrailed ?? 0) : -(Number(tradeEngineConfig.optSlPts) || 30))
+            : estOptAtSpot(Number(trade.currentSl || trade.baseSl || 0));
+        const t1OptPx = useOptExit ? exactOptByDelta(Number(tradeEngineConfig.optT1Pts) || 30) : estOptAtSpot(Number(trade.t1 || 0));
+        const t2OptPx = useOptExit ? exactOptByDelta(Number(tradeEngineConfig.optT2Pts) || 50) : estOptAtSpot(Number(trade.t2 || 0));
+        const t3OptPx = useOptExit ? exactOptByDelta(Number(tradeEngineConfig.optT3Pts) || 80) : estOptAtSpot(Number(trade.t3 || 0));
+
+        const setPinOpt = (id, px) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = (px !== null && px > 0) ? `₹${px.toFixed(1)}` : '₹--';
+        };
+        setPinOpt('at-pin-sl-opt', slOptPx);
+        setPinOpt('at-pin-entry-opt', entryOptNum > 0 ? entryOptNum : null);
+        setPinOpt('at-pin-t1-opt', t1OptPx);
+        setPinOpt('at-pin-t2-opt', t2OptPx);
+        setPinOpt('at-pin-t3-opt', t3OptPx);
+
+        const setBoxOptSub = (id, px) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (!useOptExit && px !== null && px > 0) {
+                el.textContent = `Opt ≈ ₹${px.toFixed(2)}`;
+                el.classList.remove('hidden');
+            } else {
+                el.textContent = '';
+                el.classList.add('hidden');
+            }
+        };
+        setBoxOptSub('at-sl-opt-sub', slOptPx);
+        setBoxOptSub('at-t1-opt-sub', t1OptPx);
+        setBoxOptSub('at-t2-opt-sub', t2OptPx);
+        setBoxOptSub('at-t3-opt-sub', t3OptPx);
 
         const bookedPill = document.getElementById('at-meter-booked-pill');
         if (bookedPill) {
@@ -21974,6 +23325,16 @@
                     atSetupBadge.className = 'px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-600/70 shadow-[0_0_8px_rgba(6,182,212,0.2)]';
                 } else {
                     atSetupBadge.className = 'px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700';
+                }
+            }
+
+            const atOptCautionBadge = document.getElementById('at-opt-caution-badge');
+            if (atOptCautionBadge) {
+                if (trade.optFlowCaution && trade.optFlowCautionText) {
+                    atOptCautionBadge.textContent = trade.optFlowCautionText;
+                    atOptCautionBadge.classList.remove('hidden');
+                } else {
+                    atOptCautionBadge.classList.add('hidden');
                 }
             }
 
@@ -23316,8 +24677,12 @@
             f6Status.innerHTML = `<span class="px-2.5 py-0.5 rounded text-sm border font-black tabular-nums ${dCls}">${dTick} ${evalRes.depthPts}/10</span>`;
         }
         if (f6Action) {
-            f6Action.textContent = !depthSnap.hasData ? 'NO TAPE' : (depthSnap.bias === 'BULL' ? 'FLOW BULLISH' : (depthSnap.bias === 'BEAR' ? 'FLOW BEARISH' : 'NEUTRAL'));
-            f6Action.className = `py-1.5 px-1.5 text-right font-bold ${depthSnap.bias === 'BULL' ? 'text-emerald-400' : (depthSnap.bias === 'BEAR' ? 'text-rose-400' : 'text-gray-400')}`;
+            const isOppAbsUi = (tradeEngineConfig.entry_f6_depth !== false && depthSnap && depthSnap.hasData) &&
+                ((isBearBias && depthSnap.isBullAbs) || (isBullBias && depthSnap.isBearAbs));
+            f6Action.textContent = !depthSnap.hasData ? 'NO TAPE'
+                : (isOppAbsUi ? 'OPPOSING ABS - VETO'
+                : (depthSnap.bias === 'BULL' ? 'FLOW BULLISH' : (depthSnap.bias === 'BEAR' ? 'FLOW BEARISH' : 'NEUTRAL')));
+            f6Action.className = `py-1.5 px-1.5 text-right font-bold ${isOppAbsUi ? 'text-rose-400' : (depthSnap.bias === 'BULL' ? 'text-emerald-400' : (depthSnap.bias === 'BEAR' ? 'text-rose-400' : 'text-gray-400'))}`;
         }
 
         // Update Scored Points Badges on F2, F3, F4, F5
@@ -24640,6 +26005,12 @@
             const v = d.verdict || { tier: 'NO_DATA', direction: 'NO DATA', no_opp_prob: '—', headline: 'No 09:15 data' };
             const tier = v.tier || 'NO_DATA';
             const meta = TIER_META[tier] || TIER_META.CHOP;
+            if (d.hasData && ['DIAMOND', 'GOLD', 'SILVER'].includes(tier)) {
+                window._ohl915Tier = tier;
+                if (typeof renderTierAlertMarkersOnCharts === 'function') renderTierAlertMarkersOnCharts();
+            } else {
+                window._ohl915Tier = null;
+            }
 
             let spotRef = '';
             if (d.hasData && d.spot) {
