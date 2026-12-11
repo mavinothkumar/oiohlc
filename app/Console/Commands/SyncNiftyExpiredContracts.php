@@ -21,7 +21,8 @@ class SyncNiftyExpiredContracts extends Command
         $expiryOption = $this->option('expiry');
 
         $query = ExpiredExpiry::query()
-                              ->where('underlying_instrument_key', 'NSE_INDEX|Nifty 50');
+                              ->where('underlying_instrument_key', 'NSE_INDEX|Nifty 50')
+                              ->where('instrument_type', 'OPT');
 
         if ($expiryOption) {
             $query->whereDate('expiry_date', $expiryOption);

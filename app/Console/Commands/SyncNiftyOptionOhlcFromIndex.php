@@ -18,6 +18,7 @@ class SyncNiftyOptionOhlcFromIndex extends Command
                             {--no-5m : Skip 5-minute candles}
                             {--no-3m : Skip 3-minute candles}
                             {--no-day : Skip day candles}
+                            {--force : Re-fetch even if candles already exist in expired_ohlc}
                             ';
 
     protected $description = 'Sync NIFTY option OHLC (day & optionally 5m) - OPTIMIZED';
@@ -32,6 +33,7 @@ class SyncNiftyOptionOhlcFromIndex extends Command
         $skip5m        = $this->option('no-5m');
         $skip3m        = $this->option('no-3m');
         $skipday       = $this->option('no-day');
+        $force         = (bool) $this->option('force');
         $manualStrikes = $this->option('strikes');
 
         // Validate working days exist
@@ -84,11 +86,14 @@ class SyncNiftyOptionOhlcFromIndex extends Command
         $this->info("Processing ".count($contracts)." contracts...");
 
         // **OPTIMIZED: 1 API call per instrument per interval for FULL date range**
+        $fromStart = Carbon::parse($from)->startOfDay()->toDateTimeString();
+        $toEnd     = Carbon::parse($to)->endOfDay()->toDateTimeString();
+
         foreach ($contracts as $contract) {
             $instrumentKey = $contract->instrument_key;
             $this->line("  -> {$instrumentKey} ({$contract->instrument_type} {$contract->strike_price})");
 
-            if ( ! $skipday) {
+            if ( ! $skipday && ($force || ! $this->hasExistingCandles($instrumentKey, 'day', $fromStart, $toEnd))) {
                 // Day candles - SINGLE call for entire range
                 $dayCandles = $expiredService->getExpiredHistoricalCandles(
                     $instrumentKey, 'day', $from, $to
@@ -96,24 +101,33 @@ class SyncNiftyOptionOhlcFromIndex extends Command
                 $this->storeOptionCandles($dayCandles, $contract, 'day');
             }
             // 5m candles - SINGLE call for entire range (if enabled)
-            if ( ! $skip5m) {
+            if ( ! $skip5m && ($force || ! $this->hasExistingCandles($instrumentKey, '5minute', $fromStart, $toEnd))) {
                 $fiveMinCandles = $expiredService->getExpiredHistoricalCandles(
                     $instrumentKey, '5minute', $from, $to
                 );
                 $this->storeOptionCandles($fiveMinCandles, $contract, '5minute');
             }
-            if ( ! $skip3m) {
-                $fiveMinCandles = $expiredService->getExpiredHistoricalCandles(
+            if ( ! $skip3m && ($force || ! $this->hasExistingCandles($instrumentKey, '3minute', $fromStart, $toEnd))) {
+                $threeMinCandles = $expiredService->getExpiredHistoricalCandles(
                     $instrumentKey, '3minute', $from, $to
                 );
 
-                $this->storeOptionCandles($fiveMinCandles, $contract, '3minute');
+                $this->storeOptionCandles($threeMinCandles, $contract, '3minute');
             }
         }
 
         $this->info('✅ Finished syncing NIFTY option OHLC.');
 
         return self::SUCCESS;
+    }
+
+    protected function hasExistingCandles(string $instrumentKey, string $interval, string $fromStart, string $toEnd): bool
+    {
+        return DB::table('expired_ohlc')
+                 ->where('instrument_key', $instrumentKey)
+                 ->where('interval', $interval)
+                 ->whereBetween('timestamp', [$fromStart, $toEnd])
+                 ->exists();
     }
 
     protected function storeOptionCandles(array $candles, $contract, string $interval): void

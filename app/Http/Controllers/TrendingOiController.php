@@ -564,7 +564,13 @@ class TrendingOiController extends Controller
             ->count();
 
         // Build live streaming configuration for selected strikes and active buildup strikes
+        $futInstrument = \App\Services\FuturesCandleService::resolveFuturesInstrument($targetSymbol, $tradeDate);
+        $futKey = $futInstrument?->instrument_key ?: null;
+
         $streamKeys = [$underlying];
+        if ($futKey) {
+            $streamKeys[] = $futKey;
+        }
         $strikeKeysMap = [];
 
         // Combine $selectedStrikes (ATM for Trending OI line chart) with top active strikes
@@ -646,6 +652,8 @@ class TrendingOiController extends Controller
 
         $streamConfig = [
             'underlying_key'    => $underlying,
+            'future_key'        => $futKey,
+            'future_symbol'     => $futInstrument?->trading_symbol ?: null,
             'subscription_keys' => $streamKeys,
             'strike_keys'       => $strikeKeysMap,
             'base_totals'       => [
@@ -654,9 +662,10 @@ class TrendingOiController extends Controller
                 'spot'  => (float) $baseSpot,
             ],
             'latest_totals'     => [
-                'ce_oi' => (int) $curCeOi,
-                'pe_oi' => (int) $curPeOi,
-                'spot'  => (float) $spotVal,
+                'ce_oi'  => (int) $curCeOi,
+                'pe_oi'  => (int) $curPeOi,
+                'spot'   => (float) $spotVal,
+                'future' => null,
             ]
         ];
 

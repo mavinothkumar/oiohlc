@@ -30,6 +30,7 @@ class SyncNiftyExpiries extends Command
                 [
                     'underlying_instrument_key' => 'NSE_INDEX|Nifty 50',
                     'expiry_date'               => $expiryDate,
+                    'instrument_type'           => 'OPT',
                 ],
                 [
                     'underlying_symbol' => 'NIFTY',

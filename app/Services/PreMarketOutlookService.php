@@ -253,6 +253,13 @@ class PreMarketOutlookService
             'stock_bull_wt' => null,
             'stock_bear_wt' => null,
             'oi_diff_pct' => null,
+            'eod_expiry' => null,
+            'prev_was_expiry' => false,
+            'eod_call_oi_chg' => null,
+            'eod_put_oi_chg' => null,
+            'eod_oi_diff' => null,
+            'eod_oi_strength' => null,
+            'eod_oi_time' => null,
             'of_buy_qty' => 0,
             'of_sell_qty' => 0,
             'of_net_delta' => 0,
@@ -327,6 +334,18 @@ class PreMarketOutlookService
                     'mode' => 'historical',
                 ]));
                 $toiData = is_array($toiRes) ? $toiRes : ($toiRes instanceof \Illuminate\Http\JsonResponse ? $toiRes->getData(true) : null);
+                $out['eod_expiry'] = $expiry;
+                $out['prev_was_expiry'] = ($prevDate === $expiry);
+
+                $latestOiRow = $toiData['rows'][0] ?? null;
+                if (is_array($latestOiRow)) {
+                    $out['eod_call_oi_chg'] = isset($latestOiRow['chng_call_oi']) ? (int) $latestOiRow['chng_call_oi'] : null;
+                    $out['eod_put_oi_chg']  = isset($latestOiRow['chng_put_oi']) ? (int) $latestOiRow['chng_put_oi'] : null;
+                    $out['eod_oi_diff']     = isset($latestOiRow['diff_oi']) ? (int) $latestOiRow['diff_oi'] : null;
+                    $out['eod_oi_strength'] = isset($latestOiRow['strength']) ? (float) $latestOiRow['strength'] : null;
+                    $out['eod_oi_time']     = $latestOiRow['time_short'] ?? null;
+                }
+
                 $callOi = $toiData['chart']['call_oi'] ?? [];
                 $putOi = $toiData['chart']['put_oi'] ?? [];
                 if (!empty($callOi) && !empty($putOi)) {

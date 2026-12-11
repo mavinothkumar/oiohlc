@@ -325,6 +325,111 @@
             </div>
         </section>
 
+        <!-- Yesterday EOD OI Carryover & 09:20 Confirmation Rule -->
+        @php
+            $eodCeChg = $lh['eod_call_oi_chg'] ?? null;
+            $eodPeChg = $lh['eod_put_oi_chg'] ?? null;
+            $eodDiff  = $lh['eod_oi_diff'] ?? null;
+            $eodStr   = $lh['eod_oi_strength'] ?? null;
+            $prevExp  = (bool) ($lh['prev_was_expiry'] ?? false);
+            $eodExpiry = $lh['eod_expiry'] ?? null;
+            $eodTime  = $lh['eod_oi_time'] ?? '15:25';
+
+            $oiSignalLabel = 'NEUTRAL';
+            $oiSignalBadge = 'bg-slate-800 text-slate-300 border-slate-600';
+            if ($eodStr !== null) {
+                if ($eodStr <= -60) {
+                    $oiSignalLabel = 'STRONG BEAR (Call Sellers)';
+                    $oiSignalBadge = 'bg-rose-500/20 text-rose-300 border-rose-500/50';
+                } elseif ($eodStr <= -20) {
+                    $oiSignalLabel = 'MOD BEAR';
+                    $oiSignalBadge = 'bg-rose-950/80 text-rose-300 border-rose-700/60';
+                } elseif ($eodStr >= 60) {
+                    $oiSignalLabel = 'STRONG BULL (Put Sellers)';
+                    $oiSignalBadge = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50';
+                } elseif ($eodStr >= 20) {
+                    $oiSignalLabel = 'MOD BULL';
+                    $oiSignalBadge = 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60';
+                }
+            }
+        @endphp
+        <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h2 class="text-sm font-black uppercase tracking-wider text-cyan-300">📌 Yesterday EOD OI Carryover &amp; 09:20 Rule</h2>
+                    <span class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold {{ $oiSignalBadge }}">
+                        {{ $oiSignalLabel }}
+                    </span>
+                    @if($prevExp)
+                        <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/50 text-[10px] font-mono font-bold text-amber-300">
+                            ⚠️ Prev Session Was Expiry — Skip Overnight OI Carryover
+                        </span>
+                    @elseif($eodExpiry)
+                        <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-[10px] font-mono text-slate-300">
+                            Expiry: {{ $eodExpiry }} • As of {{ $eodTime }} IST
+                        </span>
+                    @endif
+                </div>
+                <span class="text-[11px] font-mono text-slate-400">15-Strike ATM Basket • Regenerate if blank</span>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono">
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+                    <div class="text-[10px] text-slate-400 uppercase">Call OI Change (CE)</div>
+                    <div class="text-base font-black mt-0.5 {{ ($eodCeChg ?? 0) >= 0 ? 'text-rose-400' : 'text-emerald-400' }}">
+                        {{ $eodCeChg !== null ? (($eodCeChg >= 0 ? '+' : '') . number_format($eodCeChg)) : '--' }}
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">{{ ($eodCeChg ?? 0) > 0 ? 'Call Writers Added' : (($eodCeChg ?? 0) < 0 ? 'Call Unwinding' : '') }}</div>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+                    <div class="text-[10px] text-slate-400 uppercase">Put OI Change (PE)</div>
+                    <div class="text-base font-black mt-0.5 {{ ($eodPeChg ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400' }}">
+                        {{ $eodPeChg !== null ? (($eodPeChg >= 0 ? '+' : '') . number_format($eodPeChg)) : '--' }}
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">{{ ($eodPeChg ?? 0) > 0 ? 'Put Writers Added' : (($eodPeChg ?? 0) < 0 ? 'Put Unwinding' : '') }}</div>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+                    <div class="text-[10px] text-slate-400 uppercase">Diff in OI (Put − Call)</div>
+                    <div class="text-base font-black mt-0.5 {{ ($eodDiff ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400' }}">
+                        {{ $eodDiff !== null ? (($eodDiff >= 0 ? '+' : '') . number_format($eodDiff)) : '--' }}
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">{{ ($eodDiff ?? 0) < 0 ? 'Net Bearish Pressure' : (($eodDiff ?? 0) > 0 ? 'Net Bullish Pressure' : '') }}</div>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+                    <div class="text-[10px] text-slate-400 uppercase">Yesterday OI Strength</div>
+                    <div class="text-base font-black mt-0.5 {{ ($eodStr ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400' }}">
+                        {{ $eodStr !== null ? (($eodStr >= 0 ? '+' : '') . $eodStr . '%') : '--' }}
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Range: -100% to +100%</div>
+                </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-3.5 text-xs text-slate-200 space-y-1.5">
+                @if($eodStr === null)
+                    <div class="text-slate-400 font-mono">Click <strong>Regenerate Now</strong> to populate yesterday's EOD OI Change &amp; Strength.</div>
+                @elseif($prevExp)
+                    <div class="text-amber-300 font-semibold">Yesterday was an expiry session — expired contracts settled at close and do not carry over. Rely on today's fresh 09:15–09:35 Opening Range &amp; V2 30-Depth.</div>
+                @elseif($eodStr <= -60)
+                    <div class="font-bold text-rose-300">Overnight Call Sellers Dominant ({{ $eodStr }}%) — Skip Candle 1 (09:15) &amp; Check Trending OI at 09:20:</div>
+                    <ul class="space-y-1 text-slate-300 pl-3">
+                        <li>› <strong class="text-rose-300">If 09:20 Strength &lt; 0</strong> (Call OI rising faster — sellers defending): Short on Candle 2 (09:20) / Candle 3 (09:25).</li>
+                        <li>› <strong class="text-emerald-300">If 09:20 Strength &gt; 0</strong> (Put writing / Call short covering): Do NOT short — Flip Long or stand aside for short-covering squeeze.</li>
+                    </ul>
+                @elseif($eodStr >= 60)
+                    <div class="font-bold text-emerald-300">Overnight Put Sellers Dominant (+{{ $eodStr }}%) — Skip Candle 1 (09:15) &amp; Check Trending OI at 09:20:</div>
+                    <ul class="space-y-1 text-slate-300 pl-3">
+                        <li>› <strong class="text-emerald-300">If 09:20 Strength &gt; 0</strong> (Put OI rising faster — sellers defending): Long on Candle 2 (09:20) / Candle 3 (09:25).</li>
+                        <li>› <strong class="text-rose-300">If 09:20 Strength &lt; 0</strong> (Call writing / Put short covering): Do NOT go long — Flip Short or stand aside.</li>
+                    </ul>
+                @else
+                    <div class="text-slate-300">Moderate/Neutral overnight OI strength ({{ $eodStr >= 0 ? '+' : '' }}{{ $eodStr }}%). No extreme carryover edge — wait for 09:15–09:35 Opening Range &amp; V2 30-Depth confirmation.</div>
+                @endif
+            </div>
+        </section>
+
         <!-- 3-Column Deep Dive: Last 1H | FII/DII | News & Events -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <!-- Card 1: Prev Day Last 1 Hour (14:30 - 15:30) -->

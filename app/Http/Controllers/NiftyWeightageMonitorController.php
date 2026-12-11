@@ -148,20 +148,26 @@ class NiftyWeightageMonitorController extends Controller
         $interval = \App\Services\TimeframeResampler::normalizeInterval($request->input('interval', $request->input('timeframe', 5)));
         $basis = strtolower($request->input('basis', 'spot')) === 'future' ? 'future' : 'spot';
         $days = $this->normalizeDailyDaysParam($request->input('days', 'all'));
+        $historyRange = strtolower((string) $request->input('history_range', ''));
+        $validRanges = ['curr_week', 'prev_week', 'curr_month', 'prev_month'];
+        if (!in_array($historyRange, $validRanges, true)) {
+            $historyRange = '';
+        }
         $historyDays = max(2, min(30, (int) $request->input('history_days', 2)));
 
         // Cache TTL: For today, keep cache short (15s during market, 30s outside market)
         // so live/incoming candles are never blocked. For past dates, cache for 1 day.
         $cacheTtl = $isToday ? ($isMarketHours ? 15 : 30) : 86400;
+        $rangeSuffix = $historyRange !== '' ? "_hr_{$historyRange}" : ($historyDays > 2 ? "_hd{$historyDays}" : '');
         $cacheKey = $interval === 375
             ? "nifty_weightage_data_{$date}_{$interval}_{$basis}_{$days}"
-            : ("nifty_weightage_data_{$date}_{$interval}_{$basis}" . ($historyDays > 2 ? "_hd{$historyDays}" : ''));
+            : "nifty_weightage_data_{$date}_{$interval}_{$basis}{$rangeSuffix}";
 
         if ($request->boolean('refresh')) {
             Cache::store('file')->forget($cacheKey);
         }
 
-        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days, $historyDays) {
+        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days, $historyDays, $historyRange) {
             // Multi-Day Day-wise view (1D / 375m): Load historical daily candles with daily stock breadth
             if ($interval === 375) {
                 return $this->getDailyMultiDayWeightageData($date, $basis, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $days);
@@ -197,7 +203,60 @@ class NiftyWeightageMonitorController extends Controller
             $niftyCandles = $loadDayCandles($date, $isToday);
             $yesterdayCandles = $loadDayCandles($prevTradingDate, false);
             $extraHistoryDays = [];
-            if ($historyDays > 2 && $prevTradingDate) {
+            $historyStartDate = $prevTradingDate ?: $date;
+
+            if ($historyRange !== '') {
+                $cDate = Carbon::parse($date, 'Asia/Kolkata');
+                $currWed = $cDate->isWednesday() ? $cDate->copy() : $cDate->copy()->previous(Carbon::WEDNESDAY);
+                $lastTueOfMonth = function (int $year, int $month): Carbon {
+                    $end = Carbon::create($year, $month, 1, 0, 0, 0, 'Asia/Kolkata')->endOfMonth();
+                    return $end->isTuesday() ? $end : $end->previous(Carbon::TUESDAY);
+                };
+
+                if ($historyRange === 'curr_week') {
+                    $historyStartDate = $currWed->toDateString();
+                } elseif ($historyRange === 'prev_week') {
+                    $historyStartDate = $currWed->copy()->subDays(7)->toDateString();
+                } elseif ($historyRange === 'curr_month' || $historyRange === 'prev_month') {
+                    $thisMonthExp = $lastTueOfMonth($cDate->year, $cDate->month);
+                    if ($cDate->lte($thisMonthExp)) {
+                        $prevM = $cDate->copy()->subMonthNoOverflow();
+                        $currMonthStart = $lastTueOfMonth($prevM->year, $prevM->month)->addDay();
+                        $prevM2 = $prevM->copy()->subMonthNoOverflow();
+                        $prevMonthStart = $lastTueOfMonth($prevM2->year, $prevM2->month)->addDay();
+                    } else {
+                        $currMonthStart = $thisMonthExp->copy()->addDay();
+                        $prevM = $cDate->copy()->subMonthNoOverflow();
+                        $prevMonthStart = $lastTueOfMonth($prevM->year, $prevM->month)->addDay();
+                    }
+                    $historyStartDate = ($historyRange === 'curr_month')
+                        ? $currMonthStart->toDateString()
+                        : $prevMonthStart->toDateString();
+                }
+
+                // If selected date is Wednesday (only 1 day in curr_week), keep yesterdayCandles null-extra and let frontend anchor VW2 to historyStartDate
+                $priorDates = [];
+                if ($prevTradingDate && $historyStartDate < $prevTradingDate) {
+                    if (\Illuminate\Support\Facades\Schema::hasTable('nse_working_days')) {
+                        $priorDates = DB::table('nse_working_days')
+                            ->where('working_date', '>=', $historyStartDate)
+                            ->where('working_date', '<', $prevTradingDate)
+                            ->orderBy('working_date')
+                            ->pluck('working_date')
+                            ->toArray();
+                    }
+                }
+                foreach ($priorDates as $hd) {
+                    $hc = $loadDayCandles($hd, false);
+                    if (!empty($hc)) {
+                        $extraHistoryDays[] = ['date' => $hd, 'candles' => $hc];
+                    }
+                }
+                $oldestDate = $priorDates[0] ?? ($prevTradingDate ?: $date);
+                $w1 = $oldestDate ? $this->getPreviousTradingDate($oldestDate) : null;
+                $w2 = $w1 ? $this->getPreviousTradingDate($w1) : null;
+                $warmupCandles = array_merge($loadDayCandles($w2, false), $loadDayCandles($w1, false));
+            } elseif ($historyDays > 2 && $prevTradingDate) {
                 $cursorDate = $prevTradingDate;
                 $priorDates = [];
                 for ($h = 2; $h < $historyDays; $h++) {
@@ -212,6 +271,7 @@ class NiftyWeightageMonitorController extends Controller
                         $extraHistoryDays[] = ['date' => $hd, 'candles' => $hc];
                     }
                 }
+                $historyStartDate = $priorDates[0] ?? $prevTradingDate;
                 // Warmup 2 days before the oldest extraHistoryDay for Supertrend burn-in
                 $oldestDate = $priorDates[0] ?? $d2Date;
                 $w1 = $oldestDate ? $this->getPreviousTradingDate($oldestDate) : null;
@@ -263,6 +323,7 @@ class NiftyWeightageMonitorController extends Controller
                 'yesterday_date'     => $prevTradingDate,
                 'yesterday_candles'  => $yesterdayCandles,
                 'extra_history_days' => $extraHistoryDays,
+                'history_start_date' => $historyStartDate,
                 'warmup_candles'     => $warmupCandles,
                 'lw_chart_candles'   => $lwChartCandles,
                 'timestamps'         => $timestamps,

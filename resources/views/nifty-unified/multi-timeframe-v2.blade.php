@@ -500,14 +500,15 @@
                                     <option value="3m">3M</option>
                                     <option value="30">30D</option>
                                 </select>
-                                <!-- Chart 1 Multi-Day History Selector (Top Chart Only) -->
-                                <select id="w-history-days-select" onchange="setChart1HistoryDays(this.value)" title="Chart 1 History Days (Top Chart Only: 2D to 30D)" class="bg-[#151924] border border-cyan-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-cyan-300 cursor-pointer focus:outline-none ml-0.5 shrink-0 shadow-inner">
-                                    <option value="2">2D</option>
-                                    <option value="5">5D</option>
-                                    <option value="10">10D</option>
-                                    <option value="15">15D</option>
-                                    <option value="20">20D</option>
-                                    <option value="30">30D</option>
+                                <!-- Chart 1 Expiry & Day History Selector (Top Chart Only) -->
+                                <select id="w-history-days-select" onchange="setChart1HistoryDays(this.value)" title="Chart 1 History Range (Top Chart Only: Expiry Cycles or 10D/20D/30D)" class="bg-[#151924] border border-cyan-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-cyan-300 cursor-pointer focus:outline-none ml-0.5 shrink-0 shadow-inner">
+                                    <option value="curr_week">Current Week</option>
+                                    <option value="prev_week">Previous Week</option>
+                                    <option value="curr_month">Current Month Expiry</option>
+                                    <option value="prev_month">Previous Expiry</option>
+                                    <option value="10">10 Days</option>
+                                    <option value="20">20 Days</option>
+                                    <option value="30">30 Days</option>
                                 </select>
                                 <!-- Chart 1 Candlestick Mode (SPOT vs FUT) -->
                                 <div class="flex items-center bg-[#151924] border border-sky-500/40 rounded p-0.5 gap-0.5 shrink-0 shadow-inner ml-1" title="Chart 1 Candlestick Mode: NIFTY 50 Spot Index vs Near-Month Futures">
@@ -539,64 +540,82 @@
                                     <span id="w-hist-of-count-badge" class="px-1 py-0 rounded text-[8.5px] bg-amber-500 text-black font-extrabold font-mono">0</span>
                                     <span class="text-[8px] text-gray-400">▾</span>
                                 </button>
-                                <button type="button" id="w-marker-toggle-btn" onclick="cycleStocksMarkerMode()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 bg-gray-800 border-gray-600 text-gray-300 hover:text-white cursor-pointer"
-                                    title="Cycle Signals on Weightage Chart: Breach Only (≥80%) / Every 5M Candle / OFF">
-                                    <span>🎯 Sig:</span>
-                                    <span id="w-marker-status-badge" class="font-mono text-cyan-300 font-extrabold">BREACH</span>
-                                </button>
-                                <button type="button" id="w-ha-wick-filter-btn" onclick="toggleStocksHaWickFilter()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 bg-amber-950/60 border-amber-500/50 text-amber-300 hover:bg-amber-900 cursor-pointer"
-                                    title="Heikin Ashi Single-Wick Entry Filter: STRICT (Entry only on zero opposite wick; both wicks ignored) / OFF (All breaches)">
-                                    <span>🎯 Wick:</span>
-                                    <span id="w-ha-wick-filter-badge" class="font-mono text-emerald-400 font-extrabold">STRICT</span>
-                                </button>
-                                <button type="button" id="w-stk-signal-btn" onclick="toggleChart1StocksSignal()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-blue-950/70 border-blue-500/50 text-blue-300 hover:bg-blue-900"
-                                    title="Toggle Nifty 50 Stock Alerts on Chart 1: ON (Display stock breach & entries) / OFF">
-                                    <span>📊 STK:</span>
-                                    <span id="w-stk-signal-badge" class="font-mono text-emerald-400 font-extrabold">ON</span>
-                                </button>
-                                <button type="button" id="w-opt-signal-btn" onclick="toggleChart1OptionsSignal()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-purple-950/70 border-purple-500/50 text-purple-300 hover:bg-purple-900"
-                                    title="Toggle Option Flow Alerts on Chart 1: ON (Display option parity alerts here too) / OFF">
-                                    <span>⚡ OPT:</span>
-                                    <span id="w-opt-signal-badge" class="font-mono text-purple-400 font-extrabold">ON</span>
-                                </button>
-                                <button type="button" id="w-trap-signal-btn" onclick="toggleChart1TrapSignal()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-amber-950/70 border-amber-500/50 text-amber-300 hover:bg-amber-900"
-                                    title="Toggle Bull/Bear TRAP Alerts on Chart 1: ON / OFF">
-                                    <span>🪤 TRAP:</span>
-                                    <span id="w-trap-signal-badge" class="font-mono text-amber-300 font-extrabold">ON</span>
-                                </button>
-                                <button type="button" id="w-candle-hl-btn" onclick="toggleActiveCandleHighlight()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 cursor-pointer bg-gray-800 border-gray-600 text-gray-400 hover:text-white"
-                                    title="Toggle Active Candle Highlight Beacon: OFF (Default - Clean live chart) / ON (Highlight current timeline candle on chart with beam & reticle) [Hotkey: H]">
-                                    <span>🔦 HL:</span>
-                                    <span id="w-candle-hl-badge" class="font-mono text-gray-400 font-bold">OFF</span>
-                                </button>
+                                <!-- Chart 1 Options Dropdown (Sig, Wick, STK, OPT, TRAP, HL, Height, H/L) -->
+                                <div class="relative inline-block ml-1">
+                                    <button type="button" id="w-options-menu-btn" onclick="toggleWOptionsDropdown(event)"
+                                        class="px-2 py-0.5 rounded text-[10px] font-bold border border-slate-600/70 bg-[#151924] text-slate-200 hover:bg-slate-800 hover:text-white transition flex items-center gap-1 cursor-pointer select-none"
+                                        title="Chart 1 Signal & Display Options (Sig, Wick, STK, OPT, TRAP, HL, Height, H/L)">
+                                        <span>⚙️ Options</span>
+                                        <span class="text-[8px] text-gray-400">▾</span>
+                                    </button>
+                                    <div id="w-options-dropdown" onclick="event.stopPropagation()"
+                                        class="hidden fixed z-50 w-64 bg-[#131722]/98 backdrop-blur-md border border-slate-600/80 rounded-xl shadow-2xl p-2.5 text-[11px] text-gray-200 space-y-1.5">
+                                        <div class="flex items-center justify-between pb-1.5 border-b border-gray-800">
+                                            <span class="font-bold text-sky-300 text-[10.5px] uppercase tracking-wider">Chart 1 Options</span>
+                                            <button type="button" onclick="closeWOptionsDropdown()" class="text-gray-400 hover:text-white px-1 rounded cursor-pointer">✕</button>
+                                        </div>
+                                        <button type="button" id="w-marker-toggle-btn" onclick="cycleStocksMarkerMode()"
+                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between bg-gray-800 border-gray-700 text-gray-300 hover:text-white cursor-pointer"
+                                            title="Cycle Signals on Weightage Chart: Breach Only (≥80%) / Every 5M Candle / OFF">
+                                            <span>🎯 Signal Mode (Sig)</span>
+                                            <span id="w-marker-status-badge" class="font-mono text-cyan-300 font-extrabold">BREACH</span>
+                                        </button>
+                                        <button type="button" id="w-ha-wick-filter-btn" onclick="toggleStocksHaWickFilter()"
+                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between bg-amber-950/60 border-amber-500/50 text-amber-300 hover:bg-amber-900 cursor-pointer"
+                                            title="Heikin Ashi Single-Wick Entry Filter: STRICT / OFF">
+                                            <span>🎯 HA Wick Filter</span>
+                                            <span id="w-ha-wick-filter-badge" class="font-mono text-emerald-400 font-extrabold">STRICT</span>
+                                        </button>
+                                        <button type="button" id="w-stk-signal-btn" onclick="toggleChart1StocksSignal()"
+                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-blue-950/70 border-blue-500/50 text-blue-300 hover:bg-blue-900"
+                                            title="Toggle Nifty 50 Stock Alerts on Chart 1: ON / OFF">
+                                            <span>📊 Stock Alerts (STK)</span>
+                                            <span id="w-stk-signal-badge" class="font-mono text-emerald-400 font-extrabold">ON</span>
+                                        </button>
+                                        <button type="button" id="w-opt-signal-btn" onclick="toggleChart1OptionsSignal()"
+                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-purple-950/70 border-purple-500/50 text-purple-300 hover:bg-purple-900"
+                                            title="Toggle Option Flow Alerts on Chart 1: ON / OFF">
+                                            <span>⚡ Option Alerts (OPT)</span>
+                                            <span id="w-opt-signal-badge" class="font-mono text-purple-400 font-extrabold">ON</span>
+                                        </button>
+                                        <button type="button" id="w-trap-signal-btn" onclick="toggleChart1TrapSignal()"
+                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-amber-950/70 border-amber-500/50 text-amber-300 hover:bg-amber-900"
+                                            title="Toggle Bull/Bear TRAP Alerts on Chart 1: ON / OFF">
+                                            <span>🪤 Trap Alerts (TRAP)</span>
+                                            <span id="w-trap-signal-badge" class="font-mono text-amber-300 font-extrabold">ON</span>
+                                        </button>
+                                        <button type="button" id="w-candle-hl-btn" onclick="toggleActiveCandleHighlight()"
+                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-gray-800 border-gray-700 text-gray-400 hover:text-white"
+                                            title="Toggle Active Candle Highlight Beacon [Hotkey: H]">
+                                            <span>🔦 Candle Highlight (HL)</span>
+                                            <span id="w-candle-hl-badge" class="font-mono text-gray-400 font-bold">OFF</span>
+                                        </button>
+                                        <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-gray-800">
+                                            <div class="flex items-center justify-between bg-[#151924] border border-gray-700/80 rounded px-1.5 py-1 text-xs gap-1">
+                                                <span class="text-gray-400 text-[10px] font-bold">H:</span>
+                                                <select id="w-height-select" onchange="setChart1Height(this.value)" class="bg-transparent text-sky-400 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
+                                                    <option value="300" class="bg-[#131722] text-white">300px</option>
+                                                    <option value="350" class="bg-[#131722] text-white">350px</option>
+                                                    <option value="380" class="bg-[#131722] text-white">380px</option>
+                                                    <option value="420" class="bg-[#131722] text-white">420px</option>
+                                                    <option value="460" class="bg-[#131722] text-white">460px</option>
+                                                    <option value="500" class="bg-[#131722] text-white">500px</option>
+                                                    <option value="550" class="bg-[#131722] text-white">550px</option>
+                                                    <option value="600" class="bg-[#131722] text-white">600px</option>
+                                                </select>
+                                            </div>
+                                            <div class="flex items-center justify-between bg-[#151924] border border-blue-500/40 rounded px-1.5 py-1 text-[10px] gap-1">
+                                                <span class="text-blue-400 font-bold">H/L:</span>
+                                                <select id="w-ol-time-select" onchange="setCandleOpenLowTime('w', this.value)" class="bg-transparent text-blue-300 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
+                                                    <option value="09:50" class="bg-[#131722] text-white">09:50</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="flex items-center bg-[#151924] border border-slate-600/60 rounded p-0.5 gap-0.5 shrink-0 ml-1" title="Today Start Position: ◀ L (Anchor Today on left with 5 bars of yesterday) | R ▶ (Scroll live candle to right edge)">
                                     <button type="button" id="chart-align-left-btn" onclick="setChartTodayAlign('left')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">◀ L</button>
                                     <button type="button" id="chart-align-right-btn" onclick="setChartTodayAlign('right')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">R ▶</button>
-                                </div>
-                                <div class="flex items-center bg-[#151924] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0 ml-1" title="Chart 1 & Data Panel Height">
-                                    <span class="text-gray-400 text-[10px] font-bold">H:</span>
-                                    <select id="w-height-select" onchange="setChart1Height(this.value)" class="bg-transparent text-sky-400 font-mono font-bold focus:outline-none cursor-pointer text-[11px]" title="Customize Chart 1 Height">
-                                        <option value="300" class="bg-[#131722] text-white">300px</option>
-                                        <option value="350" class="bg-[#131722] text-white">350px</option>
-                                        <option value="380" class="bg-[#131722] text-white">380px</option>
-                                        <option value="420" class="bg-[#131722] text-white">420px</option>
-                                        <option value="460" class="bg-[#131722] text-white">460px</option>
-                                        <option value="500" class="bg-[#131722] text-white">500px</option>
-                                        <option value="550" class="bg-[#131722] text-white">550px</option>
-                                        <option value="600" class="bg-[#131722] text-white">600px</option>
-                                    </select>
-                                </div>
-                                <div class="flex items-center bg-[#151924] border border-blue-500/40 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0 ml-1" title="Draw Blue High & Low Lines with Light Blue Background for Selected Candle (09:15 to 15:30, default 09:50)">
-                                    <span class="text-blue-400 font-bold">H/L:</span>
-                                    <select id="w-ol-time-select" onchange="setCandleOpenLowTime('w', this.value)" class="bg-transparent text-blue-300 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
-                                        <option value="09:50" class="bg-[#131722] text-white">09:50</option>
-                                    </select>
                                 </div>
                                 <button type="button" id="w-fullscreen-btn" onclick="toggleChartFullscreen(1)"
                                     class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/40 bg-[#151924] text-sky-300 hover:bg-sky-900/60 hover:text-white transition cursor-pointer shrink-0"
@@ -4092,44 +4111,44 @@
                         </div>
 
                         <!-- Track + Checkpoints + Live Needle -->
-                        <div class="relative pt-11 pb-10 px-2">
-                            <div class="relative h-3.5 rounded-full bg-[#090d16] border border-slate-700 overflow-hidden">
+                        <div class="relative pt-14 pb-14 px-4">
+                            <div class="relative h-4 rounded-full bg-[#090d16] border border-slate-700 overflow-hidden">
                                 <div id="at-meter-fill" class="h-full bg-gradient-to-r from-rose-500 via-sky-500 to-emerald-400 transition-all duration-300" style="width: 25%;"></div>
                             </div>
 
                             <!-- SL Pin placed ABOVE the track so it never overlaps ENTRY / T1 / T2 below -->
-                            <div id="at-pin-sl" class="absolute top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10" style="left: 0%;">
-                                <span id="at-pin-sl-lbl" class="mb-0.5 px-1.5 py-0.2 rounded bg-rose-950/95 border border-rose-500/80 text-[9.5px] font-black text-rose-300 whitespace-nowrap shadow">🛡️ SL (Base)</span>
-                                <span id="at-pin-sl-opt" class="mb-0.5 text-[9px] font-bold text-rose-300/95 whitespace-nowrap">₹--</span>
-                                <div class="w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white shadow"></div>
+                            <div id="at-pin-sl" class="absolute top-2 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10" style="left: 0%;">
+                                <span id="at-pin-sl-lbl" class="mb-0.5 px-2 py-0.5 rounded bg-rose-950/95 border border-rose-500/80 text-xs font-black text-rose-300 whitespace-nowrap shadow">🛡️ SL (Base)</span>
+                                <span id="at-pin-sl-opt" class="mb-0.5 text-sm font-black text-rose-300 whitespace-nowrap">₹--</span>
+                                <div class="w-4 h-4 rounded-full bg-rose-500 border-2 border-white shadow"></div>
                             </div>
 
                             <!-- Target & Entry Checkpoints BELOW the track -->
-                            <div id="at-pin-entry" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 25%;">
-                                <div class="w-3.5 h-3.5 rounded-full bg-slate-300 border-2 border-slate-900 shadow"></div>
-                                <span class="mt-1 text-[10px] font-bold text-gray-300 whitespace-nowrap">ENTRY</span>
-                                <span id="at-pin-entry-opt" class="text-[9px] font-bold text-amber-300 whitespace-nowrap">₹--</span>
+                            <div id="at-pin-entry" class="absolute top-14 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 25%;">
+                                <div class="w-4 h-4 rounded-full bg-slate-300 border-2 border-slate-900 shadow"></div>
+                                <span class="mt-1 text-xs font-extrabold text-gray-200 whitespace-nowrap">ENTRY</span>
+                                <span id="at-pin-entry-opt" class="text-sm font-black text-amber-300 whitespace-nowrap">₹--</span>
                             </div>
-                            <div id="at-pin-t1" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 50%;">
-                                <div id="at-dot-t1" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-emerald-400 shadow"></div>
-                                <span id="at-lbl-t1" class="mt-1 text-[10px] font-bold text-emerald-300 whitespace-nowrap">T1</span>
-                                <span id="at-pin-t1-opt" class="text-[9px] font-bold text-emerald-300/95 whitespace-nowrap">₹--</span>
+                            <div id="at-pin-t1" class="absolute top-14 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 50%;">
+                                <div id="at-dot-t1" class="w-4 h-4 rounded-full bg-slate-700 border-2 border-emerald-400 shadow"></div>
+                                <span id="at-lbl-t1" class="mt-1 text-xs font-extrabold text-emerald-300 whitespace-nowrap">T1</span>
+                                <span id="at-pin-t1-opt" class="text-sm font-black text-emerald-300 whitespace-nowrap">₹--</span>
                             </div>
-                            <div id="at-pin-t2" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 75%;">
-                                <div id="at-dot-t2" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-cyan-400 shadow"></div>
-                                <span id="at-lbl-t2" class="mt-1 text-[10px] font-bold text-cyan-300 whitespace-nowrap">T2</span>
-                                <span id="at-pin-t2-opt" class="text-[9px] font-bold text-cyan-300/95 whitespace-nowrap">₹--</span>
+                            <div id="at-pin-t2" class="absolute top-14 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 75%;">
+                                <div id="at-dot-t2" class="w-4 h-4 rounded-full bg-slate-700 border-2 border-cyan-400 shadow"></div>
+                                <span id="at-lbl-t2" class="mt-1 text-xs font-extrabold text-cyan-300 whitespace-nowrap">T2</span>
+                                <span id="at-pin-t2-opt" class="text-sm font-black text-cyan-300 whitespace-nowrap">₹--</span>
                             </div>
-                            <div id="at-pin-t3" class="absolute top-11 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 100%;">
-                                <div id="at-dot-t3" class="w-3.5 h-3.5 rounded-full bg-slate-700 border-2 border-amber-400 shadow"></div>
-                                <span id="at-lbl-t3" class="mt-1 text-[10px] font-bold text-amber-300 whitespace-nowrap">T3</span>
-                                <span id="at-pin-t3-opt" class="text-[9px] font-bold text-amber-300/95 whitespace-nowrap">₹--</span>
+                            <div id="at-pin-t3" class="absolute top-14 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: 100%;">
+                                <div id="at-dot-t3" class="w-4 h-4 rounded-full bg-slate-700 border-2 border-amber-400 shadow"></div>
+                                <span id="at-lbl-t3" class="mt-1 text-xs font-extrabold text-amber-300 whitespace-nowrap">T3</span>
+                                <span id="at-pin-t3-opt" class="text-sm font-black text-amber-300 whitespace-nowrap">₹--</span>
                             </div>
 
                             <!-- Live Movable Spot Needle -->
-                            <div id="at-meter-needle" class="absolute top-0 -translate-x-1/2 flex flex-col items-center transition-all duration-300 pointer-events-none z-20" style="left: 25%;">
-                                <span id="at-meter-spot" class="px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-black text-[10px] shadow-md whitespace-nowrap">SPOT</span>
-                                <div class="w-0.5 h-9 bg-sky-300"></div>
+                            <div id="at-meter-needle" class="absolute top-1 -translate-x-1/2 flex flex-col items-center transition-all duration-300 pointer-events-none z-20" style="left: 25%;">
+                                <span id="at-meter-spot" class="px-2 py-0.5 rounded bg-sky-400 text-slate-950 font-black text-xs shadow-md whitespace-nowrap">SPOT</span>
+                                <div class="w-0.5 h-10 bg-sky-300"></div>
                             </div>
                         </div>
                     </div>
@@ -4922,6 +4941,10 @@
                         <span>📊 Full 5M Report</span>
                         <span>↗</span>
                     </a>
+                    <a id="btn-open-candle-audit" href="{{ route('nifty.v2.candle-audit', ['date' => $selectedDate]) }}" target="_blank" class="px-2.5 py-1 rounded bg-sky-950/80 hover:bg-sky-900 text-sky-200 border border-sky-700/60 text-xs font-mono font-bold flex items-center gap-1 transition shadow-xs" title="Open Stored 5M Candle Decision, Level-3 Depth & Why/Why-Not Audit Page">
+                        <span>🗄️ 5M Stored Audit</span>
+                        <span>↗</span>
+                    </a>
                 </div>
             </div>
 
@@ -5184,17 +5207,52 @@
     const isBankNiftyPage = window.location.pathname.includes('banknifty');
     const wBasisStorageKey = isBankNiftyPage ? 'banknifty_unified_w_basis' : 'nifty_unified_w_basis';
     const oBasisStorageKey = isBankNiftyPage ? 'banknifty_unified_o_basis' : 'nifty_unified_o_basis';
-    let wHistoryDays = parseInt(localStorage.getItem('nifty_unified_w_history_days') || '2', 10);
-    if (isNaN(wHistoryDays) || wHistoryDays < 2 || wHistoryDays > 30) wHistoryDays = 2;
-    function setChart1HistoryDays(days) {
-        const val = Math.max(2, Math.min(30, parseInt(days, 10) || 2));
-        wHistoryDays = val;
-        try { localStorage.setItem('nifty_unified_w_history_days', String(val)); } catch (e) {}
+    const VALID_W_HISTORY_RANGES = ['curr_week', 'prev_week', 'curr_month', 'prev_month', '10', '20', '30'];
+    let wHistoryRange = localStorage.getItem('nifty_unified_w_history_range') || 'curr_week';
+    if (!VALID_W_HISTORY_RANGES.includes(wHistoryRange)) wHistoryRange = 'curr_week';
+    function getChart1HistoryQueryParam() {
+        return ['10', '20', '30'].includes(wHistoryRange)
+            ? `&history_days=${wHistoryRange}`
+            : `&history_range=${encodeURIComponent(wHistoryRange)}`;
+    }
+    function setChart1HistoryDays(rangeVal) {
+        const val = VALID_W_HISTORY_RANGES.includes(rangeVal) ? rangeVal : 'curr_week';
+        wHistoryRange = val;
+        window._wUserInteractedTimeScale = false;
+        try { localStorage.setItem('nifty_unified_w_history_range', val); } catch (e) {}
         const sel = document.getElementById('w-history-days-select');
-        if (sel) sel.value = String(val);
+        if (sel) sel.value = val;
         reloadChart1Weightage();
     }
     window.setChart1HistoryDays = setChart1HistoryDays;
+
+    function toggleWOptionsDropdown(e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        const dd = document.getElementById('w-options-dropdown');
+        const btn = document.getElementById('w-options-menu-btn');
+        if (!dd || !btn) return;
+        const isHidden = dd.classList.contains('hidden');
+        if (isHidden) {
+            const rect = btn.getBoundingClientRect();
+            dd.style.top = `${rect.bottom + 4}px`;
+            dd.style.left = `${Math.max(10, Math.min(window.innerWidth - 270, rect.left))}px`;
+            dd.classList.remove('hidden');
+        } else {
+            dd.classList.add('hidden');
+        }
+    }
+    window.toggleWOptionsDropdown = toggleWOptionsDropdown;
+    function closeWOptionsDropdown() {
+        document.getElementById('w-options-dropdown')?.classList.add('hidden');
+    }
+    window.closeWOptionsDropdown = closeWOptionsDropdown;
+    document.addEventListener('click', (e) => {
+        const dd = document.getElementById('w-options-dropdown');
+        const btn = document.getElementById('w-options-menu-btn');
+        if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && btn && !btn.contains(e.target)) {
+            dd.classList.add('hidden');
+        }
+    });
 
     let wChartBasis = localStorage.getItem(wBasisStorageKey) || 'spot'; // 'spot' or 'future'
     let oChartBasis = localStorage.getItem(oBasisStorageKey) || 'spot'; // 'spot' or 'future'
@@ -5205,7 +5263,7 @@
         try { localStorage.setItem(wBasisStorageKey, wChartBasis); } catch(e){}
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         drawWeightageOrderFlowLines();
         drawMultiDayOrderFlowLines();
         if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
@@ -5219,7 +5277,7 @@
         try { localStorage.setItem(oBasisStorageKey, oChartBasis); } catch(e){}
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         drawOptionsOrderFlowLines();
         drawMultiDayOrderFlowLines();
         if (typeof drawOpeningRangeMidLines === 'function') drawOpeningRangeMidLines();
@@ -5266,6 +5324,7 @@
     function setChart1Timeframe(tf) {
         if (wTimeframe === tf) return;
         wTimeframe = tf;
+        window._wUserInteractedTimeScale = false;
         try { localStorage.setItem('nifty_unified_w_tf', tf); } catch(e){}
         updateTimeframeButtonsUI();
         if (typeof populateOpenLowTimeDropdown === 'function') populateOpenLowTimeDropdown('w');
@@ -5331,7 +5390,7 @@
         updateCandleStyleUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
@@ -8287,7 +8346,7 @@
         updateCandleStyleUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
@@ -8313,7 +8372,7 @@
         updateCandleStyleUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
@@ -9459,7 +9518,14 @@
             if (wTvSettings.cvwap === 'off' || !allCandles || allCandles.length === 0) {
                 wContVwapSeries.setData([]);
             } else {
-                wContVwapSeries.setData(calculateIntradayVwap(allCandles, false));
+                const startDateStr = weightageData?.history_start_date || '';
+                const contInput = startDateStr
+                    ? allCandles.filter(c => {
+                        const t = Number(c.time || c.timestamp || 0);
+                        return t > 0 && new Date(t * 1000).toISOString().slice(0, 10) >= startDateStr;
+                    })
+                    : allCandles;
+                wContVwapSeries.setData(calculateIntradayVwap(contInput.length > 0 ? contInput : allCandles, false));
             }
         }
     }
@@ -11813,6 +11879,12 @@
         }
 
         if (wChart) {
+            if (wContainer) {
+                const markWUserPan = () => { window._wUserInteractedTimeScale = true; };
+                wContainer.addEventListener('mousedown', markWUserPan, { passive: true });
+                wContainer.addEventListener('wheel', markWUserPan, { passive: true });
+                wContainer.addEventListener('touchstart', markWUserPan, { passive: true });
+            }
             wChart.timeScale().subscribeVisibleTimeRangeChange(updateDaySeparators);
             wChart.timeScale().subscribeVisibleLogicalRangeChange(() => {
                 updateDaySeparators();
@@ -11861,7 +11933,7 @@
         updateCandleStyleUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
@@ -11873,7 +11945,7 @@
         if (!isSilent) document.getElementById('w-chart-loading')?.classList.remove('hidden');
         const minutes = getTfMinutes(wTimeframe);
         const bMode = alarmSettings.optionsBasketMode || 'fixed';
-        const daysParam = (minutes === 375) ? `&days=${encodeURIComponent(wDailyRange)}` : `&history_days=${wHistoryDays}`;
+        const daysParam = (minutes === 375) ? `&days=${encodeURIComponent(wDailyRange)}` : getChart1HistoryQueryParam();
         try {
             const [stkRes, optRes] = await Promise.all([
                 fetch(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=${minutes}&basis=${wChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json()),
@@ -11925,7 +11997,7 @@
             updateCandleStyleUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
@@ -11984,7 +12056,7 @@
             updateCandleStyleUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();
@@ -12223,25 +12295,7 @@
         let x = timeScale.timeToCoordinate(candle.time);
         const containerWidth = container.clientWidth || 99999;
 
-        // Auto-scroll into view if candle is off-screen (skip during bar replay so logical range is never collapsed)
-        if ((typeof isBarReplayMode === 'undefined' || !isBarReplayMode) && (x === null || isNaN(x) || x < 25 || x > (containerWidth - 55))) {
-            try {
-                const cIdx = (candles || []).findIndex(c => c.time === candle.time || c.time_str === candle.time_str);
-                const logicalRange = timeScale.getVisibleLogicalRange();
-                if (cIdx >= 0 && logicalRange) {
-                    const logSpan = Math.max(10, logicalRange.to - logicalRange.from);
-                    if (cIdx < logicalRange.from + 2 || cIdx > logicalRange.to - 2) {
-                        timeScale.setVisibleLogicalRange({
-                            from: cIdx - (logSpan * 0.45),
-                            to: cIdx + (logSpan * 0.55)
-                        });
-                        x = timeScale.timeToCoordinate(candle.time);
-                    }
-                }
-            } catch (e) {}
-        }
-
-        // Re-check coordinate after possible range shift
+        // If the highlighted candle is off-screen (e.g. user panned to historical days), simply hide the highlight without hijacking scroll
         if (x === null || isNaN(x) || x < 0 || x > (containerWidth - 45)) {
             rootEl.classList.add('hidden');
             return;
@@ -12424,7 +12478,7 @@
             .catch(e => console.warn('30-Depth intelligence fetch skipped:', e));
 
         // 1. Fetch Chart 1 Stocks & Options (wTimeframe with wChartBasis)
-        const wDaysParam = (wMin === 375) ? `&days=${encodeURIComponent(wDailyRange)}` : `&history_days=${wHistoryDays}`;
+        const wDaysParam = (wMin === 375) ? `&days=${encodeURIComponent(wDailyRange)}` : getChart1HistoryQueryParam();
         const oDaysParam = (oMin === 375) ? `&days=${encodeURIComponent(oDailyRange)}` : '';
         const pChart1Stk = fetchJsonSafe(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=${wMin}&basis=${wChartBasis}${wDaysParam}${refreshParam}&_t=${Date.now()}`)
             .then(data => {
@@ -12658,6 +12712,7 @@
 
     function setChartTodayAlign(mode) {
         chartTodayAlign = (mode === 'right') ? 'right' : 'left';
+        window._wUserInteractedTimeScale = false;
         try { localStorage.setItem('v2_chart_today_align', chartTodayAlign); } catch (e) {}
         updateChartTodayAlignUI();
         if (wChart && window._unifiedTodayCandles && window._unifiedTodayCandles.length > 0) {
@@ -12706,9 +12761,13 @@
                     return;
                 }
 
-                // Anchor Today's 09:15 open candle (at logical index yCount) with 5 bars from yesterday visible on the left
+                // Anchor Today's 09:15 open candle (at logical index extraCount + yCount) with 5 bars from yesterday visible on the left
+                const extraCount = (typeof wChart !== 'undefined' && chart === wChart && Array.isArray(window._unifiedExtraHistoryCandles))
+                    ? window._unifiedExtraHistoryCandles.length
+                    : 0;
+                const priorCount = extraCount + yCount;
                 const leftOffsetBars = 5;
-                const fromIndex = (yCount > 0 ? yCount : 0) - leftOffsetBars;
+                const fromIndex = (priorCount > 0 ? priorCount : 0) - leftOffsetBars;
                 // Always display a full trading day window plus the left margin so candles never stretch or zoom
                 const toIndex = fromIndex + Math.max(sessionBars + leftOffsetBars, tCount + leftOffsetBars + 5);
 
@@ -13378,7 +13437,7 @@
             }
             window._wTodayFirstTime = todayCandles.length > 0 ? todayCandles[0].time : null;
             window._wYesterdayLastTime = yesterdayCandles.length > 0 ? yesterdayCandles[yesterdayCandles.length - 1].time : null;
-            if (wChart) adjustChartTimeScale(wChart, todayCandles, yesterdayCandles, wTimeframe);
+            if (wChart && !window._wUserInteractedTimeScale) adjustChartTimeScale(wChart, todayCandles, yesterdayCandles, wTimeframe);
             drawWeightageQuantLines();
             drawWeightageOrderFlowLines();
             if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('w');
@@ -15931,7 +15990,7 @@
         updateTimeframeButtonsUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof populateOpenLowTimeDropdown === 'function') {
             try {
                 localStorage.setItem('nifty_unified_w_ol_time', '09:50');
@@ -21011,6 +21070,9 @@
                 }
                 if (res && res.success && Array.isArray(res.rows)) {
                     v2OptionSnapCache.set(key, res.rows);
+                    if (res.exact_time_matched === false && res.rows.length > 0) {
+                        setTimeout(() => { v2OptionSnapCache.delete(key); }, 15000);
+                    }
                     if (res.rows.length > 0 && Array.isArray(window._lastReplayArgs) && typeof runHighProbabilityTradeEngine === 'function') {
                         clearTimeout(window._v2SnapReplayTimer);
                         window._v2SnapReplayTimer = setTimeout(() => {
@@ -22355,6 +22417,45 @@
             if (i <= upToIndex) {
                 const depthForDb = getOrderFlowDepthAtTime(tStr);
                 const evalForDb = evaluateEntryConfidence({ b, optUpWt, optDownWt, oiSnap, depthSnap: depthForDb, cClose, curVwap, tStr });
+                const live30ForDb = (typeof evaluateLive30DepthScore === 'function')
+                    ? evaluateLive30DepthScore(tStr, evalForDb.dir)
+                    : null;
+                const hpForDb = (typeof classifyHighProbTier === 'function')
+                    ? classifyHighProbTier({
+                        isFirstTrade: (executedSignalsCount === 0),
+                        tStr,
+                        optVal: evalForDb.optVal,
+                        stkVal: evalForDb.stkVal,
+                        candleRangePts: Math.abs(cHigh - cLow),
+                        hasOi: !!(oiSnap && oiSnap.hasOiData),
+                        oiDiffPct,
+                        vwapDist: evalForDb.vwapDist,
+                        totalScore: evalForDb.totalScore,
+                        baseLots: Number(tradeEngineConfig.entryLots) || 3,
+                    })
+                    : null;
+                const bkDb = depthForDb?.bucket || {};
+                const allOfBuckets = Array.isArray(orderFlow5mData?.buckets) ? orderFlow5mData.buckets : [];
+                let sessBuyQty = 0, sessSellQty = 0, sessBuyTrd = 0, sessSellTrd = 0;
+                for (let bi = 0; bi < allOfBuckets.length; bi++) {
+                    const obk = allOfBuckets[bi];
+                    const bt = obk.time_bucket || obk.time || '';
+                    if (bt && bt <= tStr) {
+                        sessBuyQty += Number(obk.buy_qty || 0);
+                        sessSellQty += Number(obk.sell_qty || 0);
+                        sessBuyTrd += Number(obk.buy_trades || 0);
+                        sessSellTrd += Number(obk.sell_trades || 0);
+                    }
+                }
+                const sessTotVol = sessBuyQty + sessSellQty;
+                const sessBuyPct = sessTotVol > 0 ? Math.round((sessBuyQty / sessTotVol) * 1000) / 10 : 0;
+                const sessSellPct = sessTotVol > 0 ? Math.round((sessSellQty / sessTotVol) * 1000) / 10 : 0;
+                const sessNetCvd = Math.round(sessBuyQty - sessSellQty);
+                const sessVolRatio = (sessBuyQty > 0 && sessSellQty > 0)
+                    ? Math.round((Math.max(sessBuyQty, sessSellQty) / Math.min(sessBuyQty, sessSellQty)) * 100) / 100
+                    : null;
+                const sessEdge = sessBuyQty > sessSellQty * 1.1 ? 'BUYERS DOMINANT'
+                    : (sessSellQty > sessBuyQty * 1.1 ? 'SELLERS DOMINANT' : 'BALANCED');
                 dbSnap = {
                     candle_time: tStr,
                     spot: cClose,
@@ -22384,6 +22485,58 @@
                     candle_state: candleState,
                     verdict_text: verdictBadgeHtml ? verdictBadgeHtml.replace(/<[^>]*>/g, '').trim() : '',
                     diagnostic_reason: diagnosticReason || '',
+                    matrix_json: {
+                        candle_range_pts: Math.round(Math.abs(cHigh - cLow) * 10) / 10,
+                        live30_score: live30ForDb ? live30ForDb.score : 0,
+                        delta_pts: live30ForDb ? live30ForDb.deltaRatioPts : 0,
+                        effort_pts: live30ForDb ? live30ForDb.dynamicsPts : 0,
+                        cvd_pts: live30ForDb ? live30ForDb.cvdSlopePts : 0,
+                        stealth_pts: live30ForDb ? live30ForDb.stealthIcebergPts : 0,
+                        tbq_pts: live30ForDb ? live30ForDb.bookPressurePts : 0,
+                        net_delta: depthForDb ? Math.round(depthForDb.netDelta || 0) : 0,
+                        cvd: depthForDb ? Math.round(depthForDb.runningCvd || 0) : 0,
+                        buy_qty: Number(bkDb.buy_qty || 0),
+                        sell_qty: Number(bkDb.sell_qty || 0),
+                        total_qty: Number(bkDb.total_qty || 0),
+                        buy_trades: Number(bkDb.buy_trades || 0),
+                        sell_trades: Number(bkDb.sell_trades || 0),
+                        dominant_side: bkDb.dominant_side || null,
+                        fut_open: bkDb.open_price ?? null,
+                        fut_high: bkDb.high_price ?? null,
+                        fut_low: bkDb.low_price ?? null,
+                        fut_close: bkDb.close_price ?? null,
+                        fut_price_change: bkDb.price_change ?? null,
+                        fut_price_range: bkDb.price_range ?? null,
+                        of_event: bkDb.event || null,
+                        of_event_short: bkDb.event_short || null,
+                        dynamics: depthForDb ? (depthForDb.dynamics || 'NORMAL') : 'NONE',
+                        dynamics_tag: bkDb.dynamics_tag || null,
+                        avg_clip_qty: Number(bkDb.avg_clip_qty || 0),
+                        is_stealth_slicing: !!bkDb.is_stealth_slicing,
+                        slicing_count: Number(bkDb.slicing_count || 0),
+                        intra_bar_events: bkDb.intra_bar_history?.events || null,
+                        vol_rank: depthForDb ? (depthForDb.volRank ?? null) : null,
+                        tbq_tsq_ratio: depthForDb ? (depthForDb.tbqTsqRatio ?? null) : null,
+                        iceberg_buy: Number(bkDb.iceberg_buy || 0),
+                        iceberg_sell: Number(bkDb.iceberg_sell || 0),
+                        spoof_count: Number(bkDb.spoof_count || 0),
+                        sess_buy_qty: Math.round(sessBuyQty),
+                        sess_buy_pct: sessBuyPct,
+                        sess_buy_trades: sessBuyTrd,
+                        sess_sell_qty: Math.round(sessSellQty),
+                        sess_sell_pct: sessSellPct,
+                        sess_sell_trades: sessSellTrd,
+                        sess_total_vol: Math.round(sessTotVol),
+                        sess_net_cvd: sessNetCvd,
+                        sess_vol_ratio: sessVolRatio,
+                        sess_edge: sessEdge,
+                        is_put_unwinding: !!(oiSnap && oiSnap.isPutUnwinding),
+                        is_call_unwinding: !!(oiSnap && oiSnap.isCallUnwinding),
+                        has_oi_data: !!(oiSnap && oiSnap.hasOiData),
+                        tier: hpForDb ? hpForDb.tier : 'STANDARD',
+                        tier_badge: hpForDb ? (hpForDb.badge || null) : null,
+                        rec_lots: hpForDb ? (hpForDb.recLots || 3) : 3,
+                    },
                 };
             }
 
@@ -22452,11 +22605,32 @@
 
         const resV1 = simulateEnginePass('V1', rawCandles, spotUpToIndex, curTimeStr);
         const resV2 = simulateEnginePass('V2', rawCandles, spotUpToIndex, curTimeStr);
-        const viewRes = (activeEngineVersionTab === 'v2') ? resV2 : resV1;
 
-        activeTrade = viewRes.activeTrade;
-        activePendingBreakout = viewRes.pendingBreakout;
-        sessionTrades = viewRes.sessionTrades;
+        const curTradeDate = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '';
+        const isLiveNow = (typeof isLiveMarketOpen === 'function') ? isLiveMarketOpen() : false;
+        if (!isLiveNow && curTradeDate && typeof ensureStoredV2SessionTradesLoaded === 'function') {
+            ensureStoredV2SessionTradesLoaded(curTradeDate);
+        }
+
+        const storedForDate = (!isLiveNow && curTradeDate && window._storedV2SessionTradesByDate)
+            ? window._storedV2SessionTradesByDate[curTradeDate]
+            : null;
+        const useStoredTrades = Array.isArray(storedForDate) && storedForDate.length > 0;
+        const activeCutoffTime = curTimeStr || (rawCandles[spotUpToIndex]?.time_str) || '15:45';
+
+        const mapStoredTrades = (verFilterFn) => (storedForDate || [])
+            .filter(verFilterFn)
+            .filter(t => !t.entryTime || t.entryTime <= activeCutoffTime);
+
+        const storedV1Trades = useStoredTrades ? mapStoredTrades(t => (t.engineVersion || 'V1') === 'V1') : null;
+        const storedV2Trades = useStoredTrades ? mapStoredTrades(t => String(t.engineVersion || '').startsWith('V2')) : null;
+
+        const viewRes = (activeEngineVersionTab === 'v2') ? resV2 : resV1;
+        const viewStoredTrades = (activeEngineVersionTab === 'v2') ? storedV2Trades : storedV1Trades;
+
+        activeTrade = useStoredTrades ? null : viewRes.activeTrade;
+        activePendingBreakout = useStoredTrades ? null : viewRes.pendingBreakout;
+        sessionTrades = useStoredTrades ? (viewStoredTrades || []) : viewRes.sessionTrades;
         window._sessionTelemetryLogs = viewRes.telemetryLogs;
 
         // Update V1 / V2 Dual-100 Telemetry Strip & Independent Comparison Counts
@@ -22470,10 +22644,10 @@
             dualBadgeEl.className = `px-2 py-0.5 rounded border font-bold ${resV2.lastDualStatusCls}`;
         }
 
-        const v1All = [...resV1.sessionTrades];
-        if (resV1.activeTrade && resV1.activeTrade.status === 'ACTIVE') v1All.push(resV1.activeTrade);
-        const v2All = [...resV2.sessionTrades];
-        if (resV2.activeTrade && resV2.activeTrade.status === 'ACTIVE') v2All.push(resV2.activeTrade);
+        const v1All = useStoredTrades ? [...(storedV1Trades || [])] : [...resV1.sessionTrades];
+        if (!useStoredTrades && resV1.activeTrade && resV1.activeTrade.status === 'ACTIVE') v1All.push(resV1.activeTrade);
+        const v2All = useStoredTrades ? [...(storedV2Trades || [])] : [...resV2.sessionTrades];
+        if (!useStoredTrades && resV2.activeTrade && resV2.activeTrade.status === 'ACTIVE') v2All.push(resV2.activeTrade);
 
         const v1Pnl = Math.round(v1All.reduce((s, t) => s + Number(t.pnlRupees || 0), 0));
         const v2Pnl = Math.round(v2All.reduce((s, t) => s + Number(t.pnlRupees || 0), 0));
@@ -22523,14 +22697,79 @@
             checkBreakoutAlertsOnEngineRun(activeTrade, activePendingBreakout, upToIndex);
         }
         if (typeof rawCandles !== 'undefined' && Array.isArray(rawCandles) && upToIndex >= rawCandles.length - 1) {
-            // Execute & persist BOTH V1 and V2 independently
-            syncZeroClickV2Lifecycle(resV1.activeTrade, resV1.sessionTrades, true);
-            syncZeroClickV2Lifecycle(resV2.activeTrade, resV2.sessionTrades, true);
-            const combinedTrades = [...resV1.sessionTrades, ...resV2.sessionTrades];
-            schedulePersistV2Session(viewRes.telemetryLogs, combinedTrades);
+            if (isLiveNow) {
+                // Execute & persist BOTH V1 and V2 independently only during live market hours
+                syncZeroClickV2Lifecycle(resV1.activeTrade, resV1.sessionTrades, true);
+                syncZeroClickV2Lifecycle(resV2.activeTrade, resV2.sessionTrades, true);
+                const combinedTrades = [...resV1.sessionTrades, ...resV2.sessionTrades];
+                schedulePersistV2Session(viewRes.telemetryLogs, combinedTrades);
+            } else {
+                schedulePersistV2Session(viewRes.telemetryLogs, []);
+            }
         }
     }
     window.runHighProbabilityTradeEngine = runHighProbabilityTradeEngine;
+
+    window._storedV2SessionTradesByDate = window._storedV2SessionTradesByDate || {};
+    window._storedV2SessionTradesPending = window._storedV2SessionTradesPending || {};
+    async function ensureStoredV2SessionTradesLoaded(tradeDate) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(tradeDate)) return;
+        if (window._storedV2SessionTradesByDate[tradeDate] !== undefined || window._storedV2SessionTradesPending[tradeDate]) return;
+        window._storedV2SessionTradesPending[tradeDate] = true;
+        try {
+            const res = await fetch(`/api/multi-timeframe-v2/session-trades?date=${encodeURIComponent(tradeDate)}`, {
+                headers: { 'Accept': 'application/json' },
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const mapped = (data.trades || []).map((r) => {
+                let meta = {};
+                try { meta = typeof r.meta_json === 'string' ? JSON.parse(r.meta_json) : (r.meta_json || {}); } catch (e) {}
+                const ver = meta.engine_version || 'V1';
+                const isBull = (r.direction === 'BULL');
+                return {
+                    id: r.trade_uid || `T_${r.entry_time}`,
+                    tradeUid: r.trade_uid,
+                    engineVersion: ver,
+                    structScore: meta.struct_score ?? null,
+                    live30Score: meta.live30_score ?? null,
+                    signalTime: meta.signal_time || r.entry_time || null,
+                    highProbMeta: meta.high_prob_meta || null,
+                    direction: r.direction || 'BULL',
+                    action: r.action || 'BUY',
+                    optType: r.opt_type || (isBull ? 'CE' : 'PE'),
+                    instrument: r.instrument || '',
+                    strike: r.strike ? Number(r.strike) : null,
+                    setupType: r.setup_type || 'STANDARD',
+                    setupBadge: meta.setup_badge || (r.setup_type === 'SQUEEZE_BREAKOUT' ? '🚀 SQUEEZE' : (r.setup_type === 'GRADE_A_CONFLUENCE' ? '🌟 Grade A+' : (r.setup_type || 'LIVE'))),
+                    setupReason: r.exit_reason || 'Captured Live Session Trade',
+                    oiDiffPct: r.oi_skew_at_entry !== null && r.oi_skew_at_entry !== undefined ? Number(r.oi_skew_at_entry) : 0,
+                    entryTime: r.entry_time || '--:--',
+                    entrySpot: r.entry_spot !== null ? Number(r.entry_spot) : 0,
+                    entryOptPrice: r.entry_opt_price !== null ? Number(r.entry_opt_price) : null,
+                    entryLots: r.entry_lots ? Number(r.entry_lots) : 3,
+                    exitTime: r.exit_time || '--:--',
+                    exitSpot: r.exit_spot !== null ? Number(r.exit_spot) : 0,
+                    exitOptPrice: r.exit_opt_price !== null ? Number(r.exit_opt_price) : null,
+                    pnlPoints: r.pnl_points !== null ? Number(r.pnl_points) : 0,
+                    pnlRupees: r.pnl_rupees !== null ? Number(r.pnl_rupees) : 0,
+                    exitReason: r.exit_reason || 'Captured Live Trade',
+                    status: r.status || 'PARTIAL_PROFIT_EXIT',
+                    entryScore: r.entry_score ?? null,
+                    isStoredLiveTrade: true,
+                };
+            });
+            window._storedV2SessionTradesByDate[tradeDate] = mapped;
+            if (mapped.length > 0 && Array.isArray(window._lastReplayArgs) && typeof selectedDate !== 'undefined' && selectedDate === tradeDate) {
+                runHighProbabilityTradeEngine(window._lastReplayArgs[0], window._lastReplayArgs[1]);
+            }
+        } catch (e) {
+            console.warn('Failed to load stored V2 session trades:', e);
+            window._storedV2SessionTradesByDate[tradeDate] = [];
+        } finally {
+            delete window._storedV2SessionTradesPending[tradeDate];
+        }
+    }
 
     let _v2PersistTimer = null;
     let _v2LastPersistSig = '';
@@ -22564,6 +22803,9 @@
                 engine_version: t.engineVersion || 'V1',
                 struct_score: t.structScore ?? null,
                 live30_score: t.live30Score ?? null,
+                signal_time: t.signalTime || null,
+                setup_badge: t.setupBadge || null,
+                high_prob_meta: t.highProbMeta || null,
             },
         }));
 
@@ -22571,7 +22813,7 @@
 
         const lastCandle = candlePayloads[candlePayloads.length - 1];
         const lastTrade = tradePayloads[tradePayloads.length - 1];
-        const sig = `${tradeDate}|${candlePayloads.length}|${lastCandle?.candle_time || ''}|${lastCandle?.total_score || 0}|${tradePayloads.length}|${lastTrade?.status || ''}|${lastTrade?.pnl_points || 0}`;
+        const sig = `v3|${tradeDate}|${candlePayloads.length}|${lastCandle?.candle_time || ''}|${lastCandle?.total_score || 0}|${tradePayloads.length}|${lastTrade?.status || ''}|${lastTrade?.pnl_points || 0}`;
         if (sig === _v2LastPersistSig) return;
 
         if (_v2PersistTimer) clearTimeout(_v2PersistTimer);
@@ -25117,10 +25359,17 @@
     window.updateExitMatrixUI = updateExitMatrixUI;
 
     function updateEntryMatrixUI(candleIdx, pendingBreakout = null, executedTradesCount = 0, currentVwap = null, armedSetup = null) {
-        const rawCandles = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles;
+        const rawCandles = getTradeEngineSpotCandles();
         if (!rawCandles || rawCandles.length === 0) return;
 
+        const chartCandles = weightageData?.candles || weightageData?.nifty_candles || window._unifiedTodayCandles || [];
+        const chartIdx = (typeof candleIdx === 'number' && candleIdx >= 0) ? candleIdx : (activeCandleIndex >= 0 ? activeCandleIndex : chartCandles.length - 1);
+        const chartTimeStr = chartCandles[chartIdx]?.time_str;
         let targetIdx = (typeof candleIdx === 'number' && candleIdx >= 0) ? candleIdx : (activeCandleIndex >= 0 ? activeCandleIndex : rawCandles.length - 1);
+        if (chartTimeStr && rawCandles !== chartCandles) {
+            const matched = rawCandles.findIndex(c => c.time_str === chartTimeStr);
+            if (matched >= 0) targetIdx = matched;
+        }
         if (targetIdx >= rawCandles.length) targetIdx = rawCandles.length - 1;
 
         const candle = rawCandles[targetIdx];
@@ -26730,7 +26979,7 @@
         updateCandleStyleUI();
         updateChartBasisUI();
         const hdSel = document.getElementById('w-history-days-select');
-        if (hdSel) hdSel.value = String(wHistoryDays);
+        if (hdSel) hdSel.value = wHistoryRange;
         if (typeof initCandleOpenLowControls === 'function') initCandleOpenLowControls();
         syncBuildupTabUI();
         syncSynergyControlsUI();

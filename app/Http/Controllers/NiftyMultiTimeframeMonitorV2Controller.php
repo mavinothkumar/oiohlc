@@ -256,11 +256,32 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             $rows = (clone $query)
                 ->where('captured_at', $capturedAt)
                 ->select([
-                    'trading_symbol', 'expiry', 'strike_price', 'option_type',
+                    'instrument_key', 'trading_symbol', 'expiry', 'strike_price', 'option_type',
                     'ltp', 'diff_ltp', 'oi', 'diff_oi', 'volume', 'iv', 'delta', 'theta', 'gamma', 'vega',
                     'build_up', 'underlying_spot_price', 'captured_at'
                 ])
                 ->get();
+
+            // Enrich LTP with exact 1-minute OHLC open price at {$date} {$time}:00 so entry prices never lag behind option_chains
+            $exactTimeMatched = (substr($capturedAt, 11, 5) === $time);
+            $ohlcTable = function_exists('getTableName') ? getTableName('ohlc_quotes') : 'ohlc_quotes';
+            $instKeys = $rows->pluck('instrument_key')->filter()->unique()->values()->all();
+            if (!empty($instKeys) && Schema::hasTable($ohlcTable)) {
+                $exactQuotes = DB::table($ohlcTable)
+                    ->whereIn('instrument_key', $instKeys)
+                    ->where('ts_at', "{$date} {$time}:00")
+                    ->get(['instrument_key', 'open', 'close'])
+                    ->keyBy('instrument_key');
+                if ($exactQuotes->isNotEmpty()) {
+                    $exactTimeMatched = true;
+                    foreach ($rows as $row) {
+                        $q = $exactQuotes->get($row->instrument_key);
+                        if ($q && (float) ($q->open ?: $q->close) > 0) {
+                            $row->ltp = (float) ($q->open ?: $q->close);
+                        }
+                    }
+                }
+            }
 
             $sellerPanic = $this->computeSellerPanic($rows, $spotPrice, $expiry);
             $timeStr = substr($capturedAt, 11, 5);
@@ -273,13 +294,14 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             }
 
             return response()->json([
-                'success'       => true,
-                'captured_at'   => $capturedAt,
-                'time_str'      => $timeStr,
-                'count'         => $rows->count(),
-                'rows'          => $rows,
-                'seller_panic'  => $sellerPanic,
-                'market_regime' => $marketRegime,
+                'success'            => true,
+                'captured_at'        => $capturedAt,
+                'time_str'           => $timeStr,
+                'exact_time_matched' => $exactTimeMatched,
+                'count'              => $rows->count(),
+                'rows'               => $rows,
+                'seller_panic'       => $sellerPanic,
+                'market_regime'      => $marketRegime,
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -624,6 +646,32 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
     }
 
     /**
+     * Fetch stored live V2 session trades for a date so post-market reloads
+     * display the exact trades captured during live market hours.
+     */
+    public function getSessionTrades(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('v2_session_trades')) {
+            return response()->json(['success' => true, 'trades' => []]);
+        }
+        $date = $request->query('date', now('Asia/Kolkata')->toDateString());
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date)) {
+            return response()->json(['success' => false, 'message' => 'Invalid date'], 422);
+        }
+
+        $rows = V2SessionTrade::where('trade_date', $date)
+            ->orderBy('entry_time')
+            ->orderBy('id')
+            ->get();
+
+        return response()->json([
+            'success'    => true,
+            'trade_date' => $date,
+            'trades'     => $rows,
+        ]);
+    }
+
+    /**
      * Query stored V2 Candle Decision Logs & Session Trades by criteria & probabilities.
      */
     public function queryDecisionLogs(Request $request): JsonResponse
@@ -682,6 +730,90 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         $limit = max(1, min(1000, (int) $request->input('limit', 200)));
         $logs = $q->orderByDesc('trade_date')->orderBy('candle_time')->limit($limit)->get();
 
+        // Auto-enrich any stored log rows missing full 30-Depth OHLC / Session Dominance fields
+        $datesNeedingEnrich = [];
+        foreach ($logs as $row) {
+            $dtStr = $row->trade_date instanceof \DateTimeInterface ? $row->trade_date->format('Y-m-d') : substr((string) $row->trade_date, 0, 10);
+            $m = is_array($row->matrix_json) ? $row->matrix_json : (json_decode((string) $row->matrix_json, true) ?: []);
+            if (!array_key_exists('buy_qty', $m) || !array_key_exists('sess_buy_qty', $m) || !array_key_exists('fut_open', $m)) {
+                $datesNeedingEnrich[$dtStr] = true;
+            }
+        }
+        if (!empty($datesNeedingEnrich)) {
+            $ofController = app(OrderFlowStrategyController::class);
+            $ofByDate = [];
+            foreach (array_keys($datesNeedingEnrich) as $dt) {
+                try {
+                    $ofReq = Request::create('/api/order-flow/5m-volume-flow', 'GET', ['symbol' => 'NIFTY', 'date' => $dt]);
+                    $ofData = json_decode($ofController->get5mVolumeFlow($ofReq)->getContent(), true);
+                    $buckets = $ofData['buckets'] ?? [];
+                    $map = [];
+                    $sBuy = 0; $sSell = 0; $sBuyTrd = 0; $sSellTrd = 0;
+                    foreach ($buckets as $bk) {
+                        $bt = $bk['time_bucket'] ?? $bk['time'] ?? '';
+                        if (!$bt) continue;
+                        $sBuy += (float) ($bk['buy_qty'] ?? 0);
+                        $sSell += (float) ($bk['sell_qty'] ?? 0);
+                        $sBuyTrd += (int) ($bk['buy_trades'] ?? 0);
+                        $sSellTrd += (int) ($bk['sell_trades'] ?? 0);
+                        $sTot = $sBuy + $sSell;
+                        $bk['_sess'] = [
+                            'sess_buy_qty'    => (int) round($sBuy),
+                            'sess_buy_pct'    => $sTot > 0 ? round(($sBuy / $sTot) * 100, 1) : 0,
+                            'sess_buy_trades' => $sBuyTrd,
+                            'sess_sell_qty'   => (int) round($sSell),
+                            'sess_sell_pct'   => $sTot > 0 ? round(($sSell / $sTot) * 100, 1) : 0,
+                            'sess_sell_trades'=> $sSellTrd,
+                            'sess_total_vol'  => (int) round($sTot),
+                            'sess_net_cvd'    => (int) round($sBuy - $sSell),
+                            'sess_vol_ratio'  => ($sBuy > 0 && $sSell > 0) ? round(max($sBuy, $sSell) / min($sBuy, $sSell), 2) : null,
+                            'sess_edge'       => $sBuy > $sSell * 1.1 ? 'BUYERS DOMINANT' : ($sSell > $sBuy * 1.1 ? 'SELLERS DOMINANT' : 'BALANCED'),
+                        ];
+                        $map[$bt] = $bk;
+                    }
+                    $ofByDate[$dt] = $map;
+                } catch (\Throwable $e) {
+                    $ofByDate[$dt] = [];
+                }
+            }
+            foreach ($logs as $row) {
+                $dtStr = $row->trade_date instanceof \DateTimeInterface ? $row->trade_date->format('Y-m-d') : substr((string) $row->trade_date, 0, 10);
+                $bk = $ofByDate[$dtStr][$row->candle_time] ?? null;
+                if (!$bk) continue;
+                $m = is_array($row->matrix_json) ? $row->matrix_json : (json_decode((string) $row->matrix_json, true) ?: []);
+                if (!array_key_exists('buy_qty', $m) || !array_key_exists('sess_buy_qty', $m) || !array_key_exists('fut_open', $m)) {
+                    $m['buy_qty']          = (int) ($bk['buy_qty'] ?? 0);
+                    $m['sell_qty']         = (int) ($bk['sell_qty'] ?? 0);
+                    $m['total_qty']        = (int) ($bk['total_qty'] ?? 0);
+                    $m['buy_trades']       = (int) ($bk['buy_trades'] ?? 0);
+                    $m['sell_trades']      = (int) ($bk['sell_trades'] ?? 0);
+                    $m['net_delta']        = (int) round((float) ($bk['net_delta'] ?? ($m['net_delta'] ?? 0)));
+                    $m['cvd']              = (int) round((float) ($bk['cvd'] ?? ($m['cvd'] ?? 0)));
+                    $m['dominant_side']    = $bk['dominant_side'] ?? ($m['dominant_side'] ?? null);
+                    $m['fut_open']         = $bk['open_price'] ?? null;
+                    $m['fut_high']         = $bk['high_price'] ?? null;
+                    $m['fut_low']          = $bk['low_price'] ?? null;
+                    $m['fut_close']        = $bk['close_price'] ?? null;
+                    $m['fut_price_change'] = $bk['price_change'] ?? null;
+                    $m['fut_price_range']  = $bk['price_range'] ?? null;
+                    $m['of_event']         = $bk['event'] ?? null;
+                    $m['of_event_short']   = $bk['event_short'] ?? null;
+                    $m['dynamics']         = $bk['dynamics'] ?? ($m['dynamics'] ?? 'NORMAL');
+                    $m['dynamics_tag']     = $bk['dynamics_tag'] ?? null;
+                    $m['avg_clip_qty']     = (int) ($bk['avg_clip_qty'] ?? 0);
+                    $m['is_stealth_slicing'] = (bool) ($bk['is_stealth_slicing'] ?? false);
+                    $m['slicing_count']    = (int) ($bk['slicing_count'] ?? 0);
+                    $m['intra_bar_events'] = $bk['intra_bar_history']['events'] ?? null;
+                    $m['iceberg_buy']      = (int) ($bk['iceberg_buy'] ?? ($m['iceberg_buy'] ?? 0));
+                    $m['iceberg_sell']     = (int) ($bk['iceberg_sell'] ?? ($m['iceberg_sell'] ?? 0));
+                    $m['spoof_count']      = (int) ($bk['spoof_count'] ?? ($m['spoof_count'] ?? 0));
+                    $m = array_merge($m, $bk['_sess']);
+                    $row->matrix_json = $m;
+                    V2CandleDecisionLog::where('id', $row->id)->update(['matrix_json' => json_encode($m)]);
+                }
+            }
+        }
+
         $trades = [];
         if (filter_var($request->input('include_trades', false), FILTER_VALIDATE_BOOLEAN)) {
             $tq = V2SessionTrade::query();
@@ -702,6 +834,17 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             'count'   => $logs->count(),
             'logs'    => $logs,
             'trades'  => $trades,
+        ]);
+    }
+
+    /**
+     * Render the full-page 5-Minute Stored Candle Decision & L3 Audit Explorer.
+     */
+    public function candleAudit(Request $request)
+    {
+        $selectedDate = $request->query('date', now('Asia/Kolkata')->toDateString());
+        return view('nifty-unified.v2-candle-audit', [
+            'selectedDate' => $selectedDate,
         ]);
     }
 }

@@ -306,3 +306,11 @@ Schedule::command('market:collect-fii-dii --interval=1D')
         ->timezone('Asia/Kolkata')
         ->appendOutputTo(storage_path('logs/fii-dii.log'));
 
+// OI 5m Summary: Accumulate daily option_chains into fast oi_5m_summary table after market close
+Schedule::command('oi:build-5m-summary --today --symbol=ALL')
+        ->weekdays()
+        ->dailyAt('15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/oi-5m-summary.log'));
+

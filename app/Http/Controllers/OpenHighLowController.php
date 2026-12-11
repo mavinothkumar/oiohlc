@@ -29,7 +29,7 @@ class OpenHighLowController extends Controller
         $today = Carbon::now('Asia/Kolkata')->toDateString();
         $date = $requestedDate ?: $today;
 
-        // If no date explicitly requested and today has no 09:15 NIFTY 5m data yet, fall back to latest available live date
+        // If no date explicitly requested and today has no 09:15 NIFTY data yet, fall back to latest available live date
         if (!$requestedDate) {
             $hasToday = DB::table('ohlc_5m_quotes')
                 ->where('trading_symbol', 'Nifty 50')
@@ -38,19 +38,37 @@ class OpenHighLowController extends Controller
                 ->exists();
 
             if (!$hasToday) {
-                $latestLive = DB::table('ohlc_5m_quotes')
+                $hasToday = DB::table('ohlc_quotes')
+                    ->where('trading_symbol', 'Nifty 50')
+                    ->where('instrument_type', 'INDEX')
+                    ->whereBetween('ts_at', ["$today 09:15:00", "$today 15:30:00"])
+                    ->exists();
+            }
+
+            if (!$hasToday) {
+                $latest5m = DB::table('ohlc_5m_quotes')
                     ->where('trading_symbol', 'Nifty 50')
                     ->where('instrument_type', 'INDEX')
                     ->max('ts_at');
-                if ($latestLive) {
+                $latest1m = DB::table('ohlc_quotes')
+                    ->where('trading_symbol', 'Nifty 50')
+                    ->where('instrument_type', 'INDEX')
+                    ->max('ts_at');
+                $latestLive = max($latest5m ?? '', $latest1m ?? '');
+                if ($latestLive !== '') {
                     $date = substr($latestLive, 0, 10);
                 }
             }
         }
 
-        // Try live table (ohlc_5m_quotes) first; if empty, fall back to expired_ohlc
+        // Try 5m live table first, then 1m live quotes aggregated to 5m, then expired_ohlc
         $data = $this->loadFromLiveTables($date);
         $source = 'live';
+
+        if (!$data) {
+            $data = $this->loadFromOneMinuteLiveTables($date);
+            $source = 'live_1m';
+        }
 
         if (!$data) {
             $data = $this->loadFromExpiredTable($date);
@@ -153,25 +171,7 @@ class OpenHighLowController extends Controller
             return null;
         }
 
-        // Fetch 09:15 & 09:20 OI from option_chains_history for build_up calculation
-        $ochRows = DB::table('option_chains_history')
-            ->where('trading_symbol', 'NIFTY')
-            ->where('expiry', $expiryDate)
-            ->whereBetween('strike_price', [$minStrike, $maxStrike])
-            ->whereBetween('captured_at', ["$date 09:14:00", "$date 09:22:00"])
-            ->orderBy('captured_at')
-            ->get(['option_type', 'strike_price', 'ltp', 'oi', 'captured_at', 'build_up']);
-
-        $oiMap = [];
-        foreach ($ochRows as $och) {
-            $k = $och->option_type . '_' . (int) $och->strike_price;
-            $hm = substr($och->captured_at, 11, 5);
-            if ($hm <= '09:16') {
-                $oiMap[$k]['09:15'] = $och;
-            } elseif ($hm >= '09:19' && $hm <= '09:22') {
-                $oiMap[$k]['09:20'] = $och;
-            }
-        }
+        $oiMap = $this->buildOiMap($date, $expiryDate, $minStrike, $maxStrike);
 
         $series = [];
         foreach ($quoteRows as $qr) {
@@ -216,6 +216,205 @@ class OpenHighLowController extends Controller
             'expiry' => $expiryDate,
             'contracts' => $contracts,
         ];
+    }
+
+    /**
+     * Aggregate 1-minute live quotes (ohlc_quotes / ohlc_quotes_history) into 5-minute candles
+     * when ohlc_5m_quotes has not yet been populated (e.g. during live market hours).
+     */
+    private function loadFromOneMinuteLiveTables(string $date): ?array
+    {
+        $quoteTable = 'ohlc_quotes';
+        $spotRows1m = DB::table($quoteTable)
+            ->where('trading_symbol', 'Nifty 50')
+            ->where('instrument_type', 'INDEX')
+            ->whereBetween('ts_at', ["$date 09:15:00", "$date 15:30:00"])
+            ->orderBy('ts_at')
+            ->get(['open', 'high', 'low', 'close', 'volume', 'ts_at']);
+
+        if ($spotRows1m->isEmpty()) {
+            $quoteTable = 'ohlc_quotes_history';
+            $spotRows1m = DB::table($quoteTable)
+                ->where('trading_symbol', 'Nifty 50')
+                ->where('instrument_type', 'INDEX')
+                ->whereBetween('ts_at', ["$date 09:15:00", "$date 15:30:00"])
+                ->orderBy('ts_at')
+                ->get(['open', 'high', 'low', 'close', 'volume', 'ts_at']);
+        }
+
+        if ($spotRows1m->isEmpty()) {
+            return null;
+        }
+
+        $spotCandles = $this->aggregateOneMinuteToFiveMinute($spotRows1m);
+        if (!isset($spotCandles['09:15'])) {
+            return null;
+        }
+
+        $firstSpot = $spotCandles['09:15'];
+        $lastSpot = end($spotCandles);
+        $spotOpen = (float) $firstSpot->open;
+        $spotLtp = (float) $lastSpot->close;
+        $atm = (int) (round($spotOpen / 50) * 50);
+        $minStrike = $atm - 250;
+        $maxStrike = $atm + 250;
+
+        $expiryDate = DB::table($quoteTable)
+            ->where('trading_symbol', 'NIFTY')
+            ->whereIn('instrument_type', ['CE', 'PE'])
+            ->where('expiry_date', '>=', $date)
+            ->whereBetween('strike_price', [$minStrike, $maxStrike])
+            ->whereBetween('ts_at', ["$date 09:15:00", "$date 15:30:00"])
+            ->min('expiry_date');
+
+        if (!$expiryDate) {
+            return null;
+        }
+
+        $optionRows1m = DB::table($quoteTable)
+            ->where('trading_symbol', 'NIFTY')
+            ->whereIn('instrument_type', ['CE', 'PE'])
+            ->where('expiry_date', $expiryDate)
+            ->whereBetween('strike_price', [$minStrike, $maxStrike])
+            ->whereBetween('ts_at', ["$date 09:15:00", "$date 15:30:00"])
+            ->orderBy('ts_at')
+            ->get(['instrument_type', 'strike_price', 'open', 'high', 'low', 'close', 'volume', 'ts_at']);
+
+        if ($optionRows1m->isEmpty()) {
+            return null;
+        }
+
+        $grouped1m = [];
+        foreach ($optionRows1m as $row) {
+            $k = $row->instrument_type . '_' . (int) $row->strike_price;
+            $grouped1m[$k][] = $row;
+        }
+
+        $oiMap = $this->buildOiMap($date, $expiryDate, $minStrike, $maxStrike);
+
+        $contracts = [];
+        foreach ($grouped1m as $k => $rows1m) {
+            $candles = $this->aggregateOneMinuteToFiveMinute($rows1m);
+            if (!isset($candles['09:15'])) continue;
+
+            [$type, $strikeStr] = explode('_', $k);
+            $strike = (int) $strikeStr;
+
+            $bu = 'Pending';
+            if (isset($oiMap[$k]['09:15'], $oiMap[$k]['09:20'])) {
+                $bu = $oiMap[$k]['09:20']->build_up ?: $this->computeBuildUp(
+                    (float) $oiMap[$k]['09:20']->ltp - (float) $oiMap[$k]['09:15']->ltp,
+                    (float) $oiMap[$k]['09:20']->oi - (float) $oiMap[$k]['09:15']->oi
+                );
+            } elseif (isset($candles['09:20'])) {
+                $bu = 'Neutral';
+            }
+
+            $contracts[$k] = $this->formatContractSeries($type, $strike, $atm, $candles, $bu);
+        }
+
+        if (empty($contracts)) {
+            return null;
+        }
+
+        return [
+            'spot' => [
+                'open' => $spotOpen,
+                'high_915' => (float) $firstSpot->high,
+                'low_915' => (float) $firstSpot->low,
+                'close_915' => (float) $firstSpot->close,
+                'candle_915' => ((float) $firstSpot->close > $spotOpen) ? 'GREEN' : (((float) $firstSpot->close < $spotOpen) ? 'RED' : 'DOJI'),
+                'ltp' => $spotLtp,
+                'change' => round($spotLtp - $spotOpen, 2),
+                'last_time' => substr($lastSpot->ts_at, 11, 5),
+            ],
+            'atm' => $atm,
+            'expiry' => $expiryDate,
+            'contracts' => $contracts,
+        ];
+    }
+
+    /**
+     * Bucket 1-minute rows into 5-minute candles keyed by 'HH:MM' (09:15 .. 15:25).
+     */
+    private function aggregateOneMinuteToFiveMinute(iterable $rows): array
+    {
+        $buckets = [];
+        foreach ($rows as $row) {
+            $hm = substr($row->ts_at, 11, 5);
+            if ($hm < '09:15' || $hm > '15:29') continue;
+
+            $hour = substr($hm, 0, 2);
+            $min = (int) substr($hm, 3, 2);
+            $bucketMin = $min - ($min % 5);
+            $bucketTime = $hour . ':' . str_pad((string) $bucketMin, 2, '0', STR_PAD_LEFT);
+            $buckets[$bucketTime][] = $row;
+        }
+
+        $candles = [];
+        foreach ($buckets as $bucketTime => $group) {
+            $first = $group[0];
+            $last = end($group);
+            $high = (float) $first->high;
+            $low = (float) $first->low;
+            $vol = 0;
+
+            foreach ($group as $g) {
+                $h = (float) $g->high;
+                $l = (float) $g->low;
+                if ($h > $high) $high = $h;
+                if ($l < $low) $low = $l;
+                $vol += (int) ($g->volume ?? 0);
+            }
+
+            $candles[$bucketTime] = (object) [
+                'open' => (float) $first->open,
+                'high' => $high,
+                'low' => $low,
+                'close' => (float) $last->close,
+                'volume' => $vol,
+                'ts_at' => substr($first->ts_at, 0, 11) . $bucketTime . ':00',
+            ];
+        }
+
+        return $candles;
+    }
+
+    /**
+     * Fetch 09:15 & 09:20 OI snapshots from option_chains (live) or option_chains_history.
+     */
+    private function buildOiMap(string $date, string $expiryDate, int $minStrike, int $maxStrike): array
+    {
+        $ochRows = DB::table('option_chains_history')
+            ->where('trading_symbol', 'NIFTY')
+            ->where('expiry', $expiryDate)
+            ->whereBetween('strike_price', [$minStrike, $maxStrike])
+            ->whereBetween('captured_at', ["$date 09:14:00", "$date 09:22:00"])
+            ->orderBy('captured_at')
+            ->get(['option_type', 'strike_price', 'ltp', 'oi', 'captured_at', 'build_up']);
+
+        if ($ochRows->isEmpty()) {
+            $ochRows = DB::table('option_chains')
+                ->where('trading_symbol', 'NIFTY')
+                ->where('expiry', $expiryDate)
+                ->whereBetween('strike_price', [$minStrike, $maxStrike])
+                ->whereBetween('captured_at', ["$date 09:14:00", "$date 09:22:00"])
+                ->orderBy('captured_at')
+                ->get(['option_type', 'strike_price', 'ltp', 'oi', 'captured_at', 'build_up']);
+        }
+
+        $oiMap = [];
+        foreach ($ochRows as $och) {
+            $k = $och->option_type . '_' . (int) $och->strike_price;
+            $hm = substr($och->captured_at, 11, 5);
+            if ($hm <= '09:16') {
+                $oiMap[$k]['09:15'] = $och;
+            } elseif ($hm >= '09:19' && $hm <= '09:22') {
+                $oiMap[$k]['09:20'] = $och;
+            }
+        }
+
+        return $oiMap;
     }
 
     private function loadFromExpiredTable(string $date): ?array
