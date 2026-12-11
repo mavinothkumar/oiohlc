@@ -187,6 +187,7 @@ class NiftyMultiTimeframeMonitorController extends Controller
         $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
         $symbol = strtoupper($request->input('symbol', 'NIFTY'));
         $limit = max(1, min(10, (int) $request->input('limit', 3)));
+        $ydLimit = max($limit, min(10, (int) $request->input('yd_limit', 3)));
         $clusterPts = (float) $request->input('cluster', ($symbol === 'BANKNIFTY' ? 10.0 : 5.0));
         $rankBy = strtolower($request->input('rank_by', 'cumulative')); // 'cumulative' (default) or 'peak'
 
@@ -250,8 +251,43 @@ class NiftyMultiTimeframeMonitorController extends Controller
         $ydAsks = [];
         $ydBids = [];
         if (Schema::hasTable('order_flow_traded_volumes')) {
-            $ydAsks = $this->clusterLevels(OrderFlowTradedVolume::forDate($prevDate)->forSymbol($symbol)->ask(), $refPrice, $clusterPts, $limit, 'YD RES', $rankBy, $basisSpread);
-            $ydBids = $this->clusterLevels(OrderFlowTradedVolume::forDate($prevDate)->forSymbol($symbol)->bid(), $refPrice, $clusterPts, $limit, 'YD SUP', $rankBy, $basisSpread);
+            $ydAsks = $this->clusterLevels(OrderFlowTradedVolume::forDate($prevDate)->forSymbol($symbol)->ask(), $refPrice, $clusterPts, $ydLimit, 'YD RES', $rankBy, $basisSpread);
+            $ydBids = $this->clusterLevels(OrderFlowTradedVolume::forDate($prevDate)->forSymbol($symbol)->bid(), $refPrice, $clusterPts, $ydLimit, 'YD SUP', $rankBy, $basisSpread);
+        }
+
+        // 3b. Yesterday Exact Top 3 Accumulated Volume (matches Order Flow Depth: Ask=Buys/Demand, Bid=Sells/Supply)
+        $ydTop3Demand = [];
+        $ydTop3Supply = [];
+        if (Schema::hasTable('order_flow_traded_volumes')) {
+            $maxRange = ($symbol === 'BANKNIFTY' || $refPrice > 40000) ? 1200.0 : 600.0;
+            $anchorPrice = $futurePrice > 0 ? $futurePrice : $refPrice;
+
+            $buildTop3 = function ($sideQuery) use ($anchorPrice, $maxRange, $basisSpread) {
+                $q = $sideQuery->whereBetween('quantity', [500, 35000]);
+                if ($anchorPrice > 1000) {
+                    $q->whereBetween('price', [$anchorPrice - $maxRange, $anchorPrice + $maxRange]);
+                }
+                return $q->selectRaw('price, SUM(quantity) as total_qty, COUNT(*) as prints')
+                    ->groupBy('price')
+                    ->orderByDesc('total_qty')
+                    ->limit(5)
+                    ->get()
+                    ->map(function ($row) use ($basisSpread) {
+                        $rawPrice = round((float) $row->price, 2);
+                        return [
+                            'price'            => $rawPrice,
+                            'raw_price'        => $rawPrice,
+                            'calibrated_price' => round($rawPrice - $basisSpread, 1),
+                            'qty'              => (int) $row->total_qty,
+                            'prints'           => (int) $row->prints,
+                        ];
+                    })
+                    ->values()
+                    ->toArray();
+            };
+
+            $ydTop3Demand = $buildTop3(OrderFlowTradedVolume::forDate($prevDate)->forSymbol($symbol)->ask());
+            $ydTop3Supply = $buildTop3(OrderFlowTradedVolume::forDate($prevDate)->forSymbol($symbol)->bid());
         }
 
         // 4. Today Live Clustered S/R
@@ -274,6 +310,10 @@ class NiftyMultiTimeframeMonitorController extends Controller
             'yesterday'    => [
                 'asks' => $ydAsks,
                 'bids' => $ydBids,
+            ],
+            'yesterday_top3' => [
+                'demand' => $ydTop3Demand,
+                'supply' => $ydTop3Supply,
             ],
             'today'        => [
                 'asks' => $tdAsks,

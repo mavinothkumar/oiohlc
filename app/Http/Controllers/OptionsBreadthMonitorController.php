@@ -403,6 +403,22 @@ class OptionsBreadthMonitorController extends Controller
         }
         $yesterdayCandles = $this->fetchIndexCandles($prevTradingDate, $symbol, $table, $selectedExpiry, $spotPrice ?: 23000, $interval, $basis);
 
+        // Fetch 2 earlier trading days (D-3, D-2) for continuous SuperTrend ATR warm-up
+        $warmupCandles = [];
+        $priorDates = DB::table('nse_working_days')
+            ->where('working_date', '<', $prevTradingDate)
+            ->orderByDesc('working_date')
+            ->limit(2)
+            ->pluck('working_date')
+            ->reverse()
+            ->values();
+        foreach ($priorDates as $wd) {
+            $wc = $this->fetchIndexCandles($wd, $symbol, $table, $selectedExpiry, $spotPrice ?: 23000, $interval, $basis);
+            if (!empty($wc)) {
+                $warmupCandles = array_merge($warmupCandles, $wc);
+            }
+        }
+
         $lwChartCandles = array_map(function($c) {
             return [
                 'time'  => $c['timestamp'],
@@ -424,6 +440,7 @@ class OptionsBreadthMonitorController extends Controller
                 'expiry'           => $selectedExpiry,
                 'yesterday_date'   => $prevTradingDate,
                 'yesterday_candles'=> $yesterdayCandles,
+                'warmup_candles'   => $warmupCandles,
                 'center_strike'    => $centerStrike,
                 'atm_strike'       => $atmStrike,
                 'basket_mode'      => $basketMode,

@@ -135,6 +135,63 @@
     } )();
 </script>
 @endif
+<script>
+    // ── Global 09:15:02 AM IST Market-Open One-Shot Reload (All Pages) ──
+    (function () {
+        function getIstParts() {
+            const now = new Date();
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Kolkata',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                weekday: 'short',
+                hour12: false
+            }).formatToParts(now);
+            const map = {};
+            parts.forEach(p => { map[p.type] = p.value; });
+            const h = parseInt(map.hour, 10) % 24;
+            const m = parseInt(map.minute, 10);
+            const s = parseInt(map.second, 10);
+            return {
+                dateStr: `${map.year}-${map.month}-${map.day}`,
+                weekday: map.weekday,
+                secondsOfDay: h * 3600 + m * 60 + s
+            };
+        }
+
+        const TARGET_SEC = 9 * 3600 + 15 * 60 + 2; // 09:15:02 IST
+        const initIst = getIstParts();
+        const isWeekday = (initIst.weekday !== 'Sat' && initIst.weekday !== 'Sun');
+        if (!isWeekday || initIst.secondsOfDay >= TARGET_SEC) return;
+
+        const reloadKey = `market_open_reloaded_${initIst.dateStr}_${window.location.pathname}`;
+        try {
+            if (sessionStorage.getItem(reloadKey) === '1') return;
+        } catch (e) {}
+
+        let triggered = false;
+        function checkAndReload() {
+            if (triggered) return;
+            const cur = getIstParts();
+            if (cur.dateStr === initIst.dateStr && cur.secondsOfDay >= TARGET_SEC) {
+                triggered = true;
+                try { sessionStorage.setItem(reloadKey, '1'); } catch (e) {}
+                window.location.reload();
+            }
+        }
+
+        const msUntilTarget = Math.max(1000, (TARGET_SEC - initIst.secondsOfDay) * 1000);
+        setTimeout(checkAndReload, msUntilTarget);
+        setInterval(checkAndReload, 5000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) checkAndReload();
+        });
+    })();
+</script>
 @stack('scripts')
 </body>
 </html>

@@ -440,6 +440,22 @@
                         </div>
                     </div>
 
+                    <!-- Auto BUY Hedge & Max Margin Budget -->
+                    <div class="rounded-xl bg-slate-950/70 border border-slate-700/80 p-3.5 flex items-center justify-between gap-3">
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" x-model="templateForm.auto_hedge" class="rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500 cursor-pointer">
+                            <div>
+                                <div class="text-xs font-semibold text-white">Auto-Add BUY Hedges (Broker Margin API)</div>
+                                <div class="text-[11px] text-slate-400">Adds OTM BUY legs &amp; alerts if margin exceeds target</div>
+                            </div>
+                        </label>
+                        <div class="flex items-center gap-1.5 shrink-0" x-show="templateForm.auto_hedge">
+                            <span class="text-xs text-slate-400 font-medium">Max ₹</span>
+                            <input type="number" step="0.5" min="0.5" max="100" x-model="templateForm.target_margin_lakhs" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-emerald-300 text-center focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <span class="text-xs text-slate-400 font-medium">L</span>
+                        </div>
+                    </div>
+
                     <!-- Info Callout -->
                     <div class="rounded-xl bg-slate-800/50 border border-slate-700/60 px-4 py-3 flex items-start gap-2.5 text-xs text-slate-400">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-400 flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
@@ -505,7 +521,9 @@
                 expiry_type: 'Current',
                 atm: '',
                 entry_time: '09:20',
-                exit_time: ''
+                exit_time: '',
+                auto_hedge: true,
+                target_margin_lakhs: 8.5
             },
 
             notify(type, title, message, duration = 4000) {
@@ -614,7 +632,9 @@
                         atm: this.templateForm.atm,
                         expiry_type: this.templateForm.expiry_type || 'Current',
                         entry_time: this.templateForm.entry_time || '09:15',
-                        exit_time: this.templateForm.exit_time || null
+                        exit_time: this.templateForm.exit_time || null,
+                        auto_hedge: !!this.templateForm.auto_hedge,
+                        target_margin_lakhs: parseFloat(this.templateForm.target_margin_lakhs) || 8.5
                     });
 
                     if (response.data.success) {
@@ -625,7 +645,15 @@
 
                         // Reset ATM
                         this.templateForm.atm = '';
-                        this.notify('success', 'Strategy Generated', 'New strategy panel created from template.');
+                        const marginInfo = response.data.margin;
+                        if (marginInfo && marginInfo.alert) {
+                            this.notify('error', 'Margin Limit Alert', marginInfo.message, 10000);
+                            window.alert(marginInfo.message);
+                        } else if (marginInfo && marginInfo.message) {
+                            this.notify('success', 'Strategy & BUY Hedges Added', marginInfo.message, 6000);
+                        } else {
+                            this.notify('success', 'Strategy Generated', 'New strategy panel created from template.');
+                        }
                     }
                 } catch (error) {
                     console.error('Error generating strategy from template:', error);

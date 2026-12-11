@@ -148,19 +148,20 @@ class NiftyWeightageMonitorController extends Controller
         $interval = \App\Services\TimeframeResampler::normalizeInterval($request->input('interval', $request->input('timeframe', 5)));
         $basis = strtolower($request->input('basis', 'spot')) === 'future' ? 'future' : 'spot';
         $days = $this->normalizeDailyDaysParam($request->input('days', 'all'));
+        $historyDays = max(2, min(30, (int) $request->input('history_days', 2)));
 
         // Cache TTL: For today, keep cache short (15s during market, 30s outside market)
         // so live/incoming candles are never blocked. For past dates, cache for 1 day.
         $cacheTtl = $isToday ? ($isMarketHours ? 15 : 30) : 86400;
         $cacheKey = $interval === 375
             ? "nifty_weightage_data_{$date}_{$interval}_{$basis}_{$days}"
-            : "nifty_weightage_data_{$date}_{$interval}_{$basis}";
+            : ("nifty_weightage_data_{$date}_{$interval}_{$basis}" . ($historyDays > 2 ? "_hd{$historyDays}" : ''));
 
         if ($request->boolean('refresh')) {
             Cache::store('file')->forget($cacheKey);
         }
 
-        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days) {
+        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days, $historyDays) {
             // Multi-Day Day-wise view (1D / 375m): Load historical daily candles with daily stock breadth
             if ($interval === 375) {
                 return $this->getDailyMultiDayWeightageData($date, $basis, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $days);
@@ -172,18 +173,55 @@ class NiftyWeightageMonitorController extends Controller
 
             // Fetch previous session candles for seamless history pan & SuperTrend burn-in
             $prevTradingDate = $this->getPreviousTradingDate($date);
+            $d2Date = $prevTradingDate ? $this->getPreviousTradingDate($prevTradingDate) : null;
+            $d3Date = $d2Date ? $this->getPreviousTradingDate($d2Date) : null;
 
-            // 1. Fetch real NIFTY candles (Spot or Futures)
-            if ($basis === 'future') {
-                $niftyCandles = \App\Services\FuturesCandleService::loadCandlesForDate('NIFTY', $date, $interval);
-                $yesterdayCandles = \App\Services\FuturesCandleService::loadCandlesForDate('NIFTY', $prevTradingDate, $interval);
-                if (empty($niftyCandles)) {
-                    $niftyCandles = $this->loadCandlesForDate($date, $isToday, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket, $interval);
-                    $yesterdayCandles = $this->loadCandlesForDate($prevTradingDate, false, false, '15:30', true, false, $interval);
+            $loadDayCandles = function (?string $targetDate, bool $isCurrentDay) use ($basis, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket, $interval) {
+                if (!$targetDate) return [];
+                if ($basis === 'future') {
+                    $candles = \App\Services\FuturesCandleService::loadCandlesForDate('NIFTY', $targetDate, $interval);
+                    if (!empty($candles)) return $candles;
                 }
+                return $this->loadCandlesForDate(
+                    $targetDate,
+                    $isCurrentDay,
+                    $isCurrentDay ? $isMarketHours : false,
+                    $isCurrentDay ? $curTimeStr : '15:30',
+                    $isCurrentDay ? $isWeekday : true,
+                    $isCurrentDay ? $isPreMarket : false,
+                    $interval
+                );
+            };
+
+            // 1. Fetch real NIFTY candles (Spot or Futures) + Yesterday + Warm-up / Extra History Days
+            $niftyCandles = $loadDayCandles($date, $isToday);
+            $yesterdayCandles = $loadDayCandles($prevTradingDate, false);
+            $extraHistoryDays = [];
+            if ($historyDays > 2 && $prevTradingDate) {
+                $cursorDate = $prevTradingDate;
+                $priorDates = [];
+                for ($h = 2; $h < $historyDays; $h++) {
+                    $cursorDate = $this->getPreviousTradingDate($cursorDate);
+                    if (!$cursorDate) break;
+                    $priorDates[] = $cursorDate;
+                }
+                $priorDates = array_reverse($priorDates); // oldest -> newest
+                foreach ($priorDates as $hd) {
+                    $hc = $loadDayCandles($hd, false);
+                    if (!empty($hc)) {
+                        $extraHistoryDays[] = ['date' => $hd, 'candles' => $hc];
+                    }
+                }
+                // Warmup 2 days before the oldest extraHistoryDay for Supertrend burn-in
+                $oldestDate = $priorDates[0] ?? $d2Date;
+                $w1 = $oldestDate ? $this->getPreviousTradingDate($oldestDate) : null;
+                $w2 = $w1 ? $this->getPreviousTradingDate($w1) : null;
+                $warmupCandles = array_merge($loadDayCandles($w2, false), $loadDayCandles($w1, false));
             } else {
-                $niftyCandles = $this->loadCandlesForDate($date, $isToday, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket, $interval);
-                $yesterdayCandles = $this->loadCandlesForDate($prevTradingDate, false, false, '15:30', true, false, $interval);
+                $warmupCandles = array_merge(
+                    $loadDayCandles($d3Date, false),
+                    $loadDayCandles($d2Date, false)
+                );
             }
 
             // 2. Synthesize all 50 constituent stocks' candles perfectly coordinated with Nifty
@@ -224,6 +262,8 @@ class NiftyWeightageMonitorController extends Controller
                 'nifty_candles'      => $niftyCandles,
                 'yesterday_date'     => $prevTradingDate,
                 'yesterday_candles'  => $yesterdayCandles,
+                'extra_history_days' => $extraHistoryDays,
+                'warmup_candles'     => $warmupCandles,
                 'lw_chart_candles'   => $lwChartCandles,
                 'timestamps'         => $timestamps,
                 'rebalancing_period' => $periodInfo['period_name'],
