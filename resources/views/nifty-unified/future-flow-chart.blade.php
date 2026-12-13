@@ -54,6 +54,15 @@
                 </select>
             </div>
 
+            <!-- Days View (2D = Yesterday + Today, 1D = Selected Day Only) -->
+            <div class="flex items-center gap-1">
+                <label for="ff-days-select" class="text-[10px] font-bold text-slate-400 uppercase">Days</label>
+                <select id="ff-days-select" onchange="onDaysViewChange(this.value)" class="bg-[#0b0e14] border border-fuchsia-500/40 rounded px-2 py-0.5 text-xs font-mono font-bold text-fuchsia-300 focus:outline-none">
+                    <option value="2" selected>2D (Prev + Today)</option>
+                    <option value="1">1D (Selected)</option>
+                </select>
+            </div>
+
             <!-- Top-N Setting (Top 3, Top 5, Top 10) -->
             <div class="flex items-center gap-1">
                 <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase">Top-N</label>
@@ -69,6 +78,11 @@
                 title="Recompute from raw 5m Futures + 30-Depth + Option Chain + Monitor v2 Logs and update DB">
                 <span>↻</span> Sync &amp; Save
             </button>
+
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
+                <input id="ff-vwap-toggle" type="checkbox" checked onchange="toggleVwapVisibility(this.checked)" class="accent-fuchsia-400 cursor-pointer">
+                <span class="text-fuchsia-300 font-bold">VWAP</span>
+            </label>
 
             <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
                 <input id="ff-ohlc-ticks" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-sky-400 cursor-pointer">
@@ -274,9 +288,12 @@
 (() => {
     const IST_OFFSET_SEC = 19800;
     const TODAY_IST_STR = @json(\Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString());
+    const AVAILABLE_DATES = @json($availableDates);
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
     let selectedDate = @json($selectedDate);
     let selectedExpiry = @json($selectedExpiry);
+    let daysView = Number(localStorage.getItem('ff_days_view') || 2);
+    if (daysView !== 1 && daysView !== 2) daysView = 2;
     let activeConcept = 1;
     let topNSetting = Number(localStorage.getItem('ff_topn_setting') || 5);
     if (![3, 5, 10].includes(topNSetting)) topNSetting = 5;
@@ -285,8 +302,12 @@
     let lockedBarTime = null;
     let chart = null;
     let baseSeries = null;
+    let prevVwapSeries = null;
+    let currVwapSeries = null;
     let glyphPrimitive = null;
     let enrichedBars = [];
+    let prevDayBars = [];
+    let currDayBars = [];
 
     // Live WebSocket & Auto-Sync State
     let liveWs = null;
@@ -994,6 +1015,24 @@
         glyphPrimitive = new FutureFlowGlyphPrimitive();
         baseSeries.attachPrimitive(glyphPrimitive);
 
+        // Session-Resetting VWAP Lines (Prev Day & Current Day separate so no overnight jump line)
+        prevVwapSeries = chart.addLineSeries({
+            color: 'rgba(217, 70, 239, 0.72)',
+            lineWidth: 2,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: true,
+            title: 'Prev VWAP',
+        });
+        currVwapSeries = chart.addLineSeries({
+            color: '#d946ef',
+            lineWidth: 2.5,
+            priceLineVisible: true,
+            lastValueVisible: true,
+            crosshairMarkerVisible: true,
+            title: 'VWAP',
+        });
+
         new ResizeObserver(() => {
             if (chart && container) {
                 chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
@@ -1282,15 +1321,15 @@
         return bars;
     }
 
-    async function persistBarsToDb(bars) {
+    async function persistBarsToDb(bars, targetDate = selectedDate) {
         if (!bars.length) return;
         try {
             const res = await fetch('/api/future-flow-chart/persist', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-                body: JSON.stringify({ trade_date: selectedDate, expiry: selectedExpiry, candles: bars })
+                body: JSON.stringify({ trade_date: targetDate, expiry: selectedExpiry, candles: bars })
             }).then(r => r.json());
-            if (res?.success) {
+            if (res?.success && targetDate === selectedDate) {
                 const badge = document.getElementById('ff-db-badge');
                 badge.textContent = `DB Saved (${res.saved})`;
                 badge.classList.remove('hidden');
@@ -1364,7 +1403,8 @@
         // Running Top-N Positive & Negative Delta So Far (bars <= b.time)
         document.getElementById('ins-topn-label').textContent = String(topNSetting);
         document.getElementById('ins-topn-until').textContent = `≤ ${b.timeStr}`;
-        const soFar = enrichedBars.filter(x => x.time <= b.time);
+        const dayPool = prevDayBars.some(x => x.time === b.time) ? prevDayBars : currDayBars;
+        const soFar = dayPool.filter(x => x.time <= b.time);
         const topPos = soFar.filter(x => x.netDelta > 0).sort((a, x) => x.netDelta - a.netDelta).slice(0, topNSetting);
         const topNeg = soFar.filter(x => x.netDelta < 0).sort((a, x) => a.netDelta - x.netDelta).slice(0, topNSetting);
 
@@ -1449,7 +1489,58 @@
         if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
     };
 
-    function setLiveBadge(mode, text) {
+    window.toggleVwapVisibility = function(visible) {
+        const v = !!visible;
+        if (prevVwapSeries) prevVwapSeries.applyOptions({ visible: v });
+        if (currVwapSeries) currVwapSeries.applyOptions({ visible: v });
+    };
+
+    window.onDaysViewChange = function(val) {
+        daysView = Number(val) === 1 ? 1 : 2;
+        localStorage.setItem('ff_days_view', String(daysView));
+        loadAllFutureFlowData(false);
+    };
+
+    // Compute Session-Resetting Intraday VWAP for a single day's bars
+    function computeSessionVwap(bars) {
+        let cumPv = 0;
+        let cumVol = 0;
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            const typical = (Number(b.high) + Number(b.low) + Number(b.close)) / 3;
+            const vol = Number(b.totalQty) > 0 ? Number(b.totalQty) : 1;
+            cumPv += typical * vol;
+            cumVol += vol;
+            b.vwap = cumVol > 0 ? Number((cumPv / cumVol).toFixed(2)) : b.close;
+        }
+        return bars;
+    }
+
+    function getPreviousTradingDate(dateStr) {
+        const idx = Array.isArray(AVAILABLE_DATES) ? AVAILABLE_DATES.indexOf(dateStr) : -1;
+        if (idx >= 0 && idx + 1 < AVAILABLE_DATES.length) {
+            return AVAILABLE_DATES[idx + 1];
+        }
+        return null;
+    }
+
+    function renderCombinedBarsAndVwap(fit = false) {
+        enrichedBars = (daysView === 2 && prevDayBars.length > 0)
+            ? [...prevDayBars, ...currDayBars]
+            : [...currDayBars];
+
+        baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
+        if (prevVwapSeries) {
+            prevVwapSeries.setData((daysView === 2 && prevDayBars.length > 0)
+                ? prevDayBars.map(b => ({ time: b.time, value: b.vwap }))
+                : []);
+        }
+        if (currVwapSeries) {
+            currVwapSeries.setData(currDayBars.map(b => ({ time: b.time, value: b.vwap })));
+        }
+        glyphPrimitive.setBars(enrichedBars);
+        if (fit) chart.timeScale().fitContent();
+    }
         const el = document.getElementById('ff-live-badge');
         if (!el) return;
         el.textContent = text;
@@ -1545,11 +1636,11 @@
             prevLtp = ltp;
 
             const { timeStr, bucketSec } = getCurrentIst5mBucket();
-            let bar = enrichedBars.find(b => b.timeStr === timeStr || b.time === bucketSec);
+            let bar = currDayBars.find(b => b.timeStr === timeStr || b.time === bucketSec);
 
             if (!bar) {
                 // New 5m candle started -> persist previous bar & trigger background sync
-                const prevBar = enrichedBars[enrichedBars.length - 1];
+                const prevBar = currDayBars[currDayBars.length - 1];
                 const newBar = {
                     time: bucketSec, timeStr,
                     open: ltp, high: ltp, low: ltp, close: ltp,
@@ -1572,13 +1663,14 @@
                     optUpWt: prevBar?.optUpWt ?? null, optDownWt: prevBar?.optDownWt ?? null,
                     optVerdict: prevBar?.optVerdict ?? null, topStrikes: prevBar?.topStrikes ?? [], topVolZones: [],
                     situation: 'CLEAN_BULL', topWickCause: 'THIN_DRIFT', botWickCause: 'THIN_DRIFT',
-                    bodyStory: 'Live Forming Bar', tier: 'STANDARD', confluenceScore: 0
+                    bodyStory: 'Live Forming Bar', tier: 'STANDARD', confluenceScore: 0, vwap: ltp
                 };
-                enrichedBars.push(newBar);
+                currDayBars.push(newBar);
+                enrichedBars = (daysView === 2 && prevDayBars.length > 0) ? [...prevDayBars, ...currDayBars] : [...currDayBars];
                 bar = newBar;
                 if (lastSyncedBucket !== timeStr) {
                     lastSyncedBucket = timeStr;
-                    persistBarsToDb(enrichedBars);
+                    persistBarsToDb(currDayBars);
                     loadAllFutureFlowData(true, true);
                 }
             } else {
@@ -1608,13 +1700,18 @@
                 bar.icebergSell += iceSellInc;
             }
 
+            computeSessionVwap(currDayBars);
             baseSeries.update({ time: bar.time, open: bar.open, high: bar.high, low: bar.low, close: bar.close });
+            if (currVwapSeries && bar.vwap) {
+                currVwapSeries.update({ time: bar.time, value: bar.vwap });
+            }
 
             const nowMs = Date.now();
             if (nowMs - lastWsDrawMs >= 250) {
                 lastWsDrawMs = nowMs;
-                computeRunningDeltaRanks(enrichedBars);
-                recomputeActivityWidths(enrichedBars);
+                computeRunningDeltaRanks(currDayBars);
+                recomputeActivityWidths(currDayBars);
+                enrichedBars = (daysView === 2 && prevDayBars.length > 0) ? [...prevDayBars, ...currDayBars] : [...currDayBars];
                 glyphPrimitive.setBars(enrichedBars);
                 if (lockedBarTime === null || lockedBarTime === bar.time) {
                     updateInspector(bar);
@@ -1685,6 +1782,32 @@
         }
     }
 
+    async function loadSingleDayBars(dateStr, expiryStr, forceRecompute = false) {
+        if (!forceRecompute) {
+            const storedRes = await fetch(`/api/future-flow-chart/stored?date=${encodeURIComponent(dateStr)}&expiry=${encodeURIComponent(expiryStr)}`).then(r => r.json()).catch(() => null);
+            const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => Number(c.activity_width_mult || 1.0) !== 1.0 || Number(c.avg_clip_qty || 0) > 0);
+            if (hasNewSchemaData) {
+                const bars = computeSessionVwap(mapDbRowsToBars(storedRes.candles));
+                return { bars, fromDb: true };
+            }
+        }
+
+        const [futRes, ofRes, intelRes, optRes, toiRes, decRes, topVolRes] = await Promise.all([
+            fetch(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(dateStr)}&interval=5&basis=future&_t=${Date.now()}`).then(r => r.json()),
+            fetch(`/api/order-flow/5m-volume-flow?symbol=NIFTY&date=${encodeURIComponent(dateStr)}&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+            fetch(`/api/order-flow/intelligence/latest?symbol=NIFTY&date=${encodeURIComponent(dateStr)}&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+            fetch(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${encodeURIComponent(dateStr)}&range=5&expiry=${encodeURIComponent(expiryStr)}&basket_mode=fixed&interval=5&basis=future&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+            fetch(`/api/trending-oi/data?mode=history&expiry=${encodeURIComponent(expiryStr)}&date=${encodeURIComponent(dateStr)}&underlying=NSE_INDEX|Nifty 50&interval=5&lookback=auto&skip_open=0&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+            fetch(`/api/multi-timeframe-v2/decision-logs?date=${encodeURIComponent(dateStr)}&limit=200&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+            fetch(`/api/order-flow/top-traded-volume?symbol=NIFTY&date=${encodeURIComponent(dateStr)}&limit=40&skip=none&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+        ]);
+
+        const rawCandles = futRes?.candles || futRes?.nifty_candles || [];
+        const bars = computeSessionVwap(enrichCandles(rawCandles, ofRes, intelRes?.snapshot || null, optRes, toiRes, decRes?.logs || [], topVolRes));
+        await persistBarsToDb(bars, dateStr);
+        return { bars, fromDb: false };
+    }
+
     window.loadAllFutureFlowData = async function(forceRecompute = false, isSilentBackground = false) {
         selectedDate = document.getElementById('ff-date').value;
         selectedExpiry = document.getElementById('ff-expiry').value;
@@ -1697,52 +1820,42 @@
         }
 
         try {
-            if (!forceRecompute) {
-                const storedRes = await fetch(`/api/future-flow-chart/stored?date=${encodeURIComponent(selectedDate)}&expiry=${encodeURIComponent(selectedExpiry)}`).then(r => r.json()).catch(() => null);
-                const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => Number(c.activity_width_mult || 1.0) !== 1.0 || Number(c.avg_clip_qty || 0) > 0);
-                if (hasNewSchemaData) {
-                    enrichedBars = mapDbRowsToBars(storedRes.candles);
-                    baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
-                    glyphPrimitive.setBars(enrichedBars);
-                    chart.timeScale().fitContent();
-                    updateInspector(enrichedBars[enrichedBars.length - 1]);
-                    document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars (DB Instant)`;
-                    const badge = document.getElementById('ff-db-badge');
-                    badge.textContent = `DB Cached (${enrichedBars.length})`;
-                    badge.classList.remove('hidden');
+            const prevDate = (daysView === 2) ? getPreviousTradingDate(selectedDate) : null;
 
-                    // If viewing today's live session, immediately sync any newer bars since last DB save
-                    if (selectedDate === TODAY_IST_STR) {
-                        loadAllFutureFlowData(true, true);
-                    }
-                    return;
+            if (isSilentBackground) {
+                // During live 15s background sync, only recompute today's bars; keep prevDayBars intact
+                const currRes = await loadSingleDayBars(selectedDate, selectedExpiry, true);
+                currDayBars = currRes.bars;
+                renderCombinedBarsAndVwap(false);
+                if (currDayBars.length > 0 && lockedBarTime === null) {
+                    updateInspector(currDayBars[currDayBars.length - 1]);
                 }
+                document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars Synced`;
+                return;
             }
 
-            const [futRes, ofRes, intelRes, optRes, toiRes, decRes, topVolRes] = await Promise.all([
-                fetch(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(selectedDate)}&interval=5&basis=future&_t=${Date.now()}`).then(r => r.json()),
-                fetch(`/api/order-flow/5m-volume-flow?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
-                fetch(`/api/order-flow/intelligence/latest?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
-                fetch(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&range=5&expiry=${encodeURIComponent(selectedExpiry)}&basket_mode=fixed&interval=5&basis=future&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
-                fetch(`/api/trending-oi/data?mode=history&expiry=${encodeURIComponent(selectedExpiry)}&date=${encodeURIComponent(selectedDate)}&underlying=NSE_INDEX|Nifty 50&interval=5&lookback=auto&skip_open=0&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
-                fetch(`/api/multi-timeframe-v2/decision-logs?date=${encodeURIComponent(selectedDate)}&limit=200&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
-                fetch(`/api/order-flow/top-traded-volume?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&limit=40&skip=none&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+            const [currRes, prevRes] = await Promise.all([
+                loadSingleDayBars(selectedDate, selectedExpiry, forceRecompute),
+                prevDate ? loadSingleDayBars(prevDate, selectedExpiry, false) : Promise.resolve({ bars: [], fromDb: true }),
             ]);
 
-            const rawCandles = futRes?.candles || futRes?.nifty_candles || [];
-            enrichedBars = enrichCandles(rawCandles, ofRes, intelRes?.snapshot || null, optRes, toiRes, decRes?.logs || [], topVolRes);
+            currDayBars = currRes.bars;
+            prevDayBars = prevRes.bars;
+            renderCombinedBarsAndVwap(true);
 
-            baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
-            glyphPrimitive.setBars(enrichedBars);
-            if (!isSilentBackground) {
-                chart.timeScale().fitContent();
-            }
-            if (enrichedBars.length > 0 && (lockedBarTime === null || !isSilentBackground)) {
+            if (enrichedBars.length > 0) {
                 updateInspector(enrichedBars[enrichedBars.length - 1]);
             }
-            document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars ${isSilentBackground ? 'Synced' : 'Computed'}`;
+            document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars (${daysView === 2 && prevDayBars.length ? '2D' : '1D'})`;
 
-            await persistBarsToDb(enrichedBars);
+            if (currRes.fromDb) {
+                const badge = document.getElementById('ff-db-badge');
+                badge.textContent = `DB Cached (${currDayBars.length})`;
+                badge.classList.remove('hidden');
+                if (selectedDate === TODAY_IST_STR) {
+                    loadAllFutureFlowData(true, true);
+                }
+            }
         } catch (err) {
             console.error('Future Flow Chart load error:', err);
             if (!isSilentBackground) document.getElementById('ff-status-badge').textContent = 'Load Error';
@@ -1762,6 +1875,7 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('ff-topn-select').value = String(topNSetting);
+        document.getElementById('ff-days-select').value = String(daysView);
         initChart();
         setConcept(1);
         await loadAllFutureFlowData(false);
