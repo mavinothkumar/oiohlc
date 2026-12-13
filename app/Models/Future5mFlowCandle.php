@@ -50,6 +50,8 @@ class Future5mFlowCandle extends Model
         'oi_diff_pct' => 'float',
         'opt_up_wt' => 'float',
         'opt_down_wt' => 'float',
+        'stk_up_wt' => 'float',
+        'stk_down_wt' => 'float',
         'top_strikes_json' => 'array',
         'top_vol_zones_json' => 'array',
         'confluence_score' => 'integer',

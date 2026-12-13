@@ -922,6 +922,8 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 'opt_up_wt'        => isset($c['optUpWt']) && $c['optUpWt'] !== null ? round((float) $c['optUpWt'], 2) : null,
                 'opt_down_wt'      => isset($c['optDownWt']) && $c['optDownWt'] !== null ? round((float) $c['optDownWt'], 2) : null,
                 'opt_verdict'      => isset($c['optVerdict']) ? substr((string) $c['optVerdict'], 0, 80) : null,
+                'stk_up_wt'        => isset($c['stkUpWt']) && $c['stkUpWt'] !== null ? round((float) $c['stkUpWt'], 2) : null,
+                'stk_down_wt'      => isset($c['stkDownWt']) && $c['stkDownWt'] !== null ? round((float) $c['stkDownWt'], 2) : null,
                 'top_strikes_json' => isset($c['topStrikes']) ? json_encode($c['topStrikes']) : null,
                 'top_vol_zones_json' => isset($c['topVolZones']) ? json_encode($c['topVolZones']) : null,
                 'situation'        => (string) ($c['situation'] ?? 'CLEAN_BULL'),
@@ -949,7 +951,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                     'ask_block_qty', 'ask_block_price', 'bid_block_qty', 'bid_block_price',
                     'iceberg_buy', 'iceberg_sell', 'spoof_count', 'slicing_count', 'is_stealth_slicing', 'activity_width_mult',
                     'atm_strike', 'pcr', 'oi_diff_pct', 'oi_bias',
-                    'opt_up_wt', 'opt_down_wt', 'opt_verdict', 'top_strikes_json', 'top_vol_zones_json',
+                    'opt_up_wt', 'opt_down_wt', 'opt_verdict', 'stk_up_wt', 'stk_down_wt', 'top_strikes_json', 'top_vol_zones_json',
                     'situation', 'top_wick_cause', 'bot_wick_cause', 'body_story',
                     'tier', 'confluence_score', 'raw_meta_json', 'updated_at',
                 ]

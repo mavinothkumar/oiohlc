@@ -1482,6 +1482,8 @@
             optUpWt: r.opt_up_wt !== null ? Number(r.opt_up_wt) : null,
             optDownWt: r.opt_down_wt !== null ? Number(r.opt_down_wt) : null,
             optVerdict: r.opt_verdict || null,
+            stkUpWt: r.stk_up_wt !== null && r.stk_up_wt !== undefined ? Number(r.stk_up_wt) : null,
+            stkDownWt: r.stk_down_wt !== null && r.stk_down_wt !== undefined ? Number(r.stk_down_wt) : null,
             topStrikes: Array.isArray(r.top_strikes_json) ? r.top_strikes_json : [],
             topVolZones: Array.isArray(r.top_vol_zones_json) ? r.top_vol_zones_json : [],
             situation: r.situation, topWickCause: r.top_wick_cause, botWickCause: r.bot_wick_cause,
@@ -1596,6 +1598,15 @@
         document.getElementById('ins-stk-wt').textContent = (b.stkUpWt !== null && b.stkDownWt !== null)
             ? `${b.stkUpWt.toFixed(0)}% / ${b.stkDownWt.toFixed(0)}%`
             : '--';
+        const stkPill = document.getElementById('ff-stk-wt-pill');
+        if (stkPill) {
+            if (b.stkUpWt !== null && b.stkDownWt !== null) {
+                stkPill.textContent = `STK (${b.timeStr}): ${Math.round(b.stkUpWt)}% / ${Math.round(b.stkDownWt)}%`;
+                stkPill.className = `px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${b.stkUpWt >= 60 ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300' : (b.stkDownWt >= 60 ? 'bg-rose-950/80 border-rose-500/50 text-rose-300' : 'bg-slate-900 border-slate-700 text-slate-300')}`;
+            } else {
+                stkPill.textContent = 'STK: --/--';
+            }
+        }
         document.getElementById('ins-pcr-oi').textContent = `${b.pcr !== null ? Number(b.pcr).toFixed(2) : '--'} • ${b.oiBias}`;
         document.getElementById('ins-opt-verdict').textContent = b.optVerdict || 'Balanced Options';
 
@@ -2230,7 +2241,7 @@
     async function loadSingleDayBars(dateStr, expiryStr, forceRecompute = false) {
         if (!forceRecompute) {
             const storedRes = await fetch(`/api/future-flow-chart/stored?date=${encodeURIComponent(dateStr)}&expiry=${encodeURIComponent(expiryStr)}`).then(r => r.json()).catch(() => null);
-            const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => Number(c.activity_width_mult || 1.0) !== 1.0 || Number(c.avg_clip_qty || 0) > 0);
+            const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => c.stk_up_wt !== null && (Number(c.activity_width_mult || 1.0) !== 1.0 || Number(c.avg_clip_qty || 0) > 0));
             if (hasNewSchemaData) {
                 const bars = computeSessionVwap(mapDbRowsToBars(storedRes.candles));
                 return { bars, fromDb: true };
@@ -2316,6 +2327,32 @@
     document.getElementById('ff-expiry').addEventListener('change', async () => {
         await loadAllFutureFlowData(false);
         startLiveMarketFeed();
+    });
+
+    // Keyboard Left/Right Arrow Navigation to step between candles
+    window.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (!enrichedBars || enrichedBars.length === 0) return;
+
+        e.preventDefault();
+        let idx = lockedBarTime !== null
+            ? enrichedBars.findIndex(b => b.time === lockedBarTime)
+            : enrichedBars.length - 1;
+        if (idx < 0) idx = enrichedBars.length - 1;
+
+        const nextIdx = e.key === 'ArrowLeft'
+            ? Math.max(0, idx - 1)
+            : Math.min(enrichedBars.length - 1, idx + 1);
+        const bar = enrichedBars[nextIdx];
+        if (!bar) return;
+
+        lockedBarTime = bar.time;
+        document.getElementById('ins-unlock-btn')?.classList.remove('hidden');
+        updateHoverStrip(bar);
+        updateInspector(bar);
+        if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
     });
 
     document.addEventListener('DOMContentLoaded', async () => {
