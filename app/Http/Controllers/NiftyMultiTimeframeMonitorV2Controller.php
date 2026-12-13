@@ -189,6 +189,16 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
     }
 
     /**
+     * Dedicated Future Flow Candle Lab: Visualizes 5m Futures with 30-Depth, Option Chain & Situation Glyphs
+     */
+    public function futureFlowChart(Request $request): View
+    {
+        $view = $this->index($request);
+        $data = $view->getData();
+        return view('nifty-unified.future-flow-chart', $data);
+    }
+
+    /**
      * API to fetch Option Chain & Greeks snapshot at a specific candle time.
      * Used by the High-Probability Trade Engine for accurate strike selection, pricing & M2M tracking.
      */
@@ -845,6 +855,131 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         $selectedDate = $request->query('date', now('Asia/Kolkata')->toDateString());
         return view('nifty-unified.v2-candle-audit', [
             'selectedDate' => $selectedDate,
+        ]);
+    }
+
+    /**
+     * Persist pre-computed 5m Future Flow Candle metadata for instant zero-compute backtesting.
+     */
+    public function persistFutureFlowCandles(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'trade_date' => 'required|date',
+            'expiry'     => 'required|string|max:20',
+            'candles'    => 'required|array|min:1',
+        ]);
+
+        $tradeDate = $validated['trade_date'];
+        $expiry = $validated['expiry'];
+        $now = now();
+
+        $rows = [];
+        foreach ($validated['candles'] as $c) {
+            $timeStr = (string) ($c['timeStr'] ?? $c['candle_time'] ?? '');
+            if ($timeStr === '') continue;
+
+            $rows[] = [
+                'trade_date'       => $tradeDate,
+                'expiry'           => $expiry,
+                'candle_time'      => substr($timeStr, 0, 8),
+                'candle_ts'        => (int) ($c['time'] ?? $c['candle_ts'] ?? 0),
+                'open'             => round((float) ($c['open'] ?? 0), 2),
+                'high'             => round((float) ($c['high'] ?? 0), 2),
+                'low'              => round((float) ($c['low'] ?? 0), 2),
+                'close'            => round((float) ($c['close'] ?? 0), 2),
+                'is_price_up'      => (bool) ($c['isPriceUp'] ?? true),
+                'price_span'       => round((float) ($c['span'] ?? 0), 2),
+                'body_size'        => round((float) ($c['bodySize'] ?? 0), 2),
+                'upper_wick'       => round((float) ($c['upperWick'] ?? 0), 2),
+                'lower_wick'       => round((float) ($c['lowerWick'] ?? 0), 2),
+                'buy_qty'          => (int) ($c['buyQty'] ?? 0),
+                'sell_qty'         => (int) ($c['sellQty'] ?? 0),
+                'buy_trades'       => (int) ($c['buyTrades'] ?? 0),
+                'sell_trades'      => (int) ($c['sellTrades'] ?? 0),
+                'avg_clip_qty'     => (int) ($c['avgClipQty'] ?? 0),
+                'total_qty'        => (int) ($c['totalQty'] ?? 0),
+                'net_delta'        => (int) ($c['netDelta'] ?? 0),
+                'running_cvd'      => (int) ($c['runningCvd'] ?? 0),
+                'buy_sell_ratio'   => round((float) ($c['ratio'] ?? 1.0), 2),
+                'vol_rank'         => isset($c['volRank']) && $c['volRank'] !== null ? (int) $c['volRank'] : null,
+                'pos_delta_rank'   => isset($c['posDeltaRank']) && $c['posDeltaRank'] !== null ? (int) $c['posDeltaRank'] : null,
+                'neg_delta_rank'   => isset($c['negDeltaRank']) && $c['negDeltaRank'] !== null ? (int) $c['negDeltaRank'] : null,
+                'is_high_vol'      => (bool) ($c['isHighVol'] ?? false),
+                'ask_block_qty'    => (int) ($c['askBlockQty'] ?? 0),
+                'ask_block_price'  => round((float) ($c['askBlockPrice'] ?? 0), 2),
+                'bid_block_qty'    => (int) ($c['bidBlockQty'] ?? 0),
+                'bid_block_price'  => round((float) ($c['bidBlockPrice'] ?? 0), 2),
+                'iceberg_buy'      => (int) ($c['icebergBuy'] ?? 0),
+                'iceberg_sell'     => (int) ($c['icebergSell'] ?? 0),
+                'spoof_count'      => (int) ($c['spoofCount'] ?? 0),
+                'slicing_count'    => (int) ($c['slicingCount'] ?? 0),
+                'is_stealth_slicing' => (bool) ($c['isStealthSlicing'] ?? false),
+                'activity_width_mult' => round((float) ($c['activityWidthMult'] ?? 1.0), 2),
+                'atm_strike'       => isset($c['atmStrike']) ? (int) $c['atmStrike'] : null,
+                'pcr'              => isset($c['pcr']) && $c['pcr'] !== null ? round((float) $c['pcr'], 3) : null,
+                'oi_diff_pct'      => isset($c['diffPct']) && $c['diffPct'] !== null ? round((float) $c['diffPct'], 2) : null,
+                'oi_bias'          => (string) ($c['oiBias'] ?? 'NEUTRAL'),
+                'opt_up_wt'        => isset($c['optUpWt']) && $c['optUpWt'] !== null ? round((float) $c['optUpWt'], 2) : null,
+                'opt_down_wt'      => isset($c['optDownWt']) && $c['optDownWt'] !== null ? round((float) $c['optDownWt'], 2) : null,
+                'opt_verdict'      => isset($c['optVerdict']) ? substr((string) $c['optVerdict'], 0, 80) : null,
+                'top_strikes_json' => isset($c['topStrikes']) ? json_encode($c['topStrikes']) : null,
+                'top_vol_zones_json' => isset($c['topVolZones']) ? json_encode($c['topVolZones']) : null,
+                'situation'        => (string) ($c['situation'] ?? 'CLEAN_BULL'),
+                'top_wick_cause'   => (string) ($c['topWickCause'] ?? 'THIN_DRIFT'),
+                'bot_wick_cause'   => (string) ($c['botWickCause'] ?? 'THIN_DRIFT'),
+                'body_story'       => isset($c['bodyStory']) ? substr((string) $c['bodyStory'], 0, 64) : null,
+                'tier'             => (string) ($c['tier'] ?? 'STANDARD'),
+                'confluence_score' => (int) ($c['confluenceScore'] ?? 0),
+                'raw_meta_json'    => isset($c['rawMeta']) ? json_encode($c['rawMeta']) : null,
+                'created_at'       => $now,
+                'updated_at'       => $now,
+            ];
+        }
+
+        if (!empty($rows)) {
+            \App\Models\Future5mFlowCandle::upsert(
+                $rows,
+                ['trade_date', 'expiry', 'candle_time'],
+                [
+                    'candle_ts', 'open', 'high', 'low', 'close', 'is_price_up',
+                    'price_span', 'body_size', 'upper_wick', 'lower_wick',
+                    'buy_qty', 'sell_qty', 'buy_trades', 'sell_trades', 'avg_clip_qty',
+                    'total_qty', 'net_delta', 'running_cvd',
+                    'buy_sell_ratio', 'vol_rank', 'pos_delta_rank', 'neg_delta_rank', 'is_high_vol',
+                    'ask_block_qty', 'ask_block_price', 'bid_block_qty', 'bid_block_price',
+                    'iceberg_buy', 'iceberg_sell', 'spoof_count', 'slicing_count', 'is_stealth_slicing', 'activity_width_mult',
+                    'atm_strike', 'pcr', 'oi_diff_pct', 'oi_bias',
+                    'opt_up_wt', 'opt_down_wt', 'opt_verdict', 'top_strikes_json', 'top_vol_zones_json',
+                    'situation', 'top_wick_cause', 'bot_wick_cause', 'body_story',
+                    'tier', 'confluence_score', 'raw_meta_json', 'updated_at',
+                ]
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'saved'   => count($rows),
+        ]);
+    }
+
+    /**
+     * Fetch pre-computed 5m Future Flow Candles from DB for instant zero-compute loading & backtesting.
+     */
+    public function getStoredFutureFlowCandles(Request $request): JsonResponse
+    {
+        $tradeDate = $request->query('date');
+        $expiry = $request->query('expiry');
+
+        $q = \App\Models\Future5mFlowCandle::query();
+        if ($tradeDate) $q->where('trade_date', $tradeDate);
+        if ($expiry) $q->where('expiry', $expiry);
+
+        $rows = $q->orderBy('trade_date')->orderBy('candle_ts')->get();
+
+        return response()->json([
+            'success' => true,
+            'count'   => $rows->count(),
+            'candles' => $rows,
         ]);
     }
 }

@@ -1,0 +1,1369 @@
+@extends('layouts.app')
+
+@section('title', 'NIFTY Future Flow Candle Lab')
+
+@push('styles')
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        body {
+            background-color: #0b0e14 !important;
+            color: #d1d5db;
+        }
+        header { padding: 0.4rem 1rem !important; }
+        main { padding: 0.15rem !important; }
+        .concept-btn.active {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.25));
+            border-color: #38bdf8;
+            color: #f8fafc;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+        }
+    </style>
+@endpush
+
+@section('content')
+<div class="w-full px-1.5 py-1 space-y-1.5 select-none">
+
+    <!-- ── TOP CONTROL BAR ── -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#111622] border border-slate-800 rounded-lg px-3 py-1.5 shadow-lg">
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-sky-500/15 border border-sky-500/40 text-sky-400 text-xs font-black">FF</span>
+                <h1 class="text-xs sm:text-sm font-black tracking-wide text-white leading-tight">NIFTY FUTURE FLOW LAB</h1>
+            </div>
+
+            <div class="h-5 w-px bg-slate-800 hidden sm:block"></div>
+
+            <!-- Date Selector -->
+            <div class="flex items-center gap-1">
+                <label for="ff-date" class="text-[10px] font-bold text-slate-400 uppercase">Date</label>
+                <select id="ff-date" class="bg-[#0b0e14] border border-slate-700 rounded px-2 py-0.5 text-xs font-mono font-bold text-sky-300 focus:outline-none focus:border-sky-500">
+                    @foreach($availableDates as $d)
+                        <option value="{{ $d }}" {{ $d === $selectedDate ? 'selected' : '' }}>{{ $d }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Expiry Selector -->
+            <div class="flex items-center gap-1">
+                <label for="ff-expiry" class="text-[10px] font-bold text-slate-400 uppercase">Expiry</label>
+                <select id="ff-expiry" class="bg-[#0b0e14] border border-slate-700 rounded px-2 py-0.5 text-xs font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-500">
+                    @foreach($expiries as $exp)
+                        <option value="{{ $exp }}" {{ $exp === $selectedExpiry ? 'selected' : '' }}>{{ $exp }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Top-N Delta Setting (Top 3 or Top 5) -->
+            <div class="flex items-center gap-1">
+                <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase">Top-N Δ</label>
+                <select id="ff-topn-select" onchange="onTopNChange(this.value)" class="bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-0.5 text-xs font-mono font-bold text-emerald-300 focus:outline-none">
+                    <option value="3" selected>Top 3 (±)</option>
+                    <option value="5">Top 5 (±)</option>
+                </select>
+            </div>
+
+            <button id="ff-reload-btn" type="button" onclick="loadAllFutureFlowData(true)"
+                class="px-2 py-0.5 rounded bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/50 text-sky-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+                title="Recompute from raw 5m Futures + 30-Depth + Option Chain + Monitor v2 Logs and update DB">
+                <span>↻</span> Sync &amp; Save
+            </button>
+
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
+                <input id="ff-ohlc-ticks" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-sky-400 cursor-pointer">
+                <span>O/C Ticks</span>
+            </label>
+
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5" title="Scale candle width by Market Order Executions, Iceberg Reloads & Top-10 Accumulation Zones">
+                <input id="ff-activity-width" type="checkbox" checked onchange="toggleActivityWidth(true)" class="accent-cyan-400 cursor-pointer">
+                <span>Activity Width</span>
+            </label>
+
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
+                <input id="ff-bar-labels" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
+                <span>On-Bar Alerts &amp; Top-N Δ</span>
+            </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span id="ff-db-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB Saved</span>
+            <span id="ff-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Ready</span>
+            <button type="button" onclick="toggleLegendDrawer()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold cursor-pointer">
+                Guide
+            </button>
+            <a href="{{ route('nifty.multi.timeframe.monitor.v2', ['date' => $selectedDate, 'expiry' => $selectedExpiry]) }}"
+               class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition">
+                ← Monitor v2
+            </a>
+        </div>
+    </div>
+
+    <!-- ── CONCEPT SWITCHER BAR ── -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 bg-[#111622] border border-slate-800 rounded-lg p-1">
+        <button type="button" data-concept="1" onclick="setConcept(1)" class="concept-btn active text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
+            <div class="text-[11px] font-black text-sky-300">1. Split-Intent</div>
+            <div class="text-[9.5px] text-slate-400 truncate">Price vs 30D Delta + Wick Causes</div>
+        </button>
+        <button type="button" data-concept="2" onclick="setConcept(2)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
+            <div class="text-[11px] font-black text-emerald-300">2. Situation Glyphs</div>
+            <div class="text-[9.5px] text-slate-400 truncate">Shield / Coil / Shatter / Hook / Spear</div>
+        </button>
+        <button type="button" data-concept="3" onclick="setConcept(3)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
+            <div class="text-[11px] font-black text-purple-300">3. Order-Flow Profile</div>
+            <div class="text-[9.5px] text-slate-400 truncate">Battle Shape + Block Price Node</div>
+        </button>
+        <button type="button" data-concept="4" onclick="setConcept(4)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
+            <div class="text-[11px] font-black text-amber-300">4. 3-Zone Institutional</div>
+            <div class="text-[9.5px] text-slate-400 truncate">OI Frame + 30D Core + Vol Width</div>
+        </button>
+        <button type="button" data-concept="5" onclick="setConcept(5)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
+            <div class="text-[11px] font-black text-cyan-300">5. Importance Heatmap</div>
+            <div class="text-[9.5px] text-slate-400 truncate">Noise-Fade + Option Medals</div>
+        </button>
+        <button type="button" data-concept="0" onclick="setConcept(0)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
+            <div class="text-[11px] font-black text-slate-300">0. Classic OHLC</div>
+            <div class="text-[9.5px] text-slate-400 truncate">Standard Green/Red Baseline</div>
+        </button>
+    </div>
+
+    <!-- ── MAIN WORKSPACE: WIDE CHART (10/12) + SLIM RIGHT INSPECTOR (2/12) ── -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-1.5">
+
+        <!-- CHART (NO GRID LINES) -->
+        <div class="lg:col-span-9 bg-[#0b0e14] border border-slate-800 rounded-lg p-1.5 flex flex-col relative">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-1 border-b border-slate-800/70 text-[11px]">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-black text-white">NIFTY FUTURES (5M)</span>
+                    <span id="ff-active-concept-pill" class="px-2 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-300 font-bold text-[10px]">
+                        Concept 1: Split-Intent
+                    </span>
+                    <button id="ff-activity-width-pill" type="button" onclick="toggleActivityWidth()"
+                        class="px-2 py-0.5 rounded border text-[10px] font-black transition cursor-pointer bg-cyan-950/80 border-cyan-400/60 text-cyan-200"
+                        title="Toggle Dynamic Activity Width (scales candle width by Market Orders, Iceberg Reloads & Top-10 Accumulation)">
+                        ↔ Activity Width: ON
+                    </button>
+                </div>
+                <div id="ff-hover-ohlc" class="font-mono text-[11px] text-slate-300 flex items-center gap-3 flex-wrap">
+                    <span>Click any 5m candle to lock &amp; inspect details</span>
+                </div>
+            </div>
+
+            <div class="relative w-full" style="height: calc(100vh - 175px); min-height: 560px;">
+                <div id="ff-chart-container" class="w-full h-full"></div>
+                <div id="ff-loading-overlay" class="hidden absolute inset-0 bg-[#0b0e14]/75 backdrop-blur-xs flex items-center justify-center z-20">
+                    <div class="text-xs font-mono font-bold text-sky-300 animate-pulse">Loading Futures, 30-Depth, Option Strikes &amp; Monitor v2 Tiers...</div>
+                </div>
+
+                <!-- Collapsible Floating Guide Drawer -->
+                <div id="ff-legend-drawer" class="hidden absolute top-2 right-2 w-80 bg-[#111622]/95 border border-slate-700 rounded-lg p-3 shadow-2xl z-30 space-y-2">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+                        <span class="text-[11px] font-black text-white uppercase">Visual Reading Guide</span>
+                        <button type="button" onclick="toggleLegendDrawer()" class="text-slate-400 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+                    </div>
+                    <div id="ff-concept-legend" class="text-[10.5px] text-slate-300 space-y-1.5 leading-relaxed"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT BAR: SELECTED CANDLE DETAILS (LARGER READABLE FONTS) -->
+        <div class="lg:col-span-3 bg-[#111622] border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs overflow-y-auto" style="max-height: calc(100vh - 135px);">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                <div>
+                    <div class="text-[10px] font-black tracking-wider text-slate-400 uppercase">Selected Candle</div>
+                    <div id="ins-time" class="font-mono text-base font-black text-sky-300">--:--</div>
+                </div>
+                <button id="ins-unlock-btn" type="button" onclick="unlockSelectedCandle()" class="hidden px-2 py-0.5 rounded bg-sky-950 border border-sky-500/50 text-[11px] font-bold text-sky-300 hover:bg-sky-900 cursor-pointer">
+                    🔒 Locked ✕
+                </button>
+            </div>
+
+            <!-- Situation & Option Medal -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span id="ins-situation-badge" class="px-2 py-0.5 rounded text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700">--</span>
+                <span id="ins-tier-badge" class="hidden px-2 py-0.5 rounded text-[11px] font-black border"></span>
+                <span id="ins-delta-rank-badge" class="hidden px-2 py-0.5 rounded text-[11px] font-black border"></span>
+            </div>
+
+            <!-- OHLC Compact Grid -->
+            <div class="grid grid-cols-2 gap-1.5 bg-[#0b0e14] border border-slate-800 rounded p-2 font-mono text-xs">
+                <div class="flex justify-between px-1"><span class="text-slate-400">O</span><span id="ins-o" class="font-bold text-slate-200">--</span></div>
+                <div class="flex justify-between px-1"><span class="text-slate-400">H</span><span id="ins-h" class="font-bold text-emerald-300">--</span></div>
+                <div class="flex justify-between px-1"><span class="text-slate-400">L</span><span id="ins-l" class="font-bold text-rose-300">--</span></div>
+                <div class="flex justify-between px-1"><span class="text-slate-400">C</span><span id="ins-c" class="font-bold text-white">--</span></div>
+            </div>
+
+            <!-- Running Top-N Positive & Negative Delta So Far (Up to Selected Time) -->
+            <div class="bg-[#0b0e14] border border-slate-800 rounded p-2 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black text-slate-300 uppercase">Top-<span id="ins-topn-label">3</span> Δ So Far</span>
+                    <span id="ins-topn-until" class="font-mono text-[11px] font-bold text-sky-400">≤ --:--</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 font-mono text-[11.5px]">
+                    <div class="space-y-0.5">
+                        <div class="text-[10px] font-bold text-emerald-400 uppercase border-b border-emerald-900/60 pb-0.5">+ Positive</div>
+                        <div id="ins-top-pos-list" class="space-y-0.5 text-slate-200">--</div>
+                    </div>
+                    <div class="space-y-0.5">
+                        <div class="text-[10px] font-bold text-rose-400 uppercase border-b border-rose-900/60 pb-0.5">- Negative</div>
+                        <div id="ins-top-neg-list" class="space-y-0.5 text-slate-200">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Strikes, Options & Buildup Types -->
+            <div class="bg-[#0b0e14] border border-slate-800 rounded p-2 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black text-slate-300 uppercase">Strikes &amp; Buildup</span>
+                    <span id="ins-atm" class="font-mono text-xs font-bold text-amber-300">--</span>
+                </div>
+                <div class="flex justify-between font-mono text-xs">
+                    <span class="text-slate-400">Opt Wt (U/D):</span>
+                    <span id="ins-opt-wt" class="font-bold text-slate-100">--</span>
+                </div>
+                <div class="flex justify-between font-mono text-xs">
+                    <span class="text-slate-400">PCR / OI Wall:</span>
+                    <span id="ins-pcr-oi" class="font-bold text-slate-100">--</span>
+                </div>
+                <div id="ins-opt-verdict" class="text-[11px] font-bold text-cyan-300 leading-snug">--</div>
+                <div id="ins-strikes-list" class="space-y-1 pt-1 border-t border-slate-800/80 font-mono text-[11.5px]">
+                    <div class="text-slate-500">No strike buildup data</div>
+                </div>
+            </div>
+
+            <!-- Wick & Body Causes -->
+            <div class="bg-[#0b0e14] border border-slate-800 rounded p-2 space-y-1 text-xs">
+                <div class="text-[10px] font-black text-slate-400 uppercase">Candle Anatomy</div>
+                <div class="flex justify-between gap-1"><span class="text-slate-400">Top Wick:</span><span id="ins-top-wick" class="font-bold text-slate-100 text-right">--</span></div>
+                <div class="flex justify-between gap-1"><span class="text-slate-400">Bot Wick:</span><span id="ins-bot-wick" class="font-bold text-slate-100 text-right">--</span></div>
+                <div id="ins-body-story" class="font-bold text-sky-300 leading-snug pt-0.5">--</div>
+            </div>
+
+            <!-- 30-Depth Order Flow + Executions + Iceberg -->
+            <div class="bg-[#0b0e14] border border-slate-800 rounded p-2 space-y-1 font-mono text-xs">
+                <div class="text-[10px] font-sans font-black text-slate-400 uppercase">30D Executions &amp; Iceberg</div>
+                <div class="flex justify-between"><span class="text-slate-400">Buy/Sell:</span><span id="ins-bs-qty" class="font-bold text-slate-100">--</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Trades (B/S):</span><span id="ins-bs-trades" class="font-bold text-slate-100">--</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Avg Clip:</span><span id="ins-avg-clip" class="font-bold text-amber-300">--</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Delta / CVD:</span><span id="ins-delta" class="font-bold">--</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">🧊 Iceberg B/S:</span><span id="ins-iceberg" class="font-bold text-cyan-300">--</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Stealth / Spoof:</span><span id="ins-stealth-spoof" class="font-bold text-slate-200">--</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Ask / Bid Blk:</span><span id="ins-blocks" class="font-bold text-slate-200">--</span></div>
+            </div>
+
+            <!-- Top-10 Accumulation Zones Inside This Bar -->
+            <div class="bg-[#0b0e14] border border-slate-800 rounded p-2 space-y-1 font-mono text-xs">
+                <div class="text-[10px] font-sans font-black text-amber-400 uppercase">Top-10 Accum Zones</div>
+                <div id="ins-accum-zones" class="space-y-1 text-[11px] text-slate-300">None in this 5m bar</div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+(() => {
+    const IST_OFFSET_SEC = 19800;
+    const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
+    let selectedDate = @json($selectedDate);
+    let selectedExpiry = @json($selectedExpiry);
+    let activeConcept = 1;
+    let topNSetting = Number(localStorage.getItem('ff_topn_setting') || 3);
+    if (topNSetting !== 3 && topNSetting !== 5) topNSetting = 3;
+
+    let lockedBarTime = null;
+    let chart = null;
+    let baseSeries = null;
+    let glyphPrimitive = null;
+    let enrichedBars = [];
+
+    const CONCEPT_META = {
+        1: {
+            pill: 'Concept 1: Split-Intent',
+            legend: `
+                <div><span class="text-sky-300 font-bold">Left Half:</span> Price Action (Green/Red). <span class="text-sky-300 font-bold">Right Half:</span> 30-Depth Net Delta.</div>
+                <div><span class="text-amber-300 font-bold">Divergence (Green+Red):</span> Immediate visual proof of <b>Absorption</b> or <b>Coiling</b>.</div>
+                <div><span class="text-emerald-300 font-bold">Green ▲1..▲N Below Bar:</span> Top-N Highest Positive Delta generated so far.</div>
+                <div><span class="text-rose-300 font-bold">Red ▼1..▼N Below Bar:</span> Top-N Deepest Negative Delta generated so far.</div>
+                <div><span class="text-cyan-300 font-bold">Top Medals (💎/🥇/🥈):</span> Strictly Option/Monitor-v2 high-level alerts + Top Strike Buildup.</div>
+            `
+        },
+        2: {
+            pill: 'Concept 2: Situation Glyphs',
+            legend: `
+                <div><span class="text-emerald-300 font-bold">Shield / Dome:</span> <b>Absorption</b> (Armored base for Bull Abs, roof for Bear Abs).</div>
+                <div><span class="text-amber-300 font-bold">Cracked Box:</span> <b>Failed Absorption</b> (Defender trapped, fast flip!).</div>
+                <div><span class="text-cyan-300 font-bold">Stacked Coil Bands:</span> <b>Volume Coiling</b> (Tight range + heavy 30D energy).</div>
+                <div><span class="text-rose-300 font-bold">Hook / Wedge:</span> <b>Bull Fail / Bear Fail</b> (Tested wall &amp; rejected).</div>
+                <div><span class="text-sky-300 font-bold">Spear:</span> Clean momentum; width scales with volume rank.</div>
+            `
+        },
+        3: {
+            pill: 'Concept 3: Order-Flow Profile',
+            legend: `
+                <div><span class="text-purple-300 font-bold">Profile Width (High→Low):</span> Shows where the 5m battle concentrated.</div>
+                <div><span class="text-emerald-300 font-bold">Wide Base:</span> Bullish absorption at lows. <span class="text-rose-300 font-bold">Wide Top:</span> Bearish wall at highs.</div>
+                <div><span class="text-amber-300 font-bold">Middle Bulge:</span> Coiling / balanced high-volume node.</div>
+                <div><span class="text-white font-bold">Gold Dot:</span> Exact 30-Depth Bid/Ask Block price inside the bar.</div>
+            `
+        },
+        4: {
+            pill: 'Concept 4: 3-Zone Institutional',
+            legend: `
+                <div><span class="text-purple-300 font-bold">Outer Ghost Frame (High–Low):</span> Option Chain OI Skew (Put Floor = Emerald, Call Wall = Rose).</div>
+                <div><span class="text-sky-300 font-bold">Inner Core (Open–Close):</span> 30-Depth Dynamics (Solid = Aligned, Band = Absorption, X = Failed Abs).</div>
+                <div><span class="text-amber-300 font-bold">Width:</span> Scaled to 5m Total Volume (#1–#3 Session Volume widest).</div>
+            `
+        },
+        5: {
+            pill: 'Concept 5: Importance Heatmap',
+            legend: `
+                <div><span class="text-slate-400 font-bold">Slim Muted Tick:</span> Low-conviction drift (noise fades away).</div>
+                <div><span class="text-sky-300 font-bold">Full-Width Bar:</span> Coiling, Absorption, or Top-N Delta spike.</div>
+                <div><span class="text-cyan-300 font-bold">💎 / 🥇 / 🥈 Aura &amp; Badge:</span> Option/Strike-verified elite bars jump off the screen.</div>
+            `
+        },
+        0: {
+            pill: '0. Classic OHLC',
+            legend: `<div>Standard green/red candlesticks based purely on Close vs Open, with Option medals and Top-N ±Delta numbers.</div>`
+        }
+    };
+
+    window.toggleLegendDrawer = function() {
+        document.getElementById('ff-legend-drawer')?.classList.toggle('hidden');
+    };
+
+    window.toggleActivityWidth = function(fromCheckbox = false) {
+        const cb = document.getElementById('ff-activity-width');
+        const pill = document.getElementById('ff-activity-width-pill');
+        if (!fromCheckbox && cb) {
+            cb.checked = !cb.checked;
+        }
+        const isOn = cb ? cb.checked : true;
+        if (pill) {
+            pill.textContent = isOn ? '↔ Activity Width: ON' : '↔ Activity Width: OFF';
+            pill.className = isOn
+                ? 'px-2 py-0.5 rounded border text-[10px] font-black transition cursor-pointer bg-cyan-950/80 border-cyan-400/60 text-cyan-200'
+                : 'px-2 py-0.5 rounded border text-[10px] font-black transition cursor-pointer bg-slate-900 border-slate-700 text-slate-400';
+        }
+        redrawActiveConcept();
+    };
+
+    window.unlockSelectedCandle = function() {
+        lockedBarTime = null;
+        document.getElementById('ins-unlock-btn')?.classList.add('hidden');
+        if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
+    };
+
+    window.onTopNChange = function(val) {
+        topNSetting = Number(val) === 5 ? 5 : 3;
+        localStorage.setItem('ff_topn_setting', String(topNSetting));
+        document.getElementById('ins-topn-label').textContent = String(topNSetting);
+        if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
+        const target = lockedBarTime !== null
+            ? enrichedBars.find(b => b.time === lockedBarTime)
+            : enrichedBars[enrichedBars.length - 1];
+        if (target) updateInspector(target);
+    };
+
+    function formatIstHHMM(bar) {
+        if (bar.time_str && /^\d{2}:\d{2}/.test(String(bar.time_str))) {
+            return String(bar.time_str).slice(0, 5);
+        }
+        const ts = Number(bar.time || bar.timestamp || 0);
+        const d = new Date((ts - IST_OFFSET_SEC) * 1000);
+        return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    }
+
+    function fmtQty(q) {
+        const abs = Math.abs(Number(q || 0));
+        if (abs >= 100000) return `${(abs / 100000).toFixed(1)}L`;
+        if (abs >= 1000) return `${(abs / 1000).toFixed(0)}k`;
+        return `${Math.round(abs)}`;
+    }
+
+    function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
+    // Strict Ultra-Rare Tiering: Max 2 Diamonds, 3 Golds, 4 Silvers per session (with 5-bar cooldown)
+    function applyStrictSessionTiers(bars, decByTime = {}) {
+        let diamondCount = 0;
+        let goldCount = 0;
+        let silverCount = 0;
+        let lastMedalIdx = -99;
+
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            const dec = decByTime[b.timeStr] || null;
+            b.tier = 'STANDARD';
+
+            if (i - lastMedalIdx < 5) continue; // prevent consecutive medal spam
+
+            const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
+            const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
+            const oiMatch = (optBull && b.diffPct >= 28) || (!optBull && b.diffPct <= -28);
+            const isCleanLaunch = optBull
+                ? (b.isPriceUp && b.lowerWick <= b.span * 0.35)
+                : (!b.isPriceUp && b.upperWick <= b.span * 0.35);
+            const hasStrongFlow = (b.ratio >= 1.65 && Math.abs(b.netDelta) >= 25000) || (b.posDeltaRank && b.posDeltaRank <= 2) || (b.negDeltaRank && b.negDeltaRank <= 2);
+            const hasStructure = b.situation.includes('ABSORPTION') || b.situation.includes('COILING') || (b.topVolZones?.length > 0) || (b.icebergBuy > 0 || b.icebergSell > 0);
+            const isDecElite = dec && dec.action && dec.action !== 'NONE' && dec.action !== 'WAIT' && String(dec.tier || '').toUpperCase().includes('ELITE');
+
+            if (diamondCount < 2 && ((isDecElite && hasStrongFlow) || (domOptWt >= 76 && oiMatch && hasStrongFlow && hasStructure && isCleanLaunch))) {
+                b.tier = 'DIAMOND';
+                diamondCount++;
+                lastMedalIdx = i;
+            } else if (goldCount < 3 && ((domOptWt >= 73 && oiMatch && (hasStrongFlow || hasStructure)) || (dec && String(dec.tier || '').toUpperCase().includes('HIGH') && hasStructure))) {
+                b.tier = 'GOLD';
+                goldCount++;
+                lastMedalIdx = i;
+            } else if (silverCount < 4 && (domOptWt >= 71 && Math.abs(b.diffPct) >= 22 && hasStructure && isCleanLaunch)) {
+                b.tier = 'SILVER';
+                silverCount++;
+                lastMedalIdx = i;
+            }
+        }
+    }
+    function computeRunningDeltaRanks(bars) {
+        const posSoFar = [];
+        const negSoFar = [];
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            b.posDeltaRank = null;
+            b.negDeltaRank = null;
+            if (b.netDelta > 0) {
+                posSoFar.push(b.netDelta);
+                posSoFar.sort((a, x) => x - a);
+                const rank = posSoFar.indexOf(b.netDelta) + 1;
+                if (rank >= 1 && rank <= 5) b.posDeltaRank = rank;
+            } else if (b.netDelta < 0) {
+                negSoFar.push(b.netDelta);
+                negSoFar.sort((a, x) => a - x); // most negative first
+                const rank = negSoFar.indexOf(b.netDelta) + 1;
+                if (rank >= 1 && rank <= 5) b.negDeltaRank = rank;
+            }
+        }
+    }
+
+    // ── Custom Canvas 2D Primitive (Strictly Bounded to [yHigh, yLow] + Option Medals & Running Top-N ±Delta) ──
+    class FutureFlowGlyphPrimitive {
+        constructor() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+            this._bars = [];
+        }
+        attached(param) {
+            this._chart = param.chart;
+            this._series = param.series;
+            this._requestUpdate = param.requestUpdate;
+        }
+        detached() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+        }
+        setBars(bars) {
+            this._bars = Array.isArray(bars) ? bars : [];
+            if (this._requestUpdate) this._requestUpdate();
+        }
+        updateAllViews() {}
+        paneViews() {
+            const self = this;
+            return [{
+                zOrder: () => 'top',
+                renderer: () => ({
+                    draw: (target) => {
+                        if (!self._chart || !self._series || !self._bars.length) return;
+                        const timeScale = self._chart.timeScale();
+                        const showTicks = document.getElementById('ff-ohlc-ticks')?.checked ?? true;
+                        const showLabels = document.getElementById('ff-bar-labels')?.checked ?? true;
+                        const useActivityWidth = document.getElementById('ff-activity-width')?.checked ?? true;
+
+                        target.useBitmapCoordinateSpace((scope) => {
+                            const ctx = scope.context;
+                            const hR = scope.horizontalPixelRatio;
+                            const vR = scope.verticalPixelRatio;
+                            const scale = Math.min(hR, vR);
+
+                            let barSpacingPx = 12;
+                            if (self._bars.length >= 2) {
+                                const x0 = timeScale.timeToCoordinate(self._bars[0].time);
+                                const x1 = timeScale.timeToCoordinate(self._bars[1].time);
+                                if (x0 !== null && x1 !== null) {
+                                    barSpacingPx = Math.abs(x1 - x0);
+                                }
+                            }
+                            const baseBarPx = Math.max(4, Math.min(26, barSpacingPx * 0.70));
+
+                            ctx.save();
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+
+                            for (let i = 0; i < self._bars.length; i++) {
+                                const b = self._bars[i];
+                                const widthMult = useActivityWidth ? clamp(Number(b.activityWidthMult || 1.0), 0.45, 1.40) : 1.0;
+                                const wPx = Math.max(3, baseBarPx * widthMult) * hR;
+                                const xCoord = timeScale.timeToCoordinate(b.time);
+                                const yHCoord = self._series.priceToCoordinate(b.high);
+                                const yLCoord = self._series.priceToCoordinate(b.low);
+                                const yOCoord = self._series.priceToCoordinate(b.open);
+                                const yCCoord = self._series.priceToCoordinate(b.close);
+                                if (xCoord === null || yHCoord === null || yLCoord === null || yOCoord === null || yCCoord === null) continue;
+
+                                const cx = xCoord * hR;
+                                const topY = Math.min(yHCoord, yLCoord) * vR;
+                                const botY = Math.max(yHCoord, yLCoord) * vR;
+                                const spanH = Math.max(2 * vR, botY - topY);
+
+                                const yO = clamp(yOCoord * vR, topY, botY);
+                                const yC = clamp(yCCoord * vR, topY, botY);
+                                const bodyTop = clamp(Math.min(yO, yC), topY, botY);
+                                const bodyBot = clamp(Math.max(yO, yC), topY, botY);
+                                const bodyH = Math.max(2 * vR, bodyBot - bodyTop);
+
+                                if (lockedBarTime !== null && b.time === lockedBarTime) {
+                                    const selW = wPx + 8 * hR;
+                                    ctx.strokeStyle = '#38bdf8';
+                                    ctx.lineWidth = 1.5 * scale;
+                                    ctx.strokeRect(cx - selW / 2, topY - 2 * vR, selW, spanH + 4 * vR);
+                                }
+
+                                if (activeConcept !== 0) {
+                                    if (b.tier === 'DIAMOND' || b.tier === 'GOLD' || b.tier === 'SILVER') {
+                                        const auraW = wPx + 6 * hR;
+                                        ctx.fillStyle = b.tier === 'DIAMOND'
+                                            ? 'rgba(34, 211, 238, 0.22)'
+                                            : (b.tier === 'GOLD' ? 'rgba(245, 158, 11, 0.20)' : 'rgba(203, 213, 225, 0.14)');
+                                        ctx.fillRect(cx - auraW / 2, topY, auraW, spanH);
+                                    }
+
+                                    if (activeConcept === 1) {
+                                        drawConcept1SplitIntent(ctx, b, cx, wPx, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale);
+                                    } else if (activeConcept === 2) {
+                                        drawConcept2SituationGlyph(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, bodyH, hR, vR, scale);
+                                    } else if (activeConcept === 3) {
+                                        drawConcept3OrderFlowProfile(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, hR, vR, scale, self._series);
+                                    } else if (activeConcept === 4) {
+                                        drawConcept4ThreeZone(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, bodyH, hR, vR, scale);
+                                    } else if (activeConcept === 5) {
+                                        drawConcept5Heatmap(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, bodyH, hR, vR, scale);
+                                    }
+
+                                    if (showTicks && activeConcept !== 1) {
+                                        const tickW = Math.max(3 * hR, wPx * 0.42);
+                                        ctx.strokeStyle = '#94a3b8';
+                                        ctx.lineWidth = Math.max(1, 1.3 * scale);
+                                        ctx.beginPath(); ctx.moveTo(cx - tickW, yO); ctx.lineTo(cx, yO); ctx.stroke();
+
+                                        ctx.strokeStyle = b.isPriceUp ? '#34d399' : '#fb7185';
+                                        ctx.lineWidth = Math.max(1.2, 1.8 * scale);
+                                        ctx.beginPath(); ctx.moveTo(cx, yC); ctx.lineTo(cx + tickW, yC); ctx.stroke();
+                                    }
+                                }
+
+                                // ── TOP-10 ACCUMULATION VOLUME ZONES (Exact Price Shelf Inside [topY, botY]) ──
+                                if (Array.isArray(b.topVolZones) && b.topVolZones.length > 0 && activeConcept !== 0) {
+                                    const shelfHalfW = (wPx * 0.62) + 3 * hR;
+                                    for (let z = 0; z < b.topVolZones.length; z++) {
+                                        const zv = b.topVolZones[z];
+                                        const yZ = self._series.priceToCoordinate(zv.price);
+                                        if (yZ === null) continue;
+                                        const zy = clamp(yZ * vR, topY, botY);
+                                        ctx.strokeStyle = zv.side === 'BID' ? '#34d399' : '#fbbf24';
+                                        ctx.lineWidth = Math.max(2, 2.5 * scale);
+                                        ctx.beginPath();
+                                        ctx.moveTo(cx - shelfHalfW, zy);
+                                        ctx.lineTo(cx + shelfHalfW, zy);
+                                        ctx.stroke();
+
+                                        ctx.fillStyle = zv.side === 'BID' ? '#10b981' : '#f59e0b';
+                                        ctx.beginPath();
+                                        ctx.arc(cx + shelfHalfW, zy, 2.2 * scale, 0, Math.PI * 2);
+                                        ctx.fill();
+                                    }
+                                }
+
+                                // ── ON-BAR OPTION MEDALS (TOP) & RUNNING TOP-N ±DELTA + ICEBERG (BOTTOM) ──
+                                if (showLabels) {
+                                    const isOptionMedal = (b.tier === 'DIAMOND' || b.tier === 'GOLD' || b.tier === 'SILVER');
+                                    const hasIceberg = (b.icebergBuy > 0 || b.icebergSell > 0);
+                                    if (isOptionMedal || hasIceberg) {
+                                        const tierIcon = b.tier === 'DIAMOND' ? '💎' : (b.tier === 'GOLD' ? '🥇' : (b.tier === 'SILVER' ? '🥈' : ''));
+                                        const iceIcon = hasIceberg ? `🧊${b.icebergBuy > b.icebergSell ? 'B' : 'S'}` : '';
+                                        const topStrike = isOptionMedal ? b.topStrikes?.[0] : null;
+                                        const strikeTag = topStrike ? `${topStrike.strike}${topStrike.option_type} ${topStrike.buildup_type || ''}` : '';
+                                        const topLabel = [tierIcon, strikeTag, iceIcon].filter(Boolean).join(' ').trim();
+                                        const badgeY = topY - 10 * vR;
+
+                                        ctx.font = `bold ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
+                                        const tw = ctx.measureText(topLabel).width + 6 * hR;
+                                        ctx.fillStyle = 'rgba(11, 14, 20, 0.92)';
+                                        ctx.strokeStyle = b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : (hasIceberg ? '#38bdf8' : '#cbd5e1'));
+                                        ctx.lineWidth = 1.2 * scale;
+                                        ctx.fillRect(cx - tw / 2, badgeY - 6 * vR, tw, 12 * vR);
+                                        ctx.strokeRect(cx - tw / 2, badgeY - 6 * vR, tw, 12 * vR);
+                                        ctx.fillStyle = '#f8fafc';
+                                        ctx.fillText(topLabel, cx, badgeY);
+                                    }
+
+                                    // Running Top-N Positive (Green) or Negative (Red) Delta generated so far (Larger Readable Font)
+                                    const isPosTop = (b.posDeltaRank && b.posDeltaRank <= topNSetting);
+                                    const isNegTop = (b.negDeltaRank && b.negDeltaRank <= topNSetting);
+                                    if (isPosTop || isNegTop) {
+                                        const rankNum = isPosTop ? b.posDeltaRank : b.negDeltaRank;
+                                        const arrow = isPosTop ? '▲' : '▼';
+                                        const valStr = `${isPosTop ? '+' : '-'}${fmtQty(b.netDelta)}`;
+                                        const lbl = `${arrow}${rankNum} ${valStr}`;
+                                        const labelY = botY + 12 * vR;
+
+                                        ctx.font = `900 ${Math.round(10.5 * scale)}px ui-monospace, monospace`;
+                                        const lw = ctx.measureText(lbl).width + 8 * hR;
+                                        const lh = 16 * vR;
+                                        ctx.fillStyle = isPosTop
+                                            ? (rankNum === 1 ? 'rgba(6, 78, 59, 0.96)' : 'rgba(6, 78, 59, 0.78)')
+                                            : (rankNum === 1 ? 'rgba(136, 19, 55, 0.96)' : 'rgba(136, 19, 55, 0.78)');
+                                        ctx.strokeStyle = isPosTop ? '#34d399' : '#fb7185';
+                                        ctx.lineWidth = (rankNum === 1 ? 1.6 : 1.1) * scale;
+                                        ctx.fillRect(cx - lw / 2, labelY - lh / 2, lw, lh);
+                                        ctx.strokeRect(cx - lw / 2, labelY - lh / 2, lw, lh);
+
+                                        ctx.fillStyle = isPosTop ? '#a7f3d0' : '#fecdd3';
+                                        ctx.fillText(lbl, cx, labelY);
+                                    }
+                                }
+                            }
+                            ctx.restore();
+                        });
+                    }
+                })
+            }];
+        }
+    }
+
+    function drawConcept1SplitIntent(ctx, b, cx, wPx, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale) {
+        const halfW = Math.max(2 * hR, wPx / 2);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = Math.max(1, 1.4 * scale);
+        if (bodyTop > topY) {
+            ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, bodyTop); ctx.stroke();
+            drawWickCap(ctx, cx, topY, wPx, b.topWickCause, true, hR, vR, scale);
+        }
+        if (botY > bodyBot) {
+            ctx.beginPath(); ctx.moveTo(cx, bodyBot); ctx.lineTo(cx, botY); ctx.stroke();
+            drawWickCap(ctx, cx, botY, wPx, b.botWickCause, false, hR, vR, scale);
+        }
+        ctx.fillStyle = b.isPriceUp ? '#10b981' : '#ef4444';
+        ctx.fillRect(cx - halfW, bodyTop, halfW, bodyH);
+        ctx.fillStyle = b.netDelta > 0 ? '#22c55e' : (b.netDelta < 0 ? '#f43f5e' : '#64748b');
+        ctx.fillRect(cx, bodyTop, halfW, bodyH);
+        ctx.strokeStyle = '#0b0e14';
+        ctx.lineWidth = Math.max(1, scale);
+        ctx.beginPath(); ctx.moveTo(cx, bodyTop); ctx.lineTo(cx, bodyBot); ctx.stroke();
+
+        if (b.situation.includes('ABSORPTION') || b.tier !== 'STANDARD') {
+            ctx.strokeStyle = b.situation.includes('FAILED') ? '#f59e0b' : (b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : '#e2e8f0'));
+            ctx.lineWidth = 1.5 * scale;
+            if (b.situation.includes('FAILED')) ctx.setLineDash([2 * scale, 2 * scale]);
+            ctx.strokeRect(cx - halfW, bodyTop, halfW * 2, bodyH);
+            ctx.setLineDash([]);
+        }
+    }
+
+    function drawWickCap(ctx, cx, yTip, wPx, cause, isTop, hR, vR, scale) {
+        const capW = Math.max(4 * hR, wPx * 0.75);
+        if (cause === 'ASK_BLOCK' || cause === 'BID_BLOCK') {
+            ctx.fillStyle = isTop ? '#fb7185' : '#34d399';
+            const barH = 2.5 * vR;
+            ctx.fillRect(cx - capW / 2, isTop ? yTip : yTip - barH, capW, barH);
+        } else if (cause === 'CALL_OI_WALL' || cause === 'PUT_OI_WALL') {
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 1.6 * scale;
+            ctx.setLineDash([2 * scale, 1.5 * scale]);
+            ctx.beginPath(); ctx.moveTo(cx - capW / 2, yTip); ctx.lineTo(cx + capW / 2, yTip); ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    }
+
+    function drawConcept2SituationGlyph(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, bodyH, hR, vR, scale) {
+        const sit = b.situation;
+        const halfW = Math.max(3 * hR, wPx * 0.48);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, botY); ctx.stroke();
+
+        if (sit === 'BULL_ABSORPTION' || sit === 'BEAR_ABSORPTION') {
+            const isBull = sit === 'BULL_ABSORPTION';
+            ctx.fillStyle = isBull ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+            ctx.strokeStyle = isBull ? '#6ee7b7' : '#fda4af';
+            ctx.lineWidth = 1.5 * scale;
+            ctx.beginPath();
+            if (isBull) {
+                ctx.moveTo(cx - halfW, bodyTop); ctx.lineTo(cx + halfW, bodyTop);
+                ctx.lineTo(cx + halfW, botY - Math.min(4 * vR, spanH * 0.2));
+                ctx.quadraticCurveTo(cx, botY + 1, cx - halfW, botY - Math.min(4 * vR, spanH * 0.2));
+            } else {
+                ctx.moveTo(cx - halfW, bodyBot); ctx.lineTo(cx + halfW, bodyBot);
+                ctx.lineTo(cx + halfW, topY + Math.min(4 * vR, spanH * 0.2));
+                ctx.quadraticCurveTo(cx, topY - 1, cx - halfW, topY + Math.min(4 * vR, spanH * 0.2));
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (sit === 'FAILED_BULL_ABSORPTION' || sit === 'FAILED_BEAR_ABSORPTION') {
+            const isBearFlip = sit === 'FAILED_BULL_ABSORPTION';
+            ctx.fillStyle = isBearFlip ? 'rgba(244, 63, 94, 0.35)' : 'rgba(34, 197, 94, 0.35)';
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.5 * scale;
+            ctx.setLineDash([2.5 * scale, 2 * scale]);
+            ctx.fillRect(cx - halfW, bodyTop, halfW * 2, bodyH);
+            ctx.strokeRect(cx - halfW, bodyTop, halfW * 2, bodyH);
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.beginPath(); ctx.moveTo(cx - halfW, bodyTop); ctx.lineTo(cx + halfW, bodyBot); ctx.stroke();
+        } else if (sit === 'BULL_VOLUME_COILING' || sit === 'BEAR_VOLUME_COILING') {
+            ctx.strokeStyle = sit === 'BULL_VOLUME_COILING' ? '#22d3ee' : '#fb923c';
+            ctx.lineWidth = Math.max(1.5, 2 * scale);
+            for (let k = 0; k < 4; k++) {
+                const yBand = topY + (spanH * (k + 0.5)) / 4;
+                ctx.beginPath(); ctx.moveTo(cx - halfW, yBand); ctx.lineTo(cx + halfW, yBand); ctx.stroke();
+            }
+        } else if (sit === 'BULL_FAIL' || sit === 'BEAR_FAIL') {
+            const isBullFail = sit === 'BULL_FAIL';
+            ctx.fillStyle = isBullFail ? 'rgba(244, 63, 94, 0.8)' : 'rgba(16, 185, 129, 0.8)';
+            ctx.beginPath();
+            if (isBullFail) { ctx.moveTo(cx, topY); ctx.lineTo(cx + halfW, bodyBot); ctx.lineTo(cx - halfW, bodyBot); }
+            else { ctx.moveTo(cx, botY); ctx.lineTo(cx + halfW, bodyTop); ctx.lineTo(cx - halfW, bodyTop); }
+            ctx.closePath(); ctx.fill();
+        } else {
+            const spearW = halfW * (b.volRank && b.volRank <= 3 ? 1.1 : 0.78);
+            ctx.fillStyle = b.isPriceUp ? '#10b981' : '#ef4444';
+            ctx.beginPath();
+            if (b.isPriceUp) { ctx.moveTo(cx, bodyTop); ctx.lineTo(cx + spearW, bodyBot); ctx.lineTo(cx - spearW, bodyBot); }
+            else { ctx.moveTo(cx, bodyBot); ctx.lineTo(cx + spearW, bodyTop); ctx.lineTo(cx - spearW, bodyTop); }
+            ctx.closePath(); ctx.fill();
+        }
+    }
+
+    function drawConcept3OrderFlowProfile(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, hR, vR, scale, series) {
+        const maxW = Math.max(4 * hR, wPx * 0.52);
+        const minW = Math.max(1.5 * hR, wPx * 0.14);
+        let topW = minW, midW = maxW * 0.65, botW = minW;
+        if (b.situation.includes('BULL_ABSORPTION') || b.situation === 'BEAR_FAIL') { botW = maxW; midW = maxW * 0.75; }
+        else if (b.situation.includes('BEAR_ABSORPTION') || b.situation === 'BULL_FAIL') { topW = maxW; midW = maxW * 0.75; }
+        else if (b.situation.includes('COILING')) { topW = minW * 1.2; midW = maxW; botW = minW * 1.2; }
+        else if (b.isPriceUp) { topW = maxW * 0.85; botW = minW * 1.4; }
+        else { topW = minW * 1.4; botW = maxW * 0.85; }
+
+        const midY = (topY + botY) / 2;
+        ctx.fillStyle = b.netDelta >= 0 ? 'rgba(16, 185, 129, 0.55)' : 'rgba(239, 68, 68, 0.55)';
+        ctx.strokeStyle = b.netDelta >= 0 ? '#34d399' : '#fb7185';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(cx - topW, topY);
+        ctx.quadraticCurveTo(cx - midW, midY, cx - botW, botY);
+        ctx.lineTo(cx + botW, botY);
+        ctx.quadraticCurveTo(cx + midW, midY, cx + topW, topY);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        const blockPrice = b.netDelta >= 0 ? b.bidBlockPrice : b.askBlockPrice;
+        if (blockPrice > 0 && blockPrice >= b.low && blockPrice <= b.high) {
+            const yBlk = series.priceToCoordinate(blockPrice);
+            if (yBlk !== null) {
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(cx, clamp(yBlk * vR, topY, botY), 2.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    function drawConcept4ThreeZone(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, bodyH, hR, vR, scale) {
+        const volMult = b.volRank === 1 ? 1.05 : (b.volRank && b.volRank <= 3 ? 0.92 : (b.isHighVol ? 0.82 : 0.58));
+        const frameW = Math.max(4 * hR, wPx * volMult);
+        const coreW = Math.max(2.5 * hR, frameW * 0.66);
+
+        ctx.strokeStyle = b.oiBias === 'BULL' ? 'rgba(16, 185, 129, 0.7)' : (b.oiBias === 'BEAR' ? 'rgba(244, 63, 94, 0.7)' : 'rgba(148, 163, 184, 0.45)');
+        ctx.fillStyle = b.oiBias === 'BULL' ? 'rgba(16, 185, 129, 0.08)' : (b.oiBias === 'BEAR' ? 'rgba(244, 63, 94, 0.08)' : 'rgba(148, 163, 184, 0.04)');
+        ctx.lineWidth = 1.2 * scale;
+        ctx.fillRect(cx - frameW / 2, topY, frameW, spanH);
+        ctx.strokeRect(cx - frameW / 2, topY, frameW, spanH);
+
+        ctx.fillStyle = b.netDelta >= 0 ? '#10b981' : '#ef4444';
+        ctx.fillRect(cx - coreW / 2, bodyTop, coreW, bodyH);
+
+        if (b.situation.includes('FAILED')) {
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.4 * scale;
+            ctx.beginPath();
+            ctx.moveTo(cx - coreW / 2, bodyTop); ctx.lineTo(cx + coreW / 2, bodyBot);
+            ctx.moveTo(cx + coreW / 2, bodyTop); ctx.lineTo(cx - coreW / 2, bodyBot);
+            ctx.stroke();
+        } else if (b.situation.includes('ABSORPTION')) {
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 1.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(cx - coreW / 2, (bodyTop + bodyBot) / 2); ctx.lineTo(cx + coreW / 2, (bodyTop + bodyBot) / 2);
+            ctx.stroke();
+        }
+    }
+
+    function drawConcept5Heatmap(ctx, b, cx, wPx, topY, botY, spanH, bodyTop, bodyBot, bodyH, hR, vR, scale) {
+        const isDeltaTop = (b.posDeltaRank && b.posDeltaRank <= topNSetting) || (b.negDeltaRank && b.negDeltaRank <= topNSetting);
+        const isImportant = (b.tier !== 'STANDARD') || isDeltaTop || b.situation.includes('ABSORPTION') || b.situation.includes('COILING');
+        if (!isImportant) {
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+            ctx.lineWidth = 1.2 * scale;
+            ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, botY); ctx.stroke();
+            ctx.fillStyle = b.isPriceUp ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)';
+            const slimW = Math.max(2 * hR, wPx * 0.32);
+            ctx.fillRect(cx - slimW / 2, bodyTop, slimW, bodyH);
+            return;
+        }
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4 * scale;
+        ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, botY); ctx.stroke();
+        ctx.fillStyle = b.isPriceUp ? '#10b981' : '#ef4444';
+        ctx.fillRect(cx - wPx / 2, bodyTop, wPx, bodyH);
+        ctx.strokeStyle = b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : (b.tier === 'SILVER' ? '#e2e8f0' : '#38bdf8'));
+        ctx.lineWidth = 1.8 * scale;
+        ctx.strokeRect(cx - wPx / 2, bodyTop, wPx, bodyH);
+    }
+
+    function initChart() {
+        const container = document.getElementById('ff-chart-container');
+        chart = LightweightCharts.createChart(container, {
+            layout: {
+                background: { type: 'solid', color: '#0b0e14' },
+                textColor: '#94a3b8',
+                fontSize: 11,
+            },
+            grid: {
+                vertLines: { visible: false },
+                horzLines: { visible: false },
+            },
+            crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+            rightPriceScale: { borderColor: '#1e293b', scaleMargins: { top: 0.14, bottom: 0.16 } },
+            timeScale: { borderColor: '#1e293b', timeVisible: true, secondsVisible: false },
+            width: container.clientWidth,
+            height: container.clientHeight,
+        });
+
+        baseSeries = chart.addCandlestickSeries({
+            upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)',
+            borderUpColor: 'rgba(0,0,0,0)', borderDownColor: 'rgba(0,0,0,0)',
+            wickUpColor: 'rgba(0,0,0,0)', wickDownColor: 'rgba(0,0,0,0)',
+        });
+
+        glyphPrimitive = new FutureFlowGlyphPrimitive();
+        baseSeries.attachPrimitive(glyphPrimitive);
+
+        new ResizeObserver(() => {
+            if (chart && container) {
+                chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+            }
+        }).observe(container);
+
+        chart.subscribeCrosshairMove(param => {
+            if (!param || !param.time) return;
+            const bar = enrichedBars.find(b => b.time === param.time);
+            if (!bar) return;
+            updateHoverStrip(bar);
+            if (lockedBarTime === null) {
+                updateInspector(bar);
+            }
+        });
+
+        chart.subscribeClick(param => {
+            if (!param || !param.time) return;
+            const bar = enrichedBars.find(b => b.time === param.time);
+            if (!bar) return;
+            if (lockedBarTime === bar.time) {
+                unlockSelectedCandle();
+            } else {
+                lockedBarTime = bar.time;
+                document.getElementById('ins-unlock-btn')?.classList.remove('hidden');
+                updateInspector(bar);
+                glyphPrimitive.setBars(enrichedBars);
+            }
+        });
+    }
+
+    // Extract top strikes & buildup types for a given 5m column from trending-oi matrix
+    function extractTopStrikesAtTime(toiMatrix, tStr) {
+        if (!toiMatrix || !Array.isArray(toiMatrix.rows) || !Array.isArray(toiMatrix.columns)) return [];
+        const targetCol = toiMatrix.columns.includes(tStr)
+            ? tStr
+            : toiMatrix.columns.slice().reverse().find(c => c <= tStr);
+        if (!targetCol) return [];
+
+        const items = [];
+        for (const r of toiMatrix.rows) {
+            const cell = r.cells ? r.cells[targetCol] : null;
+            if (!cell || !cell.diff_oi) continue;
+            const diffOi = Number(cell.diff_oi || 0);
+            if (diffOi === 0) continue;
+            const diffLtp = Number(cell.diff_ltp || 0);
+            items.push({
+                strike: r.strike_price,
+                option_type: r.option_type,
+                label: cell.strike || `${r.strike_price} ${r.option_type}`,
+                buildup_type: cell.type || '',
+                buildup_name: cell.name || '',
+                diff_oi: diffOi,
+                abs_diff_oi: Math.abs(diffOi),
+                diff_oi_lakh: cell.diff_oi_lakh || `${diffOi >= 0 ? '+' : ''}${(diffOi / 100000).toFixed(1)}L`,
+                diff_ltp: `${diffLtp >= 0 ? '+' : ''}${diffLtp.toFixed(1)}`
+            });
+        }
+        items.sort((a, b) => b.abs_diff_oi - a.abs_diff_oi);
+        return items.slice(0, 4);
+    }
+
+    function enrichCandles(rawCandles, of5mData, intelData, breadthData, toiData, decisionLogs, topVolData) {
+        const buckets = of5mData?.buckets || [];
+        const breadthByTime = breadthData?.breadth_by_time || {};
+        const toiMatrix = toiData?.matrix || null;
+
+        // Combine ASK and BID top traded volume prints for chronological Top-10 calculation
+        const allTopVolPrints = [];
+        if (topVolData) {
+            const asks = Array.isArray(topVolData.ask) ? topVolData.ask : (Array.isArray(topVolData.top_ask) ? topVolData.top_ask : []);
+            const bids = Array.isArray(topVolData.bid) ? topVolData.bid : (Array.isArray(topVolData.top_bid) ? topVolData.top_bid : []);
+            for (const p of [...asks, ...bids]) {
+                if (p && p.time && p.price && p.qty) {
+                    allTopVolPrints.push({
+                        time: String(p.time).slice(0, 8),
+                        hhmm: String(p.time).slice(0, 5),
+                        price: Number(p.price),
+                        qty: Number(p.qty),
+                        side: String(p.side || '').toUpperCase()
+                    });
+                }
+            }
+        }
+
+        // Map Monitor v2 Decision Logs by candle_time
+        const decByTime = {};
+        if (Array.isArray(decisionLogs)) {
+            for (const d of decisionLogs) {
+                const kt = String(d.candle_time || '').slice(0, 5);
+                if (kt) decByTime[kt] = d;
+            }
+        }
+
+        const totals = buckets.map(bk => Number(bk.total_qty || (Number(bk.buy_qty || 0) + Number(bk.sell_qty || 0)))).filter(v => v > 0);
+        const sortedTotals = [...totals].sort((a, b) => b - a);
+        const medianVol = sortedTotals.length ? sortedTotals[Math.floor(sortedTotals.length / 2)] : 0;
+
+        const clips = buckets.map(bk => Number(bk.avg_clip_qty || 0)).filter(v => v > 0).sort((a, b) => a - b);
+        const medianClip = clips.length ? clips[Math.floor(clips.length / 2)] : 0;
+
+        const ranges = rawCandles.map(c => Math.abs(Number(c.high) - Number(c.low))).filter(v => v > 0).sort((a, b) => a - b);
+        const medianRange = ranges.length ? ranges[Math.floor(ranges.length / 2)] : 20;
+
+        const bars = rawCandles.map((c, barIdx) => {
+            const open = Number(c.open), high = Number(c.high), low = Number(c.low), close = Number(c.close);
+            const tStr = formatIstHHMM(c);
+            const nextBarTStr = rawCandles[barIdx + 1] ? formatIstHHMM(rawCandles[barIdx + 1]) : '15:35';
+            const isPriceUp = close >= open;
+            const span = Math.max(0.05, high - low);
+            const bodySize = Math.abs(close - open);
+            const upperWick = high - Math.max(open, close);
+            const lowerWick = Math.min(open, close) - low;
+
+            const bk = buckets.find(x => (x.time_bucket || x.time) === tStr) || null;
+            const buyQty = bk ? Number(bk.buy_qty || 0) : 0;
+            const sellQty = bk ? Number(bk.sell_qty || 0) : 0;
+            const buyTrades = bk ? Number(bk.buy_trades || 0) : 0;
+            const sellTrades = bk ? Number(bk.sell_trades || 0) : 0;
+            const avgClipQty = bk ? Number(bk.avg_clip_qty || 0) : 0;
+            const icebergBuy = bk ? Number(bk.iceberg_buy || 0) : 0;
+            const icebergSell = bk ? Number(bk.iceberg_sell || 0) : 0;
+            const spoofCount = bk ? Number(bk.spoof_count || 0) : 0;
+            const slicingCount = bk ? Number(bk.slicing_count || 0) : 0;
+            const isStealthSlicing = bk ? !!bk.is_stealth_slicing : false;
+            const totalQty = bk ? Number(bk.total_qty || (buyQty + sellQty)) : Number(c.volume || 0);
+            const netDelta = bk ? Number(bk.net_delta || (buyQty - sellQty)) : 0;
+            const runningCvd = bk ? Number(bk.cvd ?? bk.running_cvd ?? 0) : 0;
+            const dynamics = bk?.dynamics || 'NORMAL';
+            const ratio = buyQty >= sellQty
+                ? (sellQty > 0 ? buyQty / sellQty : (buyQty > 0 ? 9.9 : 1.0))
+                : (buyQty > 0 ? sellQty / buyQty : (sellQty > 0 ? 9.9 : 1.0));
+
+            let volRank = null;
+            if (totalQty > 0 && sortedTotals.length > 0) {
+                const idx = sortedTotals.indexOf(totalQty);
+                if (idx >= 0 && idx < 3) volRank = idx + 1;
+            }
+            const isHighVol = medianVol > 0 && totalQty >= medianVol * 1.25;
+            const askBlockQty = Number(bk?.ask_block_qty ?? intelData?.ask_block_qty ?? 0);
+            const askBlockPrice = Number(bk?.ask_block_price ?? intelData?.ask_block_price ?? 0);
+            const bidBlockQty = Number(bk?.bid_block_qty ?? intelData?.bid_block_qty ?? 0);
+            const bidBlockPrice = Number(bk?.bid_block_price ?? intelData?.bid_block_price ?? 0);
+
+            // Chronological Top-10 Accumulation Volume Zones up to end of this 5m bar
+            const printsSoFar = allTopVolPrints
+                .filter(p => p.hhmm < nextBarTStr)
+                .sort((a, x) => x.qty - a.qty)
+                .slice(0, 10)
+                .map((p, idx) => ({ ...p, rank: idx + 1 }));
+            const topVolZones = printsSoFar.filter(p => p.hhmm >= tStr && p.hhmm < nextBarTStr);
+
+            // Option Chain / Breadth + Strike Buildups
+            const opt = breadthByTime[tStr] || null;
+            const optUpWt = opt?.up_weight !== undefined ? Number(opt.up_weight) : null;
+            const optDownWt = opt?.down_weight !== undefined ? Number(opt.down_weight) : null;
+            const optVerdict = opt?.verdict || null;
+            const pcr = opt?.greeks?.pcr ?? opt?.pcr ?? null;
+            const diffPct = Number(opt?.diff_pct ?? opt?.oi_diff_pct ?? decByTime[tStr]?.oi_diff_pct ?? 0);
+            const oiBias = diffPct > 10 ? 'BULL' : (diffPct < -10 ? 'BEAR' : 'NEUTRAL');
+            const atmStrike = Math.round(close / 50) * 50;
+            const topStrikes = extractTopStrikesAtTime(toiMatrix, tStr);
+
+            let situation = isPriceUp ? 'CLEAN_BULL' : 'CLEAN_BEAR';
+            if (dynamics === 'FAILED_BULL_ABSORPTION') situation = 'FAILED_BULL_ABSORPTION';
+            else if (dynamics === 'FAILED_BEAR_ABSORPTION') situation = 'FAILED_BEAR_ABSORPTION';
+            else if (dynamics === 'BULL_ABSORPTION' || (netDelta <= -15000 && close > open)) situation = 'BULL_ABSORPTION';
+            else if (dynamics === 'BEAR_ABSORPTION' || (netDelta >= 15000 && close < open)) situation = 'BEAR_ABSORPTION';
+            else if (span <= medianRange * 0.85 && isHighVol) {
+                situation = netDelta >= 0 ? 'BULL_VOLUME_COILING' : 'BEAR_VOLUME_COILING';
+            } else if (upperWick >= span * 0.45 && (!isPriceUp || netDelta < 0)) {
+                situation = 'BULL_FAIL';
+            } else if (lowerWick >= span * 0.45 && (isPriceUp || netDelta > 0)) {
+                situation = 'BEAR_FAIL';
+            }
+
+            let topWickCause = 'THIN_DRIFT';
+            if (upperWick >= span * 0.22) {
+                if (askBlockPrice > 0 && Math.abs(askBlockPrice - high) <= span * 0.45) topWickCause = 'ASK_BLOCK';
+                else if (oiBias === 'BEAR') topWickCause = 'CALL_OI_WALL';
+                else if (netDelta < 0) topWickCause = 'SUPPLY_REJECTION';
+            }
+            let botWickCause = 'THIN_DRIFT';
+            if (lowerWick >= span * 0.22) {
+                if (bidBlockPrice > 0 && Math.abs(bidBlockPrice - low) <= span * 0.45) botWickCause = 'BID_BLOCK';
+                else if (oiBias === 'BULL') botWickCause = 'PUT_OI_WALL';
+                else if (netDelta > 0) botWickCause = 'DEMAND_SUPPORT';
+            }
+
+            // Medals STRICTLY from Monitor v2 Decision Logs / Option & Strike Strength (never from 30D absorption alone)
+            const dec = decByTime[tStr] || null;
+            let tier = 'STANDARD';
+            let confluenceScore = dec ? Number(dec.total_score || 0) : 0;
+
+            if (dec && dec.action && dec.action !== 'NONE' && dec.action !== 'WAIT') {
+                const rawTier = String(dec.tier || '').toUpperCase();
+                if (rawTier.includes('ELITE') || rawTier === 'DIAMOND') tier = 'DIAMOND';
+                else if (rawTier.includes('HIGH') || rawTier === 'GOLD') tier = 'GOLD';
+                else if (rawTier === 'SILVER' || Number(dec.options_score || 0) >= 20) tier = 'SILVER';
+            } else if (optUpWt !== null && optDownWt !== null) {
+                // Fallback strictly based on Options + Strike OI dominance (only extreme Option spikes)
+                const domOptWt = Math.max(optUpWt, optDownWt);
+                const optBull = optUpWt > optDownWt;
+                const oiMatch = (optBull && diffPct >= 30) || (!optBull && diffPct <= -30);
+                if (domOptWt >= 78 && oiMatch && tStr < '12:00') tier = 'DIAMOND';
+                else if (domOptWt >= 72 && oiMatch) tier = 'GOLD';
+                else if (domOptWt >= 70 && Math.abs(diffPct) >= 20) tier = 'SILVER';
+            }
+
+            const bodyStory = (isPriceUp && netDelta < 0) ? 'Price Up vs Sell Delta (Bull Abs)'
+                : (!isPriceUp && netDelta > 0) ? 'Price Down vs Buy Delta (Bear Abs)'
+                : isPriceUp ? 'Aligned Bullish Flow' : 'Aligned Bearish Flow';
+
+            // Dynamic Activity Width Multiplier (Sharper contrast: 0.48 quiet vs 1.38 high-activity)
+            let activityWidthMult = 0.48;
+            if (topVolZones.length > 0) activityWidthMult += 0.42;
+            if (icebergBuy > 0 || icebergSell > 0 || isStealthSlicing) activityWidthMult += 0.30;
+            if (isHighVol || (volRank && volRank <= 3)) activityWidthMult += 0.24;
+            if ((medianClip > 0 && avgClipQty >= medianClip * 1.35) || situation.includes('ABSORPTION')) activityWidthMult += 0.18;
+            activityWidthMult = Number(clamp(activityWidthMult, 0.46, 1.38).toFixed(2));
+
+            return {
+                time: Number(c.time || c.timestamp), timeStr: tStr,
+                open, high, low, close, isPriceUp, span, bodySize, upperWick, lowerWick,
+                buyQty, sellQty, buyTrades, sellTrades, avgClipQty, totalQty, netDelta, runningCvd, ratio,
+                volRank, posDeltaRank: null, negDeltaRank: null, isHighVol,
+                askBlockQty, askBlockPrice, bidBlockQty, bidBlockPrice,
+                icebergBuy, icebergSell, spoofCount, slicingCount, isStealthSlicing, activityWidthMult,
+                pcr, diffPct, oiBias, atmStrike,
+                optUpWt, optDownWt, optVerdict, topStrikes, topVolZones,
+                situation, topWickCause, botWickCause, bodyStory, tier: 'STANDARD', confluenceScore
+            };
+        });
+
+        computeRunningDeltaRanks(bars);
+        applyStrictSessionTiers(bars, decByTime);
+        for (const b of bars) {
+            if ((b.posDeltaRank && b.posDeltaRank <= 3) || (b.negDeltaRank && b.negDeltaRank <= 3)) {
+                b.activityWidthMult = Number(clamp(b.activityWidthMult + 0.14, 0.46, 1.40).toFixed(2));
+            }
+        }
+        return bars;
+    }
+
+    function mapDbRowsToBars(rows) {
+        const bars = rows.map(r => ({
+            time: Number(r.candle_ts), timeStr: r.candle_time,
+            open: Number(r.open), high: Number(r.high), low: Number(r.low), close: Number(r.close),
+            isPriceUp: !!r.is_price_up, span: Number(r.price_span), bodySize: Number(r.body_size),
+            upperWick: Number(r.upper_wick), lowerWick: Number(r.lower_wick),
+            buyQty: Number(r.buy_qty), sellQty: Number(r.sell_qty),
+            buyTrades: Number(r.buy_trades || 0), sellTrades: Number(r.sell_trades || 0), avgClipQty: Number(r.avg_clip_qty || 0),
+            totalQty: Number(r.total_qty),
+            netDelta: Number(r.net_delta), runningCvd: Number(r.running_cvd), ratio: Number(r.buy_sell_ratio),
+            volRank: r.vol_rank, posDeltaRank: r.pos_delta_rank, negDeltaRank: r.neg_delta_rank, isHighVol: !!r.is_high_vol,
+            askBlockQty: Number(r.ask_block_qty), askBlockPrice: Number(r.ask_block_price),
+            bidBlockQty: Number(r.bid_block_qty), bidBlockPrice: Number(r.bid_block_price),
+            icebergBuy: Number(r.iceberg_buy || 0), icebergSell: Number(r.iceberg_sell || 0),
+            spoofCount: Number(r.spoof_count || 0), slicingCount: Number(r.slicing_count || 0),
+            isStealthSlicing: !!r.is_stealth_slicing,
+            activityWidthMult: Number(r.activity_width_mult || 1.0),
+            atmStrike: r.atm_strike, pcr: r.pcr !== null ? Number(r.pcr) : null,
+            diffPct: r.oi_diff_pct !== null ? Number(r.oi_diff_pct) : 0, oiBias: r.oi_bias || 'NEUTRAL',
+            optUpWt: r.opt_up_wt !== null ? Number(r.opt_up_wt) : null,
+            optDownWt: r.opt_down_wt !== null ? Number(r.opt_down_wt) : null,
+            optVerdict: r.opt_verdict || null,
+            topStrikes: Array.isArray(r.top_strikes_json) ? r.top_strikes_json : [],
+            topVolZones: Array.isArray(r.top_vol_zones_json) ? r.top_vol_zones_json : [],
+            situation: r.situation, topWickCause: r.top_wick_cause, botWickCause: r.bot_wick_cause,
+            bodyStory: r.body_story || '--', tier: r.tier || 'STANDARD', confluenceScore: Number(r.confluence_score || 0),
+        }));
+        computeRunningDeltaRanks(bars);
+        applyStrictSessionTiers(bars);
+        return bars;
+    }
+
+    async function persistBarsToDb(bars) {
+        if (!bars.length) return;
+        try {
+            const res = await fetch('/api/future-flow-chart/persist', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                body: JSON.stringify({ trade_date: selectedDate, expiry: selectedExpiry, candles: bars })
+            }).then(r => r.json());
+            if (res?.success) {
+                const badge = document.getElementById('ff-db-badge');
+                badge.textContent = `DB Saved (${res.saved})`;
+                badge.classList.remove('hidden');
+            }
+        } catch (e) {
+            console.warn('Persist future flow candles failed:', e);
+        }
+    }
+
+    function updateHoverStrip(b) {
+        document.getElementById('ff-hover-ohlc').innerHTML = `
+            <span class="text-sky-300 font-bold">${b.timeStr}</span>
+            <span>O:<b>${b.open.toFixed(1)}</b></span>
+            <span class="text-emerald-300">H:<b>${b.high.toFixed(1)}</b></span>
+            <span class="text-rose-300">L:<b>${b.low.toFixed(1)}</b></span>
+            <span class="text-white">C:<b>${b.close.toFixed(1)}</b></span>
+            <span class="text-amber-300">Δ:${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)}</span>
+        `;
+    }
+
+    function buildupBadgeClass(bType) {
+        if (bType === 'LB') return 'bg-emerald-950 text-emerald-300 border-emerald-500/50';
+        if (bType === 'SB') return 'bg-rose-950 text-rose-300 border-rose-500/50';
+        if (bType === 'SC') return 'bg-blue-950 text-blue-300 border-blue-500/50';
+        if (bType === 'LU') return 'bg-amber-950 text-amber-300 border-amber-500/50';
+        return 'bg-slate-800 text-slate-300 border-slate-700';
+    }
+
+    function updateInspector(b) {
+        document.getElementById('ins-time').textContent = b.timeStr;
+        document.getElementById('ins-o').textContent = b.open.toFixed(1);
+        document.getElementById('ins-h').textContent = b.high.toFixed(1);
+        document.getElementById('ins-l').textContent = b.low.toFixed(1);
+        document.getElementById('ins-c').textContent = b.close.toFixed(1);
+
+        const sitBadge = document.getElementById('ins-situation-badge');
+        sitBadge.textContent = b.situation.replace(/_/g, ' ');
+        sitBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-black border ' + (
+            b.situation.includes('FAILED') ? 'bg-amber-950/80 text-amber-300 border-amber-500/50' :
+            b.situation.includes('BULL') ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50' :
+            b.situation.includes('BEAR') ? 'bg-rose-950/80 text-rose-300 border-rose-500/50' :
+            'bg-slate-800 text-slate-300 border-slate-700'
+        );
+
+        const tierBadge = document.getElementById('ins-tier-badge');
+        if (b.tier !== 'STANDARD') {
+            tierBadge.textContent = b.tier === 'DIAMOND' ? '💎 DIAMOND' : (b.tier === 'GOLD' ? '🥇 GOLD' : '🥈 SILVER');
+            tierBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-black border ' + (
+                b.tier === 'DIAMOND' ? 'bg-cyan-950/80 text-cyan-200 border-cyan-400/60' :
+                b.tier === 'GOLD' ? 'bg-amber-950/80 text-amber-200 border-amber-400/60' :
+                'bg-slate-800 text-slate-100 border-slate-400/50'
+            );
+            tierBadge.classList.remove('hidden');
+        } else {
+            tierBadge.classList.add('hidden');
+        }
+
+        const drBadge = document.getElementById('ins-delta-rank-badge');
+        if (b.posDeltaRank && b.posDeltaRank <= topNSetting) {
+            drBadge.textContent = `▲#${b.posDeltaRank} +Δ`;
+            drBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-black bg-emerald-950/80 text-emerald-300 border border-emerald-500/50';
+            drBadge.classList.remove('hidden');
+        } else if (b.negDeltaRank && b.negDeltaRank <= topNSetting) {
+            drBadge.textContent = `▼#${b.negDeltaRank} -Δ`;
+            drBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-black bg-rose-950/80 text-rose-300 border border-rose-500/50';
+            drBadge.classList.remove('hidden');
+        } else {
+            drBadge.classList.add('hidden');
+        }
+
+        // Running Top-N Positive & Negative Delta So Far (bars <= b.time)
+        document.getElementById('ins-topn-label').textContent = String(topNSetting);
+        document.getElementById('ins-topn-until').textContent = `≤ ${b.timeStr}`;
+        const soFar = enrichedBars.filter(x => x.time <= b.time);
+        const topPos = soFar.filter(x => x.netDelta > 0).sort((a, x) => x.netDelta - a.netDelta).slice(0, topNSetting);
+        const topNeg = soFar.filter(x => x.netDelta < 0).sort((a, x) => a.netDelta - x.netDelta).slice(0, topNSetting);
+
+        document.getElementById('ins-top-pos-list').innerHTML = topPos.length
+            ? topPos.map((x, idx) => `<div class="flex justify-between ${x.time === b.time ? 'bg-emerald-950/80 px-1 rounded text-emerald-200 font-bold' : ''}"><span>#${idx + 1} ${x.timeStr}</span><span class="text-emerald-300">+${fmtQty(x.netDelta)}</span></div>`).join('')
+            : '<div class="text-slate-600">--</div>';
+
+        document.getElementById('ins-top-neg-list').innerHTML = topNeg.length
+            ? topNeg.map((x, idx) => `<div class="flex justify-between ${x.time === b.time ? 'bg-rose-950/80 px-1 rounded text-rose-200 font-bold' : ''}"><span>#${idx + 1} ${x.timeStr}</span><span class="text-rose-300">-${fmtQty(x.netDelta)}</span></div>`).join('')
+            : '<div class="text-slate-600">--</div>';
+
+        // Option & Strike Buildup Info
+        document.getElementById('ins-atm').textContent = `${b.atmStrike} ATM`;
+        document.getElementById('ins-opt-wt').textContent = (b.optUpWt !== null && b.optDownWt !== null)
+            ? `${b.optUpWt.toFixed(0)}% / ${b.optDownWt.toFixed(0)}%`
+            : '--';
+        document.getElementById('ins-pcr-oi').textContent = `${b.pcr !== null ? Number(b.pcr).toFixed(2) : '--'} • ${b.oiBias}`;
+        document.getElementById('ins-opt-verdict').textContent = b.optVerdict || 'Balanced Options';
+
+        const strikesEl = document.getElementById('ins-strikes-list');
+        if (b.topStrikes && b.topStrikes.length > 0) {
+            strikesEl.innerHTML = b.topStrikes.map(st => `
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-slate-200 font-bold truncate">${st.label}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span class="px-1 rounded border text-[8.5px] font-black ${buildupBadgeClass(st.buildup_type)}" title="${st.buildup_name || ''}">${st.buildup_type || '--'}</span>
+                        <span class="text-slate-300">${st.diff_oi_lakh}</span>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            strikesEl.innerHTML = '<div class="text-slate-500">No strike buildup data</div>';
+        }
+
+        document.getElementById('ins-top-wick').textContent = b.topWickCause.replace(/_/g, ' ');
+        document.getElementById('ins-bot-wick').textContent = b.botWickCause.replace(/_/g, ' ');
+        document.getElementById('ins-body-story').textContent = b.bodyStory;
+        document.getElementById('ins-bs-qty').textContent = `${fmtQty(b.buyQty)}/${fmtQty(b.sellQty)}`;
+        document.getElementById('ins-bs-trades').textContent = `${b.buyTrades || 0} / ${b.sellTrades || 0}`;
+        document.getElementById('ins-avg-clip').textContent = b.avgClipQty ? `${fmtQty(b.avgClipQty)}/ord` : '--';
+        const dEl = document.getElementById('ins-delta');
+        dEl.textContent = `${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} / ${b.runningCvd >= 0 ? '+' : '-'}${fmtQty(b.runningCvd)}`;
+        dEl.className = `font-bold ${b.netDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+        document.getElementById('ins-iceberg').textContent = `${b.icebergBuy || 0}B / ${b.icebergSell || 0}S`;
+        document.getElementById('ins-stealth-spoof').textContent = `${b.isStealthSlicing ? `SLICE(${b.slicingCount})` : '0'} / ${b.spoofCount || 0}`;
+        const askTxt = b.askBlockPrice > 0 ? `${fmtQty(b.askBlockQty)}@${b.askBlockPrice.toFixed(0)}` : '--';
+        const bidTxt = b.bidBlockPrice > 0 ? `${fmtQty(b.bidBlockQty)}@${b.bidBlockPrice.toFixed(0)}` : '--';
+        document.getElementById('ins-blocks').textContent = `${askTxt} | ${bidTxt}`;
+
+        const azEl = document.getElementById('ins-accum-zones');
+        if (Array.isArray(b.topVolZones) && b.topVolZones.length > 0) {
+            azEl.innerHTML = b.topVolZones.map(zv => `
+                <div class="flex justify-between items-center">
+                    <span class="${zv.side === 'BID' ? 'text-emerald-300' : 'text-amber-300'} font-bold">#${zv.rank} ${zv.time.slice(0, 5)} @ ${Number(zv.price).toFixed(1)}</span>
+                    <span class="text-slate-200">${fmtQty(zv.qty)} ${zv.side}</span>
+                </div>
+            `).join('');
+        } else {
+            azEl.innerHTML = '<div class="text-slate-600">None in this 5m bar</div>';
+        }
+    }
+
+    function applySeriesColorsForConcept() {
+        if (!baseSeries) return;
+        const c = activeConcept === 0
+            ? { upColor: '#10b981', downColor: '#ef4444', borderUpColor: '#10b981', borderDownColor: '#ef4444', wickUpColor: '#10b981', wickDownColor: '#ef4444' }
+            : { upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderUpColor: 'rgba(0,0,0,0)', borderDownColor: 'rgba(0,0,0,0)', wickUpColor: 'rgba(0,0,0,0)', wickDownColor: 'rgba(0,0,0,0)' };
+        baseSeries.applyOptions(c);
+    }
+
+    window.setConcept = function(id) {
+        activeConcept = Number(id);
+        document.querySelectorAll('.concept-btn').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.concept) === activeConcept));
+        const meta = CONCEPT_META[activeConcept] || CONCEPT_META[1];
+        document.getElementById('ff-active-concept-pill').textContent = meta.pill;
+        document.getElementById('ff-concept-legend').innerHTML = meta.legend;
+        applySeriesColorsForConcept();
+        redrawActiveConcept();
+    };
+
+    window.redrawActiveConcept = function() {
+        if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
+    };
+
+    window.loadAllFutureFlowData = async function(forceRecompute = false) {
+        selectedDate = document.getElementById('ff-date').value;
+        selectedExpiry = document.getElementById('ff-expiry').value;
+        lockedBarTime = null;
+        document.getElementById('ins-unlock-btn')?.classList.add('hidden');
+        document.getElementById('ff-loading-overlay').classList.remove('hidden');
+        document.getElementById('ff-status-badge').textContent = 'Loading...';
+        document.getElementById('ff-db-badge').classList.add('hidden');
+
+        try {
+            if (!forceRecompute) {
+                const storedRes = await fetch(`/api/future-flow-chart/stored?date=${encodeURIComponent(selectedDate)}&expiry=${encodeURIComponent(selectedExpiry)}`).then(r => r.json()).catch(() => null);
+                // Use DB cache only if it already has the latest execution/iceberg/top-vol-zone schema populated
+                const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => c.activity_width_mult !== undefined && c.avg_clip_qty !== undefined && (c.top_strikes_json !== null || c.opt_up_wt !== null));
+                if (hasNewSchemaData) {
+                    enrichedBars = mapDbRowsToBars(storedRes.candles);
+                    baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
+                    glyphPrimitive.setBars(enrichedBars);
+                    chart.timeScale().fitContent();
+                    updateInspector(enrichedBars[enrichedBars.length - 1]);
+                    document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars (DB Instant)`;
+                    const badge = document.getElementById('ff-db-badge');
+                    badge.textContent = `DB Cached (${enrichedBars.length})`;
+                    badge.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            const [futRes, ofRes, intelRes, optRes, toiRes, decRes, topVolRes] = await Promise.all([
+                fetch(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(selectedDate)}&interval=5&basis=future&_t=${Date.now()}`).then(r => r.json()),
+                fetch(`/api/order-flow/5m-volume-flow?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+                fetch(`/api/order-flow/intelligence/latest?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+                fetch(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&range=5&expiry=${encodeURIComponent(selectedExpiry)}&basket_mode=fixed&interval=5&basis=future&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+                fetch(`/api/trending-oi/data?mode=history&expiry=${encodeURIComponent(selectedExpiry)}&date=${encodeURIComponent(selectedDate)}&underlying=NSE_INDEX|Nifty 50&interval=5&lookback=auto&skip_open=0&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+                fetch(`/api/multi-timeframe-v2/decision-logs?date=${encodeURIComponent(selectedDate)}&limit=200&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+                fetch(`/api/order-flow/top-traded-volume?symbol=NIFTY&date=${encodeURIComponent(selectedDate)}&limit=40&skip=none&_t=${Date.now()}`).then(r => r.json()).catch(() => null),
+            ]);
+
+            const rawCandles = futRes?.candles || futRes?.nifty_candles || [];
+            enrichedBars = enrichCandles(rawCandles, ofRes, intelRes?.snapshot || null, optRes, toiRes, decRes?.logs || [], topVolRes);
+
+            baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
+            glyphPrimitive.setBars(enrichedBars);
+            chart.timeScale().fitContent();
+            if (enrichedBars.length > 0) updateInspector(enrichedBars[enrichedBars.length - 1]);
+            document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars Computed`;
+
+            await persistBarsToDb(enrichedBars);
+        } catch (err) {
+            console.error('Future Flow Chart load error:', err);
+            document.getElementById('ff-status-badge').textContent = 'Load Error';
+        } finally {
+            document.getElementById('ff-loading-overlay').classList.add('hidden');
+        }
+    };
+
+    document.getElementById('ff-date').addEventListener('change', () => loadAllFutureFlowData(false));
+    document.getElementById('ff-expiry').addEventListener('change', () => loadAllFutureFlowData(false));
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('ff-topn-select').value = String(topNSetting);
+        initChart();
+        setConcept(1);
+        loadAllFutureFlowData(false);
+    });
+})();
+</script>
+@endpush

@@ -378,6 +378,9 @@ Route::get('/nifty-unified-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonito
 
 // Multi-Timeframe Unified Monitor Version 2 (Backtest Bar Replay & High-Probability Trade Engine)
 Route::get('/nifty-multi-timeframe-monitor-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'index'])->name('nifty.multi.timeframe.monitor.v2');
+Route::get('/nifty-future-flow-chart', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'futureFlowChart'])->name('nifty.future.flow.chart');
+Route::post('/api/future-flow-chart/persist', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'persistFutureFlowCandles'])->name('api.future-flow-chart.persist');
+Route::get('/api/future-flow-chart/stored', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getStoredFutureFlowCandles'])->name('api.future-flow-chart.stored');
 Route::get('/nifty-trade-telemetry-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'telemetryReport'])->name('nifty.trade.telemetry.v2');
 Route::get('/api/multi-timeframe-v2/option-snapshot', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getOptionSnapshot'])->name('api.multi-timeframe-v2.option-snapshot');
 Route::get('/api/multi-timeframe-v2/settings', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getSettings'])->name('api.multi-timeframe-v2.settings.get');
