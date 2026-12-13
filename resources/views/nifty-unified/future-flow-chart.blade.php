@@ -1802,6 +1802,8 @@
             }
         }
     }
+
+    window.toggleVwapVisibility = function(visible) {
         const v = !!visible;
         if (prevVwapSeries) prevVwapSeries.applyOptions({ visible: v });
         if (currVwapSeries) currVwapSeries.applyOptions({ visible: v });
