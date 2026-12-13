@@ -4,6 +4,7 @@
 
 @push('styles')
     <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/protobufjs@7.2.5/dist/protobuf.min.js"></script>
     <style>
         body {
             background-color: #0b0e14 !important;
@@ -86,6 +87,7 @@
         </div>
 
         <div class="flex items-center gap-2">
+            <span id="ff-live-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">📜 HISTORY</span>
             <span id="ff-db-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB Saved</span>
             <span id="ff-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Ready</span>
             <button id="ff-inspector-toggle-btn" type="button" onclick="toggleRightInspector()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold cursor-pointer">
@@ -271,6 +273,7 @@
 <script>
 (() => {
     const IST_OFFSET_SEC = 19800;
+    const TODAY_IST_STR = @json(\Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString());
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
     let selectedDate = @json($selectedDate);
     let selectedExpiry = @json($selectedExpiry);
@@ -284,6 +287,19 @@
     let baseSeries = null;
     let glyphPrimitive = null;
     let enrichedBars = [];
+
+    // Live WebSocket & Auto-Sync State
+    let liveWs = null;
+    let protobufRoot = null;
+    let futInstrumentKey = null;
+    let liveSyncTimer = null;
+    let prevVtt = null;
+    let prevLtp = null;
+    let lastBestBid = 0;
+    let lastBestAsk = 0;
+    let lastBidQty = 0;
+    let lastAskQty = 0;
+    let lastSyncedBucket = null;
 
     const CONCEPT_META = {
         1: {
@@ -1433,19 +1449,256 @@
         if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
     };
 
-    window.loadAllFutureFlowData = async function(forceRecompute = false) {
+    function setLiveBadge(mode, text) {
+        const el = document.getElementById('ff-live-badge');
+        if (!el) return;
+        el.textContent = text;
+        if (mode === 'live') {
+            el.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/60 text-emerald-300 animate-pulse';
+        } else if (mode === 'sync') {
+            el.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400/60 text-amber-300';
+        } else {
+            el.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400';
+        }
+    }
+
+    function stopLiveMarketFeed() {
+        if (liveSyncTimer) {
+            clearInterval(liveSyncTimer);
+            liveSyncTimer = null;
+        }
+        if (liveWs) {
+            try { liveWs.onclose = null; liveWs.close(); } catch (e) {}
+            liveWs = null;
+        }
+        prevVtt = null;
+        prevLtp = null;
+    }
+
+    function getCurrentIst5mBucket() {
+        const nowIstMs = Date.now() + IST_OFFSET_SEC * 1000;
+        const d = new Date(nowIstMs);
+        const hh = d.getUTCHours();
+        const mm = Math.floor(d.getUTCMinutes() / 5) * 5;
+        const timeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        const bucketSec = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hh, mm, 0) / 1000);
+        return { timeStr, bucketSec };
+    }
+
+    let lastWsDrawMs = 0;
+    function handleLiveFutureFeed(buffer) {
+        if (!protobufRoot || !futInstrumentKey || selectedDate !== TODAY_IST_STR) return;
+        try {
+            const arr = new Uint8Array(buffer);
+            if (arr.length > 0 && arr[0] === 123) return;
+            const FeedResponse = protobufRoot.lookupType('com.upstox.marketdatafeederv3udapi.rpc.proto.FeedResponse');
+            const msg = FeedResponse.decode(arr);
+            const obj = FeedResponse.toObject(msg, { enums: String, bytes: String });
+            const feed = obj?.feeds?.[futInstrumentKey];
+            if (!feed) return;
+
+            const marketFF = feed.fullFeed?.marketFF;
+            const ltp = Number(marketFF?.ltpc?.ltp ?? feed.ltpc?.ltp ?? 0);
+            if (!ltp) return;
+
+            const vtt = Number(marketFF?.vtt ?? 0);
+            const quotes = marketFF?.marketLevel?.bidAskQuote || [];
+            const bestBid = Number(quotes[0]?.bidP ?? 0);
+            const bestAsk = Number(quotes[0]?.askP ?? 0);
+            const bestBidQty = Number(quotes[0]?.bidQ ?? 0);
+            const bestAskQty = Number(quotes[0]?.askQ ?? 0);
+
+            // Compute traded volume delta & aggressive side
+            let vttDelta = 0;
+            if (prevVtt !== null && vtt > prevVtt) {
+                vttDelta = vtt - prevVtt;
+            }
+            prevVtt = vtt;
+
+            let side = null;
+            if (vttDelta > 0) {
+                if (bestAsk > 0 && ltp >= bestAsk) side = 'BUY';
+                else if (bestBid > 0 && ltp <= bestBid) side = 'SELL';
+                else if (prevLtp !== null) side = (ltp >= prevLtp) ? 'BUY' : 'SELL';
+                else side = 'BUY';
+            }
+
+            // Detect 30-Depth Bid/Ask Blocks & Iceberg Reloads on active tick
+            let maxBidBlock = { qty: 0, price: 0 };
+            let maxAskBlock = { qty: 0, price: 0 };
+            for (const q of quotes) {
+                const bq = Number(q.bidQ || 0), bp = Number(q.bidP || 0);
+                const aq = Number(q.askQ || 0), ap = Number(q.askP || 0);
+                if (bq > maxBidBlock.qty) maxBidBlock = { qty: bq, price: bp };
+                if (aq > maxAskBlock.qty) maxAskBlock = { qty: aq, price: ap };
+            }
+
+            let iceBuyInc = 0, iceSellInc = 0;
+            if (vttDelta > 0 && bestBid > 0 && bestBid === lastBestBid && side === 'SELL' && bestBidQty >= lastBidQty) {
+                iceBuyInc = 1;
+            }
+            if (vttDelta > 0 && bestAsk > 0 && bestAsk === lastBestAsk && side === 'BUY' && bestAskQty >= lastAskQty) {
+                iceSellInc = 1;
+            }
+            lastBestBid = bestBid; lastBestAsk = bestAsk;
+            lastBidQty = bestBidQty; lastAskQty = bestAskQty;
+            prevLtp = ltp;
+
+            const { timeStr, bucketSec } = getCurrentIst5mBucket();
+            let bar = enrichedBars.find(b => b.timeStr === timeStr || b.time === bucketSec);
+
+            if (!bar) {
+                // New 5m candle started -> persist previous bar & trigger background sync
+                const prevBar = enrichedBars[enrichedBars.length - 1];
+                const newBar = {
+                    time: bucketSec, timeStr,
+                    open: ltp, high: ltp, low: ltp, close: ltp,
+                    isPriceUp: true, span: 0.05, bodySize: 0, upperWick: 0, lowerWick: 0,
+                    buyQty: side === 'BUY' ? vttDelta : 0,
+                    sellQty: side === 'SELL' ? vttDelta : 0,
+                    buyTrades: side === 'BUY' ? 1 : 0,
+                    sellTrades: side === 'SELL' ? 1 : 0,
+                    avgClipQty: vttDelta,
+                    totalQty: vttDelta,
+                    netDelta: side === 'BUY' ? vttDelta : (side === 'SELL' ? -vttDelta : 0),
+                    runningCvd: (prevBar?.runningCvd || 0) + (side === 'BUY' ? vttDelta : -vttDelta),
+                    ratio: 1.0, volRank: null, posDeltaRank: null, negDeltaRank: null, isHighVol: false,
+                    askBlockQty: maxAskBlock.qty, askBlockPrice: maxAskBlock.price,
+                    bidBlockQty: maxBidBlock.qty, bidBlockPrice: maxBidBlock.price,
+                    icebergBuy: iceBuyInc, icebergSell: iceSellInc,
+                    spoofCount: 0, slicingCount: 0, isStealthSlicing: false, activityWidthMult: 0.65,
+                    pcr: prevBar?.pcr ?? null, diffPct: prevBar?.diffPct ?? 0, oiBias: prevBar?.oiBias ?? 'NEUTRAL',
+                    atmStrike: Math.round(ltp / 50) * 50,
+                    optUpWt: prevBar?.optUpWt ?? null, optDownWt: prevBar?.optDownWt ?? null,
+                    optVerdict: prevBar?.optVerdict ?? null, topStrikes: prevBar?.topStrikes ?? [], topVolZones: [],
+                    situation: 'CLEAN_BULL', topWickCause: 'THIN_DRIFT', botWickCause: 'THIN_DRIFT',
+                    bodyStory: 'Live Forming Bar', tier: 'STANDARD', confluenceScore: 0
+                };
+                enrichedBars.push(newBar);
+                bar = newBar;
+                if (lastSyncedBucket !== timeStr) {
+                    lastSyncedBucket = timeStr;
+                    persistBarsToDb(enrichedBars);
+                    loadAllFutureFlowData(true, true);
+                }
+            } else {
+                bar.high = Math.max(bar.high, ltp);
+                bar.low = Math.min(bar.low, ltp);
+                bar.close = ltp;
+                bar.isPriceUp = bar.close >= bar.open;
+                bar.span = Math.max(0.05, bar.high - bar.low);
+                bar.bodySize = Math.abs(bar.close - bar.open);
+                bar.upperWick = bar.high - Math.max(bar.open, bar.close);
+                bar.lowerWick = Math.min(bar.open, bar.close) - bar.low;
+                if (vttDelta > 0) {
+                    if (side === 'BUY') { bar.buyQty += vttDelta; bar.buyTrades += 1; }
+                    else { bar.sellQty += vttDelta; bar.sellTrades += 1; }
+                    bar.totalQty = bar.buyQty + bar.sellQty;
+                    bar.netDelta = bar.buyQty - bar.sellQty;
+                    bar.runningCvd += (side === 'BUY' ? vttDelta : -vttDelta);
+                    const totTrades = bar.buyTrades + bar.sellTrades;
+                    if (totTrades > 0) bar.avgClipQty = Math.round(bar.totalQty / totTrades);
+                    bar.ratio = bar.buyQty >= bar.sellQty
+                        ? (bar.sellQty > 0 ? bar.buyQty / bar.sellQty : 9.9)
+                        : (bar.buyQty > 0 ? bar.sellQty / bar.buyQty : 9.9);
+                }
+                if (maxAskBlock.qty > bar.askBlockQty) { bar.askBlockQty = maxAskBlock.qty; bar.askBlockPrice = maxAskBlock.price; }
+                if (maxBidBlock.qty > bar.bidBlockQty) { bar.bidBlockQty = maxBidBlock.qty; bar.bidBlockPrice = maxBidBlock.price; }
+                bar.icebergBuy += iceBuyInc;
+                bar.icebergSell += iceSellInc;
+            }
+
+            baseSeries.update({ time: bar.time, open: bar.open, high: bar.high, low: bar.low, close: bar.close });
+
+            const nowMs = Date.now();
+            if (nowMs - lastWsDrawMs >= 250) {
+                lastWsDrawMs = nowMs;
+                computeRunningDeltaRanks(enrichedBars);
+                recomputeActivityWidths(enrichedBars);
+                glyphPrimitive.setBars(enrichedBars);
+                if (lockedBarTime === null || lockedBarTime === bar.time) {
+                    updateInspector(bar);
+                }
+                updateHoverStrip(bar);
+            }
+        } catch (e) {
+            // ignore transient decode errors
+        }
+    }
+
+    async function startLiveMarketFeed() {
+        stopLiveMarketFeed();
+        if (selectedDate !== TODAY_IST_STR) {
+            setLiveBadge('history', '📜 HISTORY');
+            return;
+        }
+
+        setLiveBadge('sync', '🟡 CONNECTING WS');
+        // 1. Start 15-second silent Option/30D/DB sync loop
+        liveSyncTimer = setInterval(() => {
+            if (selectedDate === TODAY_IST_STR) {
+                loadAllFutureFlowData(true, true);
+            }
+        }, 15000);
+
+        // 2. Connect Upstox full_d30 WebSocket
+        try {
+            if (!protobufRoot && typeof protobuf !== 'undefined') {
+                protobufRoot = await protobuf.load('/MarketDataFeed_v3.proto');
+            }
+            if (!futInstrumentKey) {
+                const cRes = await fetch('/api/order-flow/contracts?symbol=NIFTY').then(r => r.json()).catch(() => null);
+                futInstrumentKey = cRes?.contracts?.future?.instrument_key || cRes?.future?.instrument_key || null;
+            }
+            const wsRes = await fetch('/api/order-flow/ws-url').then(r => r.json()).catch(() => null);
+            const wsUrl = wsRes?.authorizedRedirectUri || wsRes?.data?.authorizedRedirectUri || null;
+            if (!wsUrl || !futInstrumentKey || !protobufRoot) {
+                setLiveBadge('sync', '🟡 15s AUTO-SYNC');
+                return;
+            }
+
+            liveWs = new WebSocket(wsUrl);
+            liveWs.binaryType = 'arraybuffer';
+            liveWs.onopen = () => {
+                setLiveBadge('live', '🟢 LIVE WS (30D)');
+                const subMsg = {
+                    guid: 'ff_fut_' + Date.now(),
+                    method: 'sub',
+                    data: { mode: 'full_d30', instrumentKeys: [futInstrumentKey] }
+                };
+                liveWs.send(new TextEncoder().encode(JSON.stringify(subMsg)));
+            };
+            liveWs.onmessage = (ev) => {
+                if (typeof ev.data !== 'string') handleLiveFutureFeed(ev.data);
+            };
+            liveWs.onclose = () => {
+                if (selectedDate === TODAY_IST_STR) {
+                    setLiveBadge('sync', '🟡 WS RETRYING');
+                    setTimeout(() => {
+                        if (selectedDate === TODAY_IST_STR) startLiveMarketFeed();
+                    }, 5000);
+                }
+            };
+            liveWs.onerror = () => setLiveBadge('sync', '🟡 15s AUTO-SYNC');
+        } catch (e) {
+            setLiveBadge('sync', '🟡 15s AUTO-SYNC');
+        }
+    }
+
+    window.loadAllFutureFlowData = async function(forceRecompute = false, isSilentBackground = false) {
         selectedDate = document.getElementById('ff-date').value;
         selectedExpiry = document.getElementById('ff-expiry').value;
-        lockedBarTime = null;
-        document.getElementById('ins-unlock-btn')?.classList.add('hidden');
-        document.getElementById('ff-loading-overlay').classList.remove('hidden');
-        document.getElementById('ff-status-badge').textContent = 'Loading...';
-        document.getElementById('ff-db-badge').classList.add('hidden');
+        if (!isSilentBackground) {
+            lockedBarTime = null;
+            document.getElementById('ins-unlock-btn')?.classList.add('hidden');
+            document.getElementById('ff-loading-overlay').classList.remove('hidden');
+            document.getElementById('ff-status-badge').textContent = 'Loading...';
+            document.getElementById('ff-db-badge').classList.add('hidden');
+        }
 
         try {
             if (!forceRecompute) {
                 const storedRes = await fetch(`/api/future-flow-chart/stored?date=${encodeURIComponent(selectedDate)}&expiry=${encodeURIComponent(selectedExpiry)}`).then(r => r.json()).catch(() => null);
-                // Use DB cache only if it already has computed activity widths / execution data
                 const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => Number(c.activity_width_mult || 1.0) !== 1.0 || Number(c.avg_clip_qty || 0) > 0);
                 if (hasNewSchemaData) {
                     enrichedBars = mapDbRowsToBars(storedRes.candles);
@@ -1457,6 +1710,11 @@
                     const badge = document.getElementById('ff-db-badge');
                     badge.textContent = `DB Cached (${enrichedBars.length})`;
                     badge.classList.remove('hidden');
+
+                    // If viewing today's live session, immediately sync any newer bars since last DB save
+                    if (selectedDate === TODAY_IST_STR) {
+                        loadAllFutureFlowData(true, true);
+                    }
                     return;
                 }
             }
@@ -1476,27 +1734,38 @@
 
             baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
             glyphPrimitive.setBars(enrichedBars);
-            chart.timeScale().fitContent();
-            if (enrichedBars.length > 0) updateInspector(enrichedBars[enrichedBars.length - 1]);
-            document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars Computed`;
+            if (!isSilentBackground) {
+                chart.timeScale().fitContent();
+            }
+            if (enrichedBars.length > 0 && (lockedBarTime === null || !isSilentBackground)) {
+                updateInspector(enrichedBars[enrichedBars.length - 1]);
+            }
+            document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars ${isSilentBackground ? 'Synced' : 'Computed'}`;
 
             await persistBarsToDb(enrichedBars);
         } catch (err) {
             console.error('Future Flow Chart load error:', err);
-            document.getElementById('ff-status-badge').textContent = 'Load Error';
+            if (!isSilentBackground) document.getElementById('ff-status-badge').textContent = 'Load Error';
         } finally {
-            document.getElementById('ff-loading-overlay').classList.add('hidden');
+            if (!isSilentBackground) document.getElementById('ff-loading-overlay').classList.add('hidden');
         }
     };
 
-    document.getElementById('ff-date').addEventListener('change', () => loadAllFutureFlowData(false));
-    document.getElementById('ff-expiry').addEventListener('change', () => loadAllFutureFlowData(false));
+    document.getElementById('ff-date').addEventListener('change', async () => {
+        await loadAllFutureFlowData(false);
+        startLiveMarketFeed();
+    });
+    document.getElementById('ff-expiry').addEventListener('change', async () => {
+        await loadAllFutureFlowData(false);
+        startLiveMarketFeed();
+    });
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('ff-topn-select').value = String(topNSetting);
         initChart();
         setConcept(1);
-        loadAllFutureFlowData(false);
+        await loadAllFutureFlowData(false);
+        startLiveMarketFeed();
     });
 })();
 </script>
