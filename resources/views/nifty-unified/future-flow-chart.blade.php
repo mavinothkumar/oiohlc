@@ -114,7 +114,12 @@
             <button id="ff-stop-siren-btn" type="button" onclick="stopContinuousAlarm()" class="hidden px-2.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 border border-rose-300 text-white text-[11px] font-black animate-pulse cursor-pointer">
                 🔇 STOP ALARM
             </button>
-            <button id="ff-alarm-toggle-btn" type="button" onclick="toggleAlarmEnabled()" class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer" title="Toggle Continuous Alarm for 85%+ Multi-Factor Signals">
+            <div class="flex items-center gap-1 bg-[#0b0e14] border border-emerald-500/40 rounded px-1.5 py-0.5" title="Minimum Confluence % to trigger Continuous Alarm (75%, 80%, 85%, etc.)">
+                <span class="text-[10px] text-emerald-300 font-bold">Min%</span>
+                <input id="ff-alarm-pct-input" type="number" min="50" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-10 bg-transparent text-[11px] font-mono font-bold text-emerald-300 focus:outline-none text-center">
+                <button type="button" onclick="toggleAlarmSettingsDrawer()" class="text-slate-400 hover:text-white text-[11px] px-0.5 cursor-pointer" title="Tune individual factor thresholds">⚙</button>
+            </div>
+            <button id="ff-alarm-toggle-btn" type="button" onclick="toggleAlarmEnabled()" class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer" title="Toggle Continuous Alarm for Confluence Signals">
                 🔔 Alarm: ON
             </button>
             <span id="ff-live-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">📜 HISTORY</span>
@@ -217,6 +222,42 @@
                         <button type="button" onclick="toggleLegendDrawer()" class="text-slate-400 hover:text-white text-xs font-bold cursor-pointer">✕</button>
                     </div>
                     <div id="ff-concept-legend" class="text-[10.5px] text-slate-300 space-y-1.5 leading-relaxed"></div>
+                </div>
+
+                <!-- Collapsible Alarm Factor Tuner Drawer -->
+                <div id="ff-alarm-settings-drawer" class="hidden absolute top-2 right-2 w-72 bg-[#111622]/95 border border-emerald-500/50 rounded-lg p-3 shadow-2xl z-30 space-y-2 text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+                        <span class="text-[11px] font-black text-emerald-300 uppercase">⚙ Alarm Factor Thresholds</span>
+                        <button type="button" onclick="toggleAlarmSettingsDrawer()" class="text-slate-400 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+                    </div>
+                    <div class="space-y-1.5 font-mono text-[11px]">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-300">Min Confluence %</span>
+                            <input id="cfg-alarm-pct" type="number" min="50" max="100" step="5" value="85" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-emerald-300 text-right">
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-300">Min Net Delta (20%)</span>
+                            <input id="cfg-min-delta" type="number" min="5000" step="5000" value="40000" class="w-20 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-sky-300 text-right">
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-300">Min Opt Wt % (20%)</span>
+                            <input id="cfg-min-opt" type="number" min="50" max="95" step="1" value="68" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-amber-300 text-right">
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-300">Min OI Skew %</span>
+                            <input id="cfg-min-oi" type="number" min="0" max="80" step="5" value="20" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-purple-300 text-right">
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-300">Min Stock Wt % (15%)</span>
+                            <input id="cfg-min-stk" type="number" min="50" max="95" step="1" value="60" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-cyan-300 text-right">
+                        </div>
+                        <div class="text-[10px] font-sans text-slate-400 pt-1 border-t border-slate-800">
+                            Weights: Delta 20% + Opt/OI 20% + Stk 15% + VWAP 15% + Trigger 20% + Launch 10% = 100%
+                        </div>
+                        <button type="button" onclick="saveAlarmSettings()" class="w-full py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-sans font-bold text-xs cursor-pointer">
+                            Apply &amp; Re-Evaluate
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -360,10 +401,24 @@
     let lastAskQty = 0;
     let lastSyncedBucket = null;
 
-    // Key Levels, DOM-30 Magnets & 85%+ Continuous Alarm State
+    // Key Levels, DOM-30 Magnets & Editable Confluence Continuous Alarm State
     let minMagnetQty = Number(localStorage.getItem('ff_min_magnet') || 5000);
     if (!minMagnetQty || minMagnetQty < 500) minMagnetQty = 5000;
     let alarmEnabled = localStorage.getItem('ff_alarm_enabled') !== '0';
+    let alarmConfig = (() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('ff_alarm_config') || '{}');
+            return {
+                minPct: clamp(Number(saved.minPct || 85), 50, 100),
+                minDelta: Math.max(5000, Number(saved.minDelta || 40000)),
+                minOptWt: clamp(Number(saved.minOptWt || 68), 50, 95),
+                minOiPct: clamp(Number(saved.minOiPct ?? 20), 0, 80),
+                minStkWt: clamp(Number(saved.minStkWt || 60), 50, 95),
+            };
+        } catch (e) {
+            return { minPct: 85, minDelta: 40000, minOptWt: 68, minOiPct: 20, minStkWt: 60 };
+        }
+    })();
     let sirenTimerId = null;
     let lastAlertedBarTime = null;
     let audioCtx = null;
@@ -1762,34 +1817,72 @@
         pill.className = `px-2 py-0.5 rounded border text-[10px] font-black ${cls}`;
     }
 
+    window.onAlarmPctChange = function(val) {
+        alarmConfig.minPct = clamp(Number(val || 85), 50, 100);
+        localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
+        const inp = document.getElementById('ff-alarm-pct-input');
+        const cfgInp = document.getElementById('cfg-alarm-pct');
+        if (inp) inp.value = String(alarmConfig.minPct);
+        if (cfgInp) cfgInp.value = String(alarmConfig.minPct);
+        evaluate85Confluence(currDayBars, false);
+    };
+
+    window.toggleAlarmSettingsDrawer = function() {
+        const d = document.getElementById('ff-alarm-settings-drawer');
+        if (!d) return;
+        const willOpen = d.classList.contains('hidden');
+        d.classList.toggle('hidden');
+        if (willOpen) {
+            document.getElementById('cfg-alarm-pct').value = String(alarmConfig.minPct);
+            document.getElementById('cfg-min-delta').value = String(alarmConfig.minDelta);
+            document.getElementById('cfg-min-opt').value = String(alarmConfig.minOptWt);
+            document.getElementById('cfg-min-oi').value = String(alarmConfig.minOiPct);
+            document.getElementById('cfg-min-stk').value = String(alarmConfig.minStkWt);
+        }
+    };
+
+    window.saveAlarmSettings = function() {
+        alarmConfig.minPct = clamp(Number(document.getElementById('cfg-alarm-pct')?.value || 85), 50, 100);
+        alarmConfig.minDelta = Math.max(5000, Number(document.getElementById('cfg-min-delta')?.value || 40000));
+        alarmConfig.minOptWt = clamp(Number(document.getElementById('cfg-min-opt')?.value || 68), 50, 95);
+        alarmConfig.minOiPct = clamp(Number(document.getElementById('cfg-min-oi')?.value ?? 20), 0, 80);
+        alarmConfig.minStkWt = clamp(Number(document.getElementById('cfg-min-stk')?.value || 60), 50, 95);
+        localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
+        const inp = document.getElementById('ff-alarm-pct-input');
+        if (inp) inp.value = String(alarmConfig.minPct);
+        document.getElementById('ff-alarm-settings-drawer')?.classList.add('hidden');
+        evaluate85Confluence(currDayBars, false);
+    };
+
     function evaluate85Confluence(currBars, triggerAlarmIfNew = false) {
         const banner = document.getElementById('ff-alert-banner');
         const titleEl = document.getElementById('ff-alert-title');
         const factorsEl = document.getElementById('ff-alert-factors');
         if (!banner || !currBars || currBars.length < 2) return;
 
-        // Evaluate latest closed bar (index length - 2) or active bar if strong
         const b = currBars[currBars.length - 1];
         const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
         const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
         const domStkWt = optBull ? (b.stkUpWt ?? 0) : (b.stkDownWt ?? 0);
 
-        const f1Delta = optBull ? (b.netDelta >= 40000 && b.ratio >= 1.50) : (b.netDelta <= -40000 && b.ratio >= 1.50);
-        const f2OptOi = domOptWt >= 68 && (optBull ? b.diffPct >= 20 : b.diffPct <= -20);
-        const f3Stk = (b.stkUpWt === null) ? true : (domStkWt >= 60);
+        const f1Delta = optBull ? (b.netDelta >= alarmConfig.minDelta && b.ratio >= 1.40) : (b.netDelta <= -alarmConfig.minDelta && b.ratio >= 1.40);
+        const f2OptOi = domOptWt >= alarmConfig.minOptWt && (optBull ? b.diffPct >= alarmConfig.minOiPct : b.diffPct <= -alarmConfig.minOiPct);
+        const f3Stk = (b.stkUpWt === null) ? true : (domStkWt >= alarmConfig.minStkWt);
         const f4Vwap = b.vwap ? (optBull ? b.close >= b.vwap : b.close <= b.vwap) : true;
         const f5Trigger = (b.tier === 'DIAMOND' || b.tier === 'GOLD' || !!b.sweepTag || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0) || b.situation.includes('ABSORPTION'));
         const f6Launch = optBull ? (b.isPriceUp && b.lowerWick <= b.span * 0.35) : (!b.isPriceUp && b.upperWick <= b.span * 0.35);
 
-        const score = [f1Delta, f2OptOi, f3Stk, f4Vwap, f5Trigger, f6Launch].filter(Boolean).length;
-        if (score >= 5) {
-            const dir = optBull ? 'BULLISH 85%+ CONFLUENCE' : 'BEARISH 85%+ CONFLUENCE';
+        // Weighted 0-100% Score: Delta(20) + Opt/OI(20) + Stk(15) + VWAP(15) + Trigger(20) + Launch(10)
+        const pctScore = (f1Delta ? 20 : 0) + (f2OptOi ? 20 : 0) + (f3Stk ? 15 : 0) + (f4Vwap ? 15 : 0) + (f5Trigger ? 20 : 0) + (f6Launch ? 10 : 0);
+
+        if (pctScore >= alarmConfig.minPct) {
+            const dir = optBull ? `BULLISH ${pctScore}% CONFLUENCE` : `BEARISH ${pctScore}% CONFLUENCE`;
             banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'}`;
-            titleEl.textContent = `${optBull ? '🟢' : '🔴'} ${dir} (${score}/6) @ ${b.timeStr} • ${b.close.toFixed(1)}`;
+            titleEl.textContent = `${optBull ? '🟢' : '🔴'} ${dir} (≥${alarmConfig.minPct}%) @ ${b.timeStr} • ${b.close.toFixed(1)}`;
             factorsEl.textContent = [
-                `Δ:${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (≥40k) ${f1Delta ? '✓' : '✗'}`,
-                `Opt:${domOptWt.toFixed(0)}% (≥68%) ${f2OptOi ? '✓' : '✗'}`,
-                `Stk:${domStkWt.toFixed(0)}% (≥60%) ${f3Stk ? '✓' : '✗'}`,
+                `Δ:${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (≥${fmtQty(alarmConfig.minDelta)}) ${f1Delta ? '✓' : '✗'}`,
+                `Opt:${domOptWt.toFixed(0)}% (≥${alarmConfig.minOptWt}%) ${f2OptOi ? '✓' : '✗'}`,
+                `Stk:${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%) ${f3Stk ? '✓' : '✗'}`,
                 `VWAP:${f4Vwap ? 'Aligned ✓' : 'Opposed ✗'}`,
                 `Trig:${b.tier !== 'STANDARD' ? b.tier : (b.sweepTag || b.situation)} ${f5Trigger ? '✓' : '✗'}`,
                 `Launch:${f6Launch ? 'Clean ✓' : 'Wick ✗'}`
@@ -1800,6 +1893,8 @@
                 lastAlertedBarTime = b.time;
                 startContinuousAlarm();
             }
+        } else {
+            banner.classList.add('hidden');
         }
     }
 
@@ -2228,6 +2323,8 @@
         document.getElementById('ff-days-select').value = String(daysView);
         const minMagEl = document.getElementById('ff-min-magnet');
         if (minMagEl) minMagEl.value = String(minMagnetQty);
+        const alarmPctEl = document.getElementById('ff-alarm-pct-input');
+        if (alarmPctEl) alarmPctEl.value = String(alarmConfig.minPct);
         const alarmBtn = document.getElementById('ff-alarm-toggle-btn');
         if (alarmBtn) {
             alarmBtn.textContent = alarmEnabled ? '🔔 Alarm: ON' : '🔕 Alarm: OFF';
