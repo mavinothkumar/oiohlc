@@ -91,6 +91,10 @@
             <button id="ff-inspector-toggle-btn" type="button" onclick="toggleRightInspector()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold cursor-pointer">
                 Panel: OFF
             </button>
+            <button type="button" onclick="window.toggleGlobalZenMode && window.toggleGlobalZenMode()" class="zen-mode-toggle-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold cursor-pointer flex items-center gap-1" title="Toggle Fullscreen / Zen Mode (Esc)">
+                <span class="zen-btn-icon">⛶</span>
+                <span class="zen-btn-label">Zen</span>
+            </button>
             <button type="button" onclick="toggleLegendDrawer()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold cursor-pointer">
                 Guide
             </button>

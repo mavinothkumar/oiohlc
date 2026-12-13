@@ -167,6 +167,10 @@
                                         <span class="font-bold text-cyan-700">Order Flow Lab</span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-1 py-0.2 rounded">FII/DII</span>
                                     </a>
+                                    <a href="{{ route('nifty.future.flow.chart') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-sky-600 hover:bg-white/80 transition">
+                                        <span class="font-bold text-sky-700">Future Flow Lab</span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-1 py-0.2 rounded">5 Concepts</span>
+                                    </a>
                                     <a href="{{ route('gamma-blast.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-fuchsia-600 hover:bg-white/80 transition">
                                         <span class="font-medium">Gamma Blast Radar</span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-fuchsia-700 bg-fuchsia-50 px-1 py-0.2 rounded">Scalping</span>
@@ -484,6 +488,14 @@
                     <span class="whitespace-nowrap">Flow Lab</span>
                 </a>
 
+                <!-- 3c. Future Flow Candle Lab -->
+                <a href="{{ route('nifty.future.flow.chart') }}"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('nifty.future.flow.chart') ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-sky-300 shadow-xs' : 'bg-white hover:bg-sky-50 text-slate-700 border-slate-200 hover:border-sky-300' }}"
+                   title="NIFTY Future Flow Candle Lab (5 Concepts, Top-N Delta &amp; Iceberg)">
+                    <span class="w-2 h-2 rounded-full {{ request()->routeIs('nifty.future.flow.chart') ? 'bg-white' : 'bg-sky-500' }}"></span>
+                    <span class="whitespace-nowrap">Future Lab</span>
+                </a>
+
                 <!-- 4. Live Trade Execution & Journal -->
                 <a href="{{ route('trading-journal.index') }}"
                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('trading-journal.*') ? 'bg-indigo-600 text-white border-indigo-600 ring-1 ring-indigo-300 shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300' }}"
@@ -603,6 +615,7 @@
                     <a href="{{ route('expiry.oi.volume.analysis') }}" class="block py-1 text-purple-700 font-semibold">⚡ Expiry Dynamics</a>
                     <a href="{{ route('order-flow-depth.index') }}" class="block py-1 text-amber-700 font-semibold">30-Depth Radar</a>
                     <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
+                    <a href="{{ route('nifty.future.flow.chart') }}" class="block py-1 text-sky-700 font-bold">🕯️ Future Flow Lab</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>
                     <a href="{{ route('nifty.option.trader') }}" class="block py-1 text-emerald-700 font-bold">🎯 Option Trader</a>
                     <a href="{{ route('trading-journal.index') }}" class="block py-1 text-indigo-600 font-bold">⚡ Live Trade &amp; Journal</a>
@@ -625,6 +638,7 @@
                     <a href="{{ route('nifty.option.trader') }}" class="block py-1 text-emerald-700 font-bold">🎯 NIFTY Option Trader (0Click Desk)</a>
                     <a href="{{ route('order-flow-depth.index') }}" class="block py-1 text-amber-700 font-semibold">30-Depth Radar</a>
                     <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
+                    <a href="{{ route('nifty.future.flow.chart') }}" class="block py-1 text-sky-700 font-bold">🕯️ Future Flow Lab</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>
                     <a href="{{ route('nifty.weightage.monitor') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Nifty 50 Weightage</a>
                     <a href="{{ route('options.breadth.monitor') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Options Greek Breadth</a>
