@@ -1541,6 +1541,8 @@
         glyphPrimitive.setBars(enrichedBars);
         if (fit) chart.timeScale().fitContent();
     }
+
+    function setLiveBadge(mode, text) {
         const el = document.getElementById('ff-live-badge');
         if (!el) return;
         el.textContent = text;
