@@ -53,12 +53,13 @@
                 </select>
             </div>
 
-            <!-- Top-N Delta Setting (Top 3 or Top 5) -->
+            <!-- Top-N Setting (Top 3, Top 5, Top 10) -->
             <div class="flex items-center gap-1">
-                <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase">Top-N Δ</label>
+                <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase">Top-N</label>
                 <select id="ff-topn-select" onchange="onTopNChange(this.value)" class="bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-0.5 text-xs font-mono font-bold text-emerald-300 focus:outline-none">
-                    <option value="3" selected>Top 3 (±)</option>
-                    <option value="5">Top 5 (±)</option>
+                    <option value="3">Top 3 (±)</option>
+                    <option value="5" selected>Top 5 (±)</option>
+                    <option value="10">Top 10 (±)</option>
                 </select>
             </div>
 
@@ -87,6 +88,9 @@
         <div class="flex items-center gap-2">
             <span id="ff-db-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB Saved</span>
             <span id="ff-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Ready</span>
+            <button id="ff-inspector-toggle-btn" type="button" onclick="toggleRightInspector()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold cursor-pointer">
+                Panel: OFF
+            </button>
             <button type="button" onclick="toggleLegendDrawer()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold cursor-pointer">
                 Guide
             </button>
@@ -125,11 +129,11 @@
         </button>
     </div>
 
-    <!-- ── MAIN WORKSPACE: WIDE CHART (10/12) + SLIM RIGHT INSPECTOR (2/12) ── -->
+    <!-- ── MAIN WORKSPACE: FULL-WIDTH CHART BY DEFAULT (12/12), TOGGLES TO 9/3 WHEN PANEL IS ON ── -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-1.5">
 
         <!-- CHART (NO GRID LINES) -->
-        <div class="lg:col-span-9 bg-[#0b0e14] border border-slate-800 rounded-lg p-1.5 flex flex-col relative">
+        <div id="ff-chart-col" class="lg:col-span-12 bg-[#0b0e14] border border-slate-800 rounded-lg p-1.5 flex flex-col relative">
             <div class="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-1 border-b border-slate-800/70 text-[11px]">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-black text-white">NIFTY FUTURES (5M)</span>
@@ -164,8 +168,8 @@
             </div>
         </div>
 
-        <!-- RIGHT BAR: SELECTED CANDLE DETAILS (LARGER READABLE FONTS) -->
-        <div class="lg:col-span-3 bg-[#111622] border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs overflow-y-auto" style="max-height: calc(100vh - 135px);">
+        <!-- RIGHT BAR: SELECTED CANDLE DETAILS (HIDDEN BY DEFAULT) -->
+        <div id="ff-right-panel" class="hidden lg:col-span-3 bg-[#111622] border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs overflow-y-auto" style="max-height: calc(100vh - 135px);">
             <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <div>
                     <div class="text-[10px] font-black tracking-wider text-slate-400 uppercase">Selected Candle</div>
@@ -267,8 +271,9 @@
     let selectedDate = @json($selectedDate);
     let selectedExpiry = @json($selectedExpiry);
     let activeConcept = 1;
-    let topNSetting = Number(localStorage.getItem('ff_topn_setting') || 3);
-    if (topNSetting !== 3 && topNSetting !== 5) topNSetting = 3;
+    let topNSetting = Number(localStorage.getItem('ff_topn_setting') || 5);
+    if (![3, 5, 10].includes(topNSetting)) topNSetting = 5;
+    let isRightPanelOpen = false;
 
     let lockedBarTime = null;
     let chart = null;
@@ -354,8 +359,31 @@
         if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
     };
 
+    window.toggleRightInspector = function() {
+        isRightPanelOpen = !isRightPanelOpen;
+        const panel = document.getElementById('ff-right-panel');
+        const chartCol = document.getElementById('ff-chart-col');
+        const btn = document.getElementById('ff-inspector-toggle-btn');
+        if (panel && chartCol) {
+            panel.classList.toggle('hidden', !isRightPanelOpen);
+            chartCol.classList.toggle('lg:col-span-12', !isRightPanelOpen);
+            chartCol.classList.toggle('lg:col-span-9', isRightPanelOpen);
+        }
+        if (btn) {
+            btn.textContent = isRightPanelOpen ? 'Panel: ON' : 'Panel: OFF';
+            btn.className = isRightPanelOpen
+                ? 'px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/60 text-sky-200 text-[11px] font-bold cursor-pointer'
+                : 'px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold cursor-pointer';
+        }
+        setTimeout(() => {
+            const container = document.getElementById('ff-chart-container');
+            if (chart && container) chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+        }, 50);
+    };
+
     window.onTopNChange = function(val) {
-        topNSetting = Number(val) === 5 ? 5 : 3;
+        const n = Number(val);
+        topNSetting = [3, 5, 10].includes(n) ? n : 5;
         localStorage.setItem('ff_topn_setting', String(topNSetting));
         document.getElementById('ins-topn-label').textContent = String(topNSetting);
         if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
@@ -385,62 +413,127 @@
         return Math.max(min, Math.min(max, val));
     }
 
-    // Strict Ultra-Rare Tiering: Max 2 Diamonds, 3 Golds, 4 Silvers per session (with 5-bar cooldown)
+    // Strict High-Accuracy Tiering:
+    // - Diamond: |netDelta| >= 75,000 + Top-10 Δ + Directional Option/OI/Strike/Structure/Clip + Clean Launch (Max 2/day)
+    // - Gold:    |netDelta| >= 50,000 (50k-74k+) + Top-10 Δ + Directional Option/OI/Structure (Max 3/day)
+    // - Silver:  |netDelta| >= 40,000 (40k-50k+) + Top-10 Δ + Directional Option/OI/Clean Launch (Max 4/day)
     function applyStrictSessionTiers(bars, decByTime = {}) {
         let diamondCount = 0;
         let goldCount = 0;
         let silverCount = 0;
         let lastMedalIdx = -99;
 
+        const clips = bars.map(b => Number(b.avgClipQty || 0)).filter(v => v > 0).sort((a, b) => a - b);
+        const medianClip = clips.length ? clips[Math.floor(clips.length / 2)] : 0;
+
         for (let i = 0; i < bars.length; i++) {
             const b = bars[i];
+            const prev = i > 0 ? bars[i - 1] : null;
             const dec = decByTime[b.timeStr] || null;
             b.tier = 'STANDARD';
 
-            if (i - lastMedalIdx < 5) continue; // prevent consecutive medal spam
+            if (i - lastMedalIdx < 5) continue; // 5-bar (25 min) cooldown between medals
+
+            const absDelta = Math.abs(b.netDelta || 0);
+            if (absDelta < 40000) continue; // Minimum 40k Net Delta required for any medal
 
             const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
             const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
-            const oiMatch = (optBull && b.diffPct >= 28) || (!optBull && b.diffPct <= -28);
-            const isCleanLaunch = optBull
+            const deltaMatchesDir = optBull ? (b.netDelta >= 40000) : (b.netDelta <= -40000);
+            const isTop10Delta = optBull
+                ? (b.posDeltaRank !== null && b.posDeltaRank <= 10)
+                : (b.negDeltaRank !== null && b.negDeltaRank <= 10);
+
+            if (!deltaMatchesDir || !isTop10Delta) continue;
+
+            // Directional OI Skew alignment
+            const oiMatch = (optBull && b.diffPct >= 22) || (!optBull && b.diffPct <= -22);
+            const strongOiMatch = (optBull && b.diffPct >= 28) || (!optBull && b.diffPct <= -28);
+
+            // Directional Price & Breakout Launch
+            const isCleanCandle = optBull
                 ? (b.isPriceUp && b.lowerWick <= b.span * 0.35)
                 : (!b.isPriceUp && b.upperWick <= b.span * 0.35);
-            const hasStrongFlow = (b.ratio >= 1.65 && Math.abs(b.netDelta) >= 25000) || (b.posDeltaRank && b.posDeltaRank <= 2) || (b.negDeltaRank && b.negDeltaRank <= 2);
-            const hasStructure = b.situation.includes('ABSORPTION') || b.situation.includes('COILING') || (b.topVolZones?.length > 0) || (b.icebergBuy > 0 || b.icebergSell > 0);
+            const isBreakoutFollow = !prev || (optBull ? (b.close >= prev.close) : (b.close <= prev.close));
+            const isCleanLaunch = isCleanCandle && isBreakoutFollow;
+
+            // Directional Structure (Iceberg, Top-10 Accum Zone, Situation)
+            const hasDirIceberg = optBull ? (b.icebergBuy > 0) : (b.icebergSell > 0);
+            const hasDirAccum = Array.isArray(b.topVolZones) && b.topVolZones.some(z => optBull ? z.side === 'BID' : z.side === 'ASK');
+            const hasDirSituation = optBull
+                ? (b.situation === 'BULL_ABSORPTION' || b.situation === 'FAILED_BEAR_ABSORPTION' || b.situation === 'BULL_VOLUME_COILING' || b.situation === 'BEAR_FAIL')
+                : (b.situation === 'BEAR_ABSORPTION' || b.situation === 'FAILED_BULL_ABSORPTION' || b.situation === 'BEAR_VOLUME_COILING' || b.situation === 'BULL_FAIL');
+            const hasDirStructure = hasDirIceberg || hasDirAccum || hasDirSituation;
+
+            // Directional Strike Buildup Support (PE SB / CE SC for Bull; CE SB / PE SC for Bear)
+            const hasStrikeSupport = Array.isArray(b.topStrikes) && b.topStrikes.some(st => {
+                const ot = String(st.option_type || '').toUpperCase();
+                const bt = String(st.buildup_type || '').toUpperCase();
+                return optBull
+                    ? ((ot === 'PE' && bt === 'SB') || (ot === 'CE' && (bt === 'SC' || bt === 'LU')))
+                    : ((ot === 'CE' && bt === 'SB') || (ot === 'PE' && (bt === 'SC' || bt === 'LU')));
+            });
+
+            // Institutional Clip Size check (when clip telemetry is present)
+            const hasClipOk = (medianClip === 0 || b.avgClipQty === 0 || b.avgClipQty >= medianClip * 0.95);
             const isDecElite = dec && dec.action && dec.action !== 'NONE' && dec.action !== 'WAIT' && String(dec.tier || '').toUpperCase().includes('ELITE');
 
-            if (diamondCount < 2 && ((isDecElite && hasStrongFlow) || (domOptWt >= 76 && oiMatch && hasStrongFlow && hasStructure && isCleanLaunch))) {
+            // 💎 DIAMOND: >= 75,000 Net Delta + Top-10 Δ + Strong Option/OI + Directional Structure/Strike + Clean Launch + Clip
+            if (diamondCount < 2 && absDelta >= 75000 && ((isDecElite && isCleanLaunch) || (domOptWt >= 74 && strongOiMatch && (hasDirStructure || hasStrikeSupport) && isCleanLaunch && hasClipOk))) {
                 b.tier = 'DIAMOND';
                 diamondCount++;
                 lastMedalIdx = i;
-            } else if (goldCount < 3 && ((domOptWt >= 73 && oiMatch && (hasStrongFlow || hasStructure)) || (dec && String(dec.tier || '').toUpperCase().includes('HIGH') && hasStructure))) {
+            }
+            // 🥇 GOLD: 50,000 - 74,999+ Net Delta + Top-10 Δ + Option/OI + (Structure or Strike Support) + Clean Launch
+            else if (goldCount < 3 && absDelta >= 50000 && domOptWt >= 70 && oiMatch && (hasDirStructure || hasStrikeSupport) && isCleanLaunch) {
                 b.tier = 'GOLD';
                 goldCount++;
                 lastMedalIdx = i;
-            } else if (silverCount < 4 && (domOptWt >= 71 && Math.abs(b.diffPct) >= 22 && hasStructure && isCleanLaunch)) {
+            }
+            // 🥈 SILVER: 40,000 - 49,999+ Net Delta + Top-10 Δ + Option/OI + Clean Launch
+            else if (silverCount < 4 && absDelta >= 40000 && domOptWt >= 68 && oiMatch && isCleanLaunch) {
                 b.tier = 'SILVER';
                 silverCount++;
                 lastMedalIdx = i;
             }
         }
     }
+    // Recompute chronological (no-lookahead) Top-N Positive & Negative Delta AND Top-N Buy/Sell Iceberg ranks up to each bar
     function computeRunningDeltaRanks(bars) {
         const posSoFar = [];
         const negSoFar = [];
+        const iceBuySoFar = [];
+        const iceSellSoFar = [];
         for (let i = 0; i < bars.length; i++) {
             const b = bars[i];
             b.posDeltaRank = null;
             b.negDeltaRank = null;
+            b.posIcebergRank = null;
+            b.negIcebergRank = null;
+
             if (b.netDelta > 0) {
                 posSoFar.push(b.netDelta);
                 posSoFar.sort((a, x) => x - a);
                 const rank = posSoFar.indexOf(b.netDelta) + 1;
-                if (rank >= 1 && rank <= 5) b.posDeltaRank = rank;
+                if (rank >= 1 && rank <= 10) b.posDeltaRank = rank;
             } else if (b.netDelta < 0) {
                 negSoFar.push(b.netDelta);
-                negSoFar.sort((a, x) => a - x); // most negative first
+                negSoFar.sort((a, x) => a - x);
                 const rank = negSoFar.indexOf(b.netDelta) + 1;
-                if (rank >= 1 && rank <= 5) b.negDeltaRank = rank;
+                if (rank >= 1 && rank <= 10) b.negDeltaRank = rank;
+            }
+
+            if (b.icebergBuy > 0) {
+                iceBuySoFar.push(b.icebergBuy);
+                iceBuySoFar.sort((a, x) => x - a);
+                const rank = iceBuySoFar.indexOf(b.icebergBuy) + 1;
+                if (rank >= 1 && rank <= 10) b.posIcebergRank = rank;
+            }
+            if (b.icebergSell > 0) {
+                iceSellSoFar.push(b.icebergSell);
+                iceSellSoFar.sort((a, x) => x - a);
+                const rank = iceSellSoFar.indexOf(b.icebergSell) + 1;
+                if (rank >= 1 && rank <= 10) b.negIcebergRank = rank;
             }
         }
     }
@@ -584,27 +677,52 @@
                                     }
                                 }
 
-                                // ── ON-BAR OPTION MEDALS (TOP) & RUNNING TOP-N ±DELTA + ICEBERG (BOTTOM) ──
+                                // ── ON-BAR OPTION MEDALS & TOP-N BUY/SELL ICEBERGS (TOP) + TOP-N ±DELTA (BOTTOM) ──
                                 if (showLabels) {
                                     const isOptionMedal = (b.tier === 'DIAMOND' || b.tier === 'GOLD' || b.tier === 'SILVER');
-                                    const hasIceberg = (b.icebergBuy > 0 || b.icebergSell > 0);
-                                    if (isOptionMedal || hasIceberg) {
-                                        const tierIcon = b.tier === 'DIAMOND' ? '💎' : (b.tier === 'GOLD' ? '🥇' : (b.tier === 'SILVER' ? '🥈' : ''));
-                                        const iceIcon = hasIceberg ? `🧊${b.icebergBuy > b.icebergSell ? 'B' : 'S'}` : '';
-                                        const topStrike = isOptionMedal ? b.topStrikes?.[0] : null;
-                                        const strikeTag = topStrike ? `${topStrike.strike}${topStrike.option_type} ${topStrike.buildup_type || ''}` : '';
-                                        const topLabel = [tierIcon, strikeTag, iceIcon].filter(Boolean).join(' ').trim();
-                                        const badgeY = topY - 10 * vR;
+                                    const isTopBuyIce = (b.icebergBuy > 0 && b.posIcebergRank && b.posIcebergRank <= topNSetting);
+                                    const isTopSellIce = (b.icebergSell > 0 && b.negIcebergRank && b.negIcebergRank <= topNSetting);
+                                    const hasTopIceberg = isTopBuyIce || isTopSellIce;
 
-                                        ctx.font = `bold ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
-                                        const tw = ctx.measureText(topLabel).width + 6 * hR;
+                                    let nextTopY = topY - 11 * vR;
+
+                                    // 1. Supply/Demand Colored Iceberg Count Pill (Green for Buy Demand, Red for Sell Supply)
+                                    if (hasTopIceberg) {
+                                        const isBuyDom = isTopBuyIce && (!isTopSellIce || b.icebergBuy >= b.icebergSell);
+                                        const iceLabel = (isTopBuyIce && isTopSellIce)
+                                            ? `🧊${b.icebergBuy}B/${b.icebergSell}S`
+                                            : (isTopBuyIce ? `🧊${b.icebergBuy}B` : `🧊${b.icebergSell}S`);
+
+                                        ctx.font = `900 ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+                                        const iw = ctx.measureText(iceLabel).width + 7 * hR;
+                                        const ih = 14 * vR;
+                                        ctx.fillStyle = isBuyDom ? 'rgba(6, 78, 59, 0.94)' : 'rgba(136, 19, 55, 0.94)';
+                                        ctx.strokeStyle = isBuyDom ? '#10b981' : '#fb7185';
+                                        ctx.lineWidth = 1.3 * scale;
+                                        ctx.fillRect(cx - iw / 2, nextTopY - ih / 2, iw, ih);
+                                        ctx.strokeRect(cx - iw / 2, nextTopY - ih / 2, iw, ih);
+                                        ctx.fillStyle = isBuyDom ? '#a7f3d0' : '#fecdd3';
+                                        ctx.fillText(iceLabel, cx, nextTopY);
+                                        nextTopY -= 16 * vR;
+                                    }
+
+                                    // 2. Option Medal Pill (Diamond / Gold / Silver)
+                                    if (isOptionMedal) {
+                                        const tierIcon = b.tier === 'DIAMOND' ? '💎' : (b.tier === 'GOLD' ? '🥇' : '🥈');
+                                        const topStrike = b.topStrikes?.[0];
+                                        const strikeTag = topStrike ? `${topStrike.strike}${topStrike.option_type} ${topStrike.buildup_type || ''}` : '';
+                                        const topLabel = `${tierIcon} ${strikeTag}`.trim();
+
+                                        ctx.font = `bold ${Math.round(9 * scale)}px ui-monospace, monospace`;
+                                        const tw = ctx.measureText(topLabel).width + 7 * hR;
+                                        const th = 13 * vR;
                                         ctx.fillStyle = 'rgba(11, 14, 20, 0.92)';
-                                        ctx.strokeStyle = b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : (hasIceberg ? '#38bdf8' : '#cbd5e1'));
-                                        ctx.lineWidth = 1.2 * scale;
-                                        ctx.fillRect(cx - tw / 2, badgeY - 6 * vR, tw, 12 * vR);
-                                        ctx.strokeRect(cx - tw / 2, badgeY - 6 * vR, tw, 12 * vR);
+                                        ctx.strokeStyle = b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : '#cbd5e1');
+                                        ctx.lineWidth = 1.3 * scale;
+                                        ctx.fillRect(cx - tw / 2, nextTopY - th / 2, tw, th);
+                                        ctx.strokeRect(cx - tw / 2, nextTopY - th / 2, tw, th);
                                         ctx.fillStyle = '#f8fafc';
-                                        ctx.fillText(topLabel, cx, badgeY);
+                                        ctx.fillText(topLabel, cx, nextTopY);
                                     }
 
                                     // Running Top-N Positive (Green) or Negative (Red) Delta generated so far (Larger Readable Font)
@@ -1092,12 +1210,23 @@
 
         computeRunningDeltaRanks(bars);
         applyStrictSessionTiers(bars, decByTime);
-        for (const b of bars) {
-            if ((b.posDeltaRank && b.posDeltaRank <= 3) || (b.negDeltaRank && b.negDeltaRank <= 3)) {
-                b.activityWidthMult = Number(clamp(b.activityWidthMult + 0.14, 0.46, 1.40).toFixed(2));
-            }
-        }
+        recomputeActivityWidths(bars);
         return bars;
+    }
+
+    function recomputeActivityWidths(bars) {
+        const clips = bars.map(b => Number(b.avgClipQty || 0)).filter(v => v > 0).sort((a, b) => a - b);
+        const medianClip = clips.length ? clips[Math.floor(clips.length / 2)] : 0;
+        for (const b of bars) {
+            let mult = 0.44;
+            if (b.topVolZones && b.topVolZones.length > 0) mult += 0.45;
+            if (b.icebergBuy > 0 || b.icebergSell > 0 || b.isStealthSlicing) mult += 0.34;
+            if (b.isHighVol || (b.volRank && b.volRank <= 3)) mult += 0.28;
+            if ((b.posDeltaRank && b.posDeltaRank <= 3) || (b.negDeltaRank && b.negDeltaRank <= 3)) mult += 0.22;
+            if ((medianClip > 0 && b.avgClipQty >= medianClip * 1.35) || (b.situation && b.situation.includes('ABSORPTION'))) mult += 0.20;
+            if (b.tier && b.tier !== 'STANDARD') mult += 0.16;
+            b.activityWidthMult = Number(clamp(mult, 0.42, 1.45).toFixed(2));
+        }
     }
 
     function mapDbRowsToBars(rows) {
@@ -1129,6 +1258,7 @@
         }));
         computeRunningDeltaRanks(bars);
         applyStrictSessionTiers(bars);
+        recomputeActivityWidths(bars);
         return bars;
     }
 
@@ -1311,8 +1441,8 @@
         try {
             if (!forceRecompute) {
                 const storedRes = await fetch(`/api/future-flow-chart/stored?date=${encodeURIComponent(selectedDate)}&expiry=${encodeURIComponent(selectedExpiry)}`).then(r => r.json()).catch(() => null);
-                // Use DB cache only if it already has the latest execution/iceberg/top-vol-zone schema populated
-                const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => c.activity_width_mult !== undefined && c.avg_clip_qty !== undefined && (c.top_strikes_json !== null || c.opt_up_wt !== null));
+                // Use DB cache only if it already has computed activity widths / execution data
+                const hasNewSchemaData = storedRes?.success && storedRes.candles?.length > 0 && storedRes.candles.some(c => Number(c.activity_width_mult || 1.0) !== 1.0 || Number(c.avg_clip_qty || 0) > 0);
                 if (hasNewSchemaData) {
                     enrichedBars = mapDbRowsToBars(storedRes.candles);
                     baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
