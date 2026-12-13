@@ -304,6 +304,7 @@
     let baseSeries = null;
     let prevVwapSeries = null;
     let currVwapSeries = null;
+    let contVwapSeries = null;
     let glyphPrimitive = null;
     let enrichedBars = [];
     let prevDayBars = [];
@@ -1015,13 +1016,13 @@
         glyphPrimitive = new FutureFlowGlyphPrimitive();
         baseSeries.attachPrimitive(glyphPrimitive);
 
-        // Session-Resetting VWAP Lines (Prev Day & Current Day separate so no overnight jump line)
+        // 1. Intraday Session-Resetting VWAP (Fuchsia Solid - resets at 09:15 today)
         prevVwapSeries = chart.addLineSeries({
-            color: 'rgba(217, 70, 239, 0.72)',
-            lineWidth: 2,
+            color: 'rgba(217, 70, 239, 0.45)',
+            lineWidth: 1.5,
             priceLineVisible: false,
             lastValueVisible: false,
-            crosshairMarkerVisible: true,
+            crosshairMarkerVisible: false,
             title: 'Prev VWAP',
         });
         currVwapSeries = chart.addLineSeries({
@@ -1031,6 +1032,16 @@
             lastValueVisible: true,
             crosshairMarkerVisible: true,
             title: 'VWAP',
+        });
+        // 2. Continuous 2-Day VWAP (Cyan Dashed - continues from Yesterday through Today without resetting)
+        contVwapSeries = chart.addLineSeries({
+            color: '#06b6d4',
+            lineWidth: 2,
+            lineStyle: 2,
+            priceLineVisible: true,
+            lastValueVisible: true,
+            crosshairMarkerVisible: true,
+            title: 'VWAP-2D',
         });
 
         new ResizeObserver(() => {
@@ -1493,6 +1504,7 @@
         const v = !!visible;
         if (prevVwapSeries) prevVwapSeries.applyOptions({ visible: v });
         if (currVwapSeries) currVwapSeries.applyOptions({ visible: v });
+        if (contVwapSeries) contVwapSeries.applyOptions({ visible: v });
     };
 
     window.onDaysViewChange = function(val) {
@@ -1516,6 +1528,21 @@
         return bars;
     }
 
+    // Compute Continuous 2-Day VWAP (Yesterday + Today without resetting at 09:15 today)
+    function computeContinuous2dVwap(bars) {
+        let cumPv = 0;
+        let cumVol = 0;
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            const typical = (Number(b.high) + Number(b.low) + Number(b.close)) / 3;
+            const vol = Number(b.totalQty) > 0 ? Number(b.totalQty) : 1;
+            cumPv += typical * vol;
+            cumVol += vol;
+            b.contVwap = cumVol > 0 ? Number((cumPv / cumVol).toFixed(2)) : b.close;
+        }
+        return bars;
+    }
+
     function getPreviousTradingDate(dateStr) {
         const idx = Array.isArray(AVAILABLE_DATES) ? AVAILABLE_DATES.indexOf(dateStr) : -1;
         if (idx >= 0 && idx + 1 < AVAILABLE_DATES.length) {
@@ -1529,6 +1556,8 @@
             ? [...prevDayBars, ...currDayBars]
             : [...currDayBars];
 
+        computeContinuous2dVwap(enrichedBars);
+
         baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
         if (prevVwapSeries) {
             prevVwapSeries.setData((daysView === 2 && prevDayBars.length > 0)
@@ -1537,6 +1566,11 @@
         }
         if (currVwapSeries) {
             currVwapSeries.setData(currDayBars.map(b => ({ time: b.time, value: b.vwap })));
+        }
+        if (contVwapSeries) {
+            contVwapSeries.setData((daysView === 2 && prevDayBars.length > 0)
+                ? enrichedBars.map(b => ({ time: b.time, value: b.contVwap }))
+                : []);
         }
         glyphPrimitive.setBars(enrichedBars);
         if (fit) chart.timeScale().fitContent();
@@ -1703,9 +1737,14 @@
             }
 
             computeSessionVwap(currDayBars);
+            enrichedBars = (daysView === 2 && prevDayBars.length > 0) ? [...prevDayBars, ...currDayBars] : [...currDayBars];
+            computeContinuous2dVwap(enrichedBars);
             baseSeries.update({ time: bar.time, open: bar.open, high: bar.high, low: bar.low, close: bar.close });
             if (currVwapSeries && bar.vwap) {
                 currVwapSeries.update({ time: bar.time, value: bar.vwap });
+            }
+            if (contVwapSeries && daysView === 2 && prevDayBars.length > 0 && bar.contVwap) {
+                contVwapSeries.update({ time: bar.time, value: bar.contVwap });
             }
 
             const nowMs = Date.now();
