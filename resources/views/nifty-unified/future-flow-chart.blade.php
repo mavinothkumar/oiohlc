@@ -95,12 +95,28 @@
             </label>
 
             <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
+                <input id="ff-levels-toggle" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
+                <span class="text-amber-300 font-bold">Levels &amp; Magnets</span>
+            </label>
+
+            <div class="flex items-center gap-1 bg-[#0b0e14] border border-slate-800 rounded px-1.5 py-0.5" title="Minimum DOM-30 Block Qty to track as an Unfilled Resting Order Magnet">
+                <span class="text-[10px] text-slate-400">Mag≥</span>
+                <input id="ff-min-magnet" type="number" step="500" min="500" value="5000" onchange="onMinMagnetChange(this.value)" class="w-14 bg-transparent text-[11px] font-mono font-bold text-amber-300 focus:outline-none">
+            </div>
+
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
                 <input id="ff-bar-labels" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
                 <span>On-Bar Alerts &amp; Top-N Δ</span>
             </label>
         </div>
 
         <div class="flex items-center gap-2">
+            <button id="ff-stop-siren-btn" type="button" onclick="stopContinuousAlarm()" class="hidden px-2.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 border border-rose-300 text-white text-[11px] font-black animate-pulse cursor-pointer">
+                🔇 STOP ALARM
+            </button>
+            <button id="ff-alarm-toggle-btn" type="button" onclick="toggleAlarmEnabled()" class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer" title="Toggle Continuous Alarm for 85%+ Multi-Factor Signals">
+                🔔 Alarm: ON
+            </button>
             <span id="ff-live-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">📜 HISTORY</span>
             <span id="ff-db-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB Saved</span>
             <span id="ff-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Ready</span>
@@ -165,9 +181,26 @@
                         title="Toggle Dynamic Activity Width (scales candle width by Market Orders, Iceberg Reloads & Top-10 Accumulation)">
                         ↔ Activity Width: ON
                     </button>
+                    <span id="ff-wyckoff-pill" class="px-2 py-0.5 rounded border text-[10px] font-black bg-slate-900 border-slate-700 text-slate-300" title="Data-Driven Wyckoff Market Behaviour Regime (VWAP + CVD + Absorption/Coiling + Stock/Option Weight)">
+                        WYCKOFF: --
+                    </span>
+                    <span id="ff-stk-wt-pill" class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-slate-900 border-slate-700 text-slate-300" title="Nifty 50 Heavyweight Stock Breadth Weightage (Up% / Down%)">
+                        STK: --/--
+                    </span>
                 </div>
                 <div id="ff-hover-ohlc" class="font-mono text-[11px] text-slate-300 flex items-center gap-3 flex-wrap">
                     <span>Click any 5m candle to lock &amp; inspect details</span>
+                </div>
+            </div>
+
+            <!-- 85%+ HIGH-ACCURACY CONFLUENCE ALERT BANNER -->
+            <div id="ff-alert-banner" class="hidden mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="ff-alert-title" class="font-black tracking-wide">--</span>
+                    <span id="ff-alert-factors" class="font-mono text-[11px] text-slate-200">--</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="stopContinuousAlarm()" class="px-2 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-200 cursor-pointer">Acknowledge</button>
                 </div>
             </div>
 
@@ -242,6 +275,10 @@
                 <div class="flex justify-between font-mono text-xs">
                     <span class="text-slate-400">Opt Wt (U/D):</span>
                     <span id="ins-opt-wt" class="font-bold text-slate-100">--</span>
+                </div>
+                <div class="flex justify-between font-mono text-xs">
+                    <span class="text-slate-400">Stk Wt (U/D):</span>
+                    <span id="ins-stk-wt" class="font-bold text-slate-100">--</span>
                 </div>
                 <div class="flex justify-between font-mono text-xs">
                     <span class="text-slate-400">PCR / OI Wall:</span>
@@ -322,6 +359,15 @@
     let lastBidQty = 0;
     let lastAskQty = 0;
     let lastSyncedBucket = null;
+
+    // Key Levels, DOM-30 Magnets & 85%+ Continuous Alarm State
+    let minMagnetQty = Number(localStorage.getItem('ff_min_magnet') || 5000);
+    if (!minMagnetQty || minMagnetQty < 500) minMagnetQty = 5000;
+    let alarmEnabled = localStorage.getItem('ff_alarm_enabled') !== '0';
+    let sirenTimerId = null;
+    let lastAlertedBarTime = null;
+    let audioCtx = null;
+    let sessionLevels = { pdh: null, pdl: null, orh: null, orl: null, magnets: [] };
 
     const CONCEPT_META = {
         1: {
@@ -620,6 +666,62 @@
                             const hR = scope.horizontalPixelRatio;
                             const vR = scope.verticalPixelRatio;
                             const scale = Math.min(hR, vR);
+                            const showLevels = document.getElementById('ff-levels-toggle')?.checked ?? true;
+
+                            // ── DRAW PDH / PDL / 30m ORH / ORL & UNFILLED DOM-30 MAGNETS ──
+                            if (showLevels && sessionLevels) {
+                                ctx.save();
+                                const rightX = scope.bitmapSize.width - 8 * hR;
+                                const drawRefLine = (price, label, color, dash = [5 * scale, 4 * scale]) => {
+                                    if (!price) return;
+                                    const yc = self._series.priceToCoordinate(price);
+                                    if (yc === null) return;
+                                    const py = yc * vR;
+                                    ctx.strokeStyle = color;
+                                    ctx.lineWidth = 1.2 * scale;
+                                    ctx.setLineDash(dash);
+                                    ctx.beginPath();
+                                    ctx.moveTo(0, py);
+                                    ctx.lineTo(rightX, py);
+                                    ctx.stroke();
+                                    ctx.setLineDash([]);
+                                    ctx.font = `bold ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+                                    ctx.fillStyle = color;
+                                    ctx.textAlign = 'right';
+                                    ctx.textBaseline = 'bottom';
+                                    ctx.fillText(`${label} ${Number(price).toFixed(1)}`, rightX, py - 2 * vR);
+                                };
+                                drawRefLine(sessionLevels.pdh, 'PDH', 'rgba(251, 113, 133, 0.75)');
+                                drawRefLine(sessionLevels.pdl, 'PDL', 'rgba(52, 211, 153, 0.75)');
+                                drawRefLine(sessionLevels.orh, 'ORH', 'rgba(56, 189, 248, 0.72)', [3 * scale, 3 * scale]);
+                                drawRefLine(sessionLevels.orl, 'ORL', 'rgba(167, 139, 250, 0.72)', [3 * scale, 3 * scale]);
+
+                                // Unfilled DOM-30 Resting Order Magnets (extending forward from creation bar)
+                                if (Array.isArray(sessionLevels.magnets)) {
+                                    for (const mag of sessionLevels.magnets) {
+                                        const xStart = timeScale.timeToCoordinate(mag.time);
+                                        const yMag = self._series.priceToCoordinate(mag.price);
+                                        if (xStart === null || yMag === null) continue;
+                                        const mx = xStart * hR;
+                                        const my = yMag * vR;
+                                        const mColor = mag.side === 'BID' ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.85)';
+                                        ctx.strokeStyle = mColor;
+                                        ctx.lineWidth = 1.5 * scale;
+                                        ctx.setLineDash([2 * scale, 2 * scale]);
+                                        ctx.beginPath();
+                                        ctx.moveTo(mx, my);
+                                        ctx.lineTo(rightX, my);
+                                        ctx.stroke();
+                                        ctx.setLineDash([]);
+                                        ctx.font = `bold ${Math.round(9 * scale)}px ui-monospace, monospace`;
+                                        ctx.fillStyle = mColor;
+                                        ctx.textAlign = 'right';
+                                        ctx.textBaseline = 'bottom';
+                                        ctx.fillText(`🧲${mag.side} ${fmtQty(mag.qty)} @ ${mag.price.toFixed(1)}`, rightX - 90 * hR, my - 2 * vR);
+                                    }
+                                }
+                                ctx.restore();
+                            }
 
                             let barSpacingPx = 12;
                             if (self._bars.length >= 2) {
@@ -1106,9 +1208,10 @@
         return items.slice(0, 4);
     }
 
-    function enrichCandles(rawCandles, of5mData, intelData, breadthData, toiData, decisionLogs, topVolData) {
+    function enrichCandles(rawCandles, of5mData, intelData, breadthData, toiData, decisionLogs, topVolData, futRes = null) {
         const buckets = of5mData?.buckets || [];
         const breadthByTime = breadthData?.breadth_by_time || {};
+        const stkBreadthByTime = futRes?.breadth_by_time || {};
         const toiMatrix = toiData?.matrix || null;
 
         // Combine ASK and BID top traded volume prints for chronological Top-10 calculation
@@ -1196,11 +1299,14 @@
                 .map((p, idx) => ({ ...p, rank: idx + 1 }));
             const topVolZones = printsSoFar.filter(p => p.hhmm >= tStr && p.hhmm < nextBarTStr);
 
-            // Option Chain / Breadth + Strike Buildups
+            // Option Chain / Breadth + Strike Buildups + Nifty 50 Stock Breadth
             const opt = breadthByTime[tStr] || null;
             const optUpWt = opt?.up_weight !== undefined ? Number(opt.up_weight) : null;
             const optDownWt = opt?.down_weight !== undefined ? Number(opt.down_weight) : null;
             const optVerdict = opt?.verdict || null;
+            const stk = stkBreadthByTime[tStr] || null;
+            const stkUpWt = stk?.up_weight !== undefined ? Number(stk.up_weight) : null;
+            const stkDownWt = stk?.down_weight !== undefined ? Number(stk.down_weight) : null;
             const pcr = opt?.greeks?.pcr ?? opt?.pcr ?? null;
             const diffPct = Number(opt?.diff_pct ?? opt?.oi_diff_pct ?? decByTime[tStr]?.oi_diff_pct ?? 0);
             const oiBias = diffPct > 10 ? 'BULL' : (diffPct < -10 ? 'BEAR' : 'NEUTRAL');
@@ -1273,8 +1379,8 @@
                 askBlockQty, askBlockPrice, bidBlockQty, bidBlockPrice,
                 icebergBuy, icebergSell, spoofCount, slicingCount, isStealthSlicing, activityWidthMult,
                 pcr, diffPct, oiBias, atmStrike,
-                optUpWt, optDownWt, optVerdict, topStrikes, topVolZones,
-                situation, topWickCause, botWickCause, bodyStory, tier: 'STANDARD', confluenceScore
+                optUpWt, optDownWt, optVerdict, stkUpWt, stkDownWt, topStrikes, topVolZones,
+                situation, topWickCause, botWickCause, bodyStory, tier: 'STANDARD', confluenceScore, sweepTag: null
             };
         });
 
@@ -1432,6 +1538,9 @@
         document.getElementById('ins-opt-wt').textContent = (b.optUpWt !== null && b.optDownWt !== null)
             ? `${b.optUpWt.toFixed(0)}% / ${b.optDownWt.toFixed(0)}%`
             : '--';
+        document.getElementById('ins-stk-wt').textContent = (b.stkUpWt !== null && b.stkDownWt !== null)
+            ? `${b.stkUpWt.toFixed(0)}% / ${b.stkDownWt.toFixed(0)}%`
+            : '--';
         document.getElementById('ins-pcr-oi').textContent = `${b.pcr !== null ? Number(b.pcr).toFixed(2) : '--'} • ${b.oiBias}`;
         document.getElementById('ins-opt-verdict').textContent = b.optVerdict || 'Balanced Options';
 
@@ -1500,7 +1609,199 @@
         if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
     };
 
-    window.toggleVwapVisibility = function(visible) {
+    window.onMinMagnetChange = function(val) {
+        const n = Number(val);
+        minMagnetQty = (!isNaN(n) && n >= 500) ? n : 5000;
+        localStorage.setItem('ff_min_magnet', String(minMagnetQty));
+        computeSessionLevelsAndMagnets(prevDayBars, currDayBars);
+        redrawActiveConcept();
+    };
+
+    window.toggleAlarmEnabled = function() {
+        alarmEnabled = !alarmEnabled;
+        localStorage.setItem('ff_alarm_enabled', alarmEnabled ? '1' : '0');
+        const btn = document.getElementById('ff-alarm-toggle-btn');
+        if (btn) {
+            btn.textContent = alarmEnabled ? '🔔 Alarm: ON' : '🔕 Alarm: OFF';
+            btn.className = alarmEnabled
+                ? 'px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer'
+                : 'px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 text-[11px] font-bold cursor-pointer';
+        }
+        if (!alarmEnabled) stopContinuousAlarm();
+    };
+
+    function playAlarmChime() {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            [880, 1174.66, 1567.98].forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.14 + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.14);
+                osc.stop(now + idx * 0.14 + 0.26);
+            });
+        } catch (e) {}
+    }
+
+    window.startContinuousAlarm = function() {
+        if (!alarmEnabled) return;
+        document.getElementById('ff-stop-siren-btn')?.classList.remove('hidden');
+        if (sirenTimerId) return;
+        playAlarmChime();
+        sirenTimerId = setInterval(() => {
+            if (alarmEnabled) playAlarmChime();
+            else stopContinuousAlarm();
+        }, 3000);
+    };
+
+    window.stopContinuousAlarm = function() {
+        if (sirenTimerId) {
+            clearInterval(sirenTimerId);
+            sirenTimerId = null;
+        }
+        document.getElementById('ff-stop-siren-btn')?.classList.add('hidden');
+    };
+
+    function computeSessionLevelsAndMagnets(prevBars, currBars) {
+        let pdh = null, pdl = null, orh = null, orl = null;
+        if (Array.isArray(prevBars) && prevBars.length > 0) {
+            pdh = Math.max(...prevBars.map(b => b.high));
+            pdl = Math.min(...prevBars.map(b => b.low));
+        }
+        const orBars = Array.isArray(currBars) ? currBars.filter(b => b.timeStr >= '09:15' && b.timeStr <= '09:40') : [];
+        if (orBars.length > 0) {
+            orh = Math.max(...orBars.map(b => b.high));
+            orl = Math.min(...orBars.map(b => b.low));
+        }
+
+        // Track Unfilled DOM-30 Resting Order Magnets (unconsumed by any subsequent bar)
+        const magnets = [];
+        for (let i = 0; i < currBars.length; i++) {
+            const b = currBars[i];
+            b.sweepTag = null;
+            if (pdh && b.high > pdh && b.close < pdh && (b.netDelta < 0 || b.icebergSell > 0 || b.situation.includes('BEAR'))) b.sweepTag = 'BSL PDH';
+            else if (pdl && b.low < pdl && b.close > pdl && (b.netDelta > 0 || b.icebergBuy > 0 || b.situation.includes('BULL'))) b.sweepTag = 'SSL PDL';
+            else if (orh && b.timeStr > '09:40' && b.high > orh && b.close < orh && b.netDelta < 0) b.sweepTag = 'BSL ORH';
+            else if (orl && b.timeStr > '09:40' && b.low < orl && b.close > orl && b.netDelta > 0) b.sweepTag = 'SSL ORL';
+
+            if (b.askBlockQty >= minMagnetQty && b.askBlockPrice > 0) {
+                const consumed = currBars.slice(i + 1).some(nb => nb.high >= b.askBlockPrice);
+                if (!consumed) magnets.push({ time: b.time, price: b.askBlockPrice, qty: b.askBlockQty, side: 'ASK' });
+            }
+            if (b.bidBlockQty >= minMagnetQty && b.bidBlockPrice > 0) {
+                const consumed = currBars.slice(i + 1).some(nb => nb.low <= b.bidBlockPrice);
+                if (!consumed) magnets.push({ time: b.time, price: b.bidBlockPrice, qty: b.bidBlockQty, side: 'BID' });
+            }
+        }
+
+        // Deduplicate close prices and keep top 6 largest unfilled magnets
+        magnets.sort((a, x) => x.qty - a.qty);
+        const dedup = [];
+        for (const m of magnets) {
+            if (!dedup.some(d => Math.abs(d.price - m.price) <= 5 && d.side === m.side)) {
+                dedup.push(m);
+                if (dedup.length >= 6) break;
+            }
+        }
+        sessionLevels = { pdh, pdl, orh, orl, magnets: dedup };
+    }
+
+    function computeWyckoffRegime(currBars) {
+        const pill = document.getElementById('ff-wyckoff-pill');
+        const stkPill = document.getElementById('ff-stk-wt-pill');
+        if (!pill || !currBars || currBars.length === 0) return;
+
+        const latest = currBars[currBars.length - 1];
+        if (stkPill) {
+            if (latest.stkUpWt !== null && latest.stkDownWt !== null) {
+                stkPill.textContent = `STK: ${Math.round(latest.stkUpWt)}% / ${Math.round(latest.stkDownWt)}%`;
+                stkPill.className = `px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${latest.stkUpWt >= 60 ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300' : (latest.stkDownWt >= 60 ? 'bg-rose-950/80 border-rose-500/50 text-rose-300' : 'bg-slate-900 border-slate-700 text-slate-300')}`;
+            } else {
+                stkPill.textContent = 'STK: --/--';
+            }
+        }
+
+        const recent = currBars.slice(-4);
+        const avgSpan = recent.reduce((s, x) => s + x.span, 0) / recent.length;
+        const spans = currBars.map(x => x.span).sort((a, b) => a - b);
+        const medSpan = spans.length ? spans[Math.floor(spans.length / 2)] : avgSpan;
+        const aboveVwap = latest.vwap ? latest.close >= latest.vwap : true;
+        const cvdSlope = recent.length >= 2 ? (recent[recent.length - 1].runningCvd - recent[0].runningCvd) : latest.netDelta;
+        const hasBullAbs = recent.some(x => x.situation === 'BULL_ABSORPTION' || x.situation === 'BULL_VOLUME_COILING' || x.icebergBuy >= 2);
+        const hasBearAbs = recent.some(x => x.situation === 'BEAR_ABSORPTION' || x.situation === 'BEAR_VOLUME_COILING' || x.icebergSell >= 2);
+
+        let regime = 'CONSOLIDATION';
+        let cls = 'bg-slate-900 border-slate-700 text-slate-300';
+
+        if (avgSpan <= medSpan * 0.65 && (hasBullAbs || hasBearAbs)) {
+            regime = 'SQUEEZE / COILING';
+            cls = 'bg-cyan-950/80 border-cyan-400/60 text-cyan-200';
+        } else if (aboveVwap && cvdSlope > 0 && (latest.stkUpWt ?? 50) >= 55 && (latest.optUpWt ?? 50) >= 55) {
+            regime = hasBullAbs ? 'RE-ACCUMULATION' : 'BULL TREND';
+            cls = 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200';
+        } else if (!aboveVwap && cvdSlope < 0 && (latest.stkDownWt ?? 50) >= 55 && (latest.optDownWt ?? 50) >= 55) {
+            regime = hasBearAbs ? 'REDISTRIBUTION' : 'BEAR TREND';
+            cls = 'bg-rose-950/80 border-rose-400/60 text-rose-200';
+        } else if (!aboveVwap && (hasBullAbs || cvdSlope > 15000)) {
+            regime = 'ACCUMULATION';
+            cls = 'bg-teal-950/80 border-teal-400/60 text-teal-200';
+        } else if (aboveVwap && (hasBearAbs || cvdSlope < -15000)) {
+            regime = 'DISTRIBUTION';
+            cls = 'bg-amber-950/80 border-amber-400/60 text-amber-200';
+        }
+
+        pill.textContent = `WYCKOFF: ${regime}`;
+        pill.className = `px-2 py-0.5 rounded border text-[10px] font-black ${cls}`;
+    }
+
+    function evaluate85Confluence(currBars, triggerAlarmIfNew = false) {
+        const banner = document.getElementById('ff-alert-banner');
+        const titleEl = document.getElementById('ff-alert-title');
+        const factorsEl = document.getElementById('ff-alert-factors');
+        if (!banner || !currBars || currBars.length < 2) return;
+
+        // Evaluate latest closed bar (index length - 2) or active bar if strong
+        const b = currBars[currBars.length - 1];
+        const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
+        const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
+        const domStkWt = optBull ? (b.stkUpWt ?? 0) : (b.stkDownWt ?? 0);
+
+        const f1Delta = optBull ? (b.netDelta >= 40000 && b.ratio >= 1.50) : (b.netDelta <= -40000 && b.ratio >= 1.50);
+        const f2OptOi = domOptWt >= 68 && (optBull ? b.diffPct >= 20 : b.diffPct <= -20);
+        const f3Stk = (b.stkUpWt === null) ? true : (domStkWt >= 60);
+        const f4Vwap = b.vwap ? (optBull ? b.close >= b.vwap : b.close <= b.vwap) : true;
+        const f5Trigger = (b.tier === 'DIAMOND' || b.tier === 'GOLD' || !!b.sweepTag || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0) || b.situation.includes('ABSORPTION'));
+        const f6Launch = optBull ? (b.isPriceUp && b.lowerWick <= b.span * 0.35) : (!b.isPriceUp && b.upperWick <= b.span * 0.35);
+
+        const score = [f1Delta, f2OptOi, f3Stk, f4Vwap, f5Trigger, f6Launch].filter(Boolean).length;
+        if (score >= 5) {
+            const dir = optBull ? 'BULLISH 85%+ CONFLUENCE' : 'BEARISH 85%+ CONFLUENCE';
+            banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'}`;
+            titleEl.textContent = `${optBull ? '🟢' : '🔴'} ${dir} (${score}/6) @ ${b.timeStr} • ${b.close.toFixed(1)}`;
+            factorsEl.textContent = [
+                `Δ:${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (≥40k) ${f1Delta ? '✓' : '✗'}`,
+                `Opt:${domOptWt.toFixed(0)}% (≥68%) ${f2OptOi ? '✓' : '✗'}`,
+                `Stk:${domStkWt.toFixed(0)}% (≥60%) ${f3Stk ? '✓' : '✗'}`,
+                `VWAP:${f4Vwap ? 'Aligned ✓' : 'Opposed ✗'}`,
+                `Trig:${b.tier !== 'STANDARD' ? b.tier : (b.sweepTag || b.situation)} ${f5Trigger ? '✓' : '✗'}`,
+                `Launch:${f6Launch ? 'Clean ✓' : 'Wick ✗'}`
+            ].join(' | ');
+            banner.classList.remove('hidden');
+
+            if (triggerAlarmIfNew && selectedDate === TODAY_IST_STR && lastAlertedBarTime !== b.time) {
+                lastAlertedBarTime = b.time;
+                startContinuousAlarm();
+            }
+        }
+    }
         const v = !!visible;
         if (prevVwapSeries) prevVwapSeries.applyOptions({ visible: v });
         if (currVwapSeries) currVwapSeries.applyOptions({ visible: v });
@@ -1557,6 +1858,9 @@
             : [...currDayBars];
 
         computeContinuous2dVwap(enrichedBars);
+        computeSessionLevelsAndMagnets(prevDayBars, currDayBars);
+        computeWyckoffRegime(currDayBars);
+        evaluate85Confluence(currDayBars, false);
 
         baseSeries.setData(enrichedBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
         if (prevVwapSeries) {
@@ -1752,6 +2056,9 @@
                 lastWsDrawMs = nowMs;
                 computeRunningDeltaRanks(currDayBars);
                 recomputeActivityWidths(currDayBars);
+                computeSessionLevelsAndMagnets(prevDayBars, currDayBars);
+                computeWyckoffRegime(currDayBars);
+                evaluate85Confluence(currDayBars, true);
                 enrichedBars = (daysView === 2 && prevDayBars.length > 0) ? [...prevDayBars, ...currDayBars] : [...currDayBars];
                 glyphPrimitive.setBars(enrichedBars);
                 if (lockedBarTime === null || lockedBarTime === bar.time) {
@@ -1844,7 +2151,7 @@
         ]);
 
         const rawCandles = futRes?.candles || futRes?.nifty_candles || [];
-        const bars = computeSessionVwap(enrichCandles(rawCandles, ofRes, intelRes?.snapshot || null, optRes, toiRes, decRes?.logs || [], topVolRes));
+        const bars = computeSessionVwap(enrichCandles(rawCandles, ofRes, intelRes?.snapshot || null, optRes, toiRes, decRes?.logs || [], topVolRes, futRes));
         await persistBarsToDb(bars, dateStr);
         return { bars, fromDb: false };
     }
@@ -1917,6 +2224,15 @@
     document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('ff-topn-select').value = String(topNSetting);
         document.getElementById('ff-days-select').value = String(daysView);
+        const minMagEl = document.getElementById('ff-min-magnet');
+        if (minMagEl) minMagEl.value = String(minMagnetQty);
+        const alarmBtn = document.getElementById('ff-alarm-toggle-btn');
+        if (alarmBtn) {
+            alarmBtn.textContent = alarmEnabled ? '🔔 Alarm: ON' : '🔕 Alarm: OFF';
+            alarmBtn.className = alarmEnabled
+                ? 'px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer'
+                : 'px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 text-[11px] font-bold cursor-pointer';
+        }
         initChart();
         setConcept(1);
         await loadAllFutureFlowData(false);
