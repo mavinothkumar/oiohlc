@@ -225,6 +225,29 @@
                 </div>
             </div>
 
+            <!-- ALARM REASON POP-UP MODAL -->
+            <div id="ff-alarm-popup" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
+                <div id="ff-alarm-popup-card" class="w-full max-w-md bg-[#111622] border-2 border-emerald-400 rounded-xl shadow-2xl p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
+                        <div>
+                            <span id="ff-popup-badge" class="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-emerald-950 text-emerald-300 border border-emerald-500/50">LIVE ALARM</span>
+                            <h2 id="ff-popup-title" class="text-base font-black text-white mt-1">--</h2>
+                            <div id="ff-popup-subtitle" class="text-xs font-mono text-slate-300">--</div>
+                        </div>
+                        <button type="button" onclick="closeAlarmPopup(false)" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+                    </div>
+                    <div id="ff-popup-details" class="bg-[#0b0e14] border border-slate-800 rounded-lg p-3 space-y-1.5 font-mono text-xs text-slate-200"></div>
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" onclick="closeAlarmPopup(false)" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer">
+                            Keep Sound &amp; Hide
+                        </button>
+                        <button type="button" onclick="closeAlarmPopup(true)" class="px-3.5 py-1.5 rounded bg-rose-600 hover:bg-rose-500 border border-rose-300 text-xs font-black text-white cursor-pointer">
+                            🔇 Stop Alarm &amp; Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="relative w-full" style="height: calc(100vh - 175px); min-height: 560px;">
                 <div id="ff-chart-container" class="w-full h-full"></div>
                 <div id="ff-loading-overlay" class="hidden absolute inset-0 bg-[#0b0e14]/75 backdrop-blur-xs flex items-center justify-center z-20">
@@ -1827,12 +1850,38 @@
         }, 3000);
     };
 
+    window.showAlarmPopup = function({ badge, title, subtitle, detailsHtml, isBull }) {
+        const modal = document.getElementById('ff-alarm-popup');
+        const card = document.getElementById('ff-alarm-popup-card');
+        const badgeEl = document.getElementById('ff-popup-badge');
+        const titleEl = document.getElementById('ff-popup-title');
+        const subEl = document.getElementById('ff-popup-subtitle');
+        const detEl = document.getElementById('ff-popup-details');
+        if (!modal || !card) return;
+
+        card.className = `w-full max-w-md bg-[#111622] border-2 rounded-xl shadow-2xl p-4 space-y-3 ${isBull ? 'border-emerald-400' : 'border-rose-400'}`;
+        if (badgeEl) {
+            badgeEl.textContent = badge || 'LIVE ALARM';
+            badgeEl.className = `inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border ${isBull ? 'bg-emerald-950 text-emerald-300 border-emerald-500/50' : 'bg-rose-950 text-rose-300 border-rose-500/50'}`;
+        }
+        if (titleEl) titleEl.textContent = title || 'Signal Triggered';
+        if (subEl) subEl.textContent = subtitle || '';
+        if (detEl) detEl.innerHTML = detailsHtml || '';
+        modal.classList.remove('hidden');
+    };
+
+    window.closeAlarmPopup = function(stopSound = true) {
+        document.getElementById('ff-alarm-popup')?.classList.add('hidden');
+        if (stopSound) stopContinuousAlarm();
+    };
+
     window.stopContinuousAlarm = function() {
         if (sirenTimerId) {
             clearInterval(sirenTimerId);
             sirenTimerId = null;
         }
         document.getElementById('ff-stop-siren-btn')?.classList.add('hidden');
+        document.getElementById('ff-alarm-popup')?.classList.add('hidden');
     };
 
     function computeSessionLevelsAndMagnets(prevBars, currBars) {
@@ -2011,6 +2060,18 @@
 
             if (triggerAlarmIfNew && selectedDate === TODAY_IST_STR && lastAlertedBarTime !== b.time) {
                 lastAlertedBarTime = b.time;
+                showAlarmPopup({
+                    badge: `CONFLUENCE ALARM (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
+                    title: `${optBull ? '🟢' : '🔴'} ${dir}`,
+                    subtitle: `Time: ${b.timeStr} | Close: ${b.close.toFixed(1)} | Situation: ${b.situation.replace(/_/g, ' ')}`,
+                    detailsHtml: factors.map(f => `
+                        <div class="flex justify-between items-center gap-2">
+                            <span class="${f.ok ? 'text-emerald-300 font-bold' : 'text-slate-500'}">${f.ok ? '✓' : '✗'} ${f.label}</span>
+                            <span class="${f.ok ? 'text-white font-bold' : 'text-slate-500'}">${f.val}</span>
+                        </div>
+                    `).join(''),
+                    isBull: optBull,
+                });
                 startContinuousAlarm();
             }
         } else {
@@ -2047,6 +2108,19 @@
             banner.classList.remove('hidden');
         }
         if (triggerAlarm && selectedDate === TODAY_IST_STR) {
+            showAlarmPopup({
+                badge: `TOP-${topNSetting} DELTA ENTRY ALARM`,
+                title: `${isPosEntry ? '🟢 ▲' : '🔴 ▼'} #${rank} ${isPosEntry ? 'POSITIVE' : 'NEGATIVE'} DELTA SO FAR`,
+                subtitle: `Time: ${b.timeStr} | Close: ${b.close.toFixed(1)} | Situation: ${b.situation.replace(/_/g, ' ')}`,
+                detailsHtml: `
+                    <div class="flex justify-between"><span class="text-slate-400">Net Delta:</span><span class="${isPosEntry ? 'text-emerald-300' : 'text-rose-300'} font-black">${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Buy / Sell Qty:</span><span class="text-white">${fmtQty(b.buyQty)} / ${fmtQty(b.sellQty)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Iceberg B/S:</span><span class="text-cyan-300">${b.icebergBuy || 0}B / ${b.icebergSell || 0}S</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Opt Wt (U/D):</span><span class="text-amber-300">${b.optUpWt !== null ? `${b.optUpWt.toFixed(0)}% / ${b.optDownWt.toFixed(0)}%` : '--'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Stk Wt (U/D):</span><span class="text-sky-300">${(b.stkUpWt !== null && Number.isFinite(b.stkUpWt)) ? `${Math.round(b.stkUpWt)}% / ${Math.round(b.stkDownWt)}%` : '--'}</span></div>
+                `,
+                isBull: isPosEntry,
+            });
             startContinuousAlarm();
         }
     }
