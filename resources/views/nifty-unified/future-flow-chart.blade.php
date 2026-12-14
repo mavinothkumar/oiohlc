@@ -141,9 +141,13 @@
                             <input id="ff-bar-labels" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
                             <span>On-Bar Badges</span>
                         </label>
-                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-1">
+                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-1">
+                            <input id="ff-conf-alarm-toggle" type="checkbox" checked onchange="toggleConfluenceAlarm(this.checked)" class="accent-emerald-400 cursor-pointer">
+                            <span class="text-emerald-300 font-bold">Confluence Alarm</span>
+                        </label>
+                        <label class="col-span-2 flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-1">
                             <input id="ff-topn-alarm-toggle" type="checkbox" checked onchange="toggleTopNAlarm(this.checked)" class="accent-amber-400 cursor-pointer">
-                            <span class="text-amber-300 font-bold">Top-N Δ Alarm</span>
+                            <span class="text-amber-300 font-bold">Top-N Δ Entry Alarm</span>
                         </label>
                     </div>
 
@@ -254,39 +258,142 @@
                     <div id="ff-concept-legend" class="text-[10.5px] text-slate-300 space-y-1.5 leading-relaxed"></div>
                 </div>
 
-                <!-- Collapsible Alarm Factor Tuner Drawer -->
-                <div id="ff-alarm-settings-drawer" class="hidden absolute top-2 right-2 w-72 bg-[#111622]/95 border border-emerald-500/50 rounded-lg p-3 shadow-2xl z-30 space-y-2 text-xs">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-1">
-                        <span class="text-[11px] font-black text-emerald-300 uppercase">⚙ Alarm Factor Thresholds</span>
+                <!-- Collapsible Customizable Confluence & Alarm Factor Drawer -->
+                <div id="ff-alarm-settings-drawer" class="hidden absolute top-2 right-2 w-96 max-w-[95vw] bg-[#111622]/95 border border-emerald-500/50 rounded-lg p-3 shadow-2xl z-30 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                        <span class="text-[11px] font-black text-emerald-300 uppercase">⚙ Customizable Confluence &amp; Alarms</span>
                         <button type="button" onclick="toggleAlarmSettingsDrawer()" class="text-slate-400 hover:text-white text-xs font-bold cursor-pointer">✕</button>
                     </div>
-                    <div class="space-y-1.5 font-mono text-[11px]">
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-300">Min Confluence %</span>
-                            <input id="cfg-alarm-pct" type="number" min="50" max="100" step="5" value="85" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-emerald-300 text-right">
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                        <label class="flex items-center gap-1.5 bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-1 cursor-pointer">
+                            <input id="cfg-conf-enabled" type="checkbox" checked class="accent-emerald-400 cursor-pointer">
+                            <span class="text-emerald-300 font-bold">Confluence Alarm</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-1 cursor-pointer">
+                            <input id="cfg-topn-enabled" type="checkbox" checked class="accent-amber-400 cursor-pointer">
+                            <span class="text-amber-300 font-bold">Top-N Δ Alarm</span>
+                        </label>
+                    </div>
+                    <div class="flex justify-between items-center bg-[#0b0e14] border border-slate-800 rounded px-2 py-1 font-mono text-[11px]">
+                        <span class="text-slate-200 font-bold">Min Confluence %</span>
+                        <input id="cfg-alarm-pct" type="number" min="50" max="100" step="5" value="85" class="w-16 bg-[#111622] border border-slate-700 rounded px-1.5 py-0.5 text-emerald-300 text-right font-bold">
+                    </div>
+
+                    <div class="space-y-1.5 font-mono text-[11px] border-t border-slate-800 pt-2">
+                        <div class="flex items-center justify-between text-[10px] font-sans text-slate-400 uppercase px-1">
+                            <span>Factor (Enable / Weight %)</span>
+                            <span>Threshold(s)</span>
                         </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-300">Min Net Delta (20%)</span>
-                            <input id="cfg-min-delta" type="number" min="5000" step="5000" value="40000" class="w-20 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-sky-300 text-right">
+
+                        <!-- 1. Delta -->
+                        <div class="bg-[#0b0e14] border border-slate-800 rounded p-1.5 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-sky-300 font-bold cursor-pointer">
+                                    <input id="cfg-en-delta" type="checkbox" checked onchange="updateCfgTotalWeightPreview()" class="accent-sky-400 cursor-pointer">
+                                    <span>Delta</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-slate-400">Wt%</span>
+                                    <input id="cfg-wt-delta" type="number" min="0" max="100" step="5" value="20" oninput="updateCfgTotalWeightPreview()" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-sky-300 text-right">
+                                    <span class="text-[10px] text-slate-400 ml-1">MinΔ</span>
+                                    <input id="cfg-min-delta" type="number" min="5000" step="5000" value="40000" class="w-16 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-sky-200 text-right">
+                                    <span class="text-[10px] text-slate-400">R</span>
+                                    <input id="cfg-min-ratio" type="number" min="1.0" max="5.0" step="0.1" value="1.4" class="w-11 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-sky-200 text-right">
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-300">Min Opt Wt % (20%)</span>
-                            <input id="cfg-min-opt" type="number" min="50" max="95" step="1" value="68" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-amber-300 text-right">
+
+                        <!-- 2. Opt / OI -->
+                        <div class="bg-[#0b0e14] border border-slate-800 rounded p-1.5 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-amber-300 font-bold cursor-pointer">
+                                    <input id="cfg-en-opt" type="checkbox" checked onchange="updateCfgTotalWeightPreview()" class="accent-amber-400 cursor-pointer">
+                                    <span>Opt/OI</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-slate-400">Wt%</span>
+                                    <input id="cfg-wt-opt" type="number" min="0" max="100" step="5" value="20" oninput="updateCfgTotalWeightPreview()" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-amber-300 text-right">
+                                    <span class="text-[10px] text-slate-400 ml-1">Opt%</span>
+                                    <input id="cfg-min-opt" type="number" min="50" max="95" step="1" value="68" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-amber-200 text-right">
+                                    <span class="text-[10px] text-slate-400">OI%</span>
+                                    <input id="cfg-min-oi" type="number" min="0" max="80" step="5" value="20" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-purple-300 text-right">
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-300">Min OI Skew %</span>
-                            <input id="cfg-min-oi" type="number" min="0" max="80" step="5" value="20" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-purple-300 text-right">
+
+                        <!-- 3. Stock Breadth -->
+                        <div class="bg-[#0b0e14] border border-slate-800 rounded p-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-cyan-300 font-bold cursor-pointer">
+                                    <input id="cfg-en-stk" type="checkbox" checked onchange="updateCfgTotalWeightPreview()" class="accent-cyan-400 cursor-pointer">
+                                    <span>Stock Wt</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-slate-400">Wt%</span>
+                                    <input id="cfg-wt-stk" type="number" min="0" max="100" step="5" value="15" oninput="updateCfgTotalWeightPreview()" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-cyan-300 text-right">
+                                    <span class="text-[10px] text-slate-400 ml-1">Min%</span>
+                                    <input id="cfg-min-stk" type="number" min="50" max="95" step="1" value="60" class="w-14 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-cyan-200 text-right">
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-300">Min Stock Wt % (15%)</span>
-                            <input id="cfg-min-stk" type="number" min="50" max="95" step="1" value="60" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-cyan-300 text-right">
+
+                        <!-- 4. VWAP -->
+                        <div class="bg-[#0b0e14] border border-slate-800 rounded p-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-fuchsia-300 font-bold cursor-pointer">
+                                    <input id="cfg-en-vwap" type="checkbox" checked onchange="updateCfgTotalWeightPreview()" class="accent-fuchsia-400 cursor-pointer">
+                                    <span>VWAP Align</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-slate-400">Wt%</span>
+                                    <input id="cfg-wt-vwap" type="number" min="0" max="100" step="5" value="15" oninput="updateCfgTotalWeightPreview()" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-fuchsia-300 text-right">
+                                    <span class="text-[10px] text-slate-500 ml-1">Price vs VWAP</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-[10px] font-sans text-slate-400 pt-1 border-t border-slate-800">
-                            Weights: Delta 20% + Opt/OI 20% + Stk 15% + VWAP 15% + Trigger 20% + Launch 10% = 100%
+
+                        <!-- 5. Flow Trigger -->
+                        <div class="bg-[#0b0e14] border border-slate-800 rounded p-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-emerald-300 font-bold cursor-pointer">
+                                    <input id="cfg-en-trigger" type="checkbox" checked onchange="updateCfgTotalWeightPreview()" class="accent-emerald-400 cursor-pointer">
+                                    <span>Flow Trigger</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-slate-400">Wt%</span>
+                                    <input id="cfg-wt-trigger" type="number" min="0" max="100" step="5" value="20" oninput="updateCfgTotalWeightPreview()" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-emerald-300 text-right">
+                                    <span class="text-[10px] text-slate-500 ml-1">Abs/Coil/Ice/Swp</span>
+                                </div>
+                            </div>
                         </div>
-                        <button type="button" onclick="saveAlarmSettings()" class="w-full py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-sans font-bold text-xs cursor-pointer">
-                            Apply &amp; Re-Evaluate
-                        </button>
+
+                        <!-- 6. Launch -->
+                        <div class="bg-[#0b0e14] border border-slate-800 rounded p-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-slate-200 font-bold cursor-pointer">
+                                    <input id="cfg-en-launch" type="checkbox" checked onchange="updateCfgTotalWeightPreview()" class="accent-slate-300 cursor-pointer">
+                                    <span>Clean Launch</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-slate-400">Wt%</span>
+                                    <input id="cfg-wt-launch" type="number" min="0" max="100" step="5" value="10" oninput="updateCfgTotalWeightPreview()" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-right">
+                                    <span class="text-[10px] text-slate-400 ml-1">MaxWick%</span>
+                                    <input id="cfg-max-wick" type="number" min="10" max="90" step="5" value="35" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-right">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="cfg-total-weight" class="text-[10px] font-sans text-slate-400 pt-1 border-t border-slate-800">
+                            Active Weight Sum: 100% (normalized to 100%)
+                        </div>
+                        <div class="flex items-center gap-2 pt-0.5">
+                            <button type="button" onclick="resetAlarmDefaults()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-sans font-bold text-xs cursor-pointer">
+                                Reset
+                            </button>
+                            <button type="button" onclick="saveAlarmSettings()" class="flex-1 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-sans font-bold text-xs cursor-pointer">
+                                Apply &amp; Re-Evaluate
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -457,18 +564,48 @@
     let minMagnetQty = Number(localStorage.getItem('ff_min_magnet') || 5000);
     if (!minMagnetQty || minMagnetQty < 500) minMagnetQty = 5000;
     let alarmEnabled = localStorage.getItem('ff_alarm_enabled') !== '0';
+    const DEFAULT_ALARM_CONFIG = {
+        confEnabled: true,
+        minPct: 85,
+        minDelta: 40000,
+        minRatio: 1.4,
+        minOptWt: 68,
+        minOiPct: 20,
+        minStkWt: 60,
+        maxWickPct: 35,
+        factors: {
+            delta: { enabled: true, weight: 20 },
+            opt: { enabled: true, weight: 20 },
+            stk: { enabled: true, weight: 15 },
+            vwap: { enabled: true, weight: 15 },
+            trigger: { enabled: true, weight: 20 },
+            launch: { enabled: true, weight: 10 },
+        },
+    };
     let alarmConfig = (() => {
         try {
             const saved = JSON.parse(localStorage.getItem('ff_alarm_config') || '{}');
+            const sf = saved.factors || {};
             return {
-                minPct: clamp(Number(saved.minPct || 85), 50, 100),
-                minDelta: Math.max(5000, Number(saved.minDelta || 40000)),
-                minOptWt: clamp(Number(saved.minOptWt || 68), 50, 95),
-                minOiPct: clamp(Number(saved.minOiPct ?? 20), 0, 80),
-                minStkWt: clamp(Number(saved.minStkWt || 60), 50, 95),
+                confEnabled: saved.confEnabled !== false,
+                minPct: clamp(Number(saved.minPct ?? DEFAULT_ALARM_CONFIG.minPct), 50, 100),
+                minDelta: Math.max(5000, Number(saved.minDelta ?? DEFAULT_ALARM_CONFIG.minDelta)),
+                minRatio: clamp(Number(saved.minRatio ?? DEFAULT_ALARM_CONFIG.minRatio), 1.0, 5.0),
+                minOptWt: clamp(Number(saved.minOptWt ?? DEFAULT_ALARM_CONFIG.minOptWt), 50, 95),
+                minOiPct: clamp(Number(saved.minOiPct ?? DEFAULT_ALARM_CONFIG.minOiPct), 0, 80),
+                minStkWt: clamp(Number(saved.minStkWt ?? DEFAULT_ALARM_CONFIG.minStkWt), 50, 95),
+                maxWickPct: clamp(Number(saved.maxWickPct ?? DEFAULT_ALARM_CONFIG.maxWickPct), 10, 90),
+                factors: {
+                    delta: { enabled: sf.delta?.enabled !== false, weight: clamp(Number(sf.delta?.weight ?? 20), 0, 100) },
+                    opt: { enabled: sf.opt?.enabled !== false, weight: clamp(Number(sf.opt?.weight ?? 20), 0, 100) },
+                    stk: { enabled: sf.stk?.enabled !== false, weight: clamp(Number(sf.stk?.weight ?? 15), 0, 100) },
+                    vwap: { enabled: sf.vwap?.enabled !== false, weight: clamp(Number(sf.vwap?.weight ?? 15), 0, 100) },
+                    trigger: { enabled: sf.trigger?.enabled !== false, weight: clamp(Number(sf.trigger?.weight ?? 20), 0, 100) },
+                    launch: { enabled: sf.launch?.enabled !== false, weight: clamp(Number(sf.launch?.weight ?? 10), 0, 100) },
+                },
             };
         } catch (e) {
-            return { minPct: 85, minDelta: 40000, minOptWt: 68, minOiPct: 20, minStkWt: 60 };
+            return JSON.parse(JSON.stringify(DEFAULT_ALARM_CONFIG));
         }
     })();
     let sirenTimerId = null;
@@ -1626,20 +1763,14 @@
 
         // Update Big Confidence % in Chart Header & Right Inspector
         const conf = computeCandleConfluence(b);
-        const meetsMin = conf.pctScore >= alarmConfig.minPct;
+        const meetsMin = alarmConfig.confEnabled && conf.pctScore >= alarmConfig.minPct;
         const confPill = document.getElementById('ff-conf-pill');
         if (confPill) {
-            confPill.textContent = `CONF (${b.timeStr}): ${conf.pctScore}% ${conf.pctScore >= 85 ? conf.tierMeta.icon : ''} / Min ${alarmConfig.minPct}%`;
+            confPill.textContent = `CONF (${b.timeStr}): ${conf.pctScore}%${meetsMin ? ' 🔔' : ''} / Min ${alarmConfig.minPct}%`;
             confPill.className = `px-2.5 py-0.5 rounded border text-xs font-mono font-black cursor-pointer ${
-                conf.pctScore >= 100
-                    ? 'bg-cyan-950/95 border-amber-400 text-amber-200'
-                    : (conf.pctScore >= 90
-                        ? 'bg-cyan-950/90 border-cyan-400 text-cyan-200'
-                        : (conf.pctScore >= 85
-                            ? 'bg-amber-950/90 border-amber-400 text-amber-200'
-                            : (meetsMin
-                                ? (conf.optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-rose-950/90 border-rose-400 text-rose-200')
-                                : (conf.pctScore >= 65 ? 'bg-amber-950/60 border-amber-500/50 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300'))))
+                meetsMin
+                    ? (conf.optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-rose-950/90 border-rose-400 text-rose-200')
+                    : (conf.pctScore >= 65 ? 'bg-amber-950/60 border-amber-500/50 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300')
             }`;
         }
         const pctEl = document.getElementById('ins-conf-pct');
@@ -1649,21 +1780,31 @@
         if (pctEl) {
             pctEl.textContent = `${conf.pctScore}%`;
             pctEl.className = `font-mono text-2xl font-black ${
-                conf.pctScore >= 100 ? 'text-amber-300' : (conf.pctScore >= 90 ? 'text-cyan-300' : (conf.pctScore >= 85 ? 'text-amber-300' : (meetsMin ? (conf.optBull ? 'text-emerald-300' : 'text-rose-300') : 'text-slate-300')))
+                meetsMin ? (conf.optBull ? 'text-emerald-300' : 'text-rose-300') : (conf.pctScore >= 65 ? 'text-amber-300' : 'text-slate-300')
             }`;
         }
         if (dirEl) {
-            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'}${conf.pctScore >= 85 ? ` • ${conf.tierMeta.icon} ${conf.tierMeta.label}` : (meetsMin ? ' ✓ ALARM' : '')}`;
+            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'}${meetsMin ? ' ✓ CONFLUENCE ALARM' : (!alarmConfig.confEnabled ? ' (ALARM OFF)' : '')}`;
             dirEl.className = `text-[11px] font-black ${conf.optBull ? 'text-emerald-400' : 'text-rose-400'}`;
         }
         if (minEl) minEl.textContent = `${alarmConfig.minPct}%`;
         if (facEl) {
-            facEl.innerHTML = conf.factors.map(f => `
-                <div class="flex items-center justify-between gap-1">
-                    <span class="${f.ok ? 'text-emerald-300' : 'text-slate-500'} font-bold">${f.ok ? '✓' : '✗'} ${f.label}</span>
-                    <span class="${f.ok ? 'text-slate-100' : 'text-slate-500'} truncate">${f.val}</span>
-                </div>
-            `).join('');
+            facEl.innerHTML = conf.factors.map(f => {
+                if (!f.enabled) {
+                    return `
+                        <div class="flex items-center justify-between gap-1 opacity-45">
+                            <span class="text-slate-500 font-bold">– ${f.label}</span>
+                            <span class="text-slate-500">DISABLED</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="${f.ok ? 'text-emerald-300' : 'text-slate-500'} font-bold">${f.ok ? '✓' : '✗'} ${f.label} (${f.weight}%)</span>
+                        <span class="${f.ok ? 'text-slate-100' : 'text-slate-500'} truncate">${f.val}</span>
+                    </div>
+                `;
+            }).join('');
         }
 
         const sitBadge = document.getElementById('ins-situation-badge');
@@ -1823,19 +1964,19 @@
         if (!alarmEnabled) stopContinuousAlarm();
     };
 
-    function playAlarmChime(isCrown100 = false) {
+    function playAlarmChime() {
         try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const now = audioCtx.currentTime;
-            const freqs = isCrown100 ? [880, 1174.66, 1567.98, 2093.0] : [880, 1174.66, 1567.98];
+            const freqs = [880, 1174.66, 1567.98];
             freqs.forEach((freq, idx) => {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = isCrown100 ? 'sine' : 'triangle';
+                osc.type = 'triangle';
                 osc.frequency.setValueAtTime(freq, now + idx * 0.12);
                 gain.gain.setValueAtTime(0.001, now + idx * 0.12);
-                gain.gain.exponentialRampToValueAtTime(isCrown100 ? 0.20 : 0.16, now + idx * 0.12 + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.12 + 0.03);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.25);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
@@ -1845,13 +1986,13 @@
         } catch (e) {}
     }
 
-    window.startContinuousAlarm = function(isCrown100 = false) {
+    window.startContinuousAlarm = function() {
         if (!alarmEnabled) return;
         document.getElementById('ff-stop-siren-btn')?.classList.remove('hidden');
         if (sirenTimerId) return;
-        playAlarmChime(isCrown100);
+        playAlarmChime();
         sirenTimerId = setInterval(() => {
-            if (alarmEnabled) playAlarmChime(isCrown100);
+            if (alarmEnabled) playAlarmChime();
             else stopContinuousAlarm();
         }, 3000);
     };
@@ -2001,82 +2142,212 @@
         if (curBar) updateInspector(curBar);
     };
 
+    window.toggleConfluenceAlarm = function(checked) {
+        alarmConfig.confEnabled = !!checked;
+        localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
+        const ddEl = document.getElementById('ff-conf-alarm-toggle');
+        const cfgEl = document.getElementById('cfg-conf-enabled');
+        if (ddEl) ddEl.checked = alarmConfig.confEnabled;
+        if (cfgEl) cfgEl.checked = alarmConfig.confEnabled;
+        if (!alarmConfig.confEnabled) {
+            lastAlertedBarTime = null;
+        }
+        evaluate85Confluence(currDayBars, false);
+        const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
+        if (curBar) updateInspector(curBar);
+    };
+
+    window.updateCfgTotalWeightPreview = function() {
+        const keys = ['delta', 'opt', 'stk', 'vwap', 'trigger', 'launch'];
+        let sum = 0;
+        let activeCount = 0;
+        keys.forEach(k => {
+            const en = document.getElementById(`cfg-en-${k}`)?.checked;
+            const wt = Math.max(0, Number(document.getElementById(`cfg-wt-${k}`)?.value || 0));
+            if (en) {
+                sum += wt;
+                activeCount++;
+            }
+        });
+        const el = document.getElementById('cfg-total-weight');
+        if (el) {
+            el.textContent = activeCount > 0
+                ? `Active Factors: ${activeCount}/6 | Weight Sum: ${sum}% (normalized to 100%)`
+                : 'No active factors selected — Confluence will score 0%';
+            el.className = activeCount > 0 && sum > 0
+                ? 'text-[10px] font-sans text-emerald-300/90 pt-1 border-t border-slate-800'
+                : 'text-[10px] font-sans text-rose-400 pt-1 border-t border-slate-800';
+        }
+    };
+
+    function populateAlarmSettingsDrawer() {
+        document.getElementById('cfg-conf-enabled').checked = alarmConfig.confEnabled;
+        document.getElementById('cfg-topn-enabled').checked = topNAlarmEnabled;
+        document.getElementById('cfg-alarm-pct').value = String(alarmConfig.minPct);
+        document.getElementById('cfg-min-delta').value = String(alarmConfig.minDelta);
+        document.getElementById('cfg-min-ratio').value = String(alarmConfig.minRatio);
+        document.getElementById('cfg-min-opt').value = String(alarmConfig.minOptWt);
+        document.getElementById('cfg-min-oi').value = String(alarmConfig.minOiPct);
+        document.getElementById('cfg-min-stk').value = String(alarmConfig.minStkWt);
+        document.getElementById('cfg-max-wick').value = String(alarmConfig.maxWickPct);
+        ['delta', 'opt', 'stk', 'vwap', 'trigger', 'launch'].forEach(k => {
+            document.getElementById(`cfg-en-${k}`).checked = alarmConfig.factors[k].enabled;
+            document.getElementById(`cfg-wt-${k}`).value = String(alarmConfig.factors[k].weight);
+        });
+        updateCfgTotalWeightPreview();
+    }
+
     window.toggleAlarmSettingsDrawer = function() {
         const d = document.getElementById('ff-alarm-settings-drawer');
         if (!d) return;
         const willOpen = d.classList.contains('hidden');
         d.classList.toggle('hidden');
-        if (willOpen) {
-            document.getElementById('cfg-alarm-pct').value = String(alarmConfig.minPct);
-            document.getElementById('cfg-min-delta').value = String(alarmConfig.minDelta);
-            document.getElementById('cfg-min-opt').value = String(alarmConfig.minOptWt);
-            document.getElementById('cfg-min-oi').value = String(alarmConfig.minOiPct);
-            document.getElementById('cfg-min-stk').value = String(alarmConfig.minStkWt);
-        }
+        if (willOpen) populateAlarmSettingsDrawer();
+    };
+
+    window.resetAlarmDefaults = function() {
+        alarmConfig = JSON.parse(JSON.stringify(DEFAULT_ALARM_CONFIG));
+        topNAlarmEnabled = true;
+        localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
+        localStorage.setItem('ff_topn_alarm', '1');
+        populateAlarmSettingsDrawer();
+        const inp = document.getElementById('ff-alarm-pct-input');
+        if (inp) inp.value = String(alarmConfig.minPct);
+        const ddConf = document.getElementById('ff-conf-alarm-toggle');
+        if (ddConf) ddConf.checked = alarmConfig.confEnabled;
+        const ddTopN = document.getElementById('ff-topn-alarm-toggle');
+        if (ddTopN) ddTopN.checked = topNAlarmEnabled;
+        evaluate85Confluence(currDayBars, false);
+        const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
+        if (curBar) updateInspector(curBar);
     };
 
     window.saveAlarmSettings = function() {
+        alarmConfig.confEnabled = !!document.getElementById('cfg-conf-enabled')?.checked;
+        topNAlarmEnabled = !!document.getElementById('cfg-topn-enabled')?.checked;
         alarmConfig.minPct = clamp(Number(document.getElementById('cfg-alarm-pct')?.value || 85), 50, 100);
         alarmConfig.minDelta = Math.max(5000, Number(document.getElementById('cfg-min-delta')?.value || 40000));
+        alarmConfig.minRatio = clamp(Number(document.getElementById('cfg-min-ratio')?.value || 1.4), 1.0, 5.0);
         alarmConfig.minOptWt = clamp(Number(document.getElementById('cfg-min-opt')?.value || 68), 50, 95);
         alarmConfig.minOiPct = clamp(Number(document.getElementById('cfg-min-oi')?.value ?? 20), 0, 80);
         alarmConfig.minStkWt = clamp(Number(document.getElementById('cfg-min-stk')?.value || 60), 50, 95);
+        alarmConfig.maxWickPct = clamp(Number(document.getElementById('cfg-max-wick')?.value || 35), 10, 90);
+        ['delta', 'opt', 'stk', 'vwap', 'trigger', 'launch'].forEach(k => {
+            alarmConfig.factors[k] = {
+                enabled: !!document.getElementById(`cfg-en-${k}`)?.checked,
+                weight: clamp(Number(document.getElementById(`cfg-wt-${k}`)?.value ?? 0), 0, 100),
+            };
+        });
         localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
+        localStorage.setItem('ff_topn_alarm', topNAlarmEnabled ? '1' : '0');
+
         const inp = document.getElementById('ff-alarm-pct-input');
         if (inp) inp.value = String(alarmConfig.minPct);
+        const ddConf = document.getElementById('ff-conf-alarm-toggle');
+        if (ddConf) ddConf.checked = alarmConfig.confEnabled;
+        const ddTopN = document.getElementById('ff-topn-alarm-toggle');
+        if (ddTopN) ddTopN.checked = topNAlarmEnabled;
+
         document.getElementById('ff-alarm-settings-drawer')?.classList.add('hidden');
         evaluate85Confluence(currDayBars, false);
         const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
         if (curBar) updateInspector(curBar);
     };
 
-    function isCompactBullAbsorption(b) {
-        if (!b) return false;
-        const maxWick = Math.max(b.upperWick || 0, b.lowerWick || 0);
-        return b.isPriceUp
-            && b.netDelta < 0
-            && b.bodySize < 15
-            && maxWick <= (b.span * 0.25)
-            && !!b.vwap
-            && b.close >= b.vwap
-            && b.diffPct > 0;
-    }
-
-    function getConfluenceTierMeta(pctScore) {
-        if (pctScore >= 100) return { key: 'CROWN', icon: '👑', label: '100% CROWN MAX', cls: 'bg-cyan-950/95 border-amber-400 text-amber-200' };
-        if (pctScore >= 90)  return { key: 'DIAMOND', icon: '💎', label: 'DIAMOND', cls: 'bg-cyan-950/90 border-cyan-400 text-cyan-200' };
-        if (pctScore >= 85)  return { key: 'GOLD', icon: '🥇', label: 'GOLD', cls: 'bg-amber-950/90 border-amber-400 text-amber-200' };
-        return { key: 'SILVER', icon: '🥈', label: 'CONFLUENCE', cls: 'bg-slate-900 border-slate-500 text-slate-200' };
-    }
-
     function computeCandleConfluence(b) {
-        if (!b) return { pctScore: 0, optBull: true, domOptWt: 0, domStkWt: 0, isCompactBull: false, tierMeta: getConfluenceTierMeta(0), factors: [] };
-        const isCompactBull = isCompactBullAbsorption(b);
-        const optBull = isCompactBull ? true : ((b.optUpWt || 0) >= (b.optDownWt || 0));
+        if (!b) return { pctScore: 0, optBull: true, domOptWt: 0, domStkWt: 0, earnedWeight: 0, totalActiveWeight: 0, factors: [] };
+        const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
         const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
         const domStkWt = optBull ? (b.stkUpWt ?? 0) : (b.stkDownWt ?? 0);
 
-        const f1Delta = optBull ? (b.netDelta >= alarmConfig.minDelta && b.ratio >= 1.40) : (b.netDelta <= -alarmConfig.minDelta && b.ratio >= 1.40);
+        const f1Delta = optBull
+            ? (b.netDelta >= alarmConfig.minDelta && b.ratio >= alarmConfig.minRatio)
+            : (b.netDelta <= -alarmConfig.minDelta && b.ratio >= alarmConfig.minRatio);
         const f2OptOi = domOptWt >= alarmConfig.minOptWt && (optBull ? b.diffPct >= alarmConfig.minOiPct : b.diffPct <= -alarmConfig.minOiPct);
         const f3Stk = (b.stkUpWt === null) ? true : (domStkWt >= alarmConfig.minStkWt);
         const f4Vwap = b.vwap ? (optBull ? b.close >= b.vwap : b.close <= b.vwap) : true;
-        const f5Trigger = isCompactBull || (b.tier === 'DIAMOND' || b.tier === 'GOLD' || !!b.sweepTag || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0) || b.situation.includes('ABSORPTION'));
-        const f6Launch = optBull ? (b.isPriceUp && b.lowerWick <= b.span * 0.35) : (!b.isPriceUp && b.upperWick <= b.span * 0.35);
+        const f5Trigger = !!b.sweepTag
+            || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0)
+            || b.situation.includes('ABSORPTION')
+            || b.situation.includes('COILING');
+        const maxWickFrac = (alarmConfig.maxWickPct || 35) / 100;
+        const f6Launch = b.span > 0
+            ? (optBull ? (b.isPriceUp && b.lowerWick <= b.span * maxWickFrac) : (!b.isPriceUp && b.upperWick <= b.span * maxWickFrac))
+            : false;
 
-        const rawPct = (f1Delta ? 20 : 0) + (f2OptOi ? 20 : 0) + (f3Stk ? 15 : 0) + (f4Vwap ? 15 : 0) + (f5Trigger ? 20 : 0) + (f6Launch ? 10 : 0);
-        // Backtest-proven Compact Bull Absorption (90.9% WR @ ±30p) guarantees at least 90% Diamond tier
-        const pctScore = isCompactBull ? Math.max(rawPct, 90) : rawPct;
-        const tierMeta = getConfluenceTierMeta(pctScore);
-
+        const fc = alarmConfig.factors;
         const factors = [
-            { label: 'Delta (20%)', ok: f1Delta, val: `${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (≥${fmtQty(alarmConfig.minDelta)})` },
-            { label: 'Opt/OI (20%)', ok: f2OptOi, val: `${domOptWt.toFixed(0)}% / ${b.diffPct.toFixed(0)}%` },
-            { label: 'Stock (15%)', ok: f3Stk, val: b.stkUpWt !== null ? `${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%)` : 'N/A' },
-            { label: 'VWAP (15%)', ok: f4Vwap, val: f4Vwap ? 'Aligned' : 'Opposed' },
-            { label: 'Trigger (20%)', ok: f5Trigger, val: isCompactBull ? '90.9% COMPACT BULL ABS' : (b.tier !== 'STANDARD' ? b.tier : (b.sweepTag || b.situation.replace(/_/g, ' '))) },
-            { label: 'Launch (10%)', ok: f6Launch, val: f6Launch ? 'Clean' : 'Wick/Opp' },
+            { key: 'delta', label: 'Delta', enabled: fc.delta.enabled, weight: fc.delta.weight, ok: f1Delta, val: `${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(1)}x ≥${fmtQty(alarmConfig.minDelta)})` },
+            { key: 'opt', label: 'Opt/OI', enabled: fc.opt.enabled, weight: fc.opt.weight, ok: f2OptOi, val: `${domOptWt.toFixed(0)}% / ${b.diffPct.toFixed(0)}%` },
+            { key: 'stk', label: 'Stock Wt', enabled: fc.stk.enabled, weight: fc.stk.weight, ok: f3Stk, val: b.stkUpWt !== null ? `${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%)` : 'N/A' },
+            { key: 'vwap', label: 'VWAP Align', enabled: fc.vwap.enabled, weight: fc.vwap.weight, ok: f4Vwap, val: f4Vwap ? 'Aligned' : 'Opposed' },
+            { key: 'trigger', label: 'Flow Trigger', enabled: fc.trigger.enabled, weight: fc.trigger.weight, ok: f5Trigger, val: b.sweepTag || b.situation.replace(/_/g, ' ') },
+            { key: 'launch', label: 'Clean Launch', enabled: fc.launch.enabled, weight: fc.launch.weight, ok: f6Launch, val: f6Launch ? 'Clean' : 'Wick/Opp' },
         ];
-        return { pctScore, optBull, domOptWt, domStkWt, isCompactBull, tierMeta, factors };
+
+        let earnedWeight = 0;
+        let totalActiveWeight = 0;
+        factors.forEach(f => {
+            if (f.enabled && f.weight > 0) {
+                totalActiveWeight += f.weight;
+                if (f.ok) earnedWeight += f.weight;
+            }
+        });
+        const pctScore = totalActiveWeight > 0 ? Math.round((earnedWeight / totalActiveWeight) * 100) : 0;
+
+        return { pctScore, optBull, domOptWt, domStkWt, earnedWeight, totalActiveWeight, factors };
+    }
+
+    function buildConfluenceStatusSummary(b, conf) {
+        const activeFactors = conf.factors.filter(f => f.enabled && f.weight > 0);
+        const passed = activeFactors.filter(f => f.ok).map(f => `${f.label}(${f.weight}%)`);
+        const failed = activeFactors.filter(f => !f.ok).map(f => `${f.label}(${f.weight}%)`);
+        const isPosTopN = (b.posDeltaRank !== null && b.posDeltaRank <= topNSetting && b.netDelta > 0);
+        const isNegTopN = (b.negDeltaRank !== null && b.negDeltaRank <= topNSetting && b.netDelta < 0);
+        const activeAlarms = [];
+        if (alarmConfig.confEnabled && conf.pctScore >= alarmConfig.minPct) {
+            activeAlarms.push(`${conf.optBull ? 'BULLISH' : 'BEARISH'} CONFLUENCE ${conf.pctScore}% (≥${alarmConfig.minPct}%)`);
+        }
+        if (topNAlarmEnabled && (isPosTopN || isNegTopN)) {
+            activeAlarms.push(`TOP-${topNSetting} Δ #${isPosTopN ? b.posDeltaRank : b.negDeltaRank} ${isPosTopN ? 'POS' : 'NEG'}`);
+        }
+        return { activeFactors, passed, failed, activeAlarms };
+    }
+
+    function buildAlarmPopupHtml(whatHappenedText, b, conf) {
+        const { activeAlarms } = buildConfluenceStatusSummary(b, conf);
+        const activeAlarmsText = activeAlarms.length
+            ? activeAlarms.join(' + ')
+            : `None active (Confluence ${conf.pctScore}% / Min ${alarmConfig.minPct}%${alarmConfig.confEnabled ? '' : ' • Conf Alarm OFF'})`;
+
+        const factorRows = conf.factors.map(f => {
+            if (!f.enabled) {
+                return `
+                    <div class="flex justify-between items-center gap-2 opacity-45">
+                        <span class="text-slate-500">– ${f.label}</span>
+                        <span class="text-slate-500">DISABLED</span>
+                    </div>
+                `;
+            }
+            return `
+                <div class="flex justify-between items-center gap-2">
+                    <span class="${f.ok ? 'text-emerald-300 font-bold' : 'text-slate-500'}">${f.ok ? '✓' : '✗'} ${f.label} (${f.weight}%)</span>
+                    <span class="${f.ok ? 'text-white font-bold' : 'text-slate-500'}">${f.val}</span>
+                </div>
+            `;
+        }).join('');
+
+        return `
+            <div class="rounded border border-sky-500/40 bg-sky-950/30 p-2 space-y-1">
+                <div class="text-[10px] font-black uppercase tracking-wider text-sky-300">What Happened</div>
+                <div class="text-[11px] text-slate-100 leading-snug">${whatHappenedText}</div>
+            </div>
+            <div class="rounded border border-amber-500/40 bg-amber-950/25 p-2 space-y-1">
+                <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">Current Confluence Alarms (${conf.pctScore}% / Min ${alarmConfig.minPct}%)</div>
+                <div class="text-[11px] font-bold text-amber-100">${activeAlarmsText}</div>
+            </div>
+            <div class="space-y-1 pt-1">${factorRows}</div>
+        `;
     }
 
     function evaluate85Confluence(currBars, triggerAlarmIfNew = false) {
@@ -2086,42 +2357,37 @@
         if (!banner || !currBars || currBars.length < 2) return;
 
         const b = currBars[currBars.length - 1];
-        const { pctScore, optBull, isCompactBull, tierMeta, factors } = computeCandleConfluence(b);
+        const conf = computeCandleConfluence(b);
+        const { pctScore, optBull, factors } = conf;
 
-        if (pctScore >= alarmConfig.minPct) {
+        if (alarmConfig.confEnabled && pctScore >= alarmConfig.minPct) {
             if (acknowledgedBannerBarTime === b.time) {
                 banner.classList.add('hidden');
                 return;
             }
             const tpPrice = optBull ? (b.close + 30) : (b.close - 30);
             const slPrice = optBull ? (b.close - 30) : (b.close + 30);
-            const dir = `${tierMeta.icon} ${tierMeta.label} • ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}%`;
+            const { activeAlarms } = buildConfluenceStatusSummary(b, conf);
+            const sitText = b.situation.replace(/_/g, ' ');
+            const whatHappened = `${optBull ? 'Bullish' : 'Bearish'} candle closed at ${b.close.toFixed(1)} (${sitText}), Net Δ ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x), Iceberg ${b.icebergBuy || 0}B/${b.icebergSell || 0}S, reaching ${pctScore}% confluence (≥${alarmConfig.minPct}%).`;
+
             banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${
-                pctScore >= 100
-                    ? 'bg-cyan-950/95 border-amber-400 text-amber-100'
-                    : (pctScore >= 90
-                        ? 'bg-cyan-950/90 border-cyan-400 text-cyan-100'
-                        : (optBull ? 'bg-emerald-950/90 border-amber-400 text-emerald-100' : 'bg-rose-950/90 border-amber-400 text-rose-100'))
+                optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'
             }`;
-            titleEl.textContent = `${dir} @ ${b.timeStr} • Entry ${b.close.toFixed(1)} (TP ${tpPrice.toFixed(1)} / SL ${slPrice.toFixed(1)})`;
-            factorsEl.textContent = factors.map(f => `${f.label.split(' ')[0]}:${f.val} ${f.ok ? '✓' : '✗'}`).join(' | ');
+            titleEl.textContent = `🔔 ${optBull ? 'BULLISH' : 'BEARISH'} CONFLUENCE ${pctScore}% @ ${b.timeStr} • Entry ${b.close.toFixed(1)} (TP ${tpPrice.toFixed(1)} / SL ${slPrice.toFixed(1)})`;
+            factorsEl.textContent = `Alarms: ${activeAlarms.join(' + ')} | ` + factors.filter(f => f.enabled).map(f => `${f.label}:${f.val} ${f.ok ? '✓' : '✗'}`).join(' | ');
             banner.classList.remove('hidden');
 
             if (triggerAlarmIfNew && (isReplayMode || selectedDate === TODAY_IST_STR) && lastAlertedBarTime !== b.time) {
                 lastAlertedBarTime = b.time;
                 showAlarmPopup({
-                    badge: `${tierMeta.icon} ${tierMeta.label} (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
-                    title: `${optBull ? '🟢' : '🔴'} ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}% ${isCompactBull ? '• 90.9% COMPACT BULL ABS' : ''}`,
+                    badge: `CONFLUENCE ALARM (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
+                    title: `${optBull ? '🟢' : '🔴'} ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}% CONFLUENCE`,
                     subtitle: `Time: ${b.timeStr} | Entry: ${b.close.toFixed(1)} | TP (+30p): ${tpPrice.toFixed(1)} | SL (-30p): ${slPrice.toFixed(1)}`,
-                    detailsHtml: factors.map(f => `
-                        <div class="flex justify-between items-center gap-2">
-                            <span class="${f.ok ? 'text-emerald-300 font-bold' : 'text-slate-500'}">${f.ok ? '✓' : '✗'} ${f.label}</span>
-                            <span class="${f.ok ? 'text-white font-bold' : 'text-slate-500'}">${f.val}</span>
-                        </div>
-                    `).join(''),
+                    detailsHtml: buildAlarmPopupHtml(whatHappened, b, conf),
                     isBull: optBull,
                 });
-                startContinuousAlarm(pctScore >= 100);
+                startContinuousAlarm();
             }
         } else {
             banner.classList.add('hidden');
@@ -2131,6 +2397,10 @@
     window.toggleTopNAlarm = function(checked) {
         topNAlarmEnabled = !!checked;
         localStorage.setItem('ff_topn_alarm', topNAlarmEnabled ? '1' : '0');
+        const ddTopN = document.getElementById('ff-topn-alarm-toggle');
+        const cfgTopN = document.getElementById('cfg-topn-enabled');
+        if (ddTopN) ddTopN.checked = topNAlarmEnabled;
+        if (cfgTopN) cfgTopN.checked = topNAlarmEnabled;
     };
 
     // Continuous Alarm whenever the current forming/latest candle enters Top-N Positive or Negative Delta So Far
@@ -2147,27 +2417,26 @@
         if (lastTopNAlertKey === key) return;
 
         lastTopNAlertKey = key;
+        const conf = computeCandleConfluence(b);
+        const { activeAlarms } = buildConfluenceStatusSummary(b, conf);
+        const sitText = b.situation.replace(/_/g, ' ');
+        const whatHappened = `Candle @ ${b.timeStr} entered #${rank} ${isPosEntry ? 'Positive' : 'Negative'} Delta so far with Net Δ ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x), Close ${b.close.toFixed(1)}, Situation: ${sitText}, Iceberg ${b.icebergBuy || 0}B/${b.icebergSell || 0}S.`;
+
         const banner = document.getElementById('ff-alert-banner');
         const titleEl = document.getElementById('ff-alert-title');
         const factorsEl = document.getElementById('ff-alert-factors');
         if (banner && titleEl && factorsEl && banner.classList.contains('hidden')) {
             banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${isPosEntry ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'}`;
             titleEl.textContent = `${isPosEntry ? '▲' : '▼'} NEW TOP-${topNSetting} Δ ENTRY (#${rank} ${isPosEntry ? 'POSITIVE' : 'NEGATIVE'}) @ ${b.timeStr}`;
-            factorsEl.textContent = `Net Δ: ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} | Close: ${b.close.toFixed(1)} | Situation: ${b.situation.replace(/_/g, ' ')}`;
+            factorsEl.textContent = `Net Δ: ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} | Conf: ${conf.pctScore}% (Min ${alarmConfig.minPct}%) | Active Alarms: ${activeAlarms.join(' + ') || 'Top-N Δ Only'}`;
             banner.classList.remove('hidden');
         }
         if (triggerAlarm && (isReplayMode || selectedDate === TODAY_IST_STR)) {
             showAlarmPopup({
                 badge: `TOP-${topNSetting} DELTA ENTRY ALARM`,
                 title: `${isPosEntry ? '🟢 ▲' : '🔴 ▼'} #${rank} ${isPosEntry ? 'POSITIVE' : 'NEGATIVE'} DELTA SO FAR`,
-                subtitle: `Time: ${b.timeStr} | Close: ${b.close.toFixed(1)} | Situation: ${b.situation.replace(/_/g, ' ')}`,
-                detailsHtml: `
-                    <div class="flex justify-between"><span class="text-slate-400">Net Delta:</span><span class="${isPosEntry ? 'text-emerald-300' : 'text-rose-300'} font-black">${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x)</span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Buy / Sell Qty:</span><span class="text-white">${fmtQty(b.buyQty)} / ${fmtQty(b.sellQty)}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Iceberg B/S:</span><span class="text-cyan-300">${b.icebergBuy || 0}B / ${b.icebergSell || 0}S</span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Opt Wt (U/D):</span><span class="text-amber-300">${b.optUpWt !== null ? `${b.optUpWt.toFixed(0)}% / ${b.optDownWt.toFixed(0)}%` : '--'}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Stk Wt (U/D):</span><span class="text-sky-300">${(b.stkUpWt !== null && Number.isFinite(b.stkUpWt)) ? `${Math.round(b.stkUpWt)}% / ${Math.round(b.stkDownWt)}%` : '--'}</span></div>
-                `,
+                subtitle: `Time: ${b.timeStr} | Close: ${b.close.toFixed(1)} | Confluence: ${conf.pctScore}% / Min ${alarmConfig.minPct}%`,
+                detailsHtml: buildAlarmPopupHtml(whatHappened, b, conf),
                 isBull: isPosEntry,
             });
             startContinuousAlarm();
@@ -2754,6 +3023,8 @@
         if (minMagEl) minMagEl.value = String(minMagnetQty);
         const alarmPctEl = document.getElementById('ff-alarm-pct-input');
         if (alarmPctEl) alarmPctEl.value = String(alarmConfig.minPct);
+        const confAlarmEl = document.getElementById('ff-conf-alarm-toggle');
+        if (confAlarmEl) confAlarmEl.checked = alarmConfig.confEnabled;
         const topNAlarmEl = document.getElementById('ff-topn-alarm-toggle');
         if (topNAlarmEl) topNAlarmEl.checked = topNAlarmEnabled;
         const alarmBtn = document.getElementById('ff-alarm-toggle-btn');
