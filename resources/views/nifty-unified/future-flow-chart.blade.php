@@ -650,6 +650,8 @@
     let lastTopNAlertKey = null;
     let audioCtx = null;
     let sessionLevels = { pdh: null, pdl: null, orh: null, orl: null, magnets: [] };
+    const TRADE_PTS = 20;
+    let activeTradeSetup = null;
 
     const CONCEPT_META = {
         1: {
@@ -1031,6 +1033,61 @@
                                     }
                                 }
                                 ctx.restore();
+                            }
+
+                            // ── DRAW ACTIVE SIGNAL 20-PT TARGET (TP) & STOP LOSS (SL) ON CHART ──
+                            if (activeTradeSetup) {
+                                const xSig = timeScale.timeToCoordinate(activeTradeSetup.time);
+                                const yEnt = self._series.priceToCoordinate(activeTradeSetup.entry);
+                                const yTp = self._series.priceToCoordinate(activeTradeSetup.tp);
+                                const ySl = self._series.priceToCoordinate(activeTradeSetup.sl);
+                                if (yEnt !== null && yTp !== null && ySl !== null) {
+                                    ctx.save();
+                                    const sx = xSig !== null ? Math.max(0, xSig * hR) : 0;
+                                    const rightX = scope.bitmapSize.width - 8 * hR;
+                                    const ey = yEnt * vR;
+                                    const ty = yTp * vR;
+                                    const sy = ySl * vR;
+
+                                    if (rightX > sx) {
+                                        // Shaded TP & SL zones
+                                        ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+                                        ctx.fillRect(sx, Math.min(ey, ty), rightX - sx, Math.abs(ty - ey));
+                                        ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
+                                        ctx.fillRect(sx, Math.min(ey, sy), rightX - sx, Math.abs(sy - ey));
+
+                                        const drawTradeLine = (py, color, width, dash, label) => {
+                                            ctx.strokeStyle = color;
+                                            ctx.lineWidth = width * scale;
+                                            ctx.setLineDash(dash);
+                                            ctx.beginPath();
+                                            ctx.moveTo(sx, py);
+                                            ctx.lineTo(rightX, py);
+                                            ctx.stroke();
+                                            ctx.setLineDash([]);
+
+                                            ctx.font = `900 ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+                                            const tw = ctx.measureText(label).width + 10 * hR;
+                                            const th = 14 * vR;
+                                            ctx.fillStyle = 'rgba(11, 14, 20, 0.90)';
+                                            ctx.fillRect(rightX - tw, py - th - 2 * vR, tw, th);
+                                            ctx.strokeStyle = color;
+                                            ctx.lineWidth = 1 * scale;
+                                            ctx.strokeRect(rightX - tw, py - th - 2 * vR, tw, th);
+                                            ctx.fillStyle = color;
+                                            ctx.textAlign = 'right';
+                                            ctx.textBaseline = 'middle';
+                                            ctx.fillText(label, rightX - 5 * hR, py - th / 2 - 2 * vR);
+                                        };
+
+                                        const tpTag = activeTradeSetup.status === 'TP HIT' ? ` ✅ HIT @ ${activeTradeSetup.exitTime}` : '';
+                                        const slTag = activeTradeSetup.status === 'SL HIT' ? ` ❌ HIT @ ${activeTradeSetup.exitTime}` : '';
+                                        drawTradeLine(ty, '#10b981', 1.8, [], `🎯 TP +${TRADE_PTS}p: ${activeTradeSetup.tp.toFixed(1)}${tpTag}`);
+                                        drawTradeLine(ey, '#38bdf8', 1.3, [4 * scale, 3 * scale], `▶ ${activeTradeSetup.tierIcon} ${activeTradeSetup.dir} ENTRY (${activeTradeSetup.timeStr}): ${activeTradeSetup.entry.toFixed(1)}`);
+                                        drawTradeLine(sy, '#f43f5e', 1.8, [], `🛑 SL -${TRADE_PTS}p: ${activeTradeSetup.sl.toFixed(1)}${slTag}`);
+                                    }
+                                    ctx.restore();
+                                }
                             }
 
                             let barSpacingPx = 12;
@@ -1802,7 +1859,68 @@
         return 'bg-slate-800 text-slate-300 border-slate-700';
     }
 
+    function computeActiveTradeSetup(bars, preferredTime = null) {
+        activeTradeSetup = null;
+        if (!Array.isArray(bars) || bars.length === 0) return null;
+
+        let targetIdx = -1;
+        let targetConf = null;
+        if (preferredTime !== null) {
+            const idx = bars.findIndex(x => x.time === preferredTime);
+            if (idx >= 0) {
+                const c = computeCandleConfluence(bars[idx]);
+                if (doesScoreMatchAlarmFilter(c.pctScore)) {
+                    targetIdx = idx;
+                    targetConf = c;
+                }
+            }
+        }
+        if (targetIdx < 0) {
+            for (let i = bars.length - 1; i >= 0; i--) {
+                const c = computeCandleConfluence(bars[i]);
+                if (doesScoreMatchAlarmFilter(c.pctScore)) {
+                    targetIdx = i;
+                    targetConf = c;
+                    break;
+                }
+            }
+        }
+        if (targetIdx < 0 || !targetConf) return null;
+
+        const sig = bars[targetIdx];
+        const entry = Number(sig.close);
+        const tp = targetConf.optBull ? (entry + TRADE_PTS) : (entry - TRADE_PTS);
+        const sl = targetConf.optBull ? (entry - TRADE_PTS) : (entry + TRADE_PTS);
+        let status = 'OPEN';
+        let exitTime = null;
+        for (let j = targetIdx + 1; j < bars.length; j++) {
+            const nb = bars[j];
+            if (targetConf.optBull) {
+                if (nb.low <= sl) { status = 'SL HIT'; exitTime = nb.timeStr; break; }
+                if (nb.high >= tp) { status = 'TP HIT'; exitTime = nb.timeStr; break; }
+            } else {
+                if (nb.high >= sl) { status = 'SL HIT'; exitTime = nb.timeStr; break; }
+                if (nb.low <= tp) { status = 'TP HIT'; exitTime = nb.timeStr; break; }
+            }
+        }
+        activeTradeSetup = {
+            time: sig.time,
+            timeStr: sig.timeStr,
+            dir: targetConf.optBull ? 'BULL' : 'BEAR',
+            entry,
+            tp,
+            sl,
+            tierIcon: targetConf.tierMeta.icon,
+            tierLabel: targetConf.tierMeta.label,
+            pctScore: targetConf.pctScore,
+            status,
+            exitTime,
+        };
+        return activeTradeSetup;
+    }
+
     function updateInspector(b) {
+        computeActiveTradeSetup(currDayBars, lockedBarTime);
         document.getElementById('ins-time').textContent = b.timeStr;
         document.getElementById('ins-o').textContent = b.open.toFixed(1);
         document.getElementById('ins-h').textContent = b.high.toFixed(1);
@@ -1999,6 +2117,7 @@
         minMagnetQty = (!isNaN(n) && n >= 500) ? n : 5000;
         localStorage.setItem('ff_min_magnet', String(minMagnetQty));
         computeSessionLevelsAndMagnets(prevDayBars, currDayBars);
+        computeActiveTradeSetup(currDayBars, lockedBarTime);
         redrawActiveConcept();
     };
 
@@ -2473,8 +2592,8 @@
                 banner.classList.add('hidden');
                 return;
             }
-            const tpPrice = optBull ? (b.close + 30) : (b.close - 30);
-            const slPrice = optBull ? (b.close - 30) : (b.close + 30);
+            const tpPrice = optBull ? (b.close + TRADE_PTS) : (b.close - TRADE_PTS);
+            const slPrice = optBull ? (b.close - TRADE_PTS) : (b.close + TRADE_PTS);
             const { activeAlarms } = buildConfluenceStatusSummary(b, conf);
             const sitText = b.situation.replace(/_/g, ' ');
             const whatHappened = `${optBull ? 'Bullish' : 'Bearish'} candle closed at ${b.close.toFixed(1)} (${sitText}), Net Δ ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x), Iceberg ${b.icebergBuy || 0}B/${b.icebergSell || 0}S, reaching ${pctScore}% (${tierMeta.icon} ${tierMeta.label}, ≥${alarmConfig.minPct}%).`;
@@ -2495,7 +2614,7 @@
                 showAlarmPopup({
                     badge: `${tierMeta.icon} ${tierMeta.label} (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
                     title: `${optBull ? '🟢' : '🔴'} ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}% • ${tierMeta.icon} ${tierMeta.label}`,
-                    subtitle: `Time: ${b.timeStr} | Entry: ${b.close.toFixed(1)} | TP (+30p): ${tpPrice.toFixed(1)} | SL (-30p): ${slPrice.toFixed(1)}`,
+                    subtitle: `Time: ${b.timeStr} | Entry: ${b.close.toFixed(1)} | TP (+${TRADE_PTS}p): ${tpPrice.toFixed(1)} | SL (-${TRADE_PTS}p): ${slPrice.toFixed(1)}`,
                     detailsHtml: buildAlarmPopupHtml(whatHappened, b, conf),
                     isBull: optBull,
                 });
@@ -2637,6 +2756,7 @@
 
         computeContinuous2dVwap(enrichedBars);
         computeSessionLevelsAndMagnets(prevDayBars, currDayBars);
+        computeActiveTradeSetup(currDayBars, lockedBarTime);
         computeWyckoffRegime(currDayBars);
         evaluate85Confluence(currDayBars, false);
 
@@ -2835,6 +2955,7 @@
                 computeRunningDeltaRanks(currDayBars);
                 recomputeActivityWidths(currDayBars);
                 computeSessionLevelsAndMagnets(prevDayBars, currDayBars);
+        computeActiveTradeSetup(currDayBars, lockedBarTime);
                 computeWyckoffRegime(currDayBars);
                 evaluate85Confluence(currDayBars, true);
                 checkTopNDeltaAlarm(currDayBars, true);
