@@ -2384,12 +2384,12 @@
             ? (b.netDelta >= alarmConfig.minDelta && b.ratio >= alarmConfig.minRatio)
             : (b.netDelta <= -alarmConfig.minDelta && b.ratio >= alarmConfig.minRatio);
         const f2OptOi = domOptWt >= alarmConfig.minOptWt && (optBull ? b.diffPct >= alarmConfig.minOiPct : b.diffPct <= -alarmConfig.minOiPct);
-        const f3Stk = (b.stkUpWt === null) ? true : (domStkWt >= alarmConfig.minStkWt);
+        const hasStkData = (b.stkUpWt !== null && b.stkUpWt !== undefined);
+        const f3Stk = hasStkData ? (domStkWt >= alarmConfig.minStkWt) : false;
         const f4Vwap = b.vwap ? (optBull ? b.close >= b.vwap : b.close <= b.vwap) : true;
-        const f5Trigger = !!b.sweepTag
-            || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0)
-            || b.situation.includes('ABSORPTION')
-            || b.situation.includes('COILING');
+        const f5Trigger = optBull
+            ? (b.situation === 'BULL_ABSORPTION' || b.situation === 'FAILED_BEAR_ABSORPTION' || b.situation === 'BULL_VOLUME_COILING' || (!!b.sweepTag && b.sweepTag.includes('SSL')) || (b.icebergBuy > 0 && b.situation !== 'BEAR_ABSORPTION'))
+            : (b.situation === 'BEAR_ABSORPTION' || b.situation === 'FAILED_BULL_ABSORPTION' || b.situation === 'BEAR_VOLUME_COILING' || (!!b.sweepTag && b.sweepTag.includes('BSL')) || (b.icebergSell > 0 && b.situation !== 'BULL_ABSORPTION'));
         const maxWickFrac = (alarmConfig.maxWickPct || 35) / 100;
         const f6Launch = b.span > 0
             ? (optBull ? (b.isPriceUp && b.lowerWick <= b.span * maxWickFrac) : (!b.isPriceUp && b.upperWick <= b.span * maxWickFrac))
@@ -2399,7 +2399,7 @@
         const factors = [
             { key: 'delta', label: 'Delta', enabled: fc.delta.enabled, weight: fc.delta.weight, ok: f1Delta, val: `${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(1)}x ≥${fmtQty(alarmConfig.minDelta)})` },
             { key: 'opt', label: 'Opt/OI', enabled: fc.opt.enabled, weight: fc.opt.weight, ok: f2OptOi, val: `${domOptWt.toFixed(0)}% / ${b.diffPct.toFixed(0)}%` },
-            { key: 'stk', label: 'Stock Wt', enabled: fc.stk.enabled, weight: fc.stk.weight, ok: f3Stk, val: b.stkUpWt !== null ? `${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%)` : 'N/A' },
+            { key: 'stk', label: 'Stock Wt', enabled: fc.stk.enabled && hasStkData, weight: fc.stk.weight, ok: f3Stk, val: hasStkData ? `${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%)` : 'N/A (Excluded)' },
             { key: 'vwap', label: 'VWAP Align', enabled: fc.vwap.enabled, weight: fc.vwap.weight, ok: f4Vwap, val: f4Vwap ? 'Aligned' : 'Opposed' },
             { key: 'trigger', label: 'Flow Trigger', enabled: fc.trigger.enabled, weight: fc.trigger.weight, ok: f5Trigger, val: b.sweepTag || b.situation.replace(/_/g, ' ') },
             { key: 'launch', label: 'Clean Launch', enabled: fc.launch.enabled, weight: fc.launch.weight, ok: f6Launch, val: f6Launch ? 'Clean' : 'Wick/Opp' },
@@ -2413,7 +2413,11 @@
                 if (f.ok) earnedWeight += f.weight;
             }
         });
-        const pctScore = totalActiveWeight > 0 ? Math.round((earnedWeight / totalActiveWeight) * 100) : 0;
+        let pctScore = totalActiveWeight > 0 ? Math.round((earnedWeight / totalActiveWeight) * 100) : 0;
+        // Mandatory Clean Launch gate: never classify a counter-direction or heavy-wick bar as Gold/Diamond/Crown
+        if (fc.launch.enabled && !f6Launch) {
+            pctScore = Math.min(pctScore, 79);
+        }
         const tierMeta = getConfluenceTierMeta(pctScore);
 
         return { pctScore, optBull, domOptWt, domStkWt, earnedWeight, totalActiveWeight, tierMeta, factors };
