@@ -1766,11 +1766,18 @@
         const meetsMin = alarmConfig.confEnabled && conf.pctScore >= alarmConfig.minPct;
         const confPill = document.getElementById('ff-conf-pill');
         if (confPill) {
-            confPill.textContent = `CONF (${b.timeStr}): ${conf.pctScore}%${meetsMin ? ' 🔔' : ''} / Min ${alarmConfig.minPct}%`;
+            const tierTag = conf.pctScore >= 85 ? ` ${conf.tierMeta.icon} ${conf.tierMeta.label}` : '';
+            confPill.textContent = `CONF (${b.timeStr}): ${conf.pctScore}%${tierTag}${meetsMin ? ' 🔔' : ''} / Min ${alarmConfig.minPct}%`;
             confPill.className = `px-2.5 py-0.5 rounded border text-xs font-mono font-black cursor-pointer ${
-                meetsMin
-                    ? (conf.optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-rose-950/90 border-rose-400 text-rose-200')
-                    : (conf.pctScore >= 65 ? 'bg-amber-950/60 border-amber-500/50 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300')
+                conf.pctScore >= 100
+                    ? 'bg-cyan-950/95 border-amber-400 text-amber-200'
+                    : (conf.pctScore >= 90
+                        ? 'bg-cyan-950/90 border-cyan-400 text-cyan-200'
+                        : (conf.pctScore >= 85
+                            ? 'bg-amber-950/90 border-amber-400 text-amber-200'
+                            : (meetsMin
+                                ? (conf.optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-rose-950/90 border-rose-400 text-rose-200')
+                                : (conf.pctScore >= 65 ? 'bg-amber-950/60 border-amber-500/50 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300'))))
             }`;
         }
         const pctEl = document.getElementById('ins-conf-pct');
@@ -1780,11 +1787,11 @@
         if (pctEl) {
             pctEl.textContent = `${conf.pctScore}%`;
             pctEl.className = `font-mono text-2xl font-black ${
-                meetsMin ? (conf.optBull ? 'text-emerald-300' : 'text-rose-300') : (conf.pctScore >= 65 ? 'text-amber-300' : 'text-slate-300')
+                conf.pctScore >= 100 ? 'text-amber-300' : (conf.pctScore >= 90 ? 'text-cyan-300' : (conf.pctScore >= 85 ? 'text-amber-300' : (meetsMin ? (conf.optBull ? 'text-emerald-300' : 'text-rose-300') : 'text-slate-300')))
             }`;
         }
         if (dirEl) {
-            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'}${meetsMin ? ' ✓ CONFLUENCE ALARM' : (!alarmConfig.confEnabled ? ' (ALARM OFF)' : '')}`;
+            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'} • ${conf.tierMeta.icon} ${conf.tierMeta.label}${meetsMin ? ' ✓ ALARM' : (!alarmConfig.confEnabled ? ' (ALARM OFF)' : '')}`;
             dirEl.className = `text-[11px] font-black ${conf.optBull ? 'text-emerald-400' : 'text-rose-400'}`;
         }
         if (minEl) minEl.textContent = `${alarmConfig.minPct}%`;
@@ -2254,8 +2261,15 @@
         if (curBar) updateInspector(curBar);
     };
 
+    function getConfluenceTierMeta(pctScore) {
+        if (pctScore >= 100) return { key: 'CROWN', icon: '👑', label: '100% CROWN MAX', cls: 'bg-cyan-950/95 border-amber-400 text-amber-200' };
+        if (pctScore >= 90)  return { key: 'DIAMOND', icon: '💎', label: 'DIAMOND', cls: 'bg-cyan-950/90 border-cyan-400 text-cyan-200' };
+        if (pctScore >= 85)  return { key: 'GOLD', icon: '🥇', label: 'GOLD', cls: 'bg-amber-950/90 border-amber-400 text-amber-200' };
+        return { key: 'BELOW_GOLD', icon: '⚪', label: 'BELOW GOLD (<85%)', cls: 'bg-slate-900 border-slate-600 text-slate-300' };
+    }
+
     function computeCandleConfluence(b) {
-        if (!b) return { pctScore: 0, optBull: true, domOptWt: 0, domStkWt: 0, earnedWeight: 0, totalActiveWeight: 0, factors: [] };
+        if (!b) return { pctScore: 0, optBull: true, domOptWt: 0, domStkWt: 0, earnedWeight: 0, totalActiveWeight: 0, tierMeta: getConfluenceTierMeta(0), factors: [] };
         const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
         const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
         const domStkWt = optBull ? (b.stkUpWt ?? 0) : (b.stkDownWt ?? 0);
@@ -2294,8 +2308,9 @@
             }
         });
         const pctScore = totalActiveWeight > 0 ? Math.round((earnedWeight / totalActiveWeight) * 100) : 0;
+        const tierMeta = getConfluenceTierMeta(pctScore);
 
-        return { pctScore, optBull, domOptWt, domStkWt, earnedWeight, totalActiveWeight, factors };
+        return { pctScore, optBull, domOptWt, domStkWt, earnedWeight, totalActiveWeight, tierMeta, factors };
     }
 
     function buildConfluenceStatusSummary(b, conf) {
@@ -2343,7 +2358,10 @@
                 <div class="text-[11px] text-slate-100 leading-snug">${whatHappenedText}</div>
             </div>
             <div class="rounded border border-amber-500/40 bg-amber-950/25 p-2 space-y-1">
-                <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">Current Confluence Alarms (${conf.pctScore}% / Min ${alarmConfig.minPct}%)</div>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">Current Confluence Alarms (${conf.pctScore}% / Min ${alarmConfig.minPct}%)</div>
+                    <span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${conf.tierMeta.cls}">${conf.tierMeta.icon} ${conf.tierMeta.label}</span>
+                </div>
                 <div class="text-[11px] font-bold text-amber-100">${activeAlarmsText}</div>
             </div>
             <div class="space-y-1 pt-1">${factorRows}</div>
@@ -2358,7 +2376,7 @@
 
         const b = currBars[currBars.length - 1];
         const conf = computeCandleConfluence(b);
-        const { pctScore, optBull, factors } = conf;
+        const { pctScore, optBull, tierMeta, factors } = conf;
 
         if (alarmConfig.confEnabled && pctScore >= alarmConfig.minPct) {
             if (acknowledgedBannerBarTime === b.time) {
@@ -2369,20 +2387,24 @@
             const slPrice = optBull ? (b.close - 30) : (b.close + 30);
             const { activeAlarms } = buildConfluenceStatusSummary(b, conf);
             const sitText = b.situation.replace(/_/g, ' ');
-            const whatHappened = `${optBull ? 'Bullish' : 'Bearish'} candle closed at ${b.close.toFixed(1)} (${sitText}), Net Δ ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x), Iceberg ${b.icebergBuy || 0}B/${b.icebergSell || 0}S, reaching ${pctScore}% confluence (≥${alarmConfig.minPct}%).`;
+            const whatHappened = `${optBull ? 'Bullish' : 'Bearish'} candle closed at ${b.close.toFixed(1)} (${sitText}), Net Δ ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x), Iceberg ${b.icebergBuy || 0}B/${b.icebergSell || 0}S, reaching ${pctScore}% (${tierMeta.icon} ${tierMeta.label}, ≥${alarmConfig.minPct}%).`;
 
             banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${
-                optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'
+                pctScore >= 100
+                    ? 'bg-cyan-950/95 border-amber-400 text-amber-100'
+                    : (pctScore >= 90
+                        ? 'bg-cyan-950/90 border-cyan-400 text-cyan-100'
+                        : (optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'))
             }`;
-            titleEl.textContent = `🔔 ${optBull ? 'BULLISH' : 'BEARISH'} CONFLUENCE ${pctScore}% @ ${b.timeStr} • Entry ${b.close.toFixed(1)} (TP ${tpPrice.toFixed(1)} / SL ${slPrice.toFixed(1)})`;
+            titleEl.textContent = `${tierMeta.icon} ${tierMeta.label} • ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}% @ ${b.timeStr} • Entry ${b.close.toFixed(1)} (TP ${tpPrice.toFixed(1)} / SL ${slPrice.toFixed(1)})`;
             factorsEl.textContent = `Alarms: ${activeAlarms.join(' + ')} | ` + factors.filter(f => f.enabled).map(f => `${f.label}:${f.val} ${f.ok ? '✓' : '✗'}`).join(' | ');
             banner.classList.remove('hidden');
 
             if (triggerAlarmIfNew && (isReplayMode || selectedDate === TODAY_IST_STR) && lastAlertedBarTime !== b.time) {
                 lastAlertedBarTime = b.time;
                 showAlarmPopup({
-                    badge: `CONFLUENCE ALARM (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
-                    title: `${optBull ? '🟢' : '🔴'} ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}% CONFLUENCE`,
+                    badge: `${tierMeta.icon} ${tierMeta.label} (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
+                    title: `${optBull ? '🟢' : '🔴'} ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}% • ${tierMeta.icon} ${tierMeta.label}`,
                     subtitle: `Time: ${b.timeStr} | Entry: ${b.close.toFixed(1)} | TP (+30p): ${tpPrice.toFixed(1)} | SL (-30p): ${slPrice.toFixed(1)}`,
                     detailsHtml: buildAlarmPopupHtml(whatHappened, b, conf),
                     isBull: optBull,
