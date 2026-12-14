@@ -128,9 +128,13 @@
                 <input id="ff-alarm-pct-input" type="number" min="50" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-10 bg-transparent text-[11px] font-mono font-bold text-emerald-300 focus:outline-none text-center">
                 <button type="button" onclick="toggleAlarmSettingsDrawer()" class="text-slate-400 hover:text-white text-[11px] px-0.5 cursor-pointer" title="Tune individual factor thresholds">⚙</button>
             </div>
-            <button id="ff-alarm-toggle-btn" type="button" onclick="toggleAlarmEnabled()" class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer" title="Toggle Continuous Alarm for Confluence Signals">
+            <button id="ff-alarm-toggle-btn" type="button" onclick="toggleAlarmEnabled()" class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer" title="Toggle Continuous Alarm for Confluence & Top-N Δ Signals">
                 🔔 Alarm: ON
             </button>
+            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-0.5" title="Trigger continuous alarm whenever current candle enters Top-N Positive or Negative Δ so far">
+                <input id="ff-topn-alarm-toggle" type="checkbox" checked onchange="toggleTopNAlarm(this.checked)" class="accent-amber-400 cursor-pointer">
+                <span class="text-amber-300 font-bold">Top-N Δ Alarm</span>
+            </label>
             <span id="ff-live-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">📜 HISTORY</span>
             <span id="ff-db-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB Saved</span>
             <span id="ff-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Ready</span>
@@ -452,6 +456,8 @@
     })();
     let sirenTimerId = null;
     let lastAlertedBarTime = null;
+    let topNAlarmEnabled = localStorage.getItem('ff_topn_alarm') !== '0';
+    let lastTopNAlertKey = null;
     let audioCtx = null;
     let sessionLevels = { pdh: null, pdl: null, orh: null, orl: null, magnets: [] };
 
@@ -1415,8 +1421,10 @@
             const optDownWt = opt?.down_weight !== undefined ? Number(opt.down_weight) : null;
             const optVerdict = opt?.verdict || null;
             const stk = stkBreadthByTime[tStr] || null;
-            const stkUpWt = stk?.up_weight !== undefined ? Number(stk.up_weight) : null;
-            const stkDownWt = stk?.down_weight !== undefined ? Number(stk.down_weight) : null;
+            const rawStkUp = stk ? (stk.green_weight ?? stk.up_weight) : null;
+            const rawStkDn = stk ? (stk.red_weight ?? stk.down_weight) : null;
+            const stkUpWt = (rawStkUp !== null && rawStkUp !== undefined && Number.isFinite(Number(rawStkUp))) ? Number(rawStkUp) : null;
+            const stkDownWt = (rawStkDn !== null && rawStkDn !== undefined && Number.isFinite(Number(rawStkDn))) ? Number(rawStkDn) : null;
             const pcr = opt?.greeks?.pcr ?? opt?.pcr ?? null;
             const diffPct = Number(opt?.diff_pct ?? opt?.oi_diff_pct ?? decByTime[tStr]?.oi_diff_pct ?? 0);
             const oiBias = diffPct > 10 ? 'BULL' : (diffPct < -10 ? 'BEAR' : 'NEUTRAL');
@@ -1691,7 +1699,7 @@
             : '--';
         const stkPill = document.getElementById('ff-stk-wt-pill');
         if (stkPill) {
-            if (b.stkUpWt !== null && b.stkDownWt !== null) {
+            if (b.stkUpWt !== null && b.stkDownWt !== null && Number.isFinite(b.stkUpWt) && Number.isFinite(b.stkDownWt)) {
                 stkPill.textContent = `STK (${b.timeStr}): ${Math.round(b.stkUpWt)}% / ${Math.round(b.stkDownWt)}%`;
                 stkPill.className = `px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${b.stkUpWt >= 60 ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300' : (b.stkDownWt >= 60 ? 'bg-rose-950/80 border-rose-500/50 text-rose-300' : 'bg-slate-900 border-slate-700 text-slate-300')}`;
             } else {
@@ -2010,6 +2018,39 @@
         }
     }
 
+    window.toggleTopNAlarm = function(checked) {
+        topNAlarmEnabled = !!checked;
+        localStorage.setItem('ff_topn_alarm', topNAlarmEnabled ? '1' : '0');
+    };
+
+    // Continuous Alarm whenever the current forming/latest candle enters Top-N Positive or Negative Delta So Far
+    function checkTopNDeltaAlarm(currBars, triggerAlarm = true) {
+        if (!topNAlarmEnabled || !currBars || currBars.length <= topNSetting) return;
+        const b = currBars[currBars.length - 1];
+        const isPosEntry = (b.posDeltaRank !== null && b.posDeltaRank <= topNSetting && b.netDelta > 0);
+        const isNegEntry = (b.negDeltaRank !== null && b.negDeltaRank <= topNSetting && b.netDelta < 0);
+        if (!isPosEntry && !isNegEntry) return;
+
+        const side = isPosEntry ? 'POS' : 'NEG';
+        const rank = isPosEntry ? b.posDeltaRank : b.negDeltaRank;
+        const key = `${b.time}_${side}`;
+        if (lastTopNAlertKey === key) return;
+
+        lastTopNAlertKey = key;
+        const banner = document.getElementById('ff-alert-banner');
+        const titleEl = document.getElementById('ff-alert-title');
+        const factorsEl = document.getElementById('ff-alert-factors');
+        if (banner && titleEl && factorsEl && banner.classList.contains('hidden')) {
+            banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${isPosEntry ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'}`;
+            titleEl.textContent = `${isPosEntry ? '▲' : '▼'} NEW TOP-${topNSetting} Δ ENTRY (#${rank} ${isPosEntry ? 'POSITIVE' : 'NEGATIVE'}) @ ${b.timeStr}`;
+            factorsEl.textContent = `Net Δ: ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} | Close: ${b.close.toFixed(1)} | Situation: ${b.situation.replace(/_/g, ' ')}`;
+            banner.classList.remove('hidden');
+        }
+        if (triggerAlarm && selectedDate === TODAY_IST_STR) {
+            startContinuousAlarm();
+        }
+    }
+
     window.toggleVwapVisibility = function(visible) {
         const v = !!visible;
         if (prevVwapSeries) prevVwapSeries.applyOptions({ visible: v });
@@ -2290,6 +2331,7 @@
                 computeSessionLevelsAndMagnets(prevDayBars, currDayBars);
                 computeWyckoffRegime(currDayBars);
                 evaluate85Confluence(currDayBars, true);
+                checkTopNDeltaAlarm(currDayBars, true);
                 enrichedBars = (daysView === 2 && prevDayBars.length > 0) ? [...prevDayBars, ...currDayBars] : [...currDayBars];
                 glyphPrimitive.setBars(enrichedBars);
                 if (lockedBarTime === null || lockedBarTime === bar.time) {
@@ -2406,6 +2448,10 @@
                 const currRes = await loadSingleDayBars(selectedDate, selectedExpiry, true);
                 currDayBars = currRes.bars;
                 renderCombinedBarsAndVwap(false);
+                if (selectedDate === TODAY_IST_STR) {
+                    evaluate85Confluence(currDayBars, true);
+                    checkTopNDeltaAlarm(currDayBars, true);
+                }
                 if (currDayBars.length > 0 && lockedBarTime === null) {
                     updateInspector(currDayBars[currDayBars.length - 1]);
                 }
@@ -2487,6 +2533,8 @@
         if (minMagEl) minMagEl.value = String(minMagnetQty);
         const alarmPctEl = document.getElementById('ff-alarm-pct-input');
         if (alarmPctEl) alarmPctEl.value = String(alarmConfig.minPct);
+        const topNAlarmEl = document.getElementById('ff-topn-alarm-toggle');
+        if (topNAlarmEl) topNAlarmEl.checked = topNAlarmEnabled;
         const alarmBtn = document.getElementById('ff-alarm-toggle-btn');
         if (alarmBtn) {
             alarmBtn.textContent = alarmEnabled ? '🔔 Alarm: ON' : '🔕 Alarm: OFF';
