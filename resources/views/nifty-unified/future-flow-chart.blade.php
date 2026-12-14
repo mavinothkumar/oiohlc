@@ -2414,8 +2414,10 @@
             }
         });
         let pctScore = totalActiveWeight > 0 ? Math.round((earnedWeight / totalActiveWeight) * 100) : 0;
-        // Mandatory Clean Launch gate: never classify a counter-direction or heavy-wick bar as Gold/Diamond/Crown
-        if (fc.launch.enabled && !f6Launch) {
+        // Mandatory Direction gate: never classify a counter-direction close as Gold/Diamond/Crown,
+        // while allowing same-direction absorption/hammer candles (e.g. 90% Diamond) to alert cleanly.
+        const isDirClose = optBull ? b.isPriceUp : !b.isPriceUp;
+        if (fc.launch.enabled && !isDirClose) {
             pctScore = Math.min(pctScore, 79);
         }
         const tierMeta = getConfluenceTierMeta(pctScore);
