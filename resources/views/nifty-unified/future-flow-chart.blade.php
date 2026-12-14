@@ -221,7 +221,7 @@
                     <span id="ff-alert-factors" class="font-mono text-[11px] text-slate-200">--</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="stopContinuousAlarm()" class="px-2 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-200 cursor-pointer">Acknowledge</button>
+                    <button type="button" onclick="acknowledgeAlertBanner()" class="px-2 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-200 cursor-pointer">Acknowledge</button>
                 </div>
             </div>
 
@@ -479,6 +479,7 @@
     })();
     let sirenTimerId = null;
     let lastAlertedBarTime = null;
+    let acknowledgedBannerBarTime = null;
     let topNAlarmEnabled = localStorage.getItem('ff_topn_alarm') !== '0';
     let lastTopNAlertKey = null;
     let audioCtx = null;
@@ -1875,6 +1876,13 @@
         if (stopSound) stopContinuousAlarm();
     };
 
+    window.acknowledgeAlertBanner = function() {
+        const latest = currDayBars && currDayBars.length ? currDayBars[currDayBars.length - 1] : null;
+        if (latest) acknowledgedBannerBarTime = latest.time;
+        document.getElementById('ff-alert-banner')?.classList.add('hidden');
+        stopContinuousAlarm();
+    };
+
     window.stopContinuousAlarm = function() {
         if (sirenTimerId) {
             clearInterval(sirenTimerId);
@@ -2052,6 +2060,10 @@
         const { pctScore, optBull, factors } = computeCandleConfluence(b);
 
         if (pctScore >= alarmConfig.minPct) {
+            if (acknowledgedBannerBarTime === b.time) {
+                banner.classList.add('hidden');
+                return;
+            }
             const dir = optBull ? `BULLISH ${pctScore}% CONFLUENCE` : `BEARISH ${pctScore}% CONFLUENCE`;
             banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'}`;
             titleEl.textContent = `${optBull ? '🟢' : '🔴'} ${dir} (≥${alarmConfig.minPct}%) @ ${b.timeStr} • ${b.close.toFixed(1)}`;
