@@ -1160,7 +1160,38 @@
                                         nextTopY -= 16 * vR;
                                     }
 
-                                    // 2. Option Medal Pill (Diamond / Gold / Silver)
+                                    // 2. Confluence Tier Pill at Top of Candle (Gold 85%+, Diamond 90%+, Crown 100%)
+                                    const conf = computeCandleConfluence(b);
+                                    if (doesScoreMatchAlarmFilter(conf.pctScore)) {
+                                        const cIcon = conf.pctScore >= 100 ? '👑' : (conf.pctScore >= 90 ? '💎' : (conf.pctScore >= 85 ? '🥇' : '⚪'));
+                                        const cLabel = `${cIcon} ${conf.pctScore}%`;
+                                        const cDirColor = conf.optBull ? '#34d399' : '#fb7185';
+                                        const cBg = conf.pctScore >= 100
+                                            ? 'rgba(8, 51, 68, 0.96)'
+                                            : (conf.pctScore >= 90
+                                                ? 'rgba(8, 51, 68, 0.92)'
+                                                : (conf.pctScore >= 85 ? 'rgba(69, 26, 3, 0.92)' : 'rgba(15, 23, 42, 0.90)'));
+                                        const cBorder = conf.pctScore >= 100
+                                            ? '#fbbf24'
+                                            : (conf.pctScore >= 90 ? '#22d3ee' : (conf.pctScore >= 85 ? '#f59e0b' : cDirColor));
+                                        const cText = conf.pctScore >= 100
+                                            ? '#fde68a'
+                                            : (conf.pctScore >= 90 ? '#a5f3fc' : (conf.pctScore >= 85 ? '#fde68a' : '#e2e8f0'));
+
+                                        ctx.font = `900 ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+                                        const cw = ctx.measureText(cLabel).width + 8 * hR;
+                                        const ch = 14 * vR;
+                                        ctx.fillStyle = cBg;
+                                        ctx.strokeStyle = cBorder;
+                                        ctx.lineWidth = (conf.pctScore >= 100 ? 1.8 : 1.4) * scale;
+                                        ctx.fillRect(cx - cw / 2, nextTopY - ch / 2, cw, ch);
+                                        ctx.strokeRect(cx - cw / 2, nextTopY - ch / 2, cw, ch);
+                                        ctx.fillStyle = cText;
+                                        ctx.fillText(cLabel, cx, nextTopY);
+                                        nextTopY -= 16 * vR;
+                                    }
+
+                                    // 3. Option Medal Pill (Diamond / Gold / Silver)
                                     if (isOptionMedal) {
                                         const tierIcon = b.tier === 'DIAMOND' ? '💎' : (b.tier === 'GOLD' ? '🥇' : '🥈');
                                         const topStrike = b.topStrikes?.[0];
@@ -2205,6 +2236,7 @@
         if (inp) inp.value = String(alarmConfig.minPct);
         if (cfgInp) cfgInp.value = String(alarmConfig.minPct);
         evaluate85Confluence(currDayBars, false);
+        redrawActiveConcept();
         const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
         if (curBar) updateInspector(curBar);
     };
@@ -2220,6 +2252,7 @@
             lastAlertedBarTime = null;
         }
         evaluate85Confluence(currDayBars, false);
+        redrawActiveConcept();
         const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
         if (curBar) updateInspector(curBar);
     };
@@ -2290,6 +2323,7 @@
         const ddTopN = document.getElementById('ff-topn-alarm-toggle');
         if (ddTopN) ddTopN.checked = topNAlarmEnabled;
         evaluate85Confluence(currDayBars, false);
+        redrawActiveConcept();
         const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
         if (curBar) updateInspector(curBar);
     };
@@ -2328,6 +2362,7 @@
 
         document.getElementById('ff-alarm-settings-drawer')?.classList.add('hidden');
         evaluate85Confluence(currDayBars, false);
+        redrawActiveConcept();
         const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
         if (curBar) updateInspector(curBar);
     };
