@@ -201,6 +201,9 @@
                     <span id="ff-stk-wt-pill" class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold bg-slate-900 border-slate-700 text-slate-300" title="Nifty 50 Heavyweight Stock Breadth Weightage (Up% / Down%)">
                         STK: --/--
                     </span>
+                    <span id="ff-conf-pill" class="px-2.5 py-0.5 rounded border text-xs font-mono font-black bg-slate-900 border-slate-700 text-slate-200 cursor-pointer" onclick="toggleRightInspector()" title="Selected/Hovered Candle Confluence Confidence % vs Alarm Min% (Click to open full 6-factor breakdown)">
+                        CONF: --%
+                    </span>
                 </div>
                 <div id="ff-hover-ohlc" class="font-mono text-[11px] text-slate-300 flex items-center gap-3 flex-wrap">
                     <span>Click any 5m candle to lock &amp; inspect details</span>
@@ -281,6 +284,24 @@
                 <button id="ins-unlock-btn" type="button" onclick="unlockSelectedCandle()" class="hidden px-2 py-0.5 rounded bg-sky-950 border border-sky-500/50 text-[11px] font-bold text-sky-300 hover:bg-sky-900 cursor-pointer">
                     🔒 Locked ✕
                 </button>
+            </div>
+
+            <!-- Big Confluence Confidence % + 6-Factor Breakdown -->
+            <div class="bg-[#0b0e14] border border-slate-800 rounded p-2 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-[9.5px] font-black text-slate-400 uppercase">Candle Confidence</div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span id="ins-conf-pct" class="font-mono text-2xl font-black text-slate-200">--%</span>
+                            <span id="ins-conf-dir" class="text-[11px] font-black text-slate-400">--</span>
+                        </div>
+                    </div>
+                    <div class="text-right font-mono">
+                        <div class="text-[9.5px] text-slate-500">Alarm Min</div>
+                        <div id="ins-conf-min" class="text-sm font-black text-emerald-300">85%</div>
+                    </div>
+                </div>
+                <div id="ins-conf-factors" class="space-y-0.5 pt-1 border-t border-slate-800/80 font-mono text-[10.5px]"></div>
             </div>
 
             <!-- Situation & Option Medal -->
@@ -1573,6 +1594,42 @@
         document.getElementById('ins-l').textContent = b.low.toFixed(1);
         document.getElementById('ins-c').textContent = b.close.toFixed(1);
 
+        // Update Big Confidence % in Chart Header & Right Inspector
+        const conf = computeCandleConfluence(b);
+        const meetsMin = conf.pctScore >= alarmConfig.minPct;
+        const confPill = document.getElementById('ff-conf-pill');
+        if (confPill) {
+            confPill.textContent = `CONF (${b.timeStr}): ${conf.pctScore}% / Min ${alarmConfig.minPct}% ${meetsMin ? '🔔' : ''}`;
+            confPill.className = `px-2.5 py-0.5 rounded border text-xs font-mono font-black cursor-pointer ${
+                meetsMin
+                    ? (conf.optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-rose-950/90 border-rose-400 text-rose-200')
+                    : (conf.pctScore >= 65 ? 'bg-amber-950/80 border-amber-400/70 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300')
+            }`;
+        }
+        const pctEl = document.getElementById('ins-conf-pct');
+        const dirEl = document.getElementById('ins-conf-dir');
+        const minEl = document.getElementById('ins-conf-min');
+        const facEl = document.getElementById('ins-conf-factors');
+        if (pctEl) {
+            pctEl.textContent = `${conf.pctScore}%`;
+            pctEl.className = `font-mono text-2xl font-black ${
+                meetsMin ? (conf.optBull ? 'text-emerald-300' : 'text-rose-300') : (conf.pctScore >= 65 ? 'text-amber-300' : 'text-slate-300')
+            }`;
+        }
+        if (dirEl) {
+            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'}${meetsMin ? ' ✓ ALARM' : ''}`;
+            dirEl.className = `text-[11px] font-black ${conf.optBull ? 'text-emerald-400' : 'text-rose-400'}`;
+        }
+        if (minEl) minEl.textContent = `${alarmConfig.minPct}%`;
+        if (facEl) {
+            facEl.innerHTML = conf.factors.map(f => `
+                <div class="flex items-center justify-between gap-1">
+                    <span class="${f.ok ? 'text-emerald-300' : 'text-slate-500'} font-bold">${f.ok ? '✓' : '✗'} ${f.label}</span>
+                    <span class="${f.ok ? 'text-slate-100' : 'text-slate-500'} truncate">${f.val}</span>
+                </div>
+            `).join('');
+        }
+
         const sitBadge = document.getElementById('ins-situation-badge');
         sitBadge.textContent = b.situation.replace(/_/g, ' ');
         sitBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-black border ' + (
@@ -1870,6 +1927,8 @@
         if (inp) inp.value = String(alarmConfig.minPct);
         if (cfgInp) cfgInp.value = String(alarmConfig.minPct);
         evaluate85Confluence(currDayBars, false);
+        const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
+        if (curBar) updateInspector(curBar);
     };
 
     window.toggleAlarmSettingsDrawer = function() {
@@ -1897,15 +1956,12 @@
         if (inp) inp.value = String(alarmConfig.minPct);
         document.getElementById('ff-alarm-settings-drawer')?.classList.add('hidden');
         evaluate85Confluence(currDayBars, false);
+        const curBar = (lockedBarTime !== null ? enrichedBars.find(b => b.time === lockedBarTime) : null) || currDayBars[currDayBars.length - 1];
+        if (curBar) updateInspector(curBar);
     };
 
-    function evaluate85Confluence(currBars, triggerAlarmIfNew = false) {
-        const banner = document.getElementById('ff-alert-banner');
-        const titleEl = document.getElementById('ff-alert-title');
-        const factorsEl = document.getElementById('ff-alert-factors');
-        if (!banner || !currBars || currBars.length < 2) return;
-
-        const b = currBars[currBars.length - 1];
+    function computeCandleConfluence(b) {
+        if (!b) return { pctScore: 0, optBull: true, domOptWt: 0, domStkWt: 0, factors: [] };
         const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
         const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
         const domStkWt = optBull ? (b.stkUpWt ?? 0) : (b.stkDownWt ?? 0);
@@ -1917,21 +1973,32 @@
         const f5Trigger = (b.tier === 'DIAMOND' || b.tier === 'GOLD' || !!b.sweepTag || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0) || b.situation.includes('ABSORPTION'));
         const f6Launch = optBull ? (b.isPriceUp && b.lowerWick <= b.span * 0.35) : (!b.isPriceUp && b.upperWick <= b.span * 0.35);
 
-        // Weighted 0-100% Score: Delta(20) + Opt/OI(20) + Stk(15) + VWAP(15) + Trigger(20) + Launch(10)
         const pctScore = (f1Delta ? 20 : 0) + (f2OptOi ? 20 : 0) + (f3Stk ? 15 : 0) + (f4Vwap ? 15 : 0) + (f5Trigger ? 20 : 0) + (f6Launch ? 10 : 0);
+        const factors = [
+            { label: 'Delta (20%)', ok: f1Delta, val: `${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (≥${fmtQty(alarmConfig.minDelta)})` },
+            { label: 'Opt/OI (20%)', ok: f2OptOi, val: `${domOptWt.toFixed(0)}% / ${b.diffPct.toFixed(0)}%` },
+            { label: 'Stock (15%)', ok: f3Stk, val: b.stkUpWt !== null ? `${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%)` : 'N/A' },
+            { label: 'VWAP (15%)', ok: f4Vwap, val: f4Vwap ? 'Aligned' : 'Opposed' },
+            { label: 'Trigger (20%)', ok: f5Trigger, val: b.tier !== 'STANDARD' ? b.tier : (b.sweepTag || b.situation.replace(/_/g, ' ')) },
+            { label: 'Launch (10%)', ok: f6Launch, val: f6Launch ? 'Clean' : 'Wick/Opp' },
+        ];
+        return { pctScore, optBull, domOptWt, domStkWt, factors };
+    }
+
+    function evaluate85Confluence(currBars, triggerAlarmIfNew = false) {
+        const banner = document.getElementById('ff-alert-banner');
+        const titleEl = document.getElementById('ff-alert-title');
+        const factorsEl = document.getElementById('ff-alert-factors');
+        if (!banner || !currBars || currBars.length < 2) return;
+
+        const b = currBars[currBars.length - 1];
+        const { pctScore, optBull, factors } = computeCandleConfluence(b);
 
         if (pctScore >= alarmConfig.minPct) {
             const dir = optBull ? `BULLISH ${pctScore}% CONFLUENCE` : `BEARISH ${pctScore}% CONFLUENCE`;
             banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'}`;
             titleEl.textContent = `${optBull ? '🟢' : '🔴'} ${dir} (≥${alarmConfig.minPct}%) @ ${b.timeStr} • ${b.close.toFixed(1)}`;
-            factorsEl.textContent = [
-                `Δ:${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (≥${fmtQty(alarmConfig.minDelta)}) ${f1Delta ? '✓' : '✗'}`,
-                `Opt:${domOptWt.toFixed(0)}% (≥${alarmConfig.minOptWt}%) ${f2OptOi ? '✓' : '✗'}`,
-                `Stk:${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%) ${f3Stk ? '✓' : '✗'}`,
-                `VWAP:${f4Vwap ? 'Aligned ✓' : 'Opposed ✗'}`,
-                `Trig:${b.tier !== 'STANDARD' ? b.tier : (b.sweepTag || b.situation)} ${f5Trigger ? '✓' : '✗'}`,
-                `Launch:${f6Launch ? 'Clean ✓' : 'Wick ✗'}`
-            ].join(' | ');
+            factorsEl.textContent = factors.map(f => `${f.label.split(' ')[0]}:${f.val} ${f.ok ? '✓' : '✗'}`).join(' | ');
             banner.classList.remove('hidden');
 
             if (triggerAlarmIfNew && selectedDate === TODAY_IST_STR && lastAlertedBarTime !== b.time) {
