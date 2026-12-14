@@ -72,13 +72,13 @@
                 </select>
             </div>
 
-            <!-- Top-N Setting (Top 3, Top 5, Top 10) -->
+            <!-- Top-N Setting (Top 1 to Top 10) -->
             <div class="flex items-center gap-1">
                 <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase">Top-N</label>
                 <select id="ff-topn-select" onchange="onTopNChange(this.value)" class="bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-0.5 text-xs font-mono font-bold text-emerald-300 focus:outline-none">
-                    <option value="3">Top 3 (±)</option>
-                    <option value="5" selected>Top 5 (±)</option>
-                    <option value="10">Top 10 (±)</option>
+                    @for($n = 1; $n <= 10; $n++)
+                        <option value="{{ $n }}" {{ $n === 5 ? 'selected' : '' }}>Top {{ $n }} (±)</option>
+                    @endfor
                 </select>
             </div>
 
@@ -432,7 +432,7 @@
     let chartAlign = localStorage.getItem('ff_chart_align') === 'left' ? 'left' : 'right';
     let activeConcept = 1;
     let topNSetting = Number(localStorage.getItem('ff_topn_setting') || 5);
-    if (![3, 5, 10].includes(topNSetting)) topNSetting = 5;
+    if (!Number.isInteger(topNSetting) || topNSetting < 1 || topNSetting > 10) topNSetting = 5;
     let isRightPanelOpen = false;
 
     let lockedBarTime = null;
@@ -585,8 +585,8 @@
     };
 
     window.onTopNChange = function(val) {
-        const n = Number(val);
-        topNSetting = [3, 5, 10].includes(n) ? n : 5;
+        const n = Math.round(Number(val));
+        topNSetting = (Number.isInteger(n) && n >= 1 && n <= 10) ? n : 5;
         localStorage.setItem('ff_topn_setting', String(topNSetting));
         document.getElementById('ins-topn-label').textContent = String(topNSetting);
         if (glyphPrimitive) glyphPrimitive.setBars(enrichedBars);
