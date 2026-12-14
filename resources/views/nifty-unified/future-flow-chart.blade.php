@@ -24,132 +24,141 @@
 @section('content')
 <div class="w-full px-1.5 py-1 space-y-1.5 select-none">
 
-    <!-- ── TOP CONTROL BAR ── -->
-    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#111622] border border-slate-800 rounded-lg px-3 py-1.5 shadow-lg">
-        <div class="flex items-center gap-2.5 flex-wrap">
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-sky-500/15 border border-sky-500/40 text-sky-400 text-xs font-black">FF</span>
-                <h1 class="text-xs sm:text-sm font-black tracking-wide text-white leading-tight">NIFTY FUTURE FLOW LAB</h1>
+    <!-- ── SINGLE-ROW COMPACT TOP BAR (CONCEPTS INLINE + SETTINGS DROPDOWN) ── -->
+    <div class="relative flex flex-wrap items-center justify-between gap-1.5 bg-[#111622] border border-slate-800 rounded-lg px-2.5 py-1 shadow-lg">
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-sky-500/15 border border-sky-500/40 text-sky-400 text-xs font-black" title="NIFTY Future Flow Lab">FF</span>
+
+            <!-- Date & Expiry -->
+            <select id="ff-date" class="bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-[11px] font-mono font-bold text-sky-300 focus:outline-none focus:border-sky-500" title="Trade Date">
+                @foreach($availableDates as $d)
+                    <option value="{{ $d }}" {{ $d === $selectedDate ? 'selected' : '' }}>{{ $d }}</option>
+                @endforeach
+            </select>
+            <select id="ff-expiry" class="bg-[#0b0e14] border border-slate-700 rounded px-1.5 py-0.5 text-[11px] font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-500" title="Expiry">
+                @foreach($expiries as $exp)
+                    <option value="{{ $exp }}" {{ $exp === $selectedExpiry ? 'selected' : '' }}>{{ $exp }}</option>
+                @endforeach
+            </select>
+
+            <div class="h-4 w-px bg-slate-800 hidden sm:block"></div>
+
+            <!-- 6 Compact Chart Type Pills (Inline in Top Navbar) -->
+            <div class="flex items-center gap-1 flex-wrap">
+                <button type="button" data-concept="1" onclick="setConcept(1)" class="concept-btn active px-2 py-0.5 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 text-[11px] font-black text-sky-300 transition cursor-pointer" title="Price vs 30D Delta + Wick Causes">1. Split</button>
+                <button type="button" data-concept="2" onclick="setConcept(2)" class="concept-btn px-2 py-0.5 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 text-[11px] font-black text-emerald-300 transition cursor-pointer" title="Shield / Coil / Shatter / Hook / Spear">2. Glyphs</button>
+                <button type="button" data-concept="3" onclick="setConcept(3)" class="concept-btn px-2 py-0.5 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 text-[11px] font-black text-purple-300 transition cursor-pointer" title="Battle Shape + Block Price Node">3. Profile</button>
+                <button type="button" data-concept="4" onclick="setConcept(4)" class="concept-btn px-2 py-0.5 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 text-[11px] font-black text-amber-300 transition cursor-pointer" title="OI Frame + 30D Core + Vol Width">4. 3-Zone</button>
+                <button type="button" data-concept="5" onclick="setConcept(5)" class="concept-btn px-2 py-0.5 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 text-[11px] font-black text-cyan-300 transition cursor-pointer" title="Noise-Fade + Option Medals">5. Heat</button>
+                <button type="button" data-concept="0" onclick="setConcept(0)" class="concept-btn px-2 py-0.5 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 text-[11px] font-black text-slate-300 transition cursor-pointer" title="Standard Green/Red Baseline">0. OHLC</button>
             </div>
-
-            <div class="h-5 w-px bg-slate-800 hidden sm:block"></div>
-
-            <!-- Date Selector -->
-            <div class="flex items-center gap-1">
-                <label for="ff-date" class="text-[10px] font-bold text-slate-400 uppercase">Date</label>
-                <select id="ff-date" class="bg-[#0b0e14] border border-slate-700 rounded px-2 py-0.5 text-xs font-mono font-bold text-sky-300 focus:outline-none focus:border-sky-500">
-                    @foreach($availableDates as $d)
-                        <option value="{{ $d }}" {{ $d === $selectedDate ? 'selected' : '' }}>{{ $d }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <!-- Expiry Selector -->
-            <div class="flex items-center gap-1">
-                <label for="ff-expiry" class="text-[10px] font-bold text-slate-400 uppercase">Expiry</label>
-                <select id="ff-expiry" class="bg-[#0b0e14] border border-slate-700 rounded px-2 py-0.5 text-xs font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-500">
-                    @foreach($expiries as $exp)
-                        <option value="{{ $exp }}" {{ $exp === $selectedExpiry ? 'selected' : '' }}>{{ $exp }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <!-- Days View (2D = Yesterday + Today, 1D = Selected Day Only) -->
-            <div class="flex items-center gap-1">
-                <label for="ff-days-select" class="text-[10px] font-bold text-slate-400 uppercase">Days</label>
-                <select id="ff-days-select" onchange="onDaysViewChange(this.value)" class="bg-[#0b0e14] border border-fuchsia-500/40 rounded px-2 py-0.5 text-xs font-mono font-bold text-fuchsia-300 focus:outline-none">
-                    <option value="2" selected>2D (Prev + Today)</option>
-                    <option value="1">1D (Selected)</option>
-                </select>
-            </div>
-
-            <!-- Chart Alignment (Start at Left vs Anchor Right with Margin) -->
-            <div class="flex items-center gap-1" title="Align chart to start from Left or anchor at Right with decent margin">
-                <label for="ff-align-select" class="text-[10px] font-bold text-slate-400 uppercase">Align</label>
-                <select id="ff-align-select" onchange="onChartAlignChange(this.value)" class="bg-[#0b0e14] border border-slate-700 rounded px-2 py-0.5 text-xs font-mono font-bold text-slate-200 focus:outline-none">
-                    <option value="right" selected>Right (Margin)</option>
-                    <option value="left">Left (Margin)</option>
-                </select>
-            </div>
-
-            <!-- Top-N Setting (Top 1 to Top 10) -->
-            <div class="flex items-center gap-1">
-                <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase">Top-N</label>
-                <select id="ff-topn-select" onchange="onTopNChange(this.value)" class="bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-0.5 text-xs font-mono font-bold text-emerald-300 focus:outline-none">
-                    @for($n = 1; $n <= 10; $n++)
-                        <option value="{{ $n }}" {{ $n === 5 ? 'selected' : '' }}>Top {{ $n }} (±)</option>
-                    @endfor
-                </select>
-            </div>
-
-            <button id="ff-reload-btn" type="button" onclick="loadAllFutureFlowData(true)"
-                class="px-2 py-0.5 rounded bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/50 text-sky-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
-                title="Recompute from raw 5m Futures + 30-Depth + Option Chain + Monitor v2 Logs and update DB">
-                <span>↻</span> Sync &amp; Save
-            </button>
-
-            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
-                <input id="ff-vwap-toggle" type="checkbox" checked onchange="toggleVwapVisibility(this.checked)" class="accent-fuchsia-400 cursor-pointer">
-                <span class="text-fuchsia-300 font-bold">VWAP</span>
-            </label>
-
-            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
-                <input id="ff-ohlc-ticks" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-sky-400 cursor-pointer">
-                <span>O/C Ticks</span>
-            </label>
-
-            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5" title="Scale candle width by Market Order Executions, Iceberg Reloads & Top-10 Accumulation Zones">
-                <input id="ff-activity-width" type="checkbox" checked onchange="toggleActivityWidth(true)" class="accent-cyan-400 cursor-pointer">
-                <span>Activity Width</span>
-            </label>
-
-            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
-                <input id="ff-levels-toggle" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
-                <span class="text-amber-300 font-bold">Levels &amp; Magnets</span>
-            </label>
-
-            <div class="flex items-center gap-1 bg-[#0b0e14] border border-slate-800 rounded px-1.5 py-0.5" title="Minimum DOM-30 Block Qty to track as an Unfilled Resting Order Magnet">
-                <span class="text-[10px] text-slate-400">Mag≥</span>
-                <input id="ff-min-magnet" type="number" step="500" min="500" value="5000" onchange="onMinMagnetChange(this.value)" class="w-14 bg-transparent text-[11px] font-mono font-bold text-amber-300 focus:outline-none">
-            </div>
-
-            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-0.5">
-                <input id="ff-bar-labels" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
-                <span>On-Bar Alerts &amp; Top-N Δ</span>
-            </label>
         </div>
 
-        <div class="flex items-center gap-2">
-            <button id="ff-stop-siren-btn" type="button" onclick="stopContinuousAlarm()" class="hidden px-2.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 border border-rose-300 text-white text-[11px] font-black animate-pulse cursor-pointer">
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="ff-stop-siren-btn" type="button" onclick="stopContinuousAlarm()" class="hidden px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 border border-rose-300 text-white text-[11px] font-black animate-pulse cursor-pointer">
                 🔇 STOP ALARM
             </button>
-            <div class="flex items-center gap-1 bg-[#0b0e14] border border-emerald-500/40 rounded px-1.5 py-0.5" title="Minimum Confluence % to trigger Continuous Alarm (75%, 80%, 85%, etc.)">
-                <span class="text-[10px] text-emerald-300 font-bold">Min%</span>
-                <input id="ff-alarm-pct-input" type="number" min="50" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-10 bg-transparent text-[11px] font-mono font-bold text-emerald-300 focus:outline-none text-center">
-                <button type="button" onclick="toggleAlarmSettingsDrawer()" class="text-slate-400 hover:text-white text-[11px] px-0.5 cursor-pointer" title="Tune individual factor thresholds">⚙</button>
+            <button id="ff-backtest-btn" type="button" onclick="toggleBacktestMode()" class="px-2 py-0.5 rounded bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-200 text-[11px] font-bold cursor-pointer" title="Toggle Step-by-Step 5m Bar Replay / Backtest [Hotkey: B]">
+                🧪 Backtest
+            </button>
+            <div id="ff-replay-controls" class="hidden flex items-center gap-1 bg-[#0b0e14] border border-indigo-500/50 rounded px-1.5 py-0.5 font-mono text-[11px]">
+                <button type="button" onclick="jumpReplay('start')" class="px-1 py-0.2 rounded hover:bg-slate-800 text-slate-300 font-bold cursor-pointer" title="Jump to 09:15 Start">⏮</button>
+                <button type="button" onclick="stepReplay(-1)" class="px-1 py-0.2 rounded hover:bg-slate-800 text-slate-200 font-bold cursor-pointer" title="Step Back -5m [Left Arrow]">◀ -5m</button>
+                <span id="ff-replay-counter" class="px-1 text-indigo-300 font-black">--:-- (0/0)</span>
+                <button type="button" onclick="stepReplay(1)" class="px-1.5 py-0.2 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-black cursor-pointer" title="Generate Next +5m Candle [Right Arrow]">▶ +5m</button>
+                <button type="button" onclick="jumpReplay('end')" class="px-1 py-0.2 rounded hover:bg-slate-800 text-slate-300 font-bold cursor-pointer" title="Jump to Latest Candle">⏭</button>
             </div>
             <button id="ff-alarm-toggle-btn" type="button" onclick="toggleAlarmEnabled()" class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold cursor-pointer" title="Toggle Continuous Alarm for Confluence & Top-N Δ Signals">
                 🔔 Alarm: ON
             </button>
-            <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-0.5" title="Trigger continuous alarm whenever current candle enters Top-N Positive or Negative Δ so far">
-                <input id="ff-topn-alarm-toggle" type="checkbox" checked onchange="toggleTopNAlarm(this.checked)" class="accent-amber-400 cursor-pointer">
-                <span class="text-amber-300 font-bold">Top-N Δ Alarm</span>
-            </label>
-            <button id="ff-backtest-btn" type="button" onclick="toggleBacktestMode()" class="px-2.5 py-0.5 rounded bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-200 text-[11px] font-bold cursor-pointer" title="Toggle Step-by-Step 5m Bar Replay / Backtest [Hotkey: B]">
-                🧪 Backtest
-            </button>
-            <div id="ff-replay-controls" class="hidden flex items-center gap-1 bg-[#0b0e14] border border-indigo-500/50 rounded px-1.5 py-0.5 font-mono text-[11px]">
-                <button type="button" onclick="jumpReplay('start')" class="px-1.5 py-0.2 rounded hover:bg-slate-800 text-slate-300 font-bold cursor-pointer" title="Jump to 09:15 Start">⏮</button>
-                <button type="button" onclick="stepReplay(-1)" class="px-1.5 py-0.2 rounded hover:bg-slate-800 text-slate-200 font-bold cursor-pointer" title="Step Back -5m [Left Arrow]">◀ -5m</button>
-                <span id="ff-replay-counter" class="px-1.5 text-indigo-300 font-black">--:-- (0/0)</span>
-                <button type="button" onclick="stepReplay(1)" class="px-2 py-0.2 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-black cursor-pointer" title="Generate Next +5m Candle [Right Arrow]">▶ +5m</button>
-                <button type="button" onclick="jumpReplay('end')" class="px-1.5 py-0.2 rounded hover:bg-slate-800 text-slate-300 font-bold cursor-pointer" title="Jump to Latest Candle">⏭</button>
+
+            <!-- Settings Dropdown Button -->
+            <div class="relative">
+                <button id="ff-settings-dropdown-btn" type="button" onclick="toggleSettingsDropdown()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-bold cursor-pointer flex items-center gap-1">
+                    ⚙ Settings ▾
+                </button>
+                <div id="ff-settings-dropdown" class="hidden absolute right-0 mt-1.5 w-80 bg-[#111622] border border-slate-700 rounded-xl shadow-2xl p-3 z-50 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                        <span class="text-[11px] font-black text-white uppercase tracking-wider">Chart &amp; Alarm Settings</span>
+                        <button type="button" onclick="toggleSettingsDropdown()" class="text-slate-400 hover:text-white font-bold cursor-pointer">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="ff-days-select" class="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">Days View</label>
+                            <select id="ff-days-select" onchange="onDaysViewChange(this.value)" class="w-full bg-[#0b0e14] border border-fuchsia-500/40 rounded px-2 py-1 text-xs font-mono font-bold text-fuchsia-300 focus:outline-none">
+                                <option value="2" selected>2D (Prev + Today)</option>
+                                <option value="1">1D (Selected)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ff-align-select" class="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">Chart Align</label>
+                            <select id="ff-align-select" onchange="onChartAlignChange(this.value)" class="w-full bg-[#0b0e14] border border-slate-700 rounded px-2 py-1 text-xs font-mono font-bold text-slate-200 focus:outline-none">
+                                <option value="right" selected>Right (Margin)</option>
+                                <option value="left">Left (Margin)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">Top-N Δ &amp; Ice</label>
+                            <select id="ff-topn-select" onchange="onTopNChange(this.value)" class="w-full bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-1 text-xs font-mono font-bold text-emerald-300 focus:outline-none">
+                                @for($n = 1; $n <= 10; $n++)
+                                    <option value="{{ $n }}" {{ $n === 5 ? 'selected' : '' }}>Top {{ $n }} (±)</option>
+                                @endfor
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ff-min-magnet" class="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">Magnet Min Qty</label>
+                            <input id="ff-min-magnet" type="number" step="500" min="500" value="5000" onchange="onMinMagnetChange(this.value)" class="w-full bg-[#0b0e14] border border-slate-700 rounded px-2 py-1 text-xs font-mono font-bold text-amber-300 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-1.5">
+                        <span class="text-[11px] text-emerald-300 font-bold">Alarm Min Confluence %</span>
+                        <div class="flex items-center gap-1.5">
+                            <input id="ff-alarm-pct-input" type="number" min="50" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-xs font-mono font-bold text-emerald-300 text-center">
+                            <button type="button" onclick="toggleAlarmSettingsDrawer(); toggleSettingsDropdown();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer">⚙ Factors</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-1">
+                            <input id="ff-vwap-toggle" type="checkbox" checked onchange="toggleVwapVisibility(this.checked)" class="accent-fuchsia-400 cursor-pointer">
+                            <span class="text-fuchsia-300 font-bold">VWAP</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-1">
+                            <input id="ff-ohlc-ticks" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-sky-400 cursor-pointer">
+                            <span>O/C Ticks</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-1">
+                            <input id="ff-activity-width" type="checkbox" checked onchange="toggleActivityWidth(true)" class="accent-cyan-400 cursor-pointer">
+                            <span>Activity Width</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-1">
+                            <input id="ff-levels-toggle" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
+                            <span class="text-amber-300 font-bold">Levels &amp; Mag</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-slate-800 rounded px-2 py-1">
+                            <input id="ff-bar-labels" type="checkbox" checked onchange="redrawActiveConcept()" class="accent-amber-400 cursor-pointer">
+                            <span>On-Bar Badges</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-1">
+                            <input id="ff-topn-alarm-toggle" type="checkbox" checked onchange="toggleTopNAlarm(this.checked)" class="accent-amber-400 cursor-pointer">
+                            <span class="text-amber-300 font-bold">Top-N Δ Alarm</span>
+                        </label>
+                    </div>
+
+                    <button id="ff-reload-btn" type="button" onclick="loadAllFutureFlowData(true); toggleSettingsDropdown();"
+                        class="w-full py-1.5 rounded bg-sky-600/25 hover:bg-sky-600/40 border border-sky-500/50 text-sky-200 text-xs font-bold transition cursor-pointer">
+                        ↻ Sync &amp; Save to DB
+                    </button>
+                </div>
             </div>
-            <span id="ff-live-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">📜 HISTORY</span>
-            <span id="ff-db-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB Saved</span>
-            <span id="ff-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Ready</span>
-            <button id="ff-inspector-toggle-btn" type="button" onclick="toggleRightInspector()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold cursor-pointer">
-                Panel: OFF
+
+            <span id="ff-live-badge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">📜 HISTORY</span>
+            <span id="ff-db-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB</span>
+            <span id="ff-status-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 hidden sm:inline">Ready</span>
+            <button id="ff-inspector-toggle-btn" type="button" onclick="toggleRightInspector()" class="px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/60 text-sky-200 text-[11px] font-bold cursor-pointer">
+                Panel: ON
             </button>
             <button type="button" onclick="window.toggleGlobalZenMode && window.toggleGlobalZenMode()" class="zen-mode-toggle-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold cursor-pointer flex items-center gap-1" title="Toggle Fullscreen / Zen Mode (Esc)">
                 <span class="zen-btn-icon">⛶</span>
@@ -160,44 +169,16 @@
             </button>
             <a href="{{ route('nifty.multi.timeframe.monitor.v2', ['date' => $selectedDate, 'expiry' => $selectedExpiry]) }}"
                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition">
-                ← Monitor v2
+                ← V2
             </a>
         </div>
     </div>
 
-    <!-- ── CONCEPT SWITCHER BAR ── -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 bg-[#111622] border border-slate-800 rounded-lg p-1">
-        <button type="button" data-concept="1" onclick="setConcept(1)" class="concept-btn active text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
-            <div class="text-[11px] font-black text-sky-300">1. Split-Intent</div>
-            <div class="text-[9.5px] text-slate-400 truncate">Price vs 30D Delta + Wick Causes</div>
-        </button>
-        <button type="button" data-concept="2" onclick="setConcept(2)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
-            <div class="text-[11px] font-black text-emerald-300">2. Situation Glyphs</div>
-            <div class="text-[9.5px] text-slate-400 truncate">Shield / Coil / Shatter / Hook / Spear</div>
-        </button>
-        <button type="button" data-concept="3" onclick="setConcept(3)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
-            <div class="text-[11px] font-black text-purple-300">3. Order-Flow Profile</div>
-            <div class="text-[9.5px] text-slate-400 truncate">Battle Shape + Block Price Node</div>
-        </button>
-        <button type="button" data-concept="4" onclick="setConcept(4)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
-            <div class="text-[11px] font-black text-amber-300">4. 3-Zone Institutional</div>
-            <div class="text-[9.5px] text-slate-400 truncate">OI Frame + 30D Core + Vol Width</div>
-        </button>
-        <button type="button" data-concept="5" onclick="setConcept(5)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
-            <div class="text-[11px] font-black text-cyan-300">5. Importance Heatmap</div>
-            <div class="text-[9.5px] text-slate-400 truncate">Noise-Fade + Option Medals</div>
-        </button>
-        <button type="button" data-concept="0" onclick="setConcept(0)" class="concept-btn text-left px-2.5 py-1 rounded border border-slate-800 bg-[#0b0e14] hover:border-slate-600 transition cursor-pointer">
-            <div class="text-[11px] font-black text-slate-300">0. Classic OHLC</div>
-            <div class="text-[9.5px] text-slate-400 truncate">Standard Green/Red Baseline</div>
-        </button>
-    </div>
-
-    <!-- ── MAIN WORKSPACE: FULL-WIDTH CHART BY DEFAULT (12/12), TOGGLES TO 9/3 WHEN PANEL IS ON ── -->
+    <!-- ── MAIN WORKSPACE: CHART (9/12) + RIGHT INSPECTOR DEFAULT ON (3/12) ── -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-1.5">
 
         <!-- CHART (NO GRID LINES) -->
-        <div id="ff-chart-col" class="lg:col-span-12 bg-[#0b0e14] border border-slate-800 rounded-lg p-1.5 flex flex-col relative">
+        <div id="ff-chart-col" class="lg:col-span-9 bg-[#0b0e14] border border-slate-800 rounded-lg p-1.5 flex flex-col relative">
             <div class="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-1 border-b border-slate-800/70 text-[11px]">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-black text-white">NIFTY FUTURES (5M)</span>
@@ -258,7 +239,7 @@
                 </div>
             </div>
 
-            <div class="relative w-full" style="height: calc(100vh - 175px); min-height: 560px;">
+            <div class="relative w-full" style="height: calc(100vh - 115px); min-height: 580px;">
                 <div id="ff-chart-container" class="w-full h-full"></div>
                 <div id="ff-loading-overlay" class="hidden absolute inset-0 bg-[#0b0e14]/75 backdrop-blur-xs flex items-center justify-center z-20">
                     <div class="text-xs font-mono font-bold text-sky-300 animate-pulse">Loading Futures, 30-Depth, Option Strikes &amp; Monitor v2 Tiers...</div>
@@ -311,8 +292,8 @@
             </div>
         </div>
 
-        <!-- RIGHT BAR: SELECTED CANDLE DETAILS (HIDDEN BY DEFAULT) -->
-        <div id="ff-right-panel" class="hidden lg:col-span-3 bg-[#111622] border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs overflow-y-auto" style="max-height: calc(100vh - 135px);">
+        <!-- RIGHT BAR: SELECTED CANDLE DETAILS (ON BY DEFAULT) -->
+        <div id="ff-right-panel" class="lg:col-span-3 bg-[#111622] border border-slate-800 rounded-lg p-3 flex flex-col gap-2 text-xs overflow-y-auto" style="max-height: calc(100vh - 75px);">
             <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <div>
                     <div class="text-[10px] font-black tracking-wider text-slate-400 uppercase">Selected Candle</div>
@@ -443,7 +424,7 @@
     let activeConcept = 1;
     let topNSetting = Number(localStorage.getItem('ff_topn_setting') || 5);
     if (!Number.isInteger(topNSetting) || topNSetting < 1 || topNSetting > 10) topNSetting = 5;
-    let isRightPanelOpen = false;
+    let isRightPanelOpen = true;
 
     let lockedBarTime = null;
     let chart = null;
@@ -548,6 +529,10 @@
             pill: '0. Classic OHLC',
             legend: `<div>Standard green/red candlesticks based purely on Close vs Open, with Option medals and Top-N ±Delta numbers.</div>`
         }
+    };
+
+    window.toggleSettingsDropdown = function() {
+        document.getElementById('ff-settings-dropdown')?.classList.toggle('hidden');
     };
 
     window.toggleLegendDrawer = function() {
