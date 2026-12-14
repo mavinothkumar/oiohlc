@@ -115,7 +115,7 @@
                     <div class="flex items-center justify-between gap-2 bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-1.5">
                         <span class="text-[11px] text-emerald-300 font-bold">Alarm Min Confluence %</span>
                         <div class="flex items-center gap-1.5">
-                            <input id="ff-alarm-pct-input" type="number" min="85" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-xs font-mono font-bold text-emerald-300 text-center">
+                            <input id="ff-alarm-pct-input" type="number" min="0" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-xs font-mono font-bold text-emerald-300 text-center">
                             <button type="button" onclick="toggleAlarmSettingsDrawer(); toggleSettingsDropdown();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer">⚙ Factors</button>
                         </div>
                     </div>
@@ -275,8 +275,36 @@
                         </label>
                     </div>
                     <div class="flex justify-between items-center bg-[#0b0e14] border border-slate-800 rounded px-2 py-1 font-mono text-[11px]">
-                        <span class="text-slate-200 font-bold">Min Confluence % (≥85 Gold)</span>
-                        <input id="cfg-alarm-pct" type="number" min="85" max="100" step="5" value="85" class="w-16 bg-[#111622] border border-slate-700 rounded px-1.5 py-0.5 text-emerald-300 text-right font-bold">
+                        <span class="text-slate-200 font-bold">Min Confluence %</span>
+                        <input id="cfg-alarm-pct" type="number" min="0" max="100" step="5" value="85" class="w-16 bg-[#111622] border border-slate-700 rounded px-1.5 py-0.5 text-emerald-300 text-right font-bold">
+                    </div>
+
+                    <div class="bg-[#0b0e14] border border-slate-800 rounded p-1.5 space-y-1 text-[10.5px]">
+                        <div class="flex items-center justify-between text-[10px] text-slate-400 uppercase">
+                            <span>Alert Tiers to Trigger</span>
+                            <div class="flex gap-1">
+                                <button type="button" onclick="applyTierPreset('gdc')" class="px-1.5 py-0.2 rounded bg-amber-950/70 hover:bg-amber-900 text-amber-200 border border-amber-500/40 cursor-pointer">85/90/100</button>
+                                <button type="button" onclick="applyTierPreset('all')" class="px-1.5 py-0.2 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer">All</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1">
+                            <label class="flex items-center gap-1.5 text-amber-300 font-bold cursor-pointer">
+                                <input id="cfg-tier-gold" type="checkbox" checked class="accent-amber-400 cursor-pointer">
+                                <span>🥇 Gold (85-89%)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-cyan-300 font-bold cursor-pointer">
+                                <input id="cfg-tier-diamond" type="checkbox" checked class="accent-cyan-400 cursor-pointer">
+                                <span>💎 Diamond (90-99%)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-amber-200 font-bold cursor-pointer">
+                                <input id="cfg-tier-crown" type="checkbox" checked class="accent-amber-300 cursor-pointer">
+                                <span>👑 Crown (100%)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-slate-300 font-bold cursor-pointer">
+                                <input id="cfg-tier-below85" type="checkbox" class="accent-slate-400 cursor-pointer">
+                                <span>⚪ All (&lt;85%)</span>
+                            </label>
+                        </div>
                     </div>
 
                     <div class="space-y-1.5 font-mono text-[11px] border-t border-slate-800 pt-2">
@@ -573,6 +601,7 @@
         minOiPct: 20,
         minStkWt: 60,
         maxWickPct: 35,
+        tiers: { below85: false, gold: true, diamond: true, crown: true },
         factors: {
             delta: { enabled: true, weight: 20 },
             opt: { enabled: true, weight: 20 },
@@ -588,13 +617,19 @@
             const sf = saved.factors || {};
             return {
                 confEnabled: saved.confEnabled !== false,
-                minPct: clamp(Number(saved.minPct ?? DEFAULT_ALARM_CONFIG.minPct), 85, 100),
+                minPct: clamp(Number(saved.minPct ?? DEFAULT_ALARM_CONFIG.minPct), 0, 100),
                 minDelta: Math.max(5000, Number(saved.minDelta ?? DEFAULT_ALARM_CONFIG.minDelta)),
                 minRatio: clamp(Number(saved.minRatio ?? DEFAULT_ALARM_CONFIG.minRatio), 1.0, 5.0),
                 minOptWt: clamp(Number(saved.minOptWt ?? DEFAULT_ALARM_CONFIG.minOptWt), 50, 95),
                 minOiPct: clamp(Number(saved.minOiPct ?? DEFAULT_ALARM_CONFIG.minOiPct), 0, 80),
                 minStkWt: clamp(Number(saved.minStkWt ?? DEFAULT_ALARM_CONFIG.minStkWt), 50, 95),
                 maxWickPct: clamp(Number(saved.maxWickPct ?? DEFAULT_ALARM_CONFIG.maxWickPct), 10, 90),
+                tiers: {
+                    below85: saved.tiers?.below85 === true,
+                    gold: saved.tiers?.gold !== false,
+                    diamond: saved.tiers?.diamond !== false,
+                    crown: saved.tiers?.crown !== false,
+                },
                 factors: {
                     delta: { enabled: sf.delta?.enabled !== false, weight: clamp(Number(sf.delta?.weight ?? 20), 0, 100) },
                     opt: { enabled: sf.opt?.enabled !== false, weight: clamp(Number(sf.opt?.weight ?? 20), 0, 100) },
@@ -1763,7 +1798,7 @@
 
         // Update Big Confidence % in Chart Header & Right Inspector
         const conf = computeCandleConfluence(b);
-        const meetsMin = alarmConfig.confEnabled && conf.pctScore >= alarmConfig.minPct;
+        const meetsMin = alarmConfig.confEnabled && doesScoreMatchAlarmFilter(conf.pctScore);
         const confPill = document.getElementById('ff-conf-pill');
         if (confPill) {
             const tierTag = conf.pctScore >= 85 ? ` ${conf.tierMeta.icon} ${conf.tierMeta.label}` : '';
@@ -2137,8 +2172,33 @@
         pill.className = `px-2 py-0.5 rounded border text-[10px] font-black ${cls}`;
     }
 
+    function doesScoreMatchAlarmFilter(pctScore) {
+        if (pctScore < alarmConfig.minPct) return false;
+        const t = alarmConfig.tiers || DEFAULT_ALARM_CONFIG.tiers;
+        if (pctScore >= 100) return !!t.crown;
+        if (pctScore >= 90) return !!t.diamond;
+        if (pctScore >= 85) return !!t.gold;
+        return !!t.below85;
+    }
+
+    window.applyTierPreset = function(mode) {
+        if (mode === 'all') {
+            document.getElementById('cfg-tier-gold').checked = true;
+            document.getElementById('cfg-tier-diamond').checked = true;
+            document.getElementById('cfg-tier-crown').checked = true;
+            document.getElementById('cfg-tier-below85').checked = true;
+            document.getElementById('cfg-alarm-pct').value = '0';
+        } else {
+            document.getElementById('cfg-tier-gold').checked = true;
+            document.getElementById('cfg-tier-diamond').checked = true;
+            document.getElementById('cfg-tier-crown').checked = true;
+            document.getElementById('cfg-tier-below85').checked = false;
+            document.getElementById('cfg-alarm-pct').value = '85';
+        }
+    };
+
     window.onAlarmPctChange = function(val) {
-        alarmConfig.minPct = clamp(Number(val || 85), 85, 100);
+        alarmConfig.minPct = clamp(Number(val ?? 85), 0, 100);
         localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
         const inp = document.getElementById('ff-alarm-pct-input');
         const cfgInp = document.getElementById('cfg-alarm-pct');
@@ -2197,6 +2257,11 @@
         document.getElementById('cfg-min-oi').value = String(alarmConfig.minOiPct);
         document.getElementById('cfg-min-stk').value = String(alarmConfig.minStkWt);
         document.getElementById('cfg-max-wick').value = String(alarmConfig.maxWickPct);
+        const t = alarmConfig.tiers || DEFAULT_ALARM_CONFIG.tiers;
+        document.getElementById('cfg-tier-gold').checked = !!t.gold;
+        document.getElementById('cfg-tier-diamond').checked = !!t.diamond;
+        document.getElementById('cfg-tier-crown').checked = !!t.crown;
+        document.getElementById('cfg-tier-below85').checked = !!t.below85;
         ['delta', 'opt', 'stk', 'vwap', 'trigger', 'launch'].forEach(k => {
             document.getElementById(`cfg-en-${k}`).checked = alarmConfig.factors[k].enabled;
             document.getElementById(`cfg-wt-${k}`).value = String(alarmConfig.factors[k].weight);
@@ -2232,7 +2297,13 @@
     window.saveAlarmSettings = function() {
         alarmConfig.confEnabled = !!document.getElementById('cfg-conf-enabled')?.checked;
         topNAlarmEnabled = !!document.getElementById('cfg-topn-enabled')?.checked;
-        alarmConfig.minPct = clamp(Number(document.getElementById('cfg-alarm-pct')?.value || 85), 85, 100);
+        alarmConfig.minPct = clamp(Number(document.getElementById('cfg-alarm-pct')?.value ?? 85), 0, 100);
+        alarmConfig.tiers = {
+            gold: !!document.getElementById('cfg-tier-gold')?.checked,
+            diamond: !!document.getElementById('cfg-tier-diamond')?.checked,
+            crown: !!document.getElementById('cfg-tier-crown')?.checked,
+            below85: !!document.getElementById('cfg-tier-below85')?.checked,
+        };
         alarmConfig.minDelta = Math.max(5000, Number(document.getElementById('cfg-min-delta')?.value || 40000));
         alarmConfig.minRatio = clamp(Number(document.getElementById('cfg-min-ratio')?.value || 1.4), 1.0, 5.0);
         alarmConfig.minOptWt = clamp(Number(document.getElementById('cfg-min-opt')?.value || 68), 50, 95);
@@ -2320,7 +2391,7 @@
         const isPosTopN = (b.posDeltaRank !== null && b.posDeltaRank <= topNSetting && b.netDelta > 0);
         const isNegTopN = (b.negDeltaRank !== null && b.negDeltaRank <= topNSetting && b.netDelta < 0);
         const activeAlarms = [];
-        if (alarmConfig.confEnabled && conf.pctScore >= alarmConfig.minPct) {
+        if (alarmConfig.confEnabled && doesScoreMatchAlarmFilter(conf.pctScore)) {
             activeAlarms.push(`${conf.optBull ? 'BULLISH' : 'BEARISH'} CONFLUENCE ${conf.pctScore}% (≥${alarmConfig.minPct}%)`);
         }
         if (topNAlarmEnabled && (isPosTopN || isNegTopN)) {
@@ -2378,7 +2449,7 @@
         const conf = computeCandleConfluence(b);
         const { pctScore, optBull, tierMeta, factors } = conf;
 
-        if (alarmConfig.confEnabled && pctScore >= 85 && pctScore >= alarmConfig.minPct) {
+        if (alarmConfig.confEnabled && doesScoreMatchAlarmFilter(pctScore)) {
             if (acknowledgedBannerBarTime === b.time) {
                 banner.classList.add('hidden');
                 return;
@@ -2434,7 +2505,7 @@
         if (!isPosEntry && !isNegEntry) return;
 
         const conf = computeCandleConfluence(b);
-        if (conf.pctScore < 85 || conf.pctScore < alarmConfig.minPct) return;
+        if (!doesScoreMatchAlarmFilter(conf.pctScore)) return;
 
         const side = isPosEntry ? 'POS' : 'NEG';
         const rank = isPosEntry ? b.posDeltaRank : b.negDeltaRank;
