@@ -278,6 +278,22 @@
                 <span id="v2-ohl-pill-text">O=H/L: Loading</span>
             </a>
 
+            <!-- Separate 30-DOM Top-N Delta Alert Pill (Quick Toggle + Settings Popover) -->
+            <div class="flex items-center bg-[#1a1e29] border border-violet-500/60 rounded text-[10px] font-mono overflow-hidden shrink-0" id="topn-dom-delta-wrap">
+                <button type="button" id="btn-topn-dom-delta-toggle" onclick="quickToggleTopNDomDelta()"
+                    title="Click to Toggle 30-DOM Top-N Delta Alert ON / OFF"
+                    class="flex items-center gap-1 px-1.5 py-0.5 text-violet-200 hover:bg-violet-900/70 font-bold transition cursor-pointer">
+                    <span>📡</span>
+                    <span id="topn-dom-delta-pill-text">30D Top5 70%: ON</span>
+                    <span id="topn-dom-delta-count" class="px-1 rounded-full bg-violet-800/90 text-violet-100 text-[9px]">0</span>
+                </button>
+                <button type="button" id="btn-topn-dom-delta" onclick="toggleTopNDomDeltaPopover()"
+                    title="Configure 30-DOM Top-N Delta Alert & View Triggers"
+                    class="px-1.5 py-0.5 border-l border-violet-500/40 text-violet-300 hover:text-white hover:bg-violet-900/70 transition cursor-pointer font-bold">
+                    ⚙️
+                </button>
+            </div>
+
             <!-- 0Click Signal Logs Button -->
             <button id="btn-open-logs" title="View 0Click.in Signal Execution & Internal Audit Logs" class="flex items-center gap-1 px-1.5 py-0.5 bg-[#1a1e29] hover:bg-gray-800 border border-gray-700 text-sky-400 hover:text-sky-300 rounded text-xs font-semibold transition cursor-pointer shrink-0">
                 <span>📋</span>
@@ -12672,6 +12688,9 @@
                     checkAlarmConditions(timestampsList[timestampsList.length - 2]);
                 }
                 checkAlarmConditions(timestampsList[timestampsList.length - 1]);
+                if (typeof evaluateTopNDomDeltaAlerts === 'function') {
+                    evaluateTopNDomDeltaAlerts(true);
+                }
                 updateOverallAndTriggerStats(activeCandleIndex >= 0 ? activeCandleIndex : timestampsList.length - 1);
             }
 
@@ -27168,6 +27187,409 @@
             }
         }, 15000);
     });
+})();
+</script>
+
+<!-- Separate 30-DOM Top-N Delta Alert Popover (Fixed Root Layer so Top Bar overflow-x-auto never clips it) -->
+<div id="topn-dom-delta-popover" class="hidden fixed top-12 right-4 w-80 bg-[#111522] border border-violet-500/70 rounded-xl shadow-2xl p-3 z-[9999] text-xs font-mono">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+        <div class="font-black text-violet-300 flex items-center gap-1.5">
+            <span>📡 30-DOM Top-N Delta Alert</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1 cursor-pointer" title="Enable / Disable this 30-DOM Alert">
+                <input type="checkbox" id="topn-dom-enabled" class="accent-violet-500" onchange="saveTopNDomDeltaCfg()">
+                <span id="topn-dom-enabled-label" class="text-[10px] font-bold text-emerald-300">ON</span>
+            </label>
+            <button type="button" onclick="toggleTopNDomDeltaPopover(false)" class="text-slate-400 hover:text-white text-sm leading-none px-1 cursor-pointer">×</button>
+        </div>
+    </div>
+    <div class="grid grid-cols-3 gap-1.5 mb-2 text-[10px]">
+        <div>
+            <label class="block text-slate-400 mb-0.5">Rank</label>
+            <select id="topn-dom-rank" onchange="saveTopNDomDeltaCfg()" class="w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-white">
+                <option value="5">Top 5</option>
+                <option value="3">Top 3</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-slate-400 mb-0.5">After Bars</label>
+            <select id="topn-dom-minbars" onchange="saveTopNDomDeltaCfg()" class="w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-white">
+                <option value="7">7 Candles</option>
+                <option value="10">10 Candles</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-slate-400 mb-0.5">Min |Delta|</label>
+            <input type="number" id="topn-dom-mindelta" step="5000" min="5000" onchange="saveTopNDomDeltaCfg()" class="w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-white">
+        </div>
+    </div>
+    <div class="mb-2 px-2 py-1.5 rounded bg-violet-950/40 border border-violet-500/30 text-[10px]">
+        <label class="flex items-center justify-between cursor-pointer text-violet-200 font-bold">
+            <span>🎯 High-Accuracy Mode (70.6% WR)</span>
+            <input type="checkbox" id="topn-dom-highacc" class="accent-violet-500" onchange="saveTopNDomDeltaCfg()">
+        </label>
+        <div class="text-[9px] text-slate-400 mt-0.5">≤120k Cap · Ratio≥2 · Color · VWAP · Opt>60 · Stk>60 · ≤14:00 · 40m CD</div>
+    </div>
+    <div class="flex items-center justify-between mb-2 text-[10px]">
+        <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+            <input type="checkbox" id="topn-dom-sound" class="accent-violet-500" onchange="saveTopNDomDeltaCfg()">
+            <span>Distinct Chime</span>
+        </label>
+        <button type="button" onclick="testTopNDomDeltaAlert()" class="px-2 py-0.5 rounded bg-violet-700 hover:bg-violet-600 text-white font-bold cursor-pointer">Test Alert</button>
+    </div>
+    <div class="text-[9.5px] text-slate-400 border-t border-slate-800 pt-1.5 mb-1 flex justify-between">
+        <span>Session Triggers</span>
+        <span class="text-violet-300">Ref: 25–30p TP / 20–25p SL</span>
+    </div>
+    <div id="topn-dom-delta-history" class="max-h-44 overflow-y-auto space-y-1 text-[10px]">
+        <div class="text-slate-500 italic">No qualifying 30-DOM Top-N delta yet.</div>
+    </div>
+</div>
+
+<!-- Separate 30-DOM Top-N Delta Alert Toast Container (Bottom-Right, distinct from Main Breadth Alarm) -->
+<div id="v2-topn-dom-delta-toast-container" class="fixed bottom-5 right-4 z-[9998] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+<script>
+(function() {
+    const CFG_KEY = 'v2_topn_dom_delta_cfg_v2';
+    const DEFAULT_CFG = { enabled: true, topN: 5, minCandles: 7, minDelta: 30000, highAcc: true, sound: true };
+    let topNDomCfg = { ...DEFAULT_CFG };
+    try {
+        const raw = localStorage.getItem(CFG_KEY);
+        if (raw) topNDomCfg = { ...DEFAULT_CFG, ...JSON.parse(raw) };
+    } catch (_) {}
+
+    const alertedDomKeys = new Set();
+    let initialSyncSeededDate = null;
+
+    function syncTopNDomDeltaUI() {
+        const en = document.getElementById('topn-dom-enabled');
+        const enLbl = document.getElementById('topn-dom-enabled-label');
+        const rk = document.getElementById('topn-dom-rank');
+        const mb = document.getElementById('topn-dom-minbars');
+        const md = document.getElementById('topn-dom-mindelta');
+        const ha = document.getElementById('topn-dom-highacc');
+        const sd = document.getElementById('topn-dom-sound');
+        const wrap = document.getElementById('topn-dom-delta-wrap');
+        const toggleBtn = document.getElementById('btn-topn-dom-delta-toggle');
+        const pillText = document.getElementById('topn-dom-delta-pill-text');
+
+        if (en) en.checked = !!topNDomCfg.enabled;
+        if (enLbl) {
+            enLbl.textContent = topNDomCfg.enabled ? 'ON' : 'OFF';
+            enLbl.className = topNDomCfg.enabled ? 'text-[10px] font-bold text-emerald-300' : 'text-[10px] font-bold text-rose-400';
+        }
+        if (rk) rk.value = String(topNDomCfg.topN || 5);
+        if (mb) mb.value = String(topNDomCfg.minCandles || 7);
+        if (md) md.value = String(topNDomCfg.minDelta || 30000);
+        if (ha) ha.checked = topNDomCfg.highAcc !== false;
+        if (sd) sd.checked = topNDomCfg.sound !== false;
+
+        const kVal = Math.round((Number(topNDomCfg.minDelta) || 30000) / 1000);
+        if (pillText) {
+            pillText.textContent = topNDomCfg.enabled
+                ? `30D Top${topNDomCfg.topN} ${topNDomCfg.highAcc !== false ? '70%' : `≥${kVal}k`}: ON`
+                : '30D Alert: OFF';
+        }
+        if (wrap) {
+            wrap.className = topNDomCfg.enabled
+                ? 'flex items-center bg-violet-950/90 border border-violet-500/70 rounded text-[10px] font-mono overflow-hidden shrink-0'
+                : 'flex items-center bg-slate-900 border border-slate-700 rounded text-[10px] font-mono overflow-hidden shrink-0';
+        }
+        if (toggleBtn) {
+            toggleBtn.className = topNDomCfg.enabled
+                ? 'flex items-center gap-1 px-1.5 py-0.5 text-violet-200 hover:bg-violet-900/70 font-bold transition cursor-pointer'
+                : 'flex items-center gap-1 px-1.5 py-0.5 text-slate-400 hover:bg-slate-800 font-bold transition cursor-pointer';
+        }
+    }
+
+    window.quickToggleTopNDomDelta = function() {
+        topNDomCfg.enabled = !topNDomCfg.enabled;
+        try { localStorage.setItem(CFG_KEY, JSON.stringify(topNDomCfg)); } catch (_) {}
+        syncTopNDomDeltaUI();
+        evaluateTopNDomDeltaAlerts(false);
+    };
+
+    window.toggleTopNDomDeltaPopover = function(forceOpen = null) {
+        const pop = document.getElementById('topn-dom-delta-popover');
+        const btn = document.getElementById('topn-dom-delta-wrap');
+        if (!pop) return;
+        const shouldOpen = forceOpen !== null ? forceOpen : pop.classList.contains('hidden');
+        if (shouldOpen) {
+            if (btn) {
+                const rect = btn.getBoundingClientRect();
+                pop.style.top = `${Math.round(rect.bottom + 6)}px`;
+                pop.style.left = `${Math.max(8, Math.round(rect.right - 320))}px`;
+                pop.style.right = 'auto';
+            }
+            pop.classList.remove('hidden');
+        } else {
+            pop.classList.add('hidden');
+        }
+    };
+
+    window.saveTopNDomDeltaCfg = function() {
+        topNDomCfg = {
+            enabled: !!document.getElementById('topn-dom-enabled')?.checked,
+            topN: Math.max(1, Math.min(10, Number(document.getElementById('topn-dom-rank')?.value || 5))),
+            minCandles: Math.max(1, Number(document.getElementById('topn-dom-minbars')?.value || 7)),
+            minDelta: Math.max(1000, Number(document.getElementById('topn-dom-mindelta')?.value || 30000)),
+            highAcc: !!document.getElementById('topn-dom-highacc')?.checked,
+            sound: !!document.getElementById('topn-dom-sound')?.checked,
+        };
+        try { localStorage.setItem(CFG_KEY, JSON.stringify(topNDomCfg)); } catch (_) {}
+        syncTopNDomDeltaUI();
+        evaluateTopNDomDeltaAlerts(false);
+    };
+
+    function playTopNDomDeltaChime(isBull) {
+        if (topNDomCfg.sound === false) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const freqs = isBull ? [523.25, 659.25, 783.99, 1046.50] : [659.25, 523.25, 392.00, 329.63];
+            freqs.forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = isBull ? 'triangle' : 'sawtooth';
+                osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.11);
+                gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.11);
+                gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + idx * 0.11 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.11 + 0.24);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + idx * 0.11);
+                osc.stop(ctx.currentTime + idx * 0.11 + 0.26);
+            });
+        } catch (_) {}
+    }
+
+    function fmtK(v) {
+        const sign = v >= 0 ? '+' : '-';
+        const abs = Math.abs(v);
+        if (abs >= 100000) return `${sign}${(abs / 100000).toFixed(2)}L`;
+        return `${sign}${(abs / 1000).toFixed(1)}k`;
+    }
+
+    function showTopNDomDeltaToast(sig) {
+        const container = document.getElementById('v2-topn-dom-delta-toast-container');
+        if (!container) return;
+        const isBull = sig.dir === 'BULL';
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-xl border-2 p-3 shadow-2xl font-mono text-xs transition-all ${
+            isBull
+                ? 'border-violet-400 bg-[#120f24]/95 text-violet-100'
+                : 'border-fuchsia-400 bg-[#220e1e]/95 text-fuchsia-100'
+        }`;
+        toast.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 font-black text-[11px] tracking-wide">
+                    <span class="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9.5px]">30-DOM TOP-${topNDomCfg.topN}</span>
+                    <span class="${isBull ? 'text-emerald-300' : 'text-rose-300'}">${isBull ? '🟢 BUY' : '🔴 SELL'} #${sig.rank}</span>
+                    <span class="text-slate-300">@ ${sig.time}</span>
+                </div>
+                <button type="button" class="text-slate-400 hover:text-white text-sm leading-none px-1 cursor-pointer">×</button>
+            </div>
+            <div class="mt-1.5 flex items-baseline justify-between gap-3">
+                <div class="text-base font-black ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${fmtK(sig.netDelta)} <span class="text-[10px] font-normal text-slate-400">Net Δ</span></div>
+                <div class="text-[11px] text-slate-200">Spot: <strong>${sig.spotClose ? sig.spotClose.toFixed(2) : '—'}</strong></div>
+            </div>
+            <div class="mt-1 text-[10px] text-slate-300 flex justify-between">
+                <span>Opt: ${sig.optPct ?? '—'}% · Stk: ${sig.stkPct ?? '—'}% · ${sig.ratio ? sig.ratio.toFixed(1) + 'x' : ''}</span>
+                <span class="text-amber-300">Ref: 25–30p TP / 20–25p SL</span>
+            </div>
+        `;
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+        setTimeout(() => { if (toast.parentNode) toast.remove(); }, 22000);
+    }
+
+    window.testTopNDomDeltaAlert = function() {
+        const sample = { time: 'TEST', dir: 'BULL', rank: 1, netDelta: 52400, buyQty: 78200, sellQty: 25800, spotClose: 25856.20, optPct: 72, stkPct: 68, ratio: 3.0 };
+        showTopNDomDeltaToast(sample);
+        playTopNDomDeltaChime(true);
+    };
+
+    function minsOfTime(tStr) {
+        const parts = String(tStr || '').split(':');
+        return (Number(parts[0] || 0) * 60) + Number(parts[1] || 0);
+    }
+
+    window.evaluateTopNDomDeltaAlerts = function(allowNotify = true) {
+        if (typeof orderFlow5mData === 'undefined' || !orderFlow5mData || !Array.isArray(orderFlow5mData.buckets)) return;
+
+        const dt = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '';
+        if (initialSyncSeededDate !== dt) {
+            alertedDomKeys.clear();
+            initialSyncSeededDate = null;
+        }
+
+        const rawBuckets = orderFlow5mData.buckets
+            .filter(b => {
+                const t = b.time_bucket || b.time || '';
+                return t >= '09:15' && t <= '15:25';
+            })
+            .sort((a, b) => (a.time_bucket || a.time).localeCompare(b.time_bucket || b.time));
+
+        if (rawBuckets.length === 0) return;
+
+        // Evaluate only completed candles when live market is open
+        const isLive = (typeof isLiveMarketOpen === 'function' && isLiveMarketOpen());
+        const maxIdx = isLive ? Math.max(0, rawBuckets.length - 2) : (rawBuckets.length - 1);
+
+        const pos = [];
+        const neg = [];
+        const hits = [];
+        const topN = Number(topNDomCfg.topN) || 5;
+        const minBars = Number(topNDomCfg.minCandles) || 7;
+        const minAbs = Number(topNDomCfg.minDelta) || 30000;
+        const highAcc = topNDomCfg.highAcc !== false;
+
+        let cumPV = 0, cumV = 0;
+        let lastDir = null, lastEntryMins = -9999;
+
+        for (let i = 0; i <= maxIdx; i++) {
+            const b = rawBuckets[i];
+            const tStr = b.time_bucket || b.time;
+            const d = Number(b.net_delta || 0);
+            const buyQty = Number(b.buy_qty || 0);
+            const sellQty = Number(b.sell_qty || 0);
+            if (d > 0) pos.push(d);
+            else if (d < 0) neg.push(d);
+
+            const spotCandle = (typeof weightageData !== 'undefined' && weightageData?.candles)
+                ? weightageData.candles.find(c => (c.time_str === tStr || c.time === tStr))
+                : null;
+            if (spotCandle) {
+                const tp = (Number(spotCandle.high) + Number(spotCandle.low) + Number(spotCandle.close)) / 3.0;
+                const vol = Math.max(1, buyQty + sellQty);
+                cumPV += tp * vol;
+                cumV += vol;
+            }
+            const curVwap = cumV > 0 ? (cumPV / cumV) : null;
+
+            if (i < minBars) continue;
+            if (Math.abs(d) < minAbs) continue;
+            if (highAcc && (Math.abs(d) > 120000 || tStr > '14:00')) continue;
+
+            let dir = null, rank = null;
+            if (d > 0) {
+                const s = [...pos].sort((x, y) => y - x);
+                const idx = s.indexOf(d);
+                if (idx !== -1 && idx + 1 <= topN) { dir = 'BULL'; rank = idx + 1; }
+            } else if (d < 0) {
+                const s = [...neg].sort((x, y) => x - y);
+                const idx = s.indexOf(d);
+                if (idx !== -1 && idx + 1 <= topN) { dir = 'BEAR'; rank = idx + 1; }
+            }
+            if (!dir) continue;
+
+            const ratio = (dir === 'BULL')
+                ? (sellQty > 0 ? buyQty / sellQty : 99)
+                : (buyQty > 0 ? sellQty / buyQty : 99);
+
+            const wB = (typeof weightageData !== 'undefined') ? weightageData?.breadth_by_time?.[tStr] : null;
+            const oB = (typeof getOptionsBreadthAtTime === 'function')
+                ? getOptionsBreadthAtTime(tStr)
+                : ((typeof breadthData !== 'undefined') ? breadthData?.breadth_by_time?.[tStr] : null);
+            const optPct = oB ? Math.round(dir === 'BULL' ? Number(oB.up_weight || 0) : Number(oB.down_weight || 0)) : null;
+            const stkPct = wB ? Math.round(dir === 'BULL' ? Number(wB.green_weight || 0) : Number(wB.red_weight || 0)) : null;
+
+            if (highAcc) {
+                // 1. Candle Color Match
+                if (!spotCandle) continue;
+                if (dir === 'BULL' && Number(spotCandle.close) <= Number(spotCandle.open)) continue;
+                if (dir === 'BEAR' && Number(spotCandle.close) >= Number(spotCandle.open)) continue;
+                // 2. VWAP Aligned
+                if (curVwap !== null) {
+                    if (dir === 'BULL' && Number(spotCandle.close) < curVwap) continue;
+                    if (dir === 'BEAR' && Number(spotCandle.close) > curVwap) continue;
+                }
+                // 3. One-sided Ratio >= 2.0
+                if (ratio < 2.0) continue;
+                // 4. Options > 60 & Stocks Wt > 60
+                if (optPct === null || optPct <= 60) continue;
+                if (stkPct === null || stkPct <= 60) continue;
+                // 5. No same-direction re-entry within 40 mins
+                const curMins = minsOfTime(tStr);
+                if (lastDir === dir && (curMins - lastEntryMins) < 40) continue;
+                lastDir = dir;
+                lastEntryMins = curMins;
+            }
+
+            hits.push({
+                time: tStr,
+                dir,
+                rank,
+                netDelta: d,
+                buyQty,
+                sellQty,
+                ratio,
+                optPct,
+                stkPct,
+                spotClose: spotCandle ? Number(spotCandle.close) : null,
+            });
+        }
+
+        const countBadge = document.getElementById('topn-dom-delta-count');
+        if (countBadge) countBadge.textContent = String(hits.length);
+
+        const histEl = document.getElementById('topn-dom-delta-history');
+        if (histEl) {
+            if (hits.length === 0) {
+                histEl.innerHTML = `<div class="text-slate-500 italic">No Top-${topN} delta ≥ ${Math.round(minAbs / 1000)}k after ${minBars} bars.</div>`;
+            } else {
+                histEl.innerHTML = [...hits].reverse().map(h => `
+                    <div class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/90 border ${h.dir === 'BULL' ? 'border-emerald-500/30' : 'border-rose-500/30'}">
+                        <span class="font-bold ${h.dir === 'BULL' ? 'text-emerald-300' : 'text-rose-300'}">${h.time} · ${h.dir} #${h.rank}</span>
+                        <span class="text-white font-bold">${fmtK(h.netDelta)}</span>
+                        <span class="text-slate-400">${h.spotClose ? h.spotClose.toFixed(1) : '—'}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // First load on a date: seed history silently so opening mid-day doesn't spam past alerts
+        if (initialSyncSeededDate !== dt) {
+            hits.forEach(h => alertedDomKeys.add(`${dt}_${h.time}_${h.dir}`));
+            initialSyncSeededDate = dt;
+            return;
+        }
+
+        if (!topNDomCfg.enabled || !allowNotify) return;
+
+        for (const h of hits) {
+            const key = `${dt}_${h.time}_${h.dir}`;
+            if (!alertedDomKeys.has(key)) {
+                alertedDomKeys.add(key);
+                showTopNDomDeltaToast(h);
+                playTopNDomDeltaChime(h.dir === 'BULL');
+                if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+                    try {
+                        new Notification(`📡 30-DOM Top-${topN} ${h.dir} #${h.rank} (${fmtK(h.netDelta)}) @ ${h.time}`, {
+                            body: `Spot: ${h.spotClose ? h.spotClose.toFixed(2) : '—'} | Ref: 30–40p TP / 15–20p SL`,
+                        });
+                    } catch (_) {}
+                }
+            }
+        }
+    };
+
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('topn-dom-delta-wrap');
+        const pop = document.getElementById('topn-dom-delta-popover');
+        if (pop && !pop.classList.contains('hidden')) {
+            const inWrap = wrap && wrap.contains(e.target);
+            const inPop = pop.contains(e.target);
+            if (!inWrap && !inPop) {
+                pop.classList.add('hidden');
+            }
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', syncTopNDomDeltaUI);
 })();
 </script>
 @endpush
