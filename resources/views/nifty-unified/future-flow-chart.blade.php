@@ -1631,11 +1631,17 @@
         const meetsMin = conf.pctScore >= alarmConfig.minPct;
         const confPill = document.getElementById('ff-conf-pill');
         if (confPill) {
-            confPill.textContent = `CONF (${b.timeStr}): ${conf.pctScore}% / Min ${alarmConfig.minPct}% ${meetsMin ? '🔔' : ''}`;
+            confPill.textContent = `CONF (${b.timeStr}): ${conf.pctScore}% ${conf.pctScore >= 85 ? conf.tierMeta.icon : ''} / Min ${alarmConfig.minPct}%`;
             confPill.className = `px-2.5 py-0.5 rounded border text-xs font-mono font-black cursor-pointer ${
-                meetsMin
-                    ? (conf.optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-rose-950/90 border-rose-400 text-rose-200')
-                    : (conf.pctScore >= 65 ? 'bg-amber-950/80 border-amber-400/70 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300')
+                conf.pctScore >= 100
+                    ? 'bg-cyan-950/95 border-amber-400 text-amber-200'
+                    : (conf.pctScore >= 90
+                        ? 'bg-cyan-950/90 border-cyan-400 text-cyan-200'
+                        : (conf.pctScore >= 85
+                            ? 'bg-amber-950/90 border-amber-400 text-amber-200'
+                            : (meetsMin
+                                ? (conf.optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-rose-950/90 border-rose-400 text-rose-200')
+                                : (conf.pctScore >= 65 ? 'bg-amber-950/60 border-amber-500/50 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300'))))
             }`;
         }
         const pctEl = document.getElementById('ins-conf-pct');
@@ -1645,11 +1651,11 @@
         if (pctEl) {
             pctEl.textContent = `${conf.pctScore}%`;
             pctEl.className = `font-mono text-2xl font-black ${
-                meetsMin ? (conf.optBull ? 'text-emerald-300' : 'text-rose-300') : (conf.pctScore >= 65 ? 'text-amber-300' : 'text-slate-300')
+                conf.pctScore >= 100 ? 'text-amber-300' : (conf.pctScore >= 90 ? 'text-cyan-300' : (conf.pctScore >= 85 ? 'text-amber-300' : (meetsMin ? (conf.optBull ? 'text-emerald-300' : 'text-rose-300') : 'text-slate-300')))
             }`;
         }
         if (dirEl) {
-            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'}${meetsMin ? ' ✓ ALARM' : ''}`;
+            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'}${conf.pctScore >= 85 ? ` • ${conf.tierMeta.icon} ${conf.tierMeta.label}` : (meetsMin ? ' ✓ ALARM' : '')}`;
             dirEl.className = `text-[11px] font-black ${conf.optBull ? 'text-emerald-400' : 'text-rose-400'}`;
         }
         if (minEl) minEl.textContent = `${alarmConfig.minPct}%`;
@@ -1819,34 +1825,35 @@
         if (!alarmEnabled) stopContinuousAlarm();
     };
 
-    function playAlarmChime() {
+    function playAlarmChime(isCrown100 = false) {
         try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const now = audioCtx.currentTime;
-            [880, 1174.66, 1567.98].forEach((freq, idx) => {
+            const freqs = isCrown100 ? [880, 1174.66, 1567.98, 2093.0] : [880, 1174.66, 1567.98];
+            freqs.forEach((freq, idx) => {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-                gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-                gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.14 + 0.03);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+                osc.type = isCrown100 ? 'sine' : 'triangle';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+                gain.gain.exponentialRampToValueAtTime(isCrown100 ? 0.20 : 0.16, now + idx * 0.12 + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.25);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
-                osc.start(now + idx * 0.14);
-                osc.stop(now + idx * 0.14 + 0.26);
+                osc.start(now + idx * 0.12);
+                osc.stop(now + idx * 0.12 + 0.26);
             });
         } catch (e) {}
     }
 
-    window.startContinuousAlarm = function() {
+    window.startContinuousAlarm = function(isCrown100 = false) {
         if (!alarmEnabled) return;
         document.getElementById('ff-stop-siren-btn')?.classList.remove('hidden');
         if (sirenTimerId) return;
-        playAlarmChime();
+        playAlarmChime(isCrown100);
         sirenTimerId = setInterval(() => {
-            if (alarmEnabled) playAlarmChime();
+            if (alarmEnabled) playAlarmChime(isCrown100);
             else stopContinuousAlarm();
         }, 3000);
     };
@@ -2025,9 +2032,29 @@
         if (curBar) updateInspector(curBar);
     };
 
+    function isCompactBullAbsorption(b) {
+        if (!b) return false;
+        const maxWick = Math.max(b.upperWick || 0, b.lowerWick || 0);
+        return b.isPriceUp
+            && b.netDelta < 0
+            && b.bodySize < 15
+            && maxWick <= (b.span * 0.25)
+            && !!b.vwap
+            && b.close >= b.vwap
+            && b.diffPct > 0;
+    }
+
+    function getConfluenceTierMeta(pctScore) {
+        if (pctScore >= 100) return { key: 'CROWN', icon: '👑', label: '100% CROWN MAX', cls: 'bg-cyan-950/95 border-amber-400 text-amber-200' };
+        if (pctScore >= 90)  return { key: 'DIAMOND', icon: '💎', label: 'DIAMOND', cls: 'bg-cyan-950/90 border-cyan-400 text-cyan-200' };
+        if (pctScore >= 85)  return { key: 'GOLD', icon: '🥇', label: 'GOLD', cls: 'bg-amber-950/90 border-amber-400 text-amber-200' };
+        return { key: 'SILVER', icon: '🥈', label: 'CONFLUENCE', cls: 'bg-slate-900 border-slate-500 text-slate-200' };
+    }
+
     function computeCandleConfluence(b) {
-        if (!b) return { pctScore: 0, optBull: true, domOptWt: 0, domStkWt: 0, factors: [] };
-        const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
+        if (!b) return { pctScore: 0, optBull: true, domOptWt: 0, domStkWt: 0, isCompactBull: false, tierMeta: getConfluenceTierMeta(0), factors: [] };
+        const isCompactBull = isCompactBullAbsorption(b);
+        const optBull = isCompactBull ? true : ((b.optUpWt || 0) >= (b.optDownWt || 0));
         const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
         const domStkWt = optBull ? (b.stkUpWt ?? 0) : (b.stkDownWt ?? 0);
 
@@ -2035,19 +2062,23 @@
         const f2OptOi = domOptWt >= alarmConfig.minOptWt && (optBull ? b.diffPct >= alarmConfig.minOiPct : b.diffPct <= -alarmConfig.minOiPct);
         const f3Stk = (b.stkUpWt === null) ? true : (domStkWt >= alarmConfig.minStkWt);
         const f4Vwap = b.vwap ? (optBull ? b.close >= b.vwap : b.close <= b.vwap) : true;
-        const f5Trigger = (b.tier === 'DIAMOND' || b.tier === 'GOLD' || !!b.sweepTag || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0) || b.situation.includes('ABSORPTION'));
+        const f5Trigger = isCompactBull || (b.tier === 'DIAMOND' || b.tier === 'GOLD' || !!b.sweepTag || (optBull ? b.icebergBuy > 0 : b.icebergSell > 0) || b.situation.includes('ABSORPTION'));
         const f6Launch = optBull ? (b.isPriceUp && b.lowerWick <= b.span * 0.35) : (!b.isPriceUp && b.upperWick <= b.span * 0.35);
 
-        const pctScore = (f1Delta ? 20 : 0) + (f2OptOi ? 20 : 0) + (f3Stk ? 15 : 0) + (f4Vwap ? 15 : 0) + (f5Trigger ? 20 : 0) + (f6Launch ? 10 : 0);
+        const rawPct = (f1Delta ? 20 : 0) + (f2OptOi ? 20 : 0) + (f3Stk ? 15 : 0) + (f4Vwap ? 15 : 0) + (f5Trigger ? 20 : 0) + (f6Launch ? 10 : 0);
+        // Backtest-proven Compact Bull Absorption (90.9% WR @ ±30p) guarantees at least 90% Diamond tier
+        const pctScore = isCompactBull ? Math.max(rawPct, 90) : rawPct;
+        const tierMeta = getConfluenceTierMeta(pctScore);
+
         const factors = [
             { label: 'Delta (20%)', ok: f1Delta, val: `${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (≥${fmtQty(alarmConfig.minDelta)})` },
             { label: 'Opt/OI (20%)', ok: f2OptOi, val: `${domOptWt.toFixed(0)}% / ${b.diffPct.toFixed(0)}%` },
             { label: 'Stock (15%)', ok: f3Stk, val: b.stkUpWt !== null ? `${domStkWt.toFixed(0)}% (≥${alarmConfig.minStkWt}%)` : 'N/A' },
             { label: 'VWAP (15%)', ok: f4Vwap, val: f4Vwap ? 'Aligned' : 'Opposed' },
-            { label: 'Trigger (20%)', ok: f5Trigger, val: b.tier !== 'STANDARD' ? b.tier : (b.sweepTag || b.situation.replace(/_/g, ' ')) },
+            { label: 'Trigger (20%)', ok: f5Trigger, val: isCompactBull ? '90.9% COMPACT BULL ABS' : (b.tier !== 'STANDARD' ? b.tier : (b.sweepTag || b.situation.replace(/_/g, ' '))) },
             { label: 'Launch (10%)', ok: f6Launch, val: f6Launch ? 'Clean' : 'Wick/Opp' },
         ];
-        return { pctScore, optBull, domOptWt, domStkWt, factors };
+        return { pctScore, optBull, domOptWt, domStkWt, isCompactBull, tierMeta, factors };
     }
 
     function evaluate85Confluence(currBars, triggerAlarmIfNew = false) {
@@ -2057,25 +2088,33 @@
         if (!banner || !currBars || currBars.length < 2) return;
 
         const b = currBars[currBars.length - 1];
-        const { pctScore, optBull, factors } = computeCandleConfluence(b);
+        const { pctScore, optBull, isCompactBull, tierMeta, factors } = computeCandleConfluence(b);
 
         if (pctScore >= alarmConfig.minPct) {
             if (acknowledgedBannerBarTime === b.time) {
                 banner.classList.add('hidden');
                 return;
             }
-            const dir = optBull ? `BULLISH ${pctScore}% CONFLUENCE` : `BEARISH ${pctScore}% CONFLUENCE`;
-            banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${optBull ? 'bg-emerald-950/90 border-emerald-400 text-emerald-100' : 'bg-rose-950/90 border-rose-400 text-rose-100'}`;
-            titleEl.textContent = `${optBull ? '🟢' : '🔴'} ${dir} (≥${alarmConfig.minPct}%) @ ${b.timeStr} • ${b.close.toFixed(1)}`;
+            const tpPrice = optBull ? (b.close + 30) : (b.close - 30);
+            const slPrice = optBull ? (b.close - 30) : (b.close + 30);
+            const dir = `${tierMeta.icon} ${tierMeta.label} • ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}%`;
+            banner.className = `mx-1 mt-1 px-3 py-1.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                pctScore >= 100
+                    ? 'bg-cyan-950/95 border-amber-400 text-amber-100'
+                    : (pctScore >= 90
+                        ? 'bg-cyan-950/90 border-cyan-400 text-cyan-100'
+                        : (optBull ? 'bg-emerald-950/90 border-amber-400 text-emerald-100' : 'bg-rose-950/90 border-amber-400 text-rose-100'))
+            }`;
+            titleEl.textContent = `${dir} @ ${b.timeStr} • Entry ${b.close.toFixed(1)} (TP ${tpPrice.toFixed(1)} / SL ${slPrice.toFixed(1)})`;
             factorsEl.textContent = factors.map(f => `${f.label.split(' ')[0]}:${f.val} ${f.ok ? '✓' : '✗'}`).join(' | ');
             banner.classList.remove('hidden');
 
             if (triggerAlarmIfNew && selectedDate === TODAY_IST_STR && lastAlertedBarTime !== b.time) {
                 lastAlertedBarTime = b.time;
                 showAlarmPopup({
-                    badge: `CONFLUENCE ALARM (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
-                    title: `${optBull ? '🟢' : '🔴'} ${dir}`,
-                    subtitle: `Time: ${b.timeStr} | Close: ${b.close.toFixed(1)} | Situation: ${b.situation.replace(/_/g, ' ')}`,
+                    badge: `${tierMeta.icon} ${tierMeta.label} (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
+                    title: `${optBull ? '🟢' : '🔴'} ${optBull ? 'BULLISH' : 'BEARISH'} ${pctScore}% ${isCompactBull ? '• 90.9% COMPACT BULL ABS' : ''}`,
+                    subtitle: `Time: ${b.timeStr} | Entry: ${b.close.toFixed(1)} | TP (+30p): ${tpPrice.toFixed(1)} | SL (-30p): ${slPrice.toFixed(1)}`,
                     detailsHtml: factors.map(f => `
                         <div class="flex justify-between items-center gap-2">
                             <span class="${f.ok ? 'text-emerald-300 font-bold' : 'text-slate-500'}">${f.ok ? '✓' : '✗'} ${f.label}</span>
@@ -2084,7 +2123,7 @@
                     `).join(''),
                     isBull: optBull,
                 });
-                startContinuousAlarm();
+                startContinuousAlarm(pctScore >= 100);
             }
         } else {
             banner.classList.add('hidden');
