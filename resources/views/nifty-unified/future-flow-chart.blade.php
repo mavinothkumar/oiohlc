@@ -1076,12 +1076,15 @@
                                     ctx.strokeRect(cx - selW / 2, topY - 2 * vR, selW, spanH + 4 * vR);
                                 }
 
+                                const conf = computeCandleConfluence(b);
+                                const isConfBadge = doesScoreMatchAlarmFilter(conf.pctScore);
+
                                 if (activeConcept !== 0) {
-                                    if (b.tier === 'DIAMOND' || b.tier === 'GOLD' || b.tier === 'SILVER') {
+                                    if (isConfBadge && conf.pctScore >= 85) {
                                         const auraW = wPx + 6 * hR;
-                                        ctx.fillStyle = b.tier === 'DIAMOND'
-                                            ? 'rgba(34, 211, 238, 0.22)'
-                                            : (b.tier === 'GOLD' ? 'rgba(245, 158, 11, 0.20)' : 'rgba(203, 213, 225, 0.14)');
+                                        ctx.fillStyle = conf.pctScore >= 100
+                                            ? 'rgba(251, 191, 36, 0.22)'
+                                            : (conf.pctScore >= 90 ? 'rgba(34, 211, 238, 0.22)' : 'rgba(245, 158, 11, 0.18)');
                                         ctx.fillRect(cx - auraW / 2, topY, auraW, spanH);
                                     }
 
@@ -1131,9 +1134,8 @@
                                     }
                                 }
 
-                                // ── ON-BAR OPTION MEDALS & TOP-N BUY/SELL ICEBERGS (TOP) + TOP-N ±DELTA (BOTTOM) ──
+                                // ── ON-BAR CONFLUENCE TIER (GOLD 85% / DIAMOND 90% / CROWN 100%) & TOP-N ICEBERGS (TOP) + TOP-N ±DELTA (BOTTOM) ──
                                 if (showLabels) {
-                                    const isOptionMedal = (b.tier === 'DIAMOND' || b.tier === 'GOLD' || b.tier === 'SILVER');
                                     const isTopBuyIce = (b.icebergBuy > 0 && b.posIcebergRank && b.posIcebergRank <= topNSetting);
                                     const isTopSellIce = (b.icebergSell > 0 && b.negIcebergRank && b.negIcebergRank <= topNSetting);
                                     const hasTopIceberg = isTopBuyIce || isTopSellIce;
@@ -1161,8 +1163,7 @@
                                     }
 
                                     // 2. Confluence Tier Pill at Top of Candle (Gold 85%+, Diamond 90%+, Crown 100%)
-                                    const conf = computeCandleConfluence(b);
-                                    if (doesScoreMatchAlarmFilter(conf.pctScore)) {
+                                    if (isConfBadge) {
                                         const cIcon = conf.pctScore >= 100 ? '👑' : (conf.pctScore >= 90 ? '💎' : (conf.pctScore >= 85 ? '🥇' : '⚪'));
                                         const cLabel = `${cIcon} ${conf.pctScore}%`;
                                         const cDirColor = conf.optBull ? '#34d399' : '#fb7185';
@@ -1189,25 +1190,6 @@
                                         ctx.fillStyle = cText;
                                         ctx.fillText(cLabel, cx, nextTopY);
                                         nextTopY -= 16 * vR;
-                                    }
-
-                                    // 3. Option Medal Pill (Diamond / Gold / Silver)
-                                    if (isOptionMedal) {
-                                        const tierIcon = b.tier === 'DIAMOND' ? '💎' : (b.tier === 'GOLD' ? '🥇' : '🥈');
-                                        const topStrike = b.topStrikes?.[0];
-                                        const strikeTag = topStrike ? `${topStrike.strike}${topStrike.option_type} ${topStrike.buildup_type || ''}` : '';
-                                        const topLabel = `${tierIcon} ${strikeTag}`.trim();
-
-                                        ctx.font = `bold ${Math.round(9 * scale)}px ui-monospace, monospace`;
-                                        const tw = ctx.measureText(topLabel).width + 7 * hR;
-                                        const th = 13 * vR;
-                                        ctx.fillStyle = 'rgba(11, 14, 20, 0.92)';
-                                        ctx.strokeStyle = b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : '#cbd5e1');
-                                        ctx.lineWidth = 1.3 * scale;
-                                        ctx.fillRect(cx - tw / 2, nextTopY - th / 2, tw, th);
-                                        ctx.strokeRect(cx - tw / 2, nextTopY - th / 2, tw, th);
-                                        ctx.fillStyle = '#f8fafc';
-                                        ctx.fillText(topLabel, cx, nextTopY);
                                     }
 
                                     // Running Top-N Positive (Green) or Negative (Red) Delta generated so far (Larger Readable Font)
@@ -1890,13 +1872,9 @@
         );
 
         const tierBadge = document.getElementById('ins-tier-badge');
-        if (b.tier !== 'STANDARD') {
-            tierBadge.textContent = b.tier === 'DIAMOND' ? '💎 DIAMOND' : (b.tier === 'GOLD' ? '🥇 GOLD' : '🥈 SILVER');
-            tierBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-black border ' + (
-                b.tier === 'DIAMOND' ? 'bg-cyan-950/80 text-cyan-200 border-cyan-400/60' :
-                b.tier === 'GOLD' ? 'bg-amber-950/80 text-amber-200 border-amber-400/60' :
-                'bg-slate-800 text-slate-100 border-slate-400/50'
-            );
+        if (conf.pctScore >= 85) {
+            tierBadge.textContent = `${conf.tierMeta.icon} ${conf.tierMeta.label}`;
+            tierBadge.className = `px-1.5 py-0.5 rounded text-[9.5px] font-black border ${conf.tierMeta.cls}`;
             tierBadge.classList.remove('hidden');
         } else {
             tierBadge.classList.add('hidden');
