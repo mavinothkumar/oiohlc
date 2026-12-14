@@ -135,6 +135,16 @@
                 <input id="ff-topn-alarm-toggle" type="checkbox" checked onchange="toggleTopNAlarm(this.checked)" class="accent-amber-400 cursor-pointer">
                 <span class="text-amber-300 font-bold">Top-N Δ Alarm</span>
             </label>
+            <button id="ff-backtest-btn" type="button" onclick="toggleBacktestMode()" class="px-2.5 py-0.5 rounded bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-200 text-[11px] font-bold cursor-pointer" title="Toggle Step-by-Step 5m Bar Replay / Backtest [Hotkey: B]">
+                🧪 Backtest
+            </button>
+            <div id="ff-replay-controls" class="hidden flex items-center gap-1 bg-[#0b0e14] border border-indigo-500/50 rounded px-1.5 py-0.5 font-mono text-[11px]">
+                <button type="button" onclick="jumpReplay('start')" class="px-1.5 py-0.2 rounded hover:bg-slate-800 text-slate-300 font-bold cursor-pointer" title="Jump to 09:15 Start">⏮</button>
+                <button type="button" onclick="stepReplay(-1)" class="px-1.5 py-0.2 rounded hover:bg-slate-800 text-slate-200 font-bold cursor-pointer" title="Step Back -5m [Left Arrow]">◀ -5m</button>
+                <span id="ff-replay-counter" class="px-1.5 text-indigo-300 font-black">--:-- (0/0)</span>
+                <button type="button" onclick="stepReplay(1)" class="px-2 py-0.2 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-black cursor-pointer" title="Generate Next +5m Candle [Right Arrow]">▶ +5m</button>
+                <button type="button" onclick="jumpReplay('end')" class="px-1.5 py-0.2 rounded hover:bg-slate-800 text-slate-300 font-bold cursor-pointer" title="Jump to Latest Candle">⏭</button>
+            </div>
             <span id="ff-live-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">📜 HISTORY</span>
             <span id="ff-db-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hidden">DB Saved</span>
             <span id="ff-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Ready</span>
@@ -445,6 +455,9 @@
     let enrichedBars = [];
     let prevDayBars = [];
     let currDayBars = [];
+    let fullCurrDayBars = [];
+    let isReplayMode = false;
+    let replayIndex = 0;
 
     // Live WebSocket & Auto-Sync State
     let liveWs = null;
@@ -2109,7 +2122,7 @@
             factorsEl.textContent = factors.map(f => `${f.label.split(' ')[0]}:${f.val} ${f.ok ? '✓' : '✗'}`).join(' | ');
             banner.classList.remove('hidden');
 
-            if (triggerAlarmIfNew && selectedDate === TODAY_IST_STR && lastAlertedBarTime !== b.time) {
+            if (triggerAlarmIfNew && (isReplayMode || selectedDate === TODAY_IST_STR) && lastAlertedBarTime !== b.time) {
                 lastAlertedBarTime = b.time;
                 showAlarmPopup({
                     badge: `${tierMeta.icon} ${tierMeta.label} (${pctScore}% ≥ ${alarmConfig.minPct}%)`,
@@ -2158,7 +2171,7 @@
             factorsEl.textContent = `Net Δ: ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} | Close: ${b.close.toFixed(1)} | Situation: ${b.situation.replace(/_/g, ' ')}`;
             banner.classList.remove('hidden');
         }
-        if (triggerAlarm && selectedDate === TODAY_IST_STR) {
+        if (triggerAlarm && (isReplayMode || selectedDate === TODAY_IST_STR)) {
             showAlarmPopup({
                 badge: `TOP-${topNSetting} DELTA ENTRY ALARM`,
                 title: `${isPosEntry ? '🟢 ▲' : '🔴 ▼'} #${rank} ${isPosEntry ? 'POSITIVE' : 'NEGATIVE'} DELTA SO FAR`,
@@ -2569,9 +2582,11 @@
             const prevDate = (daysView === 2) ? getPreviousTradingDate(selectedDate) : null;
 
             if (isSilentBackground) {
+                if (isReplayMode) return; // Do not overwrite replay slice while backtesting
                 // During live 15s background sync, only recompute today's bars; keep prevDayBars intact
                 const currRes = await loadSingleDayBars(selectedDate, selectedExpiry, true);
-                currDayBars = currRes.bars;
+                fullCurrDayBars = currRes.bars;
+                currDayBars = [...fullCurrDayBars];
                 renderCombinedBarsAndVwap(false);
                 if (selectedDate === TODAY_IST_STR) {
                     evaluate85Confluence(currDayBars, true);
@@ -2589,12 +2604,17 @@
                 prevDate ? loadSingleDayBars(prevDate, selectedExpiry, false) : Promise.resolve({ bars: [], fromDb: true }),
             ]);
 
-            currDayBars = currRes.bars;
+            fullCurrDayBars = currRes.bars;
             prevDayBars = prevRes.bars;
-            renderCombinedBarsAndVwap(true);
-
-            if (enrichedBars.length > 0) {
-                updateInspector(enrichedBars[enrichedBars.length - 1]);
+            if (isReplayMode && fullCurrDayBars.length > 0) {
+                replayIndex = clamp(replayIndex, 0, fullCurrDayBars.length - 1);
+                applyReplaySlice(false);
+            } else {
+                currDayBars = [...fullCurrDayBars];
+                renderCombinedBarsAndVwap(true);
+                if (enrichedBars.length > 0) {
+                    updateInspector(enrichedBars[enrichedBars.length - 1]);
+                }
             }
             document.getElementById('ff-status-badge').textContent = `${enrichedBars.length} Bars (${daysView === 2 && prevDayBars.length ? '2D' : '1D'})`;
 
@@ -2623,14 +2643,105 @@
         startLiveMarketFeed();
     });
 
-    // Keyboard Left/Right Arrow Navigation to step between candles
+    // ── TRUE BAR REPLAY / STEP-BY-STEP BACKTEST ENGINE ──
+    function applyReplaySlice(triggerAlarms = false) {
+        if (!fullCurrDayBars || fullCurrDayBars.length === 0) return;
+        replayIndex = clamp(replayIndex, 0, fullCurrDayBars.length - 1);
+
+        // Slice strictly up to replayIndex (zero lookahead)
+        currDayBars = fullCurrDayBars.slice(0, replayIndex + 1).map(b => ({ ...b }));
+        computeRunningDeltaRanks(currDayBars);
+        applyStrictSessionTiers(currDayBars);
+        recomputeActivityWidths(currDayBars);
+        computeSessionVwap(currDayBars);
+
+        renderCombinedBarsAndVwap(false);
+
+        const activeBar = currDayBars[currDayBars.length - 1];
+        if (activeBar) {
+            lockedBarTime = activeBar.time;
+            document.getElementById('ins-unlock-btn')?.classList.remove('hidden');
+            updateHoverStrip(activeBar);
+            updateInspector(activeBar);
+            const ctr = document.getElementById('ff-replay-counter');
+            if (ctr) ctr.textContent = `${activeBar.timeStr} (${replayIndex + 1}/${fullCurrDayBars.length})`;
+        }
+
+        if (triggerAlarms) {
+            evaluate85Confluence(currDayBars, true);
+            checkTopNDeltaAlarm(currDayBars, true);
+        }
+    }
+
+    window.toggleBacktestMode = function() {
+        isReplayMode = !isReplayMode;
+        const btn = document.getElementById('ff-backtest-btn');
+        const ctrls = document.getElementById('ff-replay-controls');
+        if (isReplayMode) {
+            if (!fullCurrDayBars.length && currDayBars.length) fullCurrDayBars = [...currDayBars];
+            replayIndex = 0; // Start from 09:15 (first candle)
+            lastAlertedBarTime = null;
+            lastTopNAlertKey = null;
+            acknowledgedBannerBarTime = null;
+            stopContinuousAlarm();
+
+            if (!isRightPanelOpen) toggleRightInspector();
+            if (btn) {
+                btn.textContent = '⏹ Exit Backtest';
+                btn.className = 'px-2.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 border border-indigo-300 text-white text-[11px] font-black cursor-pointer';
+            }
+            if (ctrls) ctrls.classList.remove('hidden');
+            applyReplaySlice(false);
+        } else {
+            stopContinuousAlarm();
+            if (btn) {
+                btn.textContent = '🧪 Backtest';
+                btn.className = 'px-2.5 py-0.5 rounded bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-200 text-[11px] font-bold cursor-pointer';
+            }
+            if (ctrls) ctrls.classList.add('hidden');
+            currDayBars = [...fullCurrDayBars];
+            lockedBarTime = null;
+            document.getElementById('ins-unlock-btn')?.classList.add('hidden');
+            renderCombinedBarsAndVwap(true);
+            if (currDayBars.length > 0) updateInspector(currDayBars[currDayBars.length - 1]);
+        }
+    };
+
+    window.stepReplay = function(delta) {
+        if (!isReplayMode || !fullCurrDayBars.length) return;
+        const next = clamp(replayIndex + delta, 0, fullCurrDayBars.length - 1);
+        if (next === replayIndex) return;
+        const isForward = next > replayIndex;
+        replayIndex = next;
+        applyReplaySlice(isForward);
+    };
+
+    window.jumpReplay = function(pos) {
+        if (!isReplayMode || !fullCurrDayBars.length) return;
+        replayIndex = (pos === 'start') ? 0 : (fullCurrDayBars.length - 1);
+        applyReplaySlice(false);
+    };
+
+    // Keyboard Shortcuts: Left/Right Arrow (steps +5m/-5m in Backtest Mode, or inspects candles normally) & [B] toggles Backtest
     window.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-        if (!enrichedBars || enrichedBars.length === 0) return;
 
+        if (e.key === 'b' || e.key === 'B') {
+            e.preventDefault();
+            toggleBacktestMode();
+            return;
+        }
+
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         e.preventDefault();
+
+        if (isReplayMode) {
+            stepReplay(e.key === 'ArrowRight' ? 1 : -1);
+            return;
+        }
+
+        if (!enrichedBars || enrichedBars.length === 0) return;
         let idx = lockedBarTime !== null
             ? enrichedBars.findIndex(b => b.time === lockedBarTime)
             : enrichedBars.length - 1;
