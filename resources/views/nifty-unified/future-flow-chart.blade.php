@@ -63,6 +63,15 @@
                 </select>
             </div>
 
+            <!-- Chart Alignment (Start at Left vs Anchor Right with Margin) -->
+            <div class="flex items-center gap-1" title="Align chart to start from Left or anchor at Right with decent margin">
+                <label for="ff-align-select" class="text-[10px] font-bold text-slate-400 uppercase">Align</label>
+                <select id="ff-align-select" onchange="onChartAlignChange(this.value)" class="bg-[#0b0e14] border border-slate-700 rounded px-2 py-0.5 text-xs font-mono font-bold text-slate-200 focus:outline-none">
+                    <option value="right" selected>Right (Margin)</option>
+                    <option value="left">Left (Margin)</option>
+                </select>
+            </div>
+
             <!-- Top-N Setting (Top 3, Top 5, Top 10) -->
             <div class="flex items-center gap-1">
                 <label for="ff-topn-select" class="text-[10px] font-bold text-slate-400 uppercase">Top-N</label>
@@ -372,6 +381,7 @@
     let selectedExpiry = @json($selectedExpiry);
     let daysView = Number(localStorage.getItem('ff_days_view') || 2);
     if (daysView !== 1 && daysView !== 2) daysView = 2;
+    let chartAlign = localStorage.getItem('ff_chart_align') === 'left' ? 'left' : 'right';
     let activeConcept = 1;
     let topNSetting = Number(localStorage.getItem('ff_topn_setting') || 5);
     if (![3, 5, 10].includes(topNSetting)) topNSetting = 5;
@@ -722,6 +732,30 @@
                             const vR = scope.verticalPixelRatio;
                             const scale = Math.min(hR, vR);
                             const showLevels = document.getElementById('ff-levels-toggle')?.checked ?? true;
+
+                            // ── DRAW DAY SEPARATOR VERTICAL LINE IN 2D VIEW ──
+                            if (daysView === 2 && prevDayBars.length > 0 && currDayBars.length > 0) {
+                                const xSplit = timeScale.timeToCoordinate(currDayBars[0].time);
+                                if (xSplit !== null) {
+                                    const sx = (xSplit * hR) - (6 * hR);
+                                    ctx.save();
+                                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+                                    ctx.lineWidth = 1.5 * scale;
+                                    ctx.setLineDash([6 * scale, 4 * scale]);
+                                    ctx.beginPath();
+                                    ctx.moveTo(sx, 0);
+                                    ctx.lineTo(sx, scope.bitmapSize.height);
+                                    ctx.stroke();
+                                    ctx.setLineDash([]);
+
+                                    ctx.font = `bold ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+                                    ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
+                                    ctx.textAlign = 'left';
+                                    ctx.textBaseline = 'top';
+                                    ctx.fillText(`│ ${selectedDate}`, sx + 4 * hR, 6 * vR);
+                                    ctx.restore();
+                                }
+                            }
 
                             // ── DRAW PDH / PDL / 30m ORH / ORL & UNFILLED DOM-30 MAGNETS ──
                             if (showLevels && sessionLevels) {
@@ -1960,6 +1994,28 @@
         return null;
     }
 
+    window.onChartAlignChange = function(val) {
+        chartAlign = (val === 'left') ? 'left' : 'right';
+        localStorage.setItem('ff_chart_align', chartAlign);
+        applyChartAlignment();
+    };
+
+    function applyChartAlignment() {
+        if (!chart || !enrichedBars.length) return;
+        const ts = chart.timeScale();
+        if (chartAlign === 'left') {
+            ts.applyOptions({ rightOffset: 8 });
+            const total = enrichedBars.length;
+            ts.setVisibleLogicalRange({
+                from: -4,
+                to: Math.max(55, total + 8),
+            });
+        } else {
+            ts.applyOptions({ rightOffset: 10 });
+            ts.fitContent();
+        }
+    }
+
     function renderCombinedBarsAndVwap(fit = false) {
         enrichedBars = (daysView === 2 && prevDayBars.length > 0)
             ? [...prevDayBars, ...currDayBars]
@@ -1985,7 +2041,7 @@
                 : []);
         }
         glyphPrimitive.setBars(enrichedBars);
-        if (fit) chart.timeScale().fitContent();
+        if (fit) applyChartAlignment();
     }
 
     function setLiveBadge(mode, text) {
@@ -2358,6 +2414,8 @@
     document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('ff-topn-select').value = String(topNSetting);
         document.getElementById('ff-days-select').value = String(daysView);
+        const alignEl = document.getElementById('ff-align-select');
+        if (alignEl) alignEl.value = chartAlign;
         const minMagEl = document.getElementById('ff-min-magnet');
         if (minMagEl) minMagEl.value = String(minMagnetQty);
         const alarmPctEl = document.getElementById('ff-alarm-pct-input');
