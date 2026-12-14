@@ -115,7 +115,7 @@
                     <div class="flex items-center justify-between gap-2 bg-[#0b0e14] border border-emerald-500/40 rounded px-2 py-1.5">
                         <span class="text-[11px] text-emerald-300 font-bold">Alarm Min Confluence %</span>
                         <div class="flex items-center gap-1.5">
-                            <input id="ff-alarm-pct-input" type="number" min="50" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-xs font-mono font-bold text-emerald-300 text-center">
+                            <input id="ff-alarm-pct-input" type="number" min="85" max="100" step="5" value="85" onchange="onAlarmPctChange(this.value)" class="w-12 bg-[#111622] border border-slate-700 rounded px-1 py-0.5 text-xs font-mono font-bold text-emerald-300 text-center">
                             <button type="button" onclick="toggleAlarmSettingsDrawer(); toggleSettingsDropdown();" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer">⚙ Factors</button>
                         </div>
                     </div>
@@ -146,8 +146,8 @@
                             <span class="text-emerald-300 font-bold">Confluence Alarm</span>
                         </label>
                         <label class="col-span-2 flex items-center gap-1.5 text-slate-300 cursor-pointer bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-1">
-                            <input id="ff-topn-alarm-toggle" type="checkbox" checked onchange="toggleTopNAlarm(this.checked)" class="accent-amber-400 cursor-pointer">
-                            <span class="text-amber-300 font-bold">Top-N Δ Entry Alarm</span>
+                            <input id="ff-topn-alarm-toggle" type="checkbox" onchange="toggleTopNAlarm(this.checked)" class="accent-amber-400 cursor-pointer">
+                            <span class="text-amber-300 font-bold">Top-N Δ Alarm (≥85% Gold+)</span>
                         </label>
                     </div>
 
@@ -270,13 +270,13 @@
                             <span class="text-emerald-300 font-bold">Confluence Alarm</span>
                         </label>
                         <label class="flex items-center gap-1.5 bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-1 cursor-pointer">
-                            <input id="cfg-topn-enabled" type="checkbox" checked class="accent-amber-400 cursor-pointer">
-                            <span class="text-amber-300 font-bold">Top-N Δ Alarm</span>
+                            <input id="cfg-topn-enabled" type="checkbox" class="accent-amber-400 cursor-pointer">
+                            <span class="text-amber-300 font-bold">Top-N Δ (Gold+)</span>
                         </label>
                     </div>
                     <div class="flex justify-between items-center bg-[#0b0e14] border border-slate-800 rounded px-2 py-1 font-mono text-[11px]">
-                        <span class="text-slate-200 font-bold">Min Confluence %</span>
-                        <input id="cfg-alarm-pct" type="number" min="50" max="100" step="5" value="85" class="w-16 bg-[#111622] border border-slate-700 rounded px-1.5 py-0.5 text-emerald-300 text-right font-bold">
+                        <span class="text-slate-200 font-bold">Min Confluence % (≥85 Gold)</span>
+                        <input id="cfg-alarm-pct" type="number" min="85" max="100" step="5" value="85" class="w-16 bg-[#111622] border border-slate-700 rounded px-1.5 py-0.5 text-emerald-300 text-right font-bold">
                     </div>
 
                     <div class="space-y-1.5 font-mono text-[11px] border-t border-slate-800 pt-2">
@@ -588,7 +588,7 @@
             const sf = saved.factors || {};
             return {
                 confEnabled: saved.confEnabled !== false,
-                minPct: clamp(Number(saved.minPct ?? DEFAULT_ALARM_CONFIG.minPct), 50, 100),
+                minPct: clamp(Number(saved.minPct ?? DEFAULT_ALARM_CONFIG.minPct), 85, 100),
                 minDelta: Math.max(5000, Number(saved.minDelta ?? DEFAULT_ALARM_CONFIG.minDelta)),
                 minRatio: clamp(Number(saved.minRatio ?? DEFAULT_ALARM_CONFIG.minRatio), 1.0, 5.0),
                 minOptWt: clamp(Number(saved.minOptWt ?? DEFAULT_ALARM_CONFIG.minOptWt), 50, 95),
@@ -611,7 +611,7 @@
     let sirenTimerId = null;
     let lastAlertedBarTime = null;
     let acknowledgedBannerBarTime = null;
-    let topNAlarmEnabled = localStorage.getItem('ff_topn_alarm') !== '0';
+    let topNAlarmEnabled = localStorage.getItem('ff_topn_alarm') === '1';
     let lastTopNAlertKey = null;
     let audioCtx = null;
     let sessionLevels = { pdh: null, pdl: null, orh: null, orl: null, magnets: [] };
@@ -1791,7 +1791,7 @@
             }`;
         }
         if (dirEl) {
-            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'} • ${conf.tierMeta.icon} ${conf.tierMeta.label}${meetsMin ? ' ✓ ALARM' : (!alarmConfig.confEnabled ? ' (ALARM OFF)' : '')}`;
+            dirEl.textContent = `${conf.optBull ? 'BULL' : 'BEAR'}${conf.pctScore >= 85 ? ` • ${conf.tierMeta.icon} ${conf.tierMeta.label}` : ''}${meetsMin ? ' ✓ ALARM' : (!alarmConfig.confEnabled ? ' (ALARM OFF)' : '')}`;
             dirEl.className = `text-[11px] font-black ${conf.optBull ? 'text-emerald-400' : 'text-rose-400'}`;
         }
         if (minEl) minEl.textContent = `${alarmConfig.minPct}%`;
@@ -2138,7 +2138,7 @@
     }
 
     window.onAlarmPctChange = function(val) {
-        alarmConfig.minPct = clamp(Number(val || 85), 50, 100);
+        alarmConfig.minPct = clamp(Number(val || 85), 85, 100);
         localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
         const inp = document.getElementById('ff-alarm-pct-input');
         const cfgInp = document.getElementById('cfg-alarm-pct');
@@ -2214,9 +2214,9 @@
 
     window.resetAlarmDefaults = function() {
         alarmConfig = JSON.parse(JSON.stringify(DEFAULT_ALARM_CONFIG));
-        topNAlarmEnabled = true;
+        topNAlarmEnabled = false;
         localStorage.setItem('ff_alarm_config', JSON.stringify(alarmConfig));
-        localStorage.setItem('ff_topn_alarm', '1');
+        localStorage.setItem('ff_topn_alarm', '0');
         populateAlarmSettingsDrawer();
         const inp = document.getElementById('ff-alarm-pct-input');
         if (inp) inp.value = String(alarmConfig.minPct);
@@ -2232,7 +2232,7 @@
     window.saveAlarmSettings = function() {
         alarmConfig.confEnabled = !!document.getElementById('cfg-conf-enabled')?.checked;
         topNAlarmEnabled = !!document.getElementById('cfg-topn-enabled')?.checked;
-        alarmConfig.minPct = clamp(Number(document.getElementById('cfg-alarm-pct')?.value || 85), 50, 100);
+        alarmConfig.minPct = clamp(Number(document.getElementById('cfg-alarm-pct')?.value || 85), 85, 100);
         alarmConfig.minDelta = Math.max(5000, Number(document.getElementById('cfg-min-delta')?.value || 40000));
         alarmConfig.minRatio = clamp(Number(document.getElementById('cfg-min-ratio')?.value || 1.4), 1.0, 5.0);
         alarmConfig.minOptWt = clamp(Number(document.getElementById('cfg-min-opt')?.value || 68), 50, 95);
@@ -2378,7 +2378,7 @@
         const conf = computeCandleConfluence(b);
         const { pctScore, optBull, tierMeta, factors } = conf;
 
-        if (alarmConfig.confEnabled && pctScore >= alarmConfig.minPct) {
+        if (alarmConfig.confEnabled && pctScore >= 85 && pctScore >= alarmConfig.minPct) {
             if (acknowledgedBannerBarTime === b.time) {
                 banner.classList.add('hidden');
                 return;
@@ -2425,7 +2425,7 @@
         if (cfgTopN) cfgTopN.checked = topNAlarmEnabled;
     };
 
-    // Continuous Alarm whenever the current forming/latest candle enters Top-N Positive or Negative Delta So Far
+    // Continuous Alarm whenever the current forming/latest candle enters Top-N Positive or Negative Delta So Far (only Gold 85%+ / Diamond / Crown)
     function checkTopNDeltaAlarm(currBars, triggerAlarm = true) {
         if (!topNAlarmEnabled || !currBars || currBars.length <= topNSetting) return;
         const b = currBars[currBars.length - 1];
@@ -2433,13 +2433,15 @@
         const isNegEntry = (b.negDeltaRank !== null && b.negDeltaRank <= topNSetting && b.netDelta < 0);
         if (!isPosEntry && !isNegEntry) return;
 
+        const conf = computeCandleConfluence(b);
+        if (conf.pctScore < 85 || conf.pctScore < alarmConfig.minPct) return;
+
         const side = isPosEntry ? 'POS' : 'NEG';
         const rank = isPosEntry ? b.posDeltaRank : b.negDeltaRank;
         const key = `${b.time}_${side}`;
         if (lastTopNAlertKey === key) return;
 
         lastTopNAlertKey = key;
-        const conf = computeCandleConfluence(b);
         const { activeAlarms } = buildConfluenceStatusSummary(b, conf);
         const sitText = b.situation.replace(/_/g, ' ');
         const whatHappened = `Candle @ ${b.timeStr} entered #${rank} ${isPosEntry ? 'Positive' : 'Negative'} Delta so far with Net Δ ${b.netDelta >= 0 ? '+' : '-'}${fmtQty(b.netDelta)} (${b.ratio.toFixed(2)}x), Close ${b.close.toFixed(1)}, Situation: ${sitText}, Iceberg ${b.icebergBuy || 0}B/${b.icebergSell || 0}S.`;
