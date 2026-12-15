@@ -270,6 +270,18 @@
                 <span id="quant-edge-status-label">Edge 5/5</span>
             </button>
 
+            <!-- Standalone Daily OAI V2 Alarm System (Isolated) -->
+            <div class="flex items-center bg-[#141a29] border border-emerald-500/40 rounded text-xs overflow-hidden shrink-0">
+                <button type="button" id="oai-v2-quick-btn" onclick="window.OaiV2AlarmSystem?.toggleMaster()" title="Toggle Standalone Daily OAI V2 Alarm On/Off" class="flex items-center gap-1 px-1.5 py-0.5 text-emerald-300 hover:bg-emerald-950/60 font-bold transition cursor-pointer">
+                    <span>⚡</span>
+                    <span class="text-[10.5px]">OAI V2</span>
+                    <span id="oai-v2-quick-badge" class="px-1 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300">ON</span>
+                </button>
+                <button type="button" id="oai-v2-settings-btn" onclick="window.OaiV2AlarmSystem?.openModal()" title="Configure Daily OAI V2 Separate Alarm & Test" class="px-1.5 py-0.5 border-l border-emerald-500/30 text-gray-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
+                    ⚙️
+                </button>
+            </div>
+
             <!-- 09:15 Open = High / Low Regime Pill -->
             <a id="v2-ohl-pill" href="{{ route('open-high-low.index') }}" target="_blank"
                title="09:15 NIFTY Open = High / Low Regime • Click to open full O=H/O=L Monitor"
@@ -29391,6 +29403,326 @@
     });
 
     document.addEventListener('DOMContentLoaded', syncTopNDomDeltaUI);
+})();
+</script>
+
+<!-- ════════════ STANDALONE DAILY OAI V2 ALARM MODAL & FLOATING BANNER (ISOLATED) ════════════ -->
+<div id="oai-v2-alarm-banner" class="hidden fixed bottom-4 right-4 z-[70] w-[390px] max-w-[94vw] rounded-xl border-2 border-emerald-400/80 bg-[#0d1322]/95 shadow-2xl p-3.5 text-xs text-gray-100 backdrop-blur-md">
+    <div class="flex items-start justify-between gap-2">
+        <div>
+            <div id="oai-v2-banner-tier" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">⚡ DAILY OAI V2 ALARM</div>
+            <div id="oai-v2-banner-headline" class="mt-1 text-sm font-black text-white"></div>
+        </div>
+        <button type="button" onclick="window.OaiV2AlarmSystem?.hideBanner()" class="text-gray-400 hover:text-white text-base leading-none px-1 cursor-pointer">✕</button>
+    </div>
+    <div id="oai-v2-banner-meta" class="mt-1.5 text-[11px] text-gray-300 font-mono"></div>
+    <div id="oai-v2-banner-legs" class="mt-2 max-h-32 overflow-y-auto rounded bg-black/40 border border-gray-800 p-2 font-mono text-[10.5px] text-emerald-200 space-y-0.5"></div>
+    <div class="mt-2 flex items-center justify-between text-[10px] text-gray-400">
+        <span>Target: <strong class="text-emerald-300">+₹5,000</strong> | SL: <strong class="text-rose-300">-₹2,500</strong></span>
+        <button type="button" onclick="window.OaiV2AlarmSystem?.openModal()" class="text-sky-300 hover:underline cursor-pointer">Settings / History</button>
+    </div>
+</div>
+
+<div id="oai-v2-alarm-modal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl border border-emerald-500/40 bg-[#0f1524] text-gray-100 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800 bg-[#141c2f]">
+            <div>
+                <h3 class="text-sm font-black text-white flex items-center gap-1.5">
+                    <span>⚡</span> Daily OAI V2 — Standalone Alarm System
+                </h3>
+                <p class="text-[10.5px] text-gray-400">Isolated from all other Monitor V2 alarms · Non-expiry 1-trade/day engine</p>
+            </div>
+            <button type="button" onclick="window.OaiV2AlarmSystem?.closeModal()" class="text-gray-400 hover:text-white text-lg leading-none px-1 cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-4 space-y-3 max-h-[80vh] overflow-y-auto text-xs">
+            <!-- Master Controls -->
+            <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#161f33] border border-gray-700/80">
+                <div>
+                    <div class="font-bold text-white">Master Alarm Switch</div>
+                    <div class="text-[10px] text-gray-400">Enable or disable the entire Daily OAI V2 alarm system</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="window.OaiV2AlarmSystem?.setAll(true)" class="px-2 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 font-bold text-[10px] cursor-pointer">Enable All</button>
+                    <button type="button" onclick="window.OaiV2AlarmSystem?.setAll(false)" class="px-2 py-1 rounded bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 font-bold text-[10px] cursor-pointer">Disable All</button>
+                    <input type="checkbox" id="oai-v2-cfg-master" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Individual Toggles -->
+            <div class="space-y-1.5">
+                <div class="text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Individual Signal & Filter Toggles</div>
+
+                <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 hover:border-emerald-500/40 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-emerald-300">Daily OAI V2 — A+ Tier (100% 1Y Backtest)</div>
+                        <div class="text-[10px] text-gray-400">DTE ≤ 3 (non-expiry) · 09:20–10:00 or 11:30–14:30 · OI Strength ≥ 80% + Opp ITM 3-Bar Low Break</div>
+                    </div>
+                    <input type="checkbox" id="oai-v2-cfg-tierAPlus" class="w-4 h-4 accent-emerald-500 cursor-pointer shrink-0 ml-2">
+                </label>
+
+                <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 hover:border-sky-500/40 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-sky-300">Daily OAI V2 — High-Prob Tier (70%+ 1Y Backtest)</div>
+                        <div class="text-[10px] text-gray-400">Any non-expiry day (DTE ≥ 1) · 09:20–10:00 or 11:30–14:30 · OI Strength ≥ 80% + Opp ITM 3-Bar Low Break</div>
+                    </div>
+                    <input type="checkbox" id="oai-v2-cfg-tierHighProb" class="w-4 h-4 accent-sky-500 cursor-pointer shrink-0 ml-2">
+                </label>
+
+                <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 hover:border-amber-500/40 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-amber-300">Require No Round-100 O=H/O=L Pin (88.9% 1Y)</div>
+                        <div class="text-[10px] text-gray-400">Only fire when no round-100 strike (±300 ATM) has Open = High or Open = Low</div>
+                    </div>
+                    <input type="checkbox" id="oai-v2-cfg-noRound100Pin" class="w-4 h-4 accent-amber-500 cursor-pointer shrink-0 ml-2">
+                </label>
+
+                <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 hover:border-amber-500/40 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-amber-200">Require Flat Open |Gap| &lt; 50 pts (78.9% 1Y)</div>
+                        <div class="text-[10px] text-gray-400">Skip Gap Up / Gap Down opens (|Gap| ≥ 50 pts)</div>
+                    </div>
+                    <input type="checkbox" id="oai-v2-cfg-flatOpenOnly" class="w-4 h-4 accent-amber-500 cursor-pointer shrink-0 ml-2">
+                </label>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 cursor-pointer">
+                        <span class="font-bold text-gray-200">🔊 Sound Chime</span>
+                        <input type="checkbox" id="oai-v2-cfg-sound" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 cursor-pointer">
+                        <span class="font-bold text-gray-200">🪟 Visual Banner</span>
+                        <input type="checkbox" id="oai-v2-cfg-banner" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Test Alarm Buttons -->
+            <div class="p-2.5 rounded-lg bg-[#151e32] border border-indigo-500/30 space-y-2">
+                <div class="font-bold text-indigo-300">🧪 Test Alarm (Verify Sound, Banner &amp; Strikes)</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="window.OaiV2AlarmSystem?.triggerTest('A_PLUS_100')" class="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer">Test A+ Tier (100%)</button>
+                    <button type="button" onclick="window.OaiV2AlarmSystem?.triggerTest('HIGH_PROB_70')" class="px-2.5 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] cursor-pointer">Test High-Prob Tier (70%+)</button>
+                    <button type="button" onclick="window.OaiV2AlarmSystem?.checkNow()" class="px-2.5 py-1.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-100 font-bold text-[11px] cursor-pointer">Check Live Signal Now</button>
+                </div>
+                <div id="oai-v2-live-status" class="text-[10.5px] font-mono text-gray-400">Live status: waiting for check…</div>
+            </div>
+
+            <!-- Alarm History -->
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Recent OAI V2 Alarm Log</span>
+                    <button type="button" onclick="window.OaiV2AlarmSystem?.clearLog()" class="text-[10px] text-gray-400 hover:text-white cursor-pointer">Clear</button>
+                </div>
+                <div id="oai-v2-alarm-log" class="max-h-28 overflow-y-auto rounded bg-black/40 border border-gray-800 p-2 font-mono text-[10px] text-gray-300 space-y-1">
+                    <div class="text-gray-500">No alarms fired yet.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const STORAGE_KEY = 'oai_v2_alarm_settings_v1';
+    const DEFAULTS = {
+        master: true,
+        tierAPlus: true,
+        tierHighProb: true,
+        noRound100Pin: false,
+        flatOpenOnly: false,
+        sound: true,
+        banner: true,
+    };
+
+    let cfg = { ...DEFAULTS };
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        cfg = { ...DEFAULTS, ...saved };
+    } catch (_) {}
+
+    const firedKeys = new Set();
+    const alarmLog = [];
+
+    function saveCfg() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+        syncUI();
+    }
+
+    function syncUI() {
+        const badge = document.getElementById('oai-v2-quick-badge');
+        const btn = document.getElementById('oai-v2-quick-btn');
+        if (badge) {
+            badge.textContent = cfg.master ? 'ON' : 'OFF';
+            badge.className = cfg.master
+                ? 'px-1 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300'
+                : 'px-1 rounded text-[9px] font-mono bg-rose-500/20 text-rose-300';
+        }
+        if (btn) {
+            btn.classList.toggle('opacity-60', !cfg.master);
+        }
+        const map = {
+            'oai-v2-cfg-master': 'master',
+            'oai-v2-cfg-tierAPlus': 'tierAPlus',
+            'oai-v2-cfg-tierHighProb': 'tierHighProb',
+            'oai-v2-cfg-noRound100Pin': 'noRound100Pin',
+            'oai-v2-cfg-flatOpenOnly': 'flatOpenOnly',
+            'oai-v2-cfg-sound': 'sound',
+            'oai-v2-cfg-banner': 'banner',
+        };
+        for (const [id, key] of Object.entries(map)) {
+            const el = document.getElementById(id);
+            if (el) el.checked = !!cfg[key];
+        }
+    }
+
+    function playChime(isAPlus) {
+        if (!cfg.sound) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const freqs = isAPlus ? [660, 880, 1100] : [523.25, 659.25];
+            freqs.forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = f;
+                const t0 = ctx.currentTime + idx * 0.14;
+                gain.gain.setValueAtTime(0.001, t0);
+                gain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t0);
+                osc.stop(t0 + 0.3);
+            });
+        } catch (_) {}
+    }
+
+    function renderLog() {
+        const el = document.getElementById('oai-v2-alarm-log');
+        if (!el) return;
+        if (!alarmLog.length) {
+            el.innerHTML = '<div class="text-gray-500">No alarms fired yet.</div>';
+            return;
+        }
+        el.innerHTML = alarmLog.slice(0, 15).map(item => `<div>${item}</div>`).join('');
+    }
+
+    function fireAlarm(payload, isTest = false) {
+        const isAPlus = payload.tier === 'A_PLUS_100';
+        const tierLabel = isAPlus ? 'Daily OAI V2 — A+ Tier (100%)' : 'Daily OAI V2 — High-Prob Tier (70%+)';
+        const tag = isTest ? '[TEST] ' : '';
+
+        playChime(isAPlus);
+
+        if (cfg.banner) {
+            const banner = document.getElementById('oai-v2-alarm-banner');
+            const bTier = document.getElementById('oai-v2-banner-tier');
+            const bHead = document.getElementById('oai-v2-banner-headline');
+            const bMeta = document.getElementById('oai-v2-banner-meta');
+            const bLegs = document.getElementById('oai-v2-banner-legs');
+
+            if (bTier) bTier.textContent = `${tag}⚡ ${tierLabel}`;
+            if (bHead) bHead.textContent = `${payload.direction} · Spot ${payload.spot} → Midpoint ${payload.midpoint}`;
+            if (bMeta) bMeta.textContent = `Time: ${payload.time} | DTE: ${payload.dte} | OI Strength: ${payload.strength_pct}% | Gap: ${payload.gap_pts} pts`;
+            if (bLegs) {
+                bLegs.innerHTML = (payload.basket_legs || []).map(l =>
+                    `<div class="flex justify-between"><span>#${l.leg} ${l.side} ${l.strike} ${l.option_type}</span><span class="font-bold">${l.lots} Lot(s)</span></div>`
+                ).join('');
+            }
+            if (banner) banner.classList.remove('hidden');
+        }
+
+        alarmLog.unshift(`${new Date().toLocaleTimeString()} · ${tag}${tierLabel} · ${payload.direction} @ ${payload.midpoint}`);
+        renderLog();
+    }
+
+    async function checkSignal() {
+        const dateEl = document.getElementById('date-select') || document.querySelector('select[name="date"]');
+        const expEl = document.getElementById('expiry-select') || document.querySelector('select[name="expiry"]');
+        const params = new URLSearchParams();
+        if (dateEl?.value) params.set('date', dateEl.value);
+        if (expEl?.value) params.set('expiry', expEl.value);
+
+        try {
+            const res = await fetch(`/api/multi-timeframe-v2/oai-v2-signal?${params.toString()}`);
+            const data = await res.json();
+            const stEl = document.getElementById('oai-v2-live-status');
+            if (stEl && data.success) {
+                stEl.textContent = `Live: ${data.date} ${data.time} | DTE=${data.dte} | Str=${data.strength_pct}% | Opp3Low=${data.opp_itm_3bar_low_break ? 'YES' : 'NO'} | Tier=${data.tier}`;
+            }
+            if (!cfg.master || !data.success || data.tier === 'NONE') return;
+
+            if (data.tier === 'A_PLUS_100' && !cfg.tierAPlus) return;
+            if (data.tier === 'HIGH_PROB_70' && !cfg.tierHighProb) return;
+            if (cfg.noRound100Pin && data.has_round100_pin) return;
+            if (cfg.flatOpenOnly && !data.is_flat_open) return;
+
+            const key = `${data.date}_${data.tier}`;
+            if (firedKeys.has(key)) return;
+            firedKeys.add(key);
+            fireAlarm(data, false);
+        } catch (_) {}
+    }
+
+    window.OaiV2AlarmSystem = {
+        toggleMaster() { cfg.master = !cfg.master; saveCfg(); },
+        setAll(val) {
+            cfg.master = val; cfg.tierAPlus = val; cfg.tierHighProb = val;
+            cfg.noRound100Pin = val; cfg.flatOpenOnly = val; cfg.sound = val; cfg.banner = val;
+            saveCfg();
+        },
+        openModal() { syncUI(); renderLog(); document.getElementById('oai-v2-alarm-modal')?.classList.remove('hidden'); },
+        closeModal() { document.getElementById('oai-v2-alarm-modal')?.classList.add('hidden'); },
+        hideBanner() { document.getElementById('oai-v2-alarm-banner')?.classList.add('hidden'); },
+        clearLog() { alarmLog.length = 0; renderLog(); },
+        checkNow() { checkSignal(); },
+        triggerTest(tier) {
+            const sample = {
+                tier,
+                direction: 'BULL',
+                spot: 24400,
+                midpoint: 24600,
+                time: new Date().toTimeString().slice(0, 5),
+                dte: tier === 'A_PLUS_100' ? 2 : 5,
+                strength_pct: 86.4,
+                gap_pts: 12.5,
+                basket_legs: [
+                    { leg: 1, side: 'SELL', strike: 24600, option_type: 'CE', lots: 2 },
+                    { leg: 2, side: 'SELL', strike: 24600, option_type: 'PE', lots: 2 },
+                    { leg: 3, side: 'SELL', strike: 24550, option_type: 'CE', lots: 1 },
+                    { leg: 4, side: 'SELL', strike: 24550, option_type: 'PE', lots: 2 },
+                    { leg: 5, side: 'SELL', strike: 24650, option_type: 'CE', lots: 2 },
+                    { leg: 6, side: 'SELL', strike: 24650, option_type: 'PE', lots: 1 },
+                    { leg: 7, side: 'SELL', strike: 24700, option_type: 'CE', lots: 2 },
+                    { leg: 8, side: 'SELL', strike: 24750, option_type: 'CE', lots: 1 },
+                    { leg: 9, side: 'SELL', strike: 24500, option_type: 'PE', lots: 2 },
+                    { leg: 10, side: 'SELL', strike: 24450, option_type: 'PE', lots: 1 },
+                ],
+            };
+            fireAlarm(sample, true);
+        },
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncUI();
+        const bind = (id, key) => {
+            document.getElementById(id)?.addEventListener('change', (e) => {
+                cfg[key] = e.target.checked;
+                saveCfg();
+            });
+        };
+        bind('oai-v2-cfg-master', 'master');
+        bind('oai-v2-cfg-tierAPlus', 'tierAPlus');
+        bind('oai-v2-cfg-tierHighProb', 'tierHighProb');
+        bind('oai-v2-cfg-noRound100Pin', 'noRound100Pin');
+        bind('oai-v2-cfg-flatOpenOnly', 'flatOpenOnly');
+        bind('oai-v2-cfg-sound', 'sound');
+        bind('oai-v2-cfg-banner', 'banner');
+
+        checkSignal();
+        setInterval(checkSignal, 30000);
+    });
 })();
 </script>
 @endpush

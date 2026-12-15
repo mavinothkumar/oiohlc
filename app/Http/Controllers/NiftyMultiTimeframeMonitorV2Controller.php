@@ -984,4 +984,217 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             'candles' => $rows,
         ]);
     }
+
+    /**
+     * Evaluate the standalone Daily OAI V2 Alarm Signal for the current date/expiry/time.
+     * Kept completely isolated from existing Monitor V2 alarm/confluence pipelines.
+     */
+    public function getOaiV2Signal(Request $request): JsonResponse
+    {
+        $nowKolkata = Carbon::now('Asia/Kolkata');
+        $todayStr = $nowKolkata->toDateString();
+        $date = (string) $request->query('date', $todayStr);
+        $asOfTime = $request->query('time'); // optional HH:MM or HH:MM:SS for replay
+
+        $table = ($date === $todayStr && Schema::hasTable('option_chains'))
+            ? 'option_chains'
+            : 'option_chains_history';
+
+        $expiry = (string) $request->query('expiry', '');
+        if ($expiry === '') {
+            $expiry = (string) DB::table($table)
+                ->where('trading_symbol', 'NIFTY')
+                ->where('captured_at', '>=', "{$date} 09:15:00")
+                ->where('captured_at', '<=', "{$date} 15:30:00")
+                ->where('expiry', '>=', $date)
+                ->min('expiry');
+        }
+
+        if ($expiry === '') {
+            return response()->json(['success' => false, 'tier' => 'NONE', 'reason' => 'No expiry data']);
+        }
+
+        $isNonExpiry = ($expiry !== $date);
+        $dte = (int) round((strtotime($expiry) - strtotime($date)) / 86400);
+
+        $endCap = $asOfTime ? "{$date} " . (strlen($asOfTime) === 5 ? "{$asOfTime}:59" : $asOfTime) : "{$date} 15:30:00";
+
+        $rows = DB::table($table)
+            ->where('trading_symbol', 'NIFTY')
+            ->where('expiry', $expiry)
+            ->where('captured_at', '>=', "{$date} 09:15:00")
+            ->where('captured_at', '<=', $endCap)
+            ->orderBy('captured_at')
+            ->get(['strike_price', 'option_type', 'ltp', 'oi', 'underlying_spot_price', 'captured_at']);
+
+        if ($rows->isEmpty()) {
+            return response()->json(['success' => false, 'tier' => 'NONE', 'reason' => 'No option chain snapshots']);
+        }
+
+        $byTime = [];
+        foreach ($rows as $r) {
+            $t = substr((string) $r->captured_at, 11, 8);
+            $k = (int) $r->strike_price . '_' . strtoupper((string) $r->option_type);
+            $byTime[$t]['ltp'][$k] = (float) $r->ltp;
+            $byTime[$t]['oi'][$k] = (float) $r->oi;
+            if (!isset($byTime[$t]['spot'])) {
+                $byTime[$t]['spot'] = (float) $r->underlying_spot_price;
+            }
+        }
+        ksort($byTime);
+        $times = array_keys($byTime);
+        if (count($times) < 4) {
+            return response()->json(['success' => true, 'tier' => 'NONE', 'reason' => 'Waiting for 4+ snapshots', 'dte' => $dte, 'is_non_expiry' => $isNonExpiry]);
+        }
+
+        $baseTime = $times[0];
+        $latestTime = end($times);
+        $openSpot = $byTime[$baseTime]['spot'];
+        $spot = $byTime[$latestTime]['spot'];
+        $baseAtm = round($openSpot / 50.0) * 50.0;
+        $atm = round($spot / 50.0) * 50.0;
+
+        $baseCeOi = 0.0;
+        $basePeOi = 0.0;
+        foreach ($byTime[$baseTime]['oi'] as $k => $oi) {
+            [$stk, $tp] = explode('_', $k);
+            if (abs((float) $stk - $baseAtm) <= 500) {
+                if ($tp === 'CE') $baseCeOi += $oi;
+                else $basePeOi += $oi;
+            }
+        }
+
+        $curCeOi = 0.0;
+        $curPeOi = 0.0;
+        foreach ($byTime[$latestTime]['oi'] as $k => $oi) {
+            [$stk, $tp] = explode('_', $k);
+            if (abs((float) $stk - $baseAtm) <= 500) {
+                if ($tp === 'CE') $curCeOi += $oi;
+                else $curPeOi += $oi;
+            }
+        }
+
+        $chngCe = $curCeOi - $baseCeOi;
+        $chngPe = $curPeOi - $basePeOi;
+        $totChng = abs($chngCe) + abs($chngPe);
+        $strengthPct = $totChng > 100000 ? round((($chngPe - $chngCe) / $totChng) * 100.0, 2) : 0.0;
+
+        $direction = 'NEUTRAL';
+        if ($strengthPct >= 80.0) $direction = 'BULL';
+        elseif ($strengthPct <= -80.0) $direction = 'BEAR';
+
+        $inWindow = (($latestTime >= '09:20:00' && $latestTime < '10:00:00') || ($latestTime >= '11:30:00' && $latestTime <= '14:30:00'));
+
+        $midpoint = $direction === 'BULL' ? ($atm + 200) : ($direction === 'BEAR' ? ($atm - 200) : $atm);
+        $oppKey = (int) $midpoint . '_' . ($direction === 'BULL' ? 'PE' : 'CE');
+        $oppItmLtp = $byTime[$latestTime]['ltp'][$oppKey] ?? null;
+
+        $oppItm3BarLowBreak = false;
+        if ($direction !== 'NEUTRAL' && $oppItmLtp !== null) {
+            $n = count($times);
+            $prev3 = [];
+            for ($p = 2; $p <= 4; $p++) {
+                $pt = $times[$n - $p];
+                if (isset($byTime[$pt]['ltp'][$oppKey])) {
+                    $prev3[] = $byTime[$pt]['ltp'][$oppKey];
+                }
+            }
+            if (count($prev3) === 3 && $oppItmLtp < min($prev3)) {
+                $oppItm3BarLowBreak = true;
+            }
+        }
+
+        // Round-100 strike O=H / O=L check within +-300 of ATM
+        $runHigh = $byTime[$baseTime]['ltp'];
+        $runLow = $byTime[$baseTime]['ltp'];
+        foreach ($times as $t) {
+            foreach ($byTime[$t]['ltp'] as $k => $ltp) {
+                if (!isset($runHigh[$k]) || $ltp > $runHigh[$k]) $runHigh[$k] = $ltp;
+                if (!isset($runLow[$k]) || $ltp < $runLow[$k]) $runLow[$k] = $ltp;
+            }
+        }
+        $hasRound100Pin = false;
+        for ($s = (int) floor(($atm - 300) / 100) * 100; $s <= (int) ceil(($atm + 300) / 100) * 100; $s += 100) {
+            foreach (['CE', 'PE'] as $tp) {
+                $k = "{$s}_{$tp}";
+                $o = $byTime[$baseTime]['ltp'][$k] ?? 0;
+                if ($o <= 10) continue;
+                $h = $runHigh[$k] ?? $o;
+                $l = $runLow[$k] ?? $o;
+                if ((($h - $o) / $o) <= 0.01 || (($o - $l) / $o) <= 0.01) {
+                    $hasRound100Pin = true;
+                    break 2;
+                }
+            }
+        }
+
+        // Gap check vs previous working day close
+        $gapPts = 0.0;
+        $prevDate = DB::table('option_chains_history')
+            ->where('trading_symbol', 'NIFTY')
+            ->where('captured_at', '<', "{$date} 00:00:00")
+            ->orderByDesc('captured_at')
+            ->value('captured_at');
+        if ($prevDate) {
+            $prevClose = DB::table('option_chains_history')
+                ->where('trading_symbol', 'NIFTY')
+                ->where('captured_at', $prevDate)
+                ->value('underlying_spot_price');
+            if ($prevClose) {
+                $gapPts = round($openSpot - (float) $prevClose, 1);
+            }
+        }
+        $isFlatOpen = abs($gapPts) < 50.0;
+
+        $tier = 'NONE';
+        if ($isNonExpiry && $inWindow && $direction !== 'NEUTRAL' && $oppItm3BarLowBreak) {
+            $tier = ($dte <= 3) ? 'A_PLUS_100' : 'HIGH_PROB_70';
+        }
+
+        // Resolve Daily OAI V2 legs
+        $basketLegs = [];
+        $strat = DB::table('backtest_strategies')->where('name', 'Daily OAI V2')->first();
+        if ($strat) {
+            $def = json_decode((string) $strat->definition, true);
+            foreach ($def['legs'] ?? [] as $idx => $leg) {
+                $mon = strtoupper((string) ($leg['moneyness'] ?? 'ATM'));
+                $off = (float) ($leg['strike_offset'] ?? 0);
+                $adj = match ($mon) {
+                    'ITM' => -50.0 - $off,
+                    'OTM' => 50.0 + $off,
+                    default => 0.0,
+                };
+                $basketLegs[] = [
+                    'leg'         => $idx + 1,
+                    'side'        => strtoupper((string) ($leg['side'] ?? 'SELL')),
+                    'option_type' => strtoupper((string) ($leg['option_type'] ?? 'CE')),
+                    'strike'      => (int) ($midpoint + $adj),
+                    'lots'        => (int) ($leg['lots'] ?? 1),
+                ];
+            }
+        }
+
+        return response()->json([
+            'success'               => true,
+            'date'                  => $date,
+            'expiry'                => $expiry,
+            'time'                  => substr($latestTime, 0, 5),
+            'is_non_expiry'         => $isNonExpiry,
+            'dte'                   => $dte,
+            'in_window'             => $inWindow,
+            'spot'                  => round($spot, 2),
+            'atm'                   => (int) $atm,
+            'midpoint'              => (int) $midpoint,
+            'strength_pct'          => $strengthPct,
+            'direction'             => $direction,
+            'opp_itm_key'           => $oppKey,
+            'opp_itm_ltp'           => $oppItmLtp,
+            'opp_itm_3bar_low_break'=> $oppItm3BarLowBreak,
+            'gap_pts'               => $gapPts,
+            'is_flat_open'          => $isFlatOpen,
+            'has_round100_pin'      => $hasRound100Pin,
+            'tier'                  => $tier,
+            'basket_legs'           => $basketLegs,
+        ]);
+    }
 }

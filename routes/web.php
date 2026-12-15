@@ -388,6 +388,7 @@ Route::post('/api/multi-timeframe-v2/settings', [\App\Http\Controllers\NiftyMult
 Route::post('/api/multi-timeframe-v2/persist-session', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'persistSession'])->name('api.multi-timeframe-v2.persist-session');
 Route::get('/api/multi-timeframe-v2/session-trades', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getSessionTrades'])->name('api.multi-timeframe-v2.session-trades');
 Route::get('/api/multi-timeframe-v2/decision-logs', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'queryDecisionLogs'])->name('api.multi-timeframe-v2.decision-logs');
+Route::get('/api/multi-timeframe-v2/oai-v2-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getOaiV2Signal'])->name('api.multi-timeframe-v2.oai-v2-signal');
 Route::get('/multi-timeframe-v2/candle-audit', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'candleAudit'])->name('nifty.v2.candle-audit');
 Route::get('/oi-2candle-research', [\App\Http\Controllers\Oi2CandleResearchController::class, 'index'])->name('oi.2candle.research');
 
