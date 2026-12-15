@@ -480,7 +480,7 @@
     </div>
 
     <!-- ════════════ MAIN LAYOUT: COL 1 (CHARTS) | COL 2 (TOP-8 OI SLOTS) | COL 3 (TRENDING OI) ════════════ -->
-    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_218px_415px] gap-2 w-full items-start">
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_268px_415px] gap-2 w-full items-start">
 
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
         <!-- COLUMN 1 (FLEX-1): TWO ROWS (NIFTY 50 WEIGHTAGE & OPTIONS BREADTH)           -->
@@ -489,10 +489,10 @@
 
             <!-- ── ROW 1: NIFTY 50 WEIGHTAGE (75% Chart | 25% Data) ────────────────── -->
             <div class="cockpit-card p-2.5 border-blue-900/40 shadow-md">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
+                <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-2.5 items-start">
                     
-                    <!-- Left: 75% Candlestick Chart -->
-                    <div id="w-chart-wrapper" class="lg:col-span-9 flex flex-col">
+                    <!-- Left: Candlestick Chart -->
+                    <div id="w-chart-wrapper" class="min-w-0 flex flex-col">
                         <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-nowrap overflow-hidden">
                             <div class="flex items-center gap-1 flex-nowrap shrink-0 overflow-x-auto scrollbar-none">
                                 <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
@@ -641,40 +641,40 @@
                         </div>
                     </div>
 
-                    <!-- Right: 25% Dual-Deck Mini Cockpit (Stocks & Options for Chart 1 Timeframe) -->
-                    <div id="w-cockpit-panel" class="lg:col-span-3 flex flex-col gap-2 border-t lg:border-t-0 lg:border-l border-gray-800 lg:pl-2.5 pt-2 lg:pt-0 cockpit-data-panel overflow-y-auto scrollbar-none" style="height: 420px; max-height: 420px;">
+                    <!-- Right: Selected Candle Mini Cockpit (Stocks & Options for Chart 1 Timeframe) -->
+                    <div id="w-cockpit-panel" class="min-w-0 flex flex-col gap-2 border-t lg:border-t-0 lg:border-l border-gray-800 lg:pl-2.5 pt-2 lg:pt-0 cockpit-data-panel overflow-y-auto scrollbar-none" style="height: 420px; max-height: 420px;">
                         <!-- Unified Candle Header & Moves -->
-                        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-800 shrink-0">
+                        <div class="flex flex-nowrap items-center justify-between gap-1 pb-1.5 border-b border-gray-800 shrink-0">
                             <div class="min-w-0">
-                                <span class="text-[9px] uppercase tracking-wider text-gray-400 font-semibold block leading-tight">SELECTED CANDLE</span>
-                                <div class="text-xs font-bold text-sky-400 font-mono whitespace-nowrap" id="w-stat-time">
+                                <span class="text-[8px] uppercase tracking-wider text-gray-400 font-semibold block leading-tight">SELECTED</span>
+                                <div class="text-[10.5px] font-bold text-sky-400 font-mono whitespace-nowrap" id="w-stat-time">
                                     09:15 · {{ $selectedTimeframe === '1D' ? '1D' : $selectedTimeframe }}
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2 text-right shrink-0">
+                            <div class="flex items-center gap-1.5 text-right shrink-0">
                                 <div class="whitespace-nowrap">
-                                    <span class="text-[9px] text-gray-400 block leading-tight">Index Move</span>
-                                    <div id="w-stat-pts" class="text-xs font-black font-mono text-emerald-400 whitespace-nowrap">+0.0 pts</div>
+                                    <span class="text-[8px] text-gray-400 block leading-tight">Idx Move</span>
+                                    <div id="w-stat-pts" class="text-[10.5px] font-black font-mono text-emerald-400 whitespace-nowrap">+0.0 pts</div>
                                 </div>
-                                <div class="border-l border-gray-700/80 pl-2 whitespace-nowrap">
-                                    <span class="text-[9px] text-gray-400 block leading-tight">Opt Impulse</span>
-                                    <div id="w-opt-stat-impulse" class="text-xs font-black font-mono text-emerald-400 whitespace-nowrap">+0.00 pts</div>
+                                <div class="border-l border-gray-700/80 pl-1.5 whitespace-nowrap">
+                                    <span class="text-[8px] text-gray-400 block leading-tight">Opt Imp</span>
+                                    <div id="w-opt-stat-impulse" class="text-[10.5px] font-black font-mono text-emerald-400 whitespace-nowrap">+0.00 pts</div>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Candle & VWAP Telemetry Strip -->
-                        <div id="w-candle-telemetry" class="rounded-md bg-[#131722]/90 border border-gray-800/90 px-2 py-1.5 font-mono text-[10px] space-y-1 shrink-0">
-                            <div class="flex items-center justify-between gap-1">
-                                <span class="text-gray-400 truncate">VWAP <strong id="w-telem-vwap" class="text-fuchsia-300">--</strong> <span class="text-gray-600">|</span> <span id="w-telem-spot-lbl">Spot</span> <strong id="w-telem-spot" class="text-sky-300">--</strong></span>
-                                <span class="flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <div id="w-candle-telemetry" class="rounded-md bg-[#131722]/90 border border-gray-800/90 px-2 py-1.5 font-mono text-[9.5px] space-y-1 shrink-0">
+                            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                                <span class="text-gray-400">VWAP <strong id="w-telem-vwap" class="text-fuchsia-300">--</strong> <span class="text-gray-600">|</span> <span id="w-telem-spot-lbl">Spot</span> <strong id="w-telem-spot" class="text-sky-300">--</strong></span>
+                                <span class="flex items-center gap-1 whitespace-nowrap">
                                     <span class="text-gray-400">Diff:</span>
                                     <span id="w-telem-vwap-dist" class="font-bold text-gray-300">--</span>
                                     <span id="w-telem-vwap-badge" class="hidden px-1 py-0.2 rounded text-[8px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">EXT</span>
                                 </span>
                             </div>
-                            <div class="flex items-center justify-between gap-1 text-[9.5px] text-gray-400 border-t border-gray-800/70 pt-1">
-                                <span class="truncate">H:<strong id="w-telem-high" class="text-gray-200">--</strong> L:<strong id="w-telem-low" class="text-gray-200">--</strong></span>
+                            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9.5px] text-gray-400 border-t border-gray-800/70 pt-1">
+                                <span class="whitespace-nowrap">H:<strong id="w-telem-high" class="text-gray-200">--</strong> L:<strong id="w-telem-low" class="text-gray-200">--</strong></span>
                                 <span class="whitespace-nowrap">Rng <strong id="w-telem-range" class="text-sky-300">--</strong> · <span id="w-telem-vol-wrap">Vol <strong id="w-telem-vol" class="text-gray-200">--</strong></span></span>
                             </div>
                             <div class="flex items-center justify-between gap-1 text-[9px] border-t border-gray-800/70 pt-1">
@@ -700,38 +700,38 @@
 
                             <!-- UP vs DOWN Compact Grid -->
                             <div class="grid grid-cols-2 gap-1.5">
-                                <div id="w-box-up" class="bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div id="w-box-up" class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-emerald-400 font-mono leading-none" id="w-stat-green-pct">0%</span>
-                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase">UP</span>
+                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase shrink-0">UP</span>
                                         </div>
-                                        <div class="text-[9.5px] text-emerald-200/90 font-medium flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-emerald-200/90 font-medium flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span>Wt: <strong id="w-stat-green-wt" class="text-white">0%</strong></span>
                                             <span><strong id="w-stat-green-cnt" class="text-white">0</strong> stk &bull; <span id="w-stat-green-pts" class="text-emerald-300">+0</span></span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-emerald-500/20 flex items-center justify-between gap-1 text-[8px] font-mono text-emerald-300/60 leading-none whitespace-nowrap">
-                                        <span>Prev: <span id="w-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
+                                    <div class="pt-1 mt-1 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="w-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-prev-green-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
 
-                                <div id="w-box-down" class="bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div id="w-box-down" class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-rose-400 font-mono leading-none" id="w-stat-red-pct">0%</span>
-                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase">DN</span>
+                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase shrink-0">DN</span>
                                         </div>
-                                        <div class="text-[9.5px] text-rose-200/90 font-medium flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-rose-200/90 font-medium flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span>Wt: <strong id="w-stat-red-wt" class="text-white">0%</strong></span>
                                             <span><strong id="w-stat-red-cnt" class="text-white">0</strong> stk &bull; <span id="w-stat-red-pts" class="text-rose-300">-0</span></span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-rose-500/20 flex items-center justify-between gap-1 text-[8px] font-mono text-rose-300/60 leading-none whitespace-nowrap">
-                                        <span>Prev: <span id="w-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
+                                    <div class="pt-1 mt-1 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-rose-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="w-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-prev-red-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
@@ -789,38 +789,38 @@
 
                             <!-- BUY vs SELL Compact Grid -->
                             <div class="grid grid-cols-2 gap-1.5">
-                                <div class="bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-emerald-300 font-mono leading-none" id="w-opt-stat-green-ratio">50%</span>
-                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase">BUY</span>
+                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase shrink-0">BUY</span>
                                         </div>
-                                        <div class="text-[9.5px] text-gray-300 flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-gray-300 flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span id="w-opt-stat-green-wt">50% Wt</span>
                                             <span><strong id="w-opt-stat-green-cnt" class="text-white">0</strong> strk</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-emerald-500/20 flex items-center justify-between gap-1 text-[8px] font-mono text-emerald-300/60 leading-none whitespace-nowrap">
-                                        <span>Prev: <span id="w-opt-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
+                                    <div class="pt-1 mt-1 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="w-opt-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-opt-prev-green-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
 
-                                <div class="bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-rose-300 font-mono leading-none" id="w-opt-stat-red-ratio">50%</span>
-                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase">SELL</span>
+                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase shrink-0">SELL</span>
                                         </div>
-                                        <div class="text-[9.5px] text-gray-300 flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-gray-300 flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span id="w-opt-stat-red-wt">50% Wt</span>
                                             <span><strong id="w-opt-stat-red-cnt" class="text-white">0</strong> strk</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-rose-500/20 flex items-center justify-between gap-1 text-[8px] font-mono text-rose-300/60 leading-none whitespace-nowrap">
-                                        <span>Prev: <span id="w-opt-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
+                                    <div class="pt-1 mt-1 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-rose-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="w-opt-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-opt-prev-red-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
@@ -846,9 +846,9 @@
 
                             <!-- Greeks 4-Grid Micro Bar -->
                             <div class="grid grid-cols-4 gap-1 text-center font-mono">
-                                <div class="bg-[#181d2a] p-1 rounded border border-gray-800/80">
+                                <div class="min-w-0 overflow-hidden bg-[#181d2a] p-1 rounded border border-gray-800/80">
                                     <span class="text-[8px] text-gray-400 block leading-tight">Delta</span>
-                                    <span class="font-bold text-[9.5px] text-sky-400" id="w-opt-greek-delta">0k</span>
+                                    <span class="font-bold text-[9px] text-sky-400 block truncate" id="w-opt-greek-delta">0k</span>
                                 </div>
                                 <div class="bg-[#181d2a] p-1 rounded border border-gray-800/80">
                                     <span class="text-[8px] text-gray-400 block leading-tight">CE Veg</span>
@@ -880,10 +880,10 @@
 
             <!-- ── ROW 2: OPTIONS BREADTH (75% Chart | 25% Data) ───────────────────── -->
             <div class="cockpit-card p-2.5 border-indigo-900/40 shadow-md">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
+                <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-2.5 items-start">
                     
-                    <!-- Left: 75% Candlestick & Parity Chart -->
-                    <div id="o-chart-wrapper" class="lg:col-span-9 flex flex-col">
+                    <!-- Left: Candlestick & Parity Chart -->
+                    <div id="o-chart-wrapper" class="min-w-0 flex flex-col">
                         <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-nowrap overflow-hidden">
                             <div class="flex items-center gap-1 flex-nowrap shrink-0 overflow-x-auto scrollbar-none">
                                 <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
@@ -1081,8 +1081,8 @@
                         </div>
                     </div>
 
-                    <!-- Right: 25% Dual-Deck Mini Cockpit (Stocks & Options for Chart 2 Timeframe) -->
-                    <div id="o-cockpit-panel" class="lg:col-span-3 flex flex-col gap-2 border-t lg:border-t-0 lg:border-l border-gray-800 lg:pl-2.5 pt-2 lg:pt-0 cockpit-data-panel overflow-y-auto scrollbar-none" style="height: 420px; max-height: 420px;">
+                    <!-- Right: Selected Candle Mini Cockpit (Stocks & Options for Chart 2 Timeframe) -->
+                    <div id="o-cockpit-panel" class="min-w-0 flex flex-col gap-2 border-t lg:border-t-0 lg:border-l border-gray-800 lg:pl-2.5 pt-2 lg:pt-0 cockpit-data-panel overflow-y-auto scrollbar-none" style="height: 420px; max-height: 420px;">
                         <!-- Unified Candle Header & Moves -->
                         <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-800 shrink-0">
                             <div class="min-w-0">
@@ -1136,39 +1136,39 @@
 
                             <!-- UP vs DOWN Compact Grid -->
                             <div class="grid grid-cols-2 gap-1.5">
-                                <div id="o-stk-box-up" class="bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div id="o-stk-box-up" class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-emerald-400 font-mono leading-none" id="o-stk-stat-green-pct">0%</span>
-                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase">UP</span>
+                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase shrink-0">UP</span>
                                         </div>
-                                        <div class="text-[9.5px] text-emerald-200/90 font-medium flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-emerald-200/90 font-medium flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span>Wt: <strong id="o-stk-stat-green-wt" class="text-white">0%</strong></span>
                                             <span><strong id="o-stk-stat-green-cnt" class="text-white">0</strong> stk &bull; <span id="o-stk-stat-green-pts" class="text-emerald-300">+0</span></span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-emerald-500/20 flex items-center justify-between text-[8px] font-mono text-emerald-300/60 leading-none">
-                                        <span>Prev: <span id="o-stk-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
-                                        <span id="o-stk-prev-green-delta" class="font-bold">--</span>
+                                    <div class="pt-1 mt-1 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="o-stk-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
+                                        <span id="o-stk-prev-green-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
 
-                                <div id="o-stk-box-down" class="bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div id="o-stk-box-down" class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-rose-400 font-mono leading-none" id="o-stk-stat-red-pct">0%</span>
-                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase">DN</span>
+                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase shrink-0">DN</span>
                                         </div>
-                                        <div class="text-[9.5px] text-rose-200/90 font-medium flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-rose-200/90 font-medium flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span>Wt: <strong id="o-stk-stat-red-wt" class="text-white">0%</strong></span>
                                             <span><strong id="o-stk-stat-red-cnt" class="text-white">0</strong> stk &bull; <span id="o-stk-stat-red-pts" class="text-rose-300">-0</span></span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-rose-500/20 flex items-center justify-between text-[8px] font-mono text-rose-300/60 leading-none">
-                                        <span>Prev: <span id="o-stk-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
-                                        <span id="o-stk-prev-red-delta" class="font-bold">--</span>
+                                    <div class="pt-1 mt-1 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-rose-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="o-stk-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
+                                        <span id="o-stk-prev-red-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
                             </div>
@@ -1222,39 +1222,39 @@
 
                             <!-- BUY vs SELL Compact Grid -->
                             <div class="grid grid-cols-2 gap-1.5">
-                                <div class="bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-emerald-300 font-mono leading-none" id="o-stat-green-ratio">50%</span>
-                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase">BUY</span>
+                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase shrink-0">BUY</span>
                                         </div>
-                                        <div class="text-[9.5px] text-gray-300 flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-gray-300 flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span id="o-stat-green-wt">50% Wt</span>
                                             <span><strong id="o-stat-green-cnt" class="text-white">0</strong> strk</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-emerald-500/20 flex items-center justify-between text-[8px] font-mono text-emerald-300/60 leading-none">
-                                        <span>Prev: <span id="o-opt-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
-                                        <span id="o-opt-prev-green-delta" class="font-bold">--</span>
+                                    <div class="pt-1 mt-1 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="o-opt-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
+                                        <span id="o-opt-prev-green-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
 
-                                <div class="bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
                                     <div>
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex items-center justify-between gap-1">
                                             <span class="text-base sm:text-lg font-black text-rose-300 font-mono leading-none" id="o-stat-red-ratio">50%</span>
-                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase">SELL</span>
+                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase shrink-0">SELL</span>
                                         </div>
-                                        <div class="text-[9.5px] text-gray-300 flex justify-between mt-1">
+                                        <div class="text-[9.5px] text-gray-300 flex flex-col gap-0.5 mt-1 leading-tight">
                                             <span id="o-stat-red-wt">50% Wt</span>
                                             <span><strong id="o-stat-red-cnt" class="text-white">0</strong> strk</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-0.5 mt-1 border-t border-rose-500/20 flex items-center justify-between text-[8px] font-mono text-rose-300/60 leading-none">
-                                        <span>Prev: <span id="o-opt-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
-                                        <span id="o-opt-prev-red-delta" class="font-bold">--</span>
+                                    <div class="pt-1 mt-1 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-rose-300/60 leading-tight overflow-hidden">
+                                        <span class="truncate">Prev: <span id="o-opt-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
+                                        <span id="o-opt-prev-red-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
                             </div>
@@ -1327,8 +1327,8 @@
                         ▾ Details
                     </button>
                 </div>
-                <div id="col2-conf-details" class="hidden mt-1.5 pt-1.5 border-t border-slate-800/80 space-y-1 text-[9.5px] font-mono">
-                    <div class="flex items-center justify-between text-[8.5px] text-slate-400 pb-0.5">
+                <div id="col2-conf-details" class="hidden mt-1.5 pt-1.5 border-t border-slate-800/80 space-y-1 text-[11px] font-mono">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 pb-0.5">
                         <span id="col2-conf-situation" class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-slate-200 font-bold">--</span>
                         <span id="col2-conf-time" class="text-sky-400 font-bold">--:--</span>
                     </div>
@@ -1340,8 +1340,8 @@
             <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
                 <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
                     <div class="flex items-center gap-1 min-w-0">
-                        <span id="col2-topn-title" class="text-[9.5px] font-black uppercase tracking-wider text-white whitespace-nowrap">TOP-5 Δ SO FAR</span>
-                        <select id="col2-topn-select" onchange="setCol2TopN(this.value)" title="Top-N Delta list size (1 to 10)" class="bg-[#151924] border border-cyan-500/40 rounded px-1 py-0 text-[9px] font-mono font-bold text-cyan-300 focus:outline-none cursor-pointer">
+                        <span id="col2-topn-title" class="text-[11px] font-black uppercase tracking-wider text-white whitespace-nowrap">TOP-5 Δ SO FAR</span>
+                        <select id="col2-topn-select" onchange="setCol2TopN(this.value)" title="Top-N Delta list size (1 to 10)" class="bg-[#151924] border border-cyan-500/40 rounded px-1 py-0 text-[10px] font-mono font-bold text-cyan-300 focus:outline-none cursor-pointer">
                             <option value="1">1</option>
                             <option value="2">2</option>
                             <option value="3">3</option>
@@ -1355,35 +1355,35 @@
                         </select>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <span id="col2-topn-cutoff" class="text-[8.5px] font-mono font-bold text-sky-400">≤ --:--</span>
-                        <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Continuous Alarm when new timestamp enters Top-N Δ" class="px-1 py-0.2 rounded border text-[9px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
+                        <span id="col2-topn-cutoff" class="text-[10px] font-mono font-bold text-sky-400">≤ --:--</span>
+                        <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Continuous Alarm when new timestamp enters Top-N Δ" class="px-1 py-0.2 rounded border text-[10px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
                             🔔
                         </button>
                     </div>
                 </div>
 
                 <!-- In-Location New Volume / Top-N Alarm Banner -->
-                <div id="col2-topn-alarm-banner" class="hidden mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1">
+                <div id="col2-topn-alarm-banner" class="hidden mb-1.5 p-1.5 rounded border text-[10.5px] font-mono space-y-1">
                     <div class="flex items-center justify-between gap-1">
                         <span id="col2-topn-alarm-title" class="font-black truncate">🚨 NEW TOP-5 Δ</span>
-                        <button type="button" onclick="stopCol2TopNAlarm()" class="px-1.5 py-0.2 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[8.5px] cursor-pointer shrink-0 animate-pulse">
+                        <button type="button" onclick="stopCol2TopNAlarm()" class="px-1.5 py-0.2 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[9.5px] cursor-pointer shrink-0 animate-pulse">
                             🔇 STOP
                         </button>
                     </div>
-                    <div id="col2-topn-alarm-detail" class="text-[8.5px] leading-tight opacity-90"></div>
+                    <div id="col2-topn-alarm-detail" class="text-[10px] leading-tight opacity-90"></div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-1.5 font-mono text-[9px]">
+                <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
                     <div class="min-w-0">
-                        <div class="text-[8.5px] font-black text-emerald-400 border-b border-emerald-500/30 pb-0.5 mb-0.5">+ POSITIVE</div>
+                        <div class="text-[10px] font-black text-emerald-400 border-b border-emerald-500/30 pb-0.5 mb-0.5">+ POSITIVE</div>
                         <div id="col2-topn-pos-list" class="space-y-0.5 text-slate-300">
-                            <div class="text-slate-500 text-[8.5px]">--</div>
+                            <div class="text-slate-500 text-[10px]">--</div>
                         </div>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[8.5px] font-black text-rose-400 border-b border-rose-500/30 pb-0.5 mb-0.5">- NEGATIVE</div>
+                        <div class="text-[10px] font-black text-rose-400 border-b border-rose-500/30 pb-0.5 mb-0.5">- NEGATIVE</div>
                         <div id="col2-topn-neg-list" class="space-y-0.5 text-slate-300">
-                            <div class="text-slate-500 text-[8.5px]">--</div>
+                            <div class="text-slate-500 text-[10px]">--</div>
                         </div>
                     </div>
                 </div>
@@ -1392,42 +1392,42 @@
             <!-- 3. TOP-10 ACCUM ZONES (Selected / Active Candle) -->
             <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
                 <div class="flex items-center justify-between pb-0.5 mb-1 border-b border-gray-800 gap-1">
-                    <span class="text-[9.5px] font-black uppercase tracking-wider text-amber-400">TOP-10 ACCUM ZONES</span>
-                    <span id="col2-accum-time" class="text-[8.5px] font-mono font-bold text-sky-400">--:--</span>
+                    <span class="text-[11px] font-black uppercase tracking-wider text-amber-400">TOP-10 ACCUM ZONES</span>
+                    <span id="col2-accum-time" class="text-[10px] font-mono font-bold text-sky-400">--:--</span>
                 </div>
-                <div id="col2-accum-zones" class="space-y-0.5 font-mono text-[9px]">
-                    <div class="text-slate-600 text-[8.5px]">None in this 5m bar</div>
+                <div id="col2-accum-zones" class="space-y-0.5 font-mono text-[11px]">
+                    <div class="text-slate-600 text-[10px]">None in this 5m bar</div>
                 </div>
             </div>
 
             <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
                 <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
-                    <h3 class="text-[10.5px] font-bold text-white flex items-center gap-1 whitespace-nowrap tracking-wide">
+                    <h3 class="text-xs font-bold text-white flex items-center gap-1 whitespace-nowrap tracking-wide">
                         📊 Top-8 OI Slots
                     </h3>
                     <div class="flex items-center gap-1">
-                        <span id="top8-slots-gap-badge" class="text-[8.5px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
+                        <span id="top8-slots-gap-badge" class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
                             0 gaps
                         </span>
-                        <button type="button" onclick="openTop8SettingsModal()" title="Top-8 OI Slots Settings" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-slate-200 text-[10px] leading-none cursor-pointer transition">
+                        <button type="button" onclick="openTop8SettingsModal()" title="Top-8 OI Slots Settings" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-slate-200 text-[11px] leading-none cursor-pointer transition">
                             ⚙
                         </button>
                     </div>
                 </div>
-                <div class="flex items-center justify-between text-[8.5px] font-mono text-gray-400 pb-1 mb-1 border-b border-gray-800/70 px-0.5">
+                <div class="flex items-center justify-between text-[10px] font-mono text-gray-400 pb-1 mb-1 border-b border-gray-800/70 px-0.5">
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#10b981] inline-block"></span>LB</span>
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#ef4444] inline-block"></span>SB</span>
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#1d4ed8] inline-block"></span>SC</span>
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#eab308] inline-block"></span>LU</span>
                 </div>
-                <div id="top8-day-top3-box" class="hidden mb-1 p-1 rounded bg-[#070b14] border border-amber-500/30 font-mono text-[8.5px] space-y-0.5">
+                <div id="top8-day-top3-box" class="hidden mb-1 p-1 rounded bg-[#070b14] border border-amber-500/30 font-mono text-[10px] space-y-0.5">
                     <div class="flex items-center justify-between text-amber-300 font-bold uppercase tracking-wider">
                         <span>🏆 Day Top-3 (≥09:20)</span>
-                        <button type="button" onclick="document.getElementById('top8-day-top3-body').classList.toggle('hidden')" class="text-[8px] text-slate-400 hover:text-white cursor-pointer">▾</button>
+                        <button type="button" onclick="document.getElementById('top8-day-top3-body').classList.toggle('hidden')" class="text-[9px] text-slate-400 hover:text-white cursor-pointer">▾</button>
                     </div>
                     <div id="top8-day-top3-body" class="space-y-0.5 text-slate-300"></div>
                 </div>
-                <div class="flex items-center justify-between text-[8px] uppercase font-mono text-slate-500 px-1 pb-1">
+                <div class="flex items-center justify-between text-[9.5px] uppercase font-mono text-slate-500 px-1 pb-1">
                     <span>Latest · Prob%</span>
                     <span>CE (L) · PE (R)</span>
                 </div>
@@ -2834,6 +2834,18 @@
                             </div>
                             <input type="checkbox" id="cfg-wc-heat-ticks" onchange="onCandleSettingChange()" class="accent-sky-500 w-4 h-4 cursor-pointer">
                         </label>
+
+                        <div class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 hover:border-amber-500/40 gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <div class="font-bold text-amber-300 text-[11px]">⚡ Zero / Low-Side Flow</div>
+                                <div class="text-[9.5px] text-gray-400">Mark &amp; alarm when Buy or Sell ≤ threshold</div>
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[9.5px] text-gray-400 font-mono">≤</span>
+                                <input type="number" id="cfg-wc-zero-side-max" min="0" step="1" value="0" onchange="onCandleSettingChange()" class="w-14 bg-[#0b0e14] border border-amber-500/40 rounded px-1.5 py-0.5 text-[10px] font-mono font-bold text-amber-300 text-center focus:outline-none" title="Max Market Buy or Market Sell qty to trigger (default 0)">
+                                <input type="checkbox" id="cfg-wc-zero-side" onchange="onCandleSettingChange()" class="accent-amber-500 w-4 h-4 cursor-pointer">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -5977,6 +5989,8 @@
         showSessionMarkers: true,
         showOpenLowZone: true,
         showTpSlLines: true,
+        showZeroSideFlow: true,
+        zeroSideMaxQty: 0,
     };
     let wCandleDisplaySettings = (() => {
         try {
@@ -6019,6 +6033,9 @@
         setChk('cfg-wc-session-markers', s.showSessionMarkers);
         setChk('cfg-wc-open-low', s.showOpenLowZone);
         setChk('cfg-wc-tpsl-lines', s.showTpSlLines);
+        setChk('cfg-wc-zero-side', s.showZeroSideFlow !== false);
+        const zsMaxEl = document.getElementById('cfg-wc-zero-side-max');
+        if (zsMaxEl) zsMaxEl.value = String(Number(s.zeroSideMaxQty ?? 0));
 
         if (typeof alarmSettings !== 'undefined') {
             setChk('cfg-wc-opt-alerts', alarmSettings.chart1ShowOptions === true);
@@ -6062,6 +6079,9 @@
         wCandleDisplaySettings.showSessionMarkers = getChk('cfg-wc-session-markers', true);
         wCandleDisplaySettings.showOpenLowZone = getChk('cfg-wc-open-low', true);
         wCandleDisplaySettings.showTpSlLines = getChk('cfg-wc-tpsl-lines', true);
+        wCandleDisplaySettings.showZeroSideFlow = getChk('cfg-wc-zero-side', true);
+        const zsMaxEl = document.getElementById('cfg-wc-zero-side-max');
+        wCandleDisplaySettings.zeroSideMaxQty = zsMaxEl ? Math.max(0, Number(zsMaxEl.value || 0)) : 0;
         saveWCandleDisplaySettings();
         syncCandleSettingsUI();
         applyCandleDisplayRedraw();
@@ -6309,6 +6329,7 @@
     window.resetV2FlowAlarmConfigToDefault = resetV2FlowAlarmConfigToDefault;
 
     let col2LastConfAlarmKey = null;
+    let col2LastZeroSideAlarmKey = null;
     const V2_TRADE_PTS = 20;
     let v2ActiveTradeSetup = null;
 
@@ -6563,6 +6584,26 @@
                     }
                     if (isTodayLive) startCol2TopNAlarm();
                 }
+            } else {
+                const maxSide = Math.max(0, Number(wCandleDisplaySettings.zeroSideMaxQty ?? 0));
+                const isZeroSell = wCandleDisplaySettings.showZeroSideFlow !== false && latestBar.totalQty > 0 && latestBar.sellQty <= maxSide && latestBar.buyQty > maxSide;
+                const isZeroBuy = wCandleDisplaySettings.showZeroSideFlow !== false && latestBar.totalQty > 0 && latestBar.buyQty <= maxSide && latestBar.sellQty > maxSide;
+                if (isZeroSell || isZeroBuy) {
+                    const zKey = `${latestBar.timeStr}_${isZeroSell ? 'ZSELL' : 'ZBUY'}_${maxSide}`;
+                    if (col2LastZeroSideAlarmKey !== zKey) {
+                        col2LastZeroSideAlarmKey = zKey;
+                        const banner = document.getElementById('col2-topn-alarm-banner');
+                        const aTitle = document.getElementById('col2-topn-alarm-title');
+                        const aDetail = document.getElementById('col2-topn-alarm-detail');
+                        if (banner && aTitle && aDetail) {
+                            banner.className = `mb-1.5 p-1.5 rounded border text-[10.5px] font-mono space-y-1 ${isZeroSell ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'}`;
+                            aTitle.textContent = `⚡ ${isZeroSell ? '0-SELL' : '0-BUY'} FLOW @ ${latestBar.timeStr}`;
+                            aDetail.textContent = `Buy: ${v2FmtQty(latestBar.buyQty)} | Sell: ${v2FmtQty(latestBar.sellQty)} (≤${maxSide}) | Net Δ: ${latestBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(latestBar.netDelta)}`;
+                            banner.classList.remove('hidden');
+                        }
+                        if (isTodayLive) startCol2TopNAlarm();
+                    }
+                }
             }
         }
     }
@@ -6625,6 +6666,7 @@
                 showSessionMarkers: false,
                 showOpenLowZone: false,
                 showTpSlLines: false,
+                showZeroSideFlow: false,
             };
         } else {
             wCandleDisplaySettings = { ...DEFAULT_W_CANDLE_SETTINGS };
@@ -10450,10 +10492,15 @@
             if ((medianClip > 0 && avgClipQty >= medianClip * 1.35) || situation.includes('ABSORPTION')) activityWidthMult += 0.12;
             activityWidthMult = Number(v2FlowClamp(activityWidthMult, 0.58, 1.32).toFixed(2));
 
+            const maxZeroSide = Math.max(0, Number(wCandleDisplaySettings.zeroSideMaxQty ?? 0));
+            const zeroSideType = (totalQty > 0 && sellQty <= maxZeroSide && buyQty > maxZeroSide)
+                ? 'ZERO_SELL'
+                : ((totalQty > 0 && buyQty <= maxZeroSide && sellQty > maxZeroSide) ? 'ZERO_BUY' : null);
+
             return {
                 time: tNum, timeStr: tStr, isToday,
                 open, high, low, close, isPriceUp, span, upperWick, lowerWick,
-                buyQty, sellQty, totalQty, netDelta, ratio,
+                buyQty, sellQty, totalQty, netDelta, ratio, zeroSideType,
                 avgClipQty, icebergBuy, icebergSell,
                 posDeltaRank: null, negDeltaRank: null, posIcebergRank: null, negIcebergRank: null,
                 topVolZones, optUpWt, optDownWt, stkUpWt, stkDownWt,
@@ -10603,7 +10650,7 @@
                         if (!self._chart || !self._series || !self._bars.length) return;
                         const cs = wCandleDisplaySettings;
                         const isCustomCandle = (wFlowChartType !== 'candle');
-                        if (!isCustomCandle && !cs.showIcebergs && !cs.showTopDelta && !cs.showTopVolZones && !cs.showTpSlLines) return;
+                        if (!isCustomCandle && !cs.showIcebergs && !cs.showTopDelta && !cs.showTopVolZones && !cs.showTpSlLines && !cs.showZeroSideFlow) return;
                         const timeScale = self._chart.timeScale();
                         target.useBitmapCoordinateSpace((scope) => {
                             const ctx = scope.context;
@@ -10782,6 +10829,28 @@
                                         ctx.fillStyle = cText;
                                         ctx.fillText(cLabel, cx, nextTopY);
                                         nextTopY -= 15 * vR;
+                                    }
+
+                                    if (cs.showZeroSideFlow !== false && b.zeroSideType) {
+                                        const isZSell = (b.zeroSideType === 'ZERO_SELL');
+                                        const zLbl = isZSell ? `⚡0S` : `⚡0B`;
+                                        ctx.font = `900 ${Math.round(9 * scale)}px ui-monospace, monospace`;
+                                        const zw = ctx.measureText(zLbl).width + 6 * hR;
+                                        const zh = 13 * vR;
+                                        ctx.fillStyle = isZSell ? 'rgba(6, 78, 59, 0.96)' : 'rgba(136, 19, 55, 0.96)';
+                                        ctx.strokeStyle = isZSell ? '#34d399' : '#fb7185';
+                                        ctx.lineWidth = 1.4 * scale;
+                                        ctx.fillRect(cx - zw / 2, nextTopY - zh / 2, zw, zh);
+                                        ctx.strokeRect(cx - zw / 2, nextTopY - zh / 2, zw, zh);
+                                        ctx.fillStyle = isZSell ? '#6ee7b7' : '#fda4af';
+                                        ctx.fillText(zLbl, cx, nextTopY);
+                                        nextTopY -= 15 * vR;
+
+                                        // Highlight marker dot on the candle body center
+                                        ctx.fillStyle = isZSell ? '#34d399' : '#fb7185';
+                                        ctx.beginPath();
+                                        ctx.arc(cx, (bodyTop + bodyBot) / 2, 3 * scale, 0, Math.PI * 2);
+                                        ctx.fill();
                                     }
 
                                     const isPosTop = cs.showTopDelta && (b.posDeltaRank && b.posDeltaRank <= topN);
@@ -13209,7 +13278,7 @@
         if (!wrapper || !container) return;
 
         if (enter) {
-            wrapper.classList.remove('lg:col-span-9');
+            wrapper.classList.remove('min-w-0');
             wrapper.classList.add('fixed', 'inset-0', 'z-[9999]', 'bg-[#0b0e14]', 'p-3', 'w-screen', 'h-screen');
             const targetH = Math.max(360, window.innerHeight - 64);
             container.style.height = `${targetH}px`;
@@ -13220,7 +13289,7 @@
             }
         } else {
             wrapper.classList.remove('fixed', 'inset-0', 'z-[9999]', 'bg-[#0b0e14]', 'p-3', 'w-screen', 'h-screen');
-            wrapper.classList.add('lg:col-span-9');
+            wrapper.classList.add('min-w-0');
             const restoreH = isC1 ? currentChart1Height : currentChart2Height;
             container.style.height = `${restoreH}px`;
             if (chartObj) chartObj.applyOptions({ height: restoreH, width: container.clientWidth });
@@ -14174,6 +14243,7 @@
             window._stkSyncRetryTimer = null;
         }
         if (!isSilent) {
+            window._isInitialLoadSettling = true;
             showChartLoaders(selectedDate);
         }
 
@@ -14385,6 +14455,7 @@
 
         try {
             await Promise.allSettled([pChart1Stk, pChart1Opt, pChart2Stk, pChart2Opt, pTrendingOi, pQuant, pOrderFlow, pMultiDayOf, pOf5m, pOfIntel, pTopVol]);
+            window._isInitialLoadSettling = false;
             renderWeightageColumn();
             renderOptionsBreadthColumn();
             applyAllSectionHeights();
@@ -22567,10 +22638,10 @@
                 const peW = 100 - ceW;
                 barHtml = `
                     <div style="width:${ceW.toFixed(1)}%;background:${TOP8_COLOR_MAP[ceDom.key]}" class="h-full flex items-center justify-center border-r-2 border-slate-950 px-0.5 overflow-hidden" title="CE Dominant ${ceDom.key}: ${ceVal.toFixed(1)}L (${ceDom.cnt} strikes)">
-                        <span class="text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">CE ${ceVal.toFixed(0)}L(${ceDom.cnt}) ${ceDom.key}</span>
+                        <span class="text-[10px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">CE ${ceVal.toFixed(0)}L(${ceDom.cnt}) ${ceDom.key}</span>
                     </div>
                     <div style="width:${peW.toFixed(1)}%;background:${TOP8_COLOR_MAP[peDom.key]}" class="h-full flex items-center justify-center px-0.5 overflow-hidden" title="PE Dominant ${peDom.key}: ${peVal.toFixed(1)}L (${peDom.cnt} strikes)">
-                        <span class="text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">PE ${peVal.toFixed(0)}L(${peDom.cnt}) ${peDom.key}</span>
+                        <span class="text-[10px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">PE ${peVal.toFixed(0)}L(${peDom.cnt}) ${peDom.key}</span>
                     </div>
                 `;
             } else {
@@ -22582,7 +22653,7 @@
                     const borderCls = (topTwo.length === 2 && idx === 0) ? 'border-r-2 border-slate-950' : '';
                     return `
                         <div style="width:${w.toFixed(1)}%;background:${TOP8_COLOR_MAP[seg.key]}" class="h-full flex items-center justify-center ${borderCls} px-0.5 overflow-hidden" title="${onlySide} ${seg.key}: ${seg.val.toFixed(1)}L (${seg.cnt} strikes)">
-                            <span class="text-[8.5px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">${onlySide} ${seg.val.toFixed(0)}L(${seg.cnt}) ${seg.key}</span>
+                            <span class="text-[10px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] whitespace-nowrap">${onlySide} ${seg.val.toFixed(0)}L(${seg.cnt}) ${seg.key}</span>
                         </div>
                     `;
                 }).join('');
@@ -22630,8 +22701,8 @@
                 ? `⚡ ${sig.shortTitle}`
                 : `${ceVal > peVal ? 'CE' : 'PE'} DOM · ${ceVal >= peVal ? ceDom.key : peDom.key}`;
             const bottomCallCls = isAlert
-                ? (isBull ? 'text-emerald-300 font-black text-[11px]' : 'text-rose-300 font-black text-[11px]')
-                : 'text-slate-300 font-bold text-[10px]';
+                ? (isBull ? 'text-emerald-300 font-black text-xs' : 'text-rose-300 font-black text-xs')
+                : 'text-slate-300 font-bold text-[11px]';
             const roleText = sig?.roleTag === 'BUYERS' ? 'BUYERS' : 'SELLERS';
 
             html += `
@@ -22639,18 +22710,18 @@
                     <div class="flex items-center justify-between leading-none gap-1 min-w-0">
                         <div class="flex items-center gap-1 min-w-0">
                             ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 animate-pulse" title="Selected Candle"></span>' : ''}
-                            <span class="text-[10.5px] font-extrabold shrink-0 ${isActive ? 'text-cyan-300' : 'text-white'}">${tStr}</span>
-                            <span class="px-1 py-0.5 rounded border text-[9px] font-black shrink-0 ${probCls}">${prob}%</span>
+                            <span class="text-xs font-extrabold shrink-0 ${isActive ? 'text-cyan-300' : 'text-white'}">${tStr}</span>
+                            <span class="px-1 py-0.5 rounded border text-[10.5px] font-black shrink-0 ${probCls}">${prob}%</span>
                             ${tags.join('')}
                         </div>
-                        <span class="px-1.5 py-0.5 rounded border text-[9.5px] font-black tracking-wide shrink-0 ${dirBadgeCls}">${dirLabel}</span>
+                        <span class="px-1.5 py-0.5 rounded border text-[10.5px] font-black tracking-wide shrink-0 ${dirBadgeCls}">${dirLabel}</span>
                     </div>
-                    <div class="relative w-full h-5 shrink-0 rounded overflow-hidden flex bg-slate-900 border border-slate-800">
+                    <div class="relative w-full h-[22px] shrink-0 rounded overflow-hidden flex bg-slate-900 border border-slate-800">
                         ${barHtml}
                     </div>
                     <div class="flex items-center justify-between leading-none gap-1 pt-0.5 min-w-0">
                         <span class="${bottomCallCls} tracking-wide truncate">${bottomCallText}</span>
-                        <span class="text-[9px] font-bold ${sig?.roleTag === 'BUYERS' ? 'text-emerald-400/90' : 'text-rose-400/90'} shrink-0">${roleText}</span>
+                        <span class="text-[10px] font-bold ${sig?.roleTag === 'BUYERS' ? 'text-emerald-400/90' : 'text-rose-400/90'} shrink-0">${roleText}</span>
                     </div>
                 </div>
             `;
@@ -24336,6 +24407,7 @@
 
     function runHighProbabilityTradeEngine(upToIndex, curTimeStr) {
         window._lastReplayArgs = [upToIndex, curTimeStr];
+        if (window._isInitialLoadSettling) return;
         const rawCandles = getTradeEngineSpotCandles();
         if (!rawCandles || rawCandles.length === 0) return;
 
