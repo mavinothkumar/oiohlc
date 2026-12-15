@@ -531,21 +531,13 @@
                                     <button type="button" id="w-basis-spot-btn" onclick="setChart1CandleBasis('spot')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">SPOT</button>
                                     <button type="button" id="w-basis-fut-btn" onclick="setChart1CandleBasis('future')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">FUT</button>
                                 </div>
-                                <!-- Chart 1 Dedicated Candle Close Countdown Badge -->
-                                <div id="w-candle-timer-badge" class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/50 shadow-xs shrink-0 cursor-default ml-1" title="Top Chart Active Candle Countdown">
-                                    <span class="flex h-1.5 w-1.5 relative shrink-0">
-                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                                        <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-sky-500"></span>
-                                    </span>
-                                    <span id="w-candle-timer-label" class="text-sky-300 font-black text-[10px] tracking-wider uppercase whitespace-nowrap">5M:</span>
-                                    <span id="w-candle-timer-countdown" class="font-mono font-black text-sky-200 text-xs tracking-wider leading-none select-none">--:--</span>
-                                </div>
-                                <button type="button" id="w-candle-style-btn" onclick="toggleWeightageCandleStyle()"
-                                    class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 bg-gray-800 border-gray-600 text-gray-300 hover:text-white cursor-pointer"
-                                    title="Toggle Candle Style: Regular Candlestick / Heikin Ashi (Row 1)">
-                                    <span id="w-candle-style-icon">🕯️</span>
-                                    <span id="w-candle-style-badge" class="font-mono text-emerald-400 font-extrabold">CANDLE</span>
-                                </button>
+                                <!-- Chart 1 Type Dropdown (Split Intent | Heat | Candle | HA) -->
+                                <select id="w-chart-type-select" onchange="setChart1FlowType(this.value)" title="Chart 1 Type: Split Intent (Default) | Heat | Candle | HA (Heikin Ashi)" class="bg-[#151924] border border-sky-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-sky-300 cursor-pointer focus:outline-none ml-1 shrink-0 shadow-inner">
+                                    <option value="split_intent" class="bg-[#131722] text-white" selected>1. Split Intent</option>
+                                    <option value="heat" class="bg-[#131722] text-white">2. Heat</option>
+                                    <option value="candle" class="bg-[#131722] text-white">3. Candle</option>
+                                    <option value="heikin_ashi" class="bg-[#131722] text-white">4. HA (Heikin Ashi)</option>
+                                </select>
 
                                 <button type="button" id="w-of-menu-btn" onclick="toggleHistOfDropdown('w', this)" 
                                     class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 bg-teal-950/80 border-teal-500/50 text-teal-300 hover:bg-teal-900 cursor-pointer select-none"
@@ -556,79 +548,6 @@
                                     <span id="w-hist-of-count-badge" class="px-1 py-0 rounded text-[8.5px] bg-amber-500 text-black font-extrabold font-mono">0</span>
                                     <span class="text-[8px] text-gray-400">▾</span>
                                 </button>
-                                <!-- Chart 1 Options Dropdown (Sig, Wick, STK, OPT, TRAP, HL, Height, H/L) -->
-                                <div class="relative inline-block ml-1">
-                                    <button type="button" id="w-options-menu-btn" onclick="toggleWOptionsDropdown(event)"
-                                        class="px-2 py-0.5 rounded text-[10px] font-bold border border-slate-600/70 bg-[#151924] text-slate-200 hover:bg-slate-800 hover:text-white transition flex items-center gap-1 cursor-pointer select-none"
-                                        title="Chart 1 Signal & Display Options (Sig, Wick, STK, OPT, TRAP, HL, Height, H/L)">
-                                        <span>⚙️ Options</span>
-                                        <span class="text-[8px] text-gray-400">▾</span>
-                                    </button>
-                                    <div id="w-options-dropdown" onclick="event.stopPropagation()"
-                                        class="hidden fixed z-50 w-64 bg-[#131722]/98 backdrop-blur-md border border-slate-600/80 rounded-xl shadow-2xl p-2.5 text-[11px] text-gray-200 space-y-1.5">
-                                        <div class="flex items-center justify-between pb-1.5 border-b border-gray-800">
-                                            <span class="font-bold text-sky-300 text-[10.5px] uppercase tracking-wider">Chart 1 Options</span>
-                                            <button type="button" onclick="closeWOptionsDropdown()" class="text-gray-400 hover:text-white px-1 rounded cursor-pointer">✕</button>
-                                        </div>
-                                        <button type="button" id="w-marker-toggle-btn" onclick="cycleStocksMarkerMode()"
-                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between bg-gray-800 border-gray-700 text-gray-300 hover:text-white cursor-pointer"
-                                            title="Cycle Signals on Weightage Chart: Breach Only (≥80%) / Every 5M Candle / OFF">
-                                            <span>🎯 Signal Mode (Sig)</span>
-                                            <span id="w-marker-status-badge" class="font-mono text-cyan-300 font-extrabold">BREACH</span>
-                                        </button>
-                                        <button type="button" id="w-ha-wick-filter-btn" onclick="toggleStocksHaWickFilter()"
-                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between bg-amber-950/60 border-amber-500/50 text-amber-300 hover:bg-amber-900 cursor-pointer"
-                                            title="Heikin Ashi Single-Wick Entry Filter: STRICT / OFF">
-                                            <span>🎯 HA Wick Filter</span>
-                                            <span id="w-ha-wick-filter-badge" class="font-mono text-emerald-400 font-extrabold">STRICT</span>
-                                        </button>
-                                        <button type="button" id="w-stk-signal-btn" onclick="toggleChart1StocksSignal()"
-                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-blue-950/70 border-blue-500/50 text-blue-300 hover:bg-blue-900"
-                                            title="Toggle Nifty 50 Stock Alerts on Chart 1: ON / OFF">
-                                            <span>📊 Stock Alerts (STK)</span>
-                                            <span id="w-stk-signal-badge" class="font-mono text-emerald-400 font-extrabold">ON</span>
-                                        </button>
-                                        <button type="button" id="w-opt-signal-btn" onclick="toggleChart1OptionsSignal()"
-                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-purple-950/70 border-purple-500/50 text-purple-300 hover:bg-purple-900"
-                                            title="Toggle Option Flow Alerts on Chart 1: ON / OFF">
-                                            <span>⚡ Option Alerts (OPT)</span>
-                                            <span id="w-opt-signal-badge" class="font-mono text-purple-400 font-extrabold">ON</span>
-                                        </button>
-                                        <button type="button" id="w-trap-signal-btn" onclick="toggleChart1TrapSignal()"
-                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-amber-950/70 border-amber-500/50 text-amber-300 hover:bg-amber-900"
-                                            title="Toggle Bull/Bear TRAP Alerts on Chart 1: ON / OFF">
-                                            <span>🪤 Trap Alerts (TRAP)</span>
-                                            <span id="w-trap-signal-badge" class="font-mono text-amber-300 font-extrabold">ON</span>
-                                        </button>
-                                        <button type="button" id="w-candle-hl-btn" onclick="toggleActiveCandleHighlight()"
-                                            class="w-full px-2 py-1 rounded text-[10.5px] font-bold border transition flex items-center justify-between cursor-pointer bg-gray-800 border-gray-700 text-gray-400 hover:text-white"
-                                            title="Toggle Active Candle Highlight Beacon [Hotkey: H]">
-                                            <span>🔦 Candle Highlight (HL)</span>
-                                            <span id="w-candle-hl-badge" class="font-mono text-gray-400 font-bold">OFF</span>
-                                        </button>
-                                        <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-gray-800">
-                                            <div class="flex items-center justify-between bg-[#151924] border border-gray-700/80 rounded px-1.5 py-1 text-xs gap-1">
-                                                <span class="text-gray-400 text-[10px] font-bold">H:</span>
-                                                <select id="w-height-select" onchange="setChart1Height(this.value)" class="bg-transparent text-sky-400 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
-                                                    <option value="300" class="bg-[#131722] text-white">300px</option>
-                                                    <option value="350" class="bg-[#131722] text-white">350px</option>
-                                                    <option value="380" class="bg-[#131722] text-white">380px</option>
-                                                    <option value="420" class="bg-[#131722] text-white">420px</option>
-                                                    <option value="460" class="bg-[#131722] text-white">460px</option>
-                                                    <option value="500" class="bg-[#131722] text-white">500px</option>
-                                                    <option value="550" class="bg-[#131722] text-white">550px</option>
-                                                    <option value="600" class="bg-[#131722] text-white">600px</option>
-                                                </select>
-                                            </div>
-                                            <div class="flex items-center justify-between bg-[#151924] border border-blue-500/40 rounded px-1.5 py-1 text-[10px] gap-1">
-                                                <span class="text-blue-400 font-bold">H/L:</span>
-                                                <select id="w-ol-time-select" onchange="setCandleOpenLowTime('w', this.value)" class="bg-transparent text-blue-300 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
-                                                    <option value="09:50" class="bg-[#131722] text-white">09:50</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
                                 <div class="flex items-center bg-[#151924] border border-slate-600/60 rounded p-0.5 gap-0.5 shrink-0 ml-1" title="Today Start Position: ◀ L (Anchor Today on left with 5 bars of yesterday) | R ▶ (Scroll live candle to right edge)">
                                     <button type="button" id="chart-align-left-btn" onclick="setChartTodayAlign('left')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">◀ L</button>
                                     <button type="button" id="chart-align-right-btn" onclick="setChartTodayAlign('right')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">R ▶</button>
@@ -1392,9 +1311,95 @@
         </div>
 
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
-        <!-- COLUMN 2 (188PX ENTERPRISE): TOP-8 OI TIME-SLOT TIMELINE (LATEST ON TOP)     -->
+        <!-- COLUMN 2 (218PX ENTERPRISE): CANDLE CONFIDENCE + TOP-N DELTA + TOP-8 OI SLOTS -->
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
-        <div class="w-full flex flex-col">
+        <div class="w-full flex flex-col space-y-2">
+            <!-- 1. CANDLE CONFIDENCE (Compact % Header + Show/Hide 6-Item Details) -->
+            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">CONF</span>
+                        <span id="col2-conf-pct" class="text-sm font-mono font-black text-slate-200 leading-none">--%</span>
+                        <span id="col2-conf-dir" class="text-[9.5px] font-mono font-black px-1 py-0.2 rounded bg-slate-800 text-slate-300">--</span>
+                        <span id="col2-conf-count" class="text-[9px] font-mono font-bold text-sky-300 bg-sky-950/70 border border-sky-500/40 px-1 py-0.2 rounded" title="Passed factors out of 6">0/6</span>
+                    </div>
+                    <button type="button" id="col2-conf-toggle-btn" onclick="toggleCol2ConfDetails()" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-[9px] font-mono font-bold text-slate-300 hover:text-white cursor-pointer shrink-0">
+                        ▾ Details
+                    </button>
+                </div>
+                <div id="col2-conf-details" class="hidden mt-1.5 pt-1.5 border-t border-slate-800/80 space-y-1 text-[9.5px] font-mono">
+                    <div class="flex items-center justify-between text-[8.5px] text-slate-400 pb-0.5">
+                        <span id="col2-conf-situation" class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-slate-200 font-bold">--</span>
+                        <span id="col2-conf-time" class="text-sky-400 font-bold">--:--</span>
+                    </div>
+                    <div id="col2-conf-factors" class="space-y-0.5"></div>
+                </div>
+            </div>
+
+            <!-- 2. TOP-N DELTA SO FAR (1-10 Selector, Continuous Alarm & Current-Bar Highlight) -->
+            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
+                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                        <span id="col2-topn-title" class="text-[9.5px] font-black uppercase tracking-wider text-white whitespace-nowrap">TOP-5 Δ SO FAR</span>
+                        <select id="col2-topn-select" onchange="setCol2TopN(this.value)" title="Top-N Delta list size (1 to 10)" class="bg-[#151924] border border-cyan-500/40 rounded px-1 py-0 text-[9px] font-mono font-bold text-cyan-300 focus:outline-none cursor-pointer">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5" selected>5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span id="col2-topn-cutoff" class="text-[8.5px] font-mono font-bold text-sky-400">≤ --:--</span>
+                        <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Continuous Alarm when new timestamp enters Top-N Δ" class="px-1 py-0.2 rounded border text-[9px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
+                            🔔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- In-Location New Volume / Top-N Alarm Banner -->
+                <div id="col2-topn-alarm-banner" class="hidden mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1">
+                    <div class="flex items-center justify-between gap-1">
+                        <span id="col2-topn-alarm-title" class="font-black truncate">🚨 NEW TOP-5 Δ</span>
+                        <button type="button" onclick="stopCol2TopNAlarm()" class="px-1.5 py-0.2 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[8.5px] cursor-pointer shrink-0 animate-pulse">
+                            🔇 STOP
+                        </button>
+                    </div>
+                    <div id="col2-topn-alarm-detail" class="text-[8.5px] leading-tight opacity-90"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 font-mono text-[9px]">
+                    <div class="min-w-0">
+                        <div class="text-[8.5px] font-black text-emerald-400 border-b border-emerald-500/30 pb-0.5 mb-0.5">+ POSITIVE</div>
+                        <div id="col2-topn-pos-list" class="space-y-0.5 text-slate-300">
+                            <div class="text-slate-500 text-[8.5px]">--</div>
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-[8.5px] font-black text-rose-400 border-b border-rose-500/30 pb-0.5 mb-0.5">- NEGATIVE</div>
+                        <div id="col2-topn-neg-list" class="space-y-0.5 text-slate-300">
+                            <div class="text-slate-500 text-[8.5px]">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. TOP-10 ACCUM ZONES (Selected / Active Candle) -->
+            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
+                <div class="flex items-center justify-between pb-0.5 mb-1 border-b border-gray-800 gap-1">
+                    <span class="text-[9.5px] font-black uppercase tracking-wider text-amber-400">TOP-10 ACCUM ZONES</span>
+                    <span id="col2-accum-time" class="text-[8.5px] font-mono font-bold text-sky-400">--:--</span>
+                </div>
+                <div id="col2-accum-zones" class="space-y-0.5 font-mono text-[9px]">
+                    <div class="text-slate-600 text-[8.5px]">None in this 5m bar</div>
+                </div>
+            </div>
+
             <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
                 <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
                     <h3 class="text-[10.5px] font-bold text-white flex items-center gap-1 whitespace-nowrap tracking-wide">
@@ -2003,6 +2008,9 @@
                 </button>
                 <button type="button" class="alarm-tab-btn flex-1 py-1.5 px-2 rounded-md transition text-center cursor-pointer text-gray-400 hover:text-white" data-tab="order-flow">
                     🌊 OF S/R
+                </button>
+                <button type="button" class="alarm-tab-btn flex-1 py-1.5 px-2 rounded-md transition text-center cursor-pointer text-gray-400 hover:text-white" data-tab="candle">
+                    🕯️ Candle
                 </button>
             </div>
 
@@ -2728,6 +2736,371 @@
                     </div>
                     <div id="of-levels-preview-content" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
                         <div class="p-2 rounded bg-[#1a1e29] border border-gray-800 text-gray-400">Loading Order Flow Levels...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ════════════ TAB 6: 5M CANDLE DISPLAY & OVERLAY SETTINGS ════════════ -->
+            <div id="alarm-pane-candle" class="alarm-pane hidden space-y-3">
+                <div class="p-2.5 rounded-lg bg-gradient-to-r from-amber-950/40 via-sky-950/40 to-indigo-950/40 border border-amber-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                        <div class="font-bold text-amber-300 flex items-center gap-1.5">
+                            <span>🕯️ 5-Minute Candle Display &amp; Overlay Settings</span>
+                            <span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-amber-950 text-amber-300 border border-amber-500/40">LIVE APPLY</span>
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-0.5">
+                            Toggle every visual badge, order-flow print, option alert, and event strike marker shown on Chart 1 candles.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="applyCandleSettingsPreset('all')" class="px-2 py-1 rounded bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold cursor-pointer">Show All</button>
+                        <button type="button" onclick="applyCandleSettingsPreset('minimal')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold cursor-pointer">Minimal Clean</button>
+                        <button type="button" onclick="applyCandleSettingsPreset('default')" class="px-2 py-1 rounded bg-sky-950/80 hover:bg-sky-900 border border-sky-500/40 text-sky-300 text-[10px] font-bold cursor-pointer">Reset Defaults</button>
+                    </div>
+                </div>
+
+                <!-- Section 1: 30-Depth & Flow Candle Elements -->
+                <div class="p-2.5 rounded-lg bg-[#141926] border border-gray-800 space-y-2">
+                    <div class="text-[10.5px] font-black uppercase tracking-wider text-sky-300 border-b border-gray-800 pb-1">
+                        1. Order Flow &amp; 30-Depth Candle Elements
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-sky-500/40">
+                            <div>
+                                <div class="font-bold text-emerald-300 text-[11px]">🧊 Iceberg Pills</div>
+                                <div class="text-[9.5px] text-gray-400">Top-N Buy/Sell Iceberg badges above candle</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-icebergs" onchange="onCandleSettingChange()" class="accent-sky-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <div class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 hover:border-sky-500/40 gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <div class="font-bold text-cyan-300 text-[11px]">▲/▼ Top-N ±Delta Badges</div>
+                                <div class="text-[9.5px] text-gray-400">30D Net Delta rank badges below candle</div>
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <select id="cfg-wc-top-delta-n" onchange="onCandleSettingChange()" class="bg-[#0b0e14] border border-cyan-500/40 rounded px-1.5 py-0.5 text-[10px] font-mono font-bold text-cyan-300 focus:outline-none cursor-pointer" title="How many Top ±Delta bars to label (1-10)">
+                                    <option value="1">Top 1</option>
+                                    <option value="2">Top 2</option>
+                                    <option value="3">Top 3</option>
+                                    <option value="4">Top 4</option>
+                                    <option value="5" selected>Top 5</option>
+                                    <option value="6">Top 6</option>
+                                    <option value="7">Top 7</option>
+                                    <option value="8">Top 8</option>
+                                    <option value="9">Top 9</option>
+                                    <option value="10">Top 10</option>
+                                </select>
+                                <input type="checkbox" id="cfg-wc-top-delta" onchange="onCandleSettingChange()" class="accent-cyan-500 w-4 h-4 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-sky-500/40">
+                            <div>
+                                <div class="font-bold text-amber-300 text-[11px]">📊 Top-10 Volume Shelves</div>
+                                <div class="text-[9.5px] text-gray-400">BID/ASK accumulation price lines inside bar</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-vol-zones" onchange="onCandleSettingChange()" class="accent-amber-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-sky-500/40">
+                            <div>
+                                <div class="font-bold text-purple-300 text-[11px]">🎯 Wick Cause Caps</div>
+                                <div class="text-[9.5px] text-gray-400">Ask/Bid Block &amp; Call/Put OI Wall caps on wicks</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-wick-caps" onchange="onCandleSettingChange()" class="accent-purple-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-sky-500/40">
+                            <div>
+                                <div class="font-bold text-amber-200 text-[11px]">💎 Tier Borders &amp; Aura</div>
+                                <div class="text-[9.5px] text-gray-400">Absorption borders &amp; 85%+ Confluence glow</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-tier-aura" onchange="onCandleSettingChange()" class="accent-amber-400 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-sky-500/40">
+                            <div>
+                                <div class="font-bold text-sky-300 text-[11px]">↔ Dynamic Activity Width</div>
+                                <div class="text-[9.5px] text-gray-400">Scale candle width by volume, icebergs &amp; clip</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-activity-width" onchange="onCandleSettingChange()" class="accent-sky-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-sky-500/40">
+                            <div>
+                                <div class="font-bold text-slate-200 text-[11px]">⊢ Heat Open/Close Ticks</div>
+                                <div class="text-[9.5px] text-gray-400">Horizontal O/C price ticks in Heat mode</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-heat-ticks" onchange="onCandleSettingChange()" class="accent-sky-500 w-4 h-4 cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Section 2: Signals, Event Strikes & Options on Candle -->
+                <div class="p-2.5 rounded-lg bg-[#141926] border border-gray-800 space-y-2">
+                    <div class="text-[10.5px] font-black uppercase tracking-wider text-purple-300 border-b border-gray-800 pb-1">
+                        2. Signals, Event Strikes &amp; Options on Candle
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-purple-500/40">
+                            <div>
+                                <div class="font-bold text-purple-300 text-[11px]">⚡ Option Alerts (OPT)</div>
+                                <div class="text-[9.5px] text-gray-400">Show Option Flow alert badges on Chart 1</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-opt-alerts" onchange="onCandleSignalSettingChange('opt', this.checked)" class="accent-purple-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-blue-500/40">
+                            <div>
+                                <div class="font-bold text-blue-300 text-[11px]">📊 Stock Alerts (STK)</div>
+                                <div class="text-[9.5px] text-gray-400">Show Nifty 50 Stock alert badges on Chart 1</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-stk-alerts" onchange="onCandleSignalSettingChange('stk', this.checked)" class="accent-blue-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-amber-500/40">
+                            <div>
+                                <div class="font-bold text-amber-300 text-[11px]">🪤 Trap Alerts (TRAP)</div>
+                                <div class="text-[9.5px] text-gray-400">Show Bull/Bear Trap square badges on Chart 1</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-trap-alerts" onchange="onCandleSignalSettingChange('trap', this.checked)" class="accent-amber-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-cyan-500/40">
+                            <div>
+                                <div class="font-bold text-cyan-300 text-[11px]">💎 Event Strike / Tier Markers</div>
+                                <div class="text-[9.5px] text-gray-400">09:15 O=H/L &amp; Trade Engine Tier/Event badges</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-event-strike" onchange="onCandleSettingChange()" class="accent-cyan-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-emerald-500/40">
+                            <div>
+                                <div class="font-bold text-emerald-300 text-[11px]">🔵 Signal Circle Badges</div>
+                                <div class="text-[9.5px] text-gray-400">Show % confluence circle badges on candles</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-circle-badges" onchange="onCandleSettingChange()" class="accent-emerald-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-sky-500/40">
+                            <div>
+                                <div class="font-bold text-sky-300 text-[11px]">📍 Session Markers (TODAY / LIVE)</div>
+                                <div class="text-[9.5px] text-gray-400">TODAY open &amp; ⏳ LIVE candle arrow markers</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-session-markers" onchange="onCandleSettingChange()" class="accent-sky-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-blue-500/40">
+                            <div>
+                                <div class="font-bold text-blue-300 text-[11px]">📏 H/L Open-Low Zone</div>
+                                <div class="text-[9.5px] text-gray-400">Selected candle Blue High/Low band overlay</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-open-low" onchange="onCandleSettingChange()" class="accent-blue-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-amber-500/40">
+                            <div>
+                                <div class="font-bold text-amber-200 text-[11px]">🔦 Candle Highlight Beacon (HL)</div>
+                                <div class="text-[9.5px] text-gray-400">Highlight active timeline candle [Hotkey: H]</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-hl-beacon" onchange="onCandleSignalSettingChange('hl', this.checked)" class="accent-amber-400 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-emerald-500/40">
+                            <div>
+                                <div class="font-bold text-emerald-300 text-[11px]">🎯 20-Pt TP / SL Lines</div>
+                                <div class="text-[9.5px] text-gray-400">Draw +20p Target &amp; -20p Stop Loss on 85/90/100% trigger</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-tpsl-lines" onchange="onCandleSettingChange()" class="accent-emerald-500 w-4 h-4 cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Section 3: Signal Mode, Filters & Chart Layout -->
+                <div class="p-2.5 rounded-lg bg-[#141926] border border-gray-800 space-y-2">
+                    <div class="text-[10.5px] font-black uppercase tracking-wider text-emerald-300 border-b border-gray-800 pb-1">
+                        3. Signal Filters &amp; Chart Layout
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="p-2 rounded bg-[#1a1e29] border border-gray-800">
+                            <label class="text-[10px] text-gray-400 font-bold block mb-1">🎯 Signal Mode</label>
+                            <select id="cfg-wc-sig-mode" onchange="onCandleFilterSelectChange('sig', this.value)" class="w-full bg-[#0b0e14] border border-cyan-500/40 rounded px-2 py-1 text-[11px] font-mono font-bold text-cyan-300 focus:outline-none cursor-pointer">
+                                <option value="breach">BREACH (≥80%)</option>
+                                <option value="all">ALL 5M</option>
+                                <option value="off">OFF</option>
+                            </select>
+                        </div>
+                        <div class="p-2 rounded bg-[#1a1e29] border border-gray-800">
+                            <label class="text-[10px] text-gray-400 font-bold block mb-1">🎯 HA Wick Filter</label>
+                            <select id="cfg-wc-ha-wick" onchange="onCandleFilterSelectChange('hawick', this.value)" class="w-full bg-[#0b0e14] border border-amber-500/40 rounded px-2 py-1 text-[11px] font-mono font-bold text-amber-300 focus:outline-none cursor-pointer">
+                                <option value="strict">STRICT</option>
+                                <option value="off">OFF</option>
+                            </select>
+                        </div>
+                        <div class="p-2 rounded bg-[#1a1e29] border border-gray-800">
+                            <label class="text-[10px] text-gray-400 font-bold block mb-1">📐 Chart Height</label>
+                            <select id="w-height-select" onchange="setChart1Height(this.value)" class="w-full bg-[#0b0e14] border border-sky-500/40 rounded px-2 py-1 text-[11px] font-mono font-bold text-sky-300 focus:outline-none cursor-pointer">
+                                <option value="300">300px</option>
+                                <option value="350">350px</option>
+                                <option value="380">380px</option>
+                                <option value="420">420px</option>
+                                <option value="460">460px</option>
+                                <option value="500">500px</option>
+                                <option value="550">550px</option>
+                                <option value="600">600px</option>
+                            </select>
+                        </div>
+                        <div class="p-2 rounded bg-[#1a1e29] border border-gray-800">
+                            <label class="text-[10px] text-gray-400 font-bold block mb-1">📏 H/L Candle</label>
+                            <select id="w-ol-time-select" onchange="setCandleOpenLowTime('w', this.value)" class="w-full bg-[#0b0e14] border border-blue-500/40 rounded px-2 py-1 text-[11px] font-mono font-bold text-blue-300 focus:outline-none cursor-pointer">
+                                <option value="09:50">09:50</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Customizable Confluence & Alert Tiers (Gold, Diamond, Crown) -->
+                <div class="p-2.5 rounded-lg bg-[#0d1320] border border-emerald-500/40 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-1.5">
+                        <span class="text-[10.5px] font-black uppercase tracking-wider text-emerald-300">
+                            4. Customizable Confluence &amp; Alert Tiers
+                        </span>
+                        <div class="flex items-center gap-2 text-[10.5px]">
+                            <label class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 font-bold cursor-pointer">
+                                <input type="checkbox" id="cfg-v2-conf-enabled" class="accent-emerald-500 cursor-pointer" checked>
+                                <span>Confluence Alarm</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-950/60 border border-amber-500/50 text-amber-200 font-bold cursor-pointer" title="When checked, Top-N Δ alarm only fires if candle also matches selected Alert Tiers (Gold+)">
+                                <input type="checkbox" id="cfg-v2-topn-gold-only" class="accent-amber-500 cursor-pointer">
+                                <span>Top-N Δ (Gold+ Only)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-[#141926] border border-gray-800 rounded px-2.5 py-1.5 text-xs">
+                        <span class="font-bold text-slate-200 text-[11px]">Min Confluence %</span>
+                        <input type="number" id="cfg-v2-alarm-pct" min="0" max="100" value="85" class="w-20 bg-[#0b0e14] border border-cyan-500/40 rounded px-2 py-0.5 text-right font-mono font-bold text-cyan-300 focus:outline-none">
+                    </div>
+
+                    <div class="p-2 rounded bg-[#141926] border border-gray-800 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-slate-300">ALERT TIERS TO TRIGGER</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="applyV2TierPreset('85plus')" class="px-2 py-0.5 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 text-[9.5px] font-bold cursor-pointer">85/90/100</button>
+                                <button type="button" onclick="applyV2TierPreset('all')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[9.5px] font-bold cursor-pointer">All</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                            <label class="flex items-center gap-1.5 cursor-pointer text-amber-300">
+                                <input type="checkbox" id="cfg-v2-tier-gold" class="accent-amber-500 cursor-pointer" checked>
+                                <span>🥇 Gold (85-89%)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer text-cyan-300">
+                                <input type="checkbox" id="cfg-v2-tier-diamond" class="accent-cyan-500 cursor-pointer" checked>
+                                <span>💎 Diamond (90-99%)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer text-amber-200">
+                                <input type="checkbox" id="cfg-v2-tier-crown" class="accent-amber-400 cursor-pointer" checked>
+                                <span>👑 Crown (100%)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                                <input type="checkbox" id="cfg-v2-tier-below85" class="accent-slate-400 cursor-pointer">
+                                <span>⚪ All (&lt;85%)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 text-[10.5px]">
+                        <div class="flex items-center justify-between text-[9.5px] font-bold text-slate-400 uppercase px-1">
+                            <span>FACTOR (ENABLE / WEIGHT %)</span>
+                            <span>THRESHOLD(S)</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded bg-[#141926] border border-gray-800">
+                            <label class="flex items-center gap-1.5 text-sky-300 font-bold cursor-pointer">
+                                <input type="checkbox" id="cfg-v2-en-delta" onchange="updateV2CfgTotalWeightPreview()" class="accent-sky-500 cursor-pointer" checked>
+                                <span>Delta</span>
+                            </label>
+                            <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span class="text-slate-400">Wt%</span>
+                                <input type="number" id="cfg-v2-wt-delta" oninput="updateV2CfgTotalWeightPreview()" class="w-11 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-sky-300 text-center" value="20">
+                                <span class="text-slate-400">MinΔ</span>
+                                <input type="number" id="cfg-v2-min-delta" class="w-16 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-center" value="40000" step="5000">
+                                <span class="text-slate-400">R</span>
+                                <input type="number" id="cfg-v2-min-ratio" class="w-12 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-center" value="1.4" step="0.1">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded bg-[#141926] border border-gray-800">
+                            <label class="flex items-center gap-1.5 text-amber-300 font-bold cursor-pointer">
+                                <input type="checkbox" id="cfg-v2-en-opt" onchange="updateV2CfgTotalWeightPreview()" class="accent-amber-500 cursor-pointer" checked>
+                                <span>Opt/OI</span>
+                            </label>
+                            <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span class="text-slate-400">Wt%</span>
+                                <input type="number" id="cfg-v2-wt-opt" oninput="updateV2CfgTotalWeightPreview()" class="w-11 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-amber-300 text-center" value="20">
+                                <span class="text-slate-400">Opt%</span>
+                                <input type="number" id="cfg-v2-min-opt" class="w-12 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-center" value="68">
+                                <span class="text-slate-400">OI%</span>
+                                <input type="number" id="cfg-v2-min-oi" class="w-12 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-purple-300 text-center" value="20">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded bg-[#141926] border border-gray-800">
+                            <label class="flex items-center gap-1.5 text-cyan-300 font-bold cursor-pointer">
+                                <input type="checkbox" id="cfg-v2-en-stk" onchange="updateV2CfgTotalWeightPreview()" class="accent-cyan-500 cursor-pointer" checked>
+                                <span>Stock Wt</span>
+                            </label>
+                            <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span class="text-slate-400">Wt%</span>
+                                <input type="number" id="cfg-v2-wt-stk" oninput="updateV2CfgTotalWeightPreview()" class="w-11 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-cyan-300 text-center" value="15">
+                                <span class="text-slate-400">Min%</span>
+                                <input type="number" id="cfg-v2-min-stk" class="w-12 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-center" value="60">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded bg-[#141926] border border-gray-800">
+                            <label class="flex items-center gap-1.5 text-fuchsia-300 font-bold cursor-pointer">
+                                <input type="checkbox" id="cfg-v2-en-vwap" onchange="updateV2CfgTotalWeightPreview()" class="accent-fuchsia-500 cursor-pointer" checked>
+                                <span>VWAP Align</span>
+                            </label>
+                            <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span class="text-slate-400">Wt%</span>
+                                <input type="number" id="cfg-v2-wt-vwap" oninput="updateV2CfgTotalWeightPreview()" class="w-11 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-fuchsia-300 text-center" value="15">
+                                <span class="text-slate-400">Price vs VWAP</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded bg-[#141926] border border-gray-800">
+                            <label class="flex items-center gap-1.5 text-emerald-300 font-bold cursor-pointer">
+                                <input type="checkbox" id="cfg-v2-en-trigger" onchange="updateV2CfgTotalWeightPreview()" class="accent-emerald-500 cursor-pointer" checked>
+                                <span>Flow Trigger</span>
+                            </label>
+                            <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span class="text-slate-400">Wt%</span>
+                                <input type="number" id="cfg-v2-wt-trigger" oninput="updateV2CfgTotalWeightPreview()" class="w-11 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-emerald-300 text-center" value="20">
+                                <span class="text-slate-400">Abs/Coil/Ice</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded bg-[#141926] border border-gray-800">
+                            <label class="flex items-center gap-1.5 text-slate-200 font-bold cursor-pointer">
+                                <input type="checkbox" id="cfg-v2-en-launch" onchange="updateV2CfgTotalWeightPreview()" class="accent-slate-400 cursor-pointer" checked>
+                                <span>Clean Launch</span>
+                            </label>
+                            <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                                <span class="text-slate-400">Wt%</span>
+                                <input type="number" id="cfg-v2-wt-launch" oninput="updateV2CfgTotalWeightPreview()" class="w-11 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-center" value="10">
+                                <span class="text-slate-400">MaxWick%</span>
+                                <input type="number" id="cfg-v2-max-wick" class="w-12 bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-center" value="35">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="cfg-v2-total-weight" class="text-[10.5px] font-mono text-emerald-300">Active Factors: 6/6 | Weight Sum: 100%</div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="resetV2FlowAlarmConfigToDefault()" class="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10.5px] font-bold cursor-pointer">Reset</button>
+                        <button type="button" onclick="applyV2FlowAlarmConfigFromModal()" class="flex-1 px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-black cursor-pointer">Apply &amp; Re-Evaluate</button>
                     </div>
                 </div>
             </div>
@@ -5577,7 +5950,690 @@
     let trendingOiData = null;
     let orderFlow5mData = null;
     let orderFlowIntelData = null;
+    let orderFlowTopVolData = null;
     let activeBuildupTf = '5m';
+
+    // Chart 1 Flow Chart Type: 'split_intent' (default) | 'heat' | 'candle'
+    let wFlowChartType = (() => {
+        try {
+            const saved = localStorage.getItem('nifty_v2_w_flow_chart_type');
+            if (saved === 'split_intent' || saved === 'heat' || saved === 'candle') return saved;
+        } catch (e) {}
+        return 'split_intent';
+    })();
+    let wFlowPrimitive = null;
+
+    const DEFAULT_W_CANDLE_SETTINGS = {
+        showIcebergs: true,
+        showTopDelta: true,
+        topDeltaN: 5,
+        showTopVolZones: true,
+        showWickCaps: true,
+        showTierAura: true,
+        useActivityWidth: true,
+        showHeatTicks: true,
+        showEventStrike: true,
+        showCircleBadges: true,
+        showSessionMarkers: true,
+        showOpenLowZone: true,
+        showTpSlLines: true,
+    };
+    let wCandleDisplaySettings = (() => {
+        try {
+            const raw = localStorage.getItem('nifty_v2_w_candle_settings');
+            if (raw) return { ...DEFAULT_W_CANDLE_SETTINGS, ...JSON.parse(raw) };
+        } catch (e) {}
+        return { ...DEFAULT_W_CANDLE_SETTINGS };
+    })();
+
+    function saveWCandleDisplaySettings() {
+        try { localStorage.setItem('nifty_v2_w_candle_settings', JSON.stringify(wCandleDisplaySettings)); } catch (e) {}
+    }
+
+    function openCandleSettingsPage() {
+        if (typeof syncModalFieldsWithSettings === 'function') syncModalFieldsWithSettings();
+        syncCandleSettingsUI();
+        const modal = document.getElementById('alarm-modal');
+        if (modal) modal.classList.remove('hidden');
+        const candleTabBtn = document.querySelector('.alarm-tab-btn[data-tab="candle"]');
+        if (candleTabBtn) candleTabBtn.click();
+    }
+    window.openCandleSettingsPage = openCandleSettingsPage;
+
+    function syncCandleSettingsUI() {
+        const s = wCandleDisplaySettings;
+        const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+        setChk('cfg-wc-icebergs', s.showIcebergs);
+        setChk('cfg-wc-top-delta', s.showTopDelta);
+        const topNSel = document.getElementById('cfg-wc-top-delta-n');
+        if (topNSel) topNSel.value = String(s.topDeltaN || 5);
+        const col2TopNSel = document.getElementById('col2-topn-select');
+        if (col2TopNSel) col2TopNSel.value = String(s.topDeltaN || 5);
+        setChk('cfg-wc-vol-zones', s.showTopVolZones);
+        setChk('cfg-wc-wick-caps', s.showWickCaps);
+        setChk('cfg-wc-tier-aura', s.showTierAura);
+        setChk('cfg-wc-activity-width', s.useActivityWidth);
+        setChk('cfg-wc-heat-ticks', s.showHeatTicks);
+        setChk('cfg-wc-event-strike', s.showEventStrike);
+        setChk('cfg-wc-circle-badges', s.showCircleBadges);
+        setChk('cfg-wc-session-markers', s.showSessionMarkers);
+        setChk('cfg-wc-open-low', s.showOpenLowZone);
+        setChk('cfg-wc-tpsl-lines', s.showTpSlLines);
+
+        if (typeof alarmSettings !== 'undefined') {
+            setChk('cfg-wc-opt-alerts', alarmSettings.chart1ShowOptions === true);
+            setChk('cfg-wc-stk-alerts', alarmSettings.chart1ShowStocks !== false);
+            setChk('cfg-wc-trap-alerts', alarmSettings.chart1ShowTrap !== false);
+            const sigEl = document.getElementById('cfg-wc-sig-mode');
+            if (sigEl) sigEl.value = alarmSettings.stocksMarkerMode || 'breach';
+            const wickEl = document.getElementById('cfg-wc-ha-wick');
+            if (wickEl) wickEl.value = alarmSettings.stocksHaWickFilter || 'strict';
+        }
+        setChk('cfg-wc-hl-beacon', typeof isCandleHighlightEnabled !== 'undefined' ? !!isCandleHighlightEnabled : false);
+        const hSel = document.getElementById('w-height-select');
+        if (hSel && typeof currentChart1Height !== 'undefined') hSel.value = String(currentChart1Height);
+        if (typeof syncV2FlowAlarmConfigUI === 'function') syncV2FlowAlarmConfigUI();
+    }
+    window.syncCandleSettingsUI = syncCandleSettingsUI;
+
+    function applyCandleDisplayRedraw() {
+        const baseCandles = (wCandleStyle === 'heikin_ashi')
+            ? (window._unifiedHaCandles || [])
+            : (window._unifiedAllCandles || []);
+        if (typeof updateWFlowChartVisuals === 'function') updateWFlowChartVisuals(baseCandles);
+        if (typeof renderWeightageColumn === 'function') renderWeightageColumn();
+        if (typeof renderTierAlertMarkersOnCharts === 'function') renderTierAlertMarkersOnCharts();
+        if (typeof renderCandleOpenLowZone === 'function') renderCandleOpenLowZone('w');
+    }
+
+    function onCandleSettingChange() {
+        const getChk = (id, fb) => { const el = document.getElementById(id); return el ? !!el.checked : fb; };
+        wCandleDisplaySettings.showIcebergs = getChk('cfg-wc-icebergs', true);
+        wCandleDisplaySettings.showTopDelta = getChk('cfg-wc-top-delta', true);
+        const topNSel = document.getElementById('cfg-wc-top-delta-n');
+        wCandleDisplaySettings.topDeltaN = topNSel ? (parseInt(topNSel.value, 10) || 5) : 5;
+        wCandleDisplaySettings.showTopVolZones = getChk('cfg-wc-vol-zones', true);
+        wCandleDisplaySettings.showWickCaps = getChk('cfg-wc-wick-caps', true);
+        wCandleDisplaySettings.showTierAura = getChk('cfg-wc-tier-aura', true);
+        wCandleDisplaySettings.useActivityWidth = getChk('cfg-wc-activity-width', true);
+        wCandleDisplaySettings.showHeatTicks = getChk('cfg-wc-heat-ticks', true);
+        wCandleDisplaySettings.showEventStrike = getChk('cfg-wc-event-strike', true);
+        wCandleDisplaySettings.showCircleBadges = getChk('cfg-wc-circle-badges', true);
+        wCandleDisplaySettings.showSessionMarkers = getChk('cfg-wc-session-markers', true);
+        wCandleDisplaySettings.showOpenLowZone = getChk('cfg-wc-open-low', true);
+        wCandleDisplaySettings.showTpSlLines = getChk('cfg-wc-tpsl-lines', true);
+        saveWCandleDisplaySettings();
+        syncCandleSettingsUI();
+        applyCandleDisplayRedraw();
+    }
+    window.onCandleSettingChange = onCandleSettingChange;
+
+    // ── Column 2: Candle Confidence & Top-N Delta So Far + Continuous Alarm ──
+    let col2TopNAlarmEnabled = localStorage.getItem('nifty_v2_col2_topn_alarm') !== '0';
+    let col2TopNAlarmTimer = null;
+    let col2TopNAudioCtx = null;
+    let col2LastTopNAlarmKey = null;
+    window._v2EnrichedFlowBars = [];
+
+    function toggleCol2ConfDetails() {
+        const det = document.getElementById('col2-conf-details');
+        const btn = document.getElementById('col2-conf-toggle-btn');
+        if (!det) return;
+        const isHidden = det.classList.toggle('hidden');
+        if (btn) btn.textContent = isHidden ? '▾ Details' : '▴ Hide';
+    }
+    window.toggleCol2ConfDetails = toggleCol2ConfDetails;
+
+    function setCol2TopN(val) {
+        const n = Math.max(1, Math.min(10, parseInt(val, 10) || 5));
+        wCandleDisplaySettings.topDeltaN = n;
+        saveWCandleDisplaySettings();
+        syncCandleSettingsUI();
+        applyCandleDisplayRedraw();
+    }
+    window.setCol2TopN = setCol2TopN;
+
+    function syncCol2TopNAlarmBtn() {
+        const btn = document.getElementById('col2-topn-alarm-btn');
+        if (!btn) return;
+        btn.textContent = col2TopNAlarmEnabled ? '🔔' : '🔕';
+        btn.className = col2TopNAlarmEnabled
+            ? 'px-1 py-0.2 rounded border text-[9px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300'
+            : 'px-1 py-0.2 rounded border text-[9px] font-bold cursor-pointer bg-slate-900 border-slate-700 text-slate-500';
+    }
+
+    function toggleCol2TopNAlarm() {
+        col2TopNAlarmEnabled = !col2TopNAlarmEnabled;
+        try { localStorage.setItem('nifty_v2_col2_topn_alarm', col2TopNAlarmEnabled ? '1' : '0'); } catch (e) {}
+        syncCol2TopNAlarmBtn();
+        if (!col2TopNAlarmEnabled) stopCol2TopNAlarm();
+    }
+    window.toggleCol2TopNAlarm = toggleCol2TopNAlarm;
+
+    function playCol2BeepOnce() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!col2TopNAudioCtx) col2TopNAudioCtx = new Ctx();
+            if (col2TopNAudioCtx.state === 'suspended') col2TopNAudioCtx.resume();
+            const now = col2TopNAudioCtx.currentTime;
+            [0, 0.22].forEach((offset, idx) => {
+                const osc = col2TopNAudioCtx.createOscillator();
+                const gain = col2TopNAudioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(idx === 0 ? 880 : 1046.5, now + offset);
+                gain.gain.setValueAtTime(0.14, now + offset);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+                osc.connect(gain);
+                gain.connect(col2TopNAudioCtx.destination);
+                osc.start(now + offset);
+                osc.stop(now + offset + 0.19);
+            });
+        } catch (e) {}
+    }
+
+    function startCol2TopNAlarm() {
+        if (!col2TopNAlarmEnabled || col2TopNAlarmTimer) return;
+        playCol2BeepOnce();
+        col2TopNAlarmTimer = setInterval(playCol2BeepOnce, 2200);
+    }
+
+    function stopCol2TopNAlarm() {
+        if (col2TopNAlarmTimer) {
+            clearInterval(col2TopNAlarmTimer);
+            col2TopNAlarmTimer = null;
+        }
+        document.getElementById('col2-topn-alarm-banner')?.classList.add('hidden');
+    }
+    window.stopCol2TopNAlarm = stopCol2TopNAlarm;
+
+    const DEFAULT_V2_FLOW_ALARM_CONFIG = {
+        confEnabled: true,
+        topNGoldOnly: false,
+        minPct: 85,
+        minDelta: 40000,
+        minRatio: 1.4,
+        minOptWt: 68,
+        minOiPct: 20,
+        minStkWt: 60,
+        maxWickPct: 35,
+        tiers: { below85: false, gold: true, diamond: true, crown: true },
+        factors: {
+            delta: { enabled: true, weight: 20 },
+            opt: { enabled: true, weight: 20 },
+            stk: { enabled: true, weight: 15 },
+            vwap: { enabled: true, weight: 15 },
+            trigger: { enabled: true, weight: 20 },
+            launch: { enabled: true, weight: 10 },
+        },
+    };
+
+    let v2FlowAlarmConfig = (() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('nifty_v2_flow_alarm_config') || '{}');
+            const sf = saved.factors || {};
+            return {
+                confEnabled: saved.confEnabled !== false,
+                topNGoldOnly: !!saved.topNGoldOnly,
+                minPct: Math.max(0, Math.min(100, Number(saved.minPct ?? DEFAULT_V2_FLOW_ALARM_CONFIG.minPct))),
+                minDelta: Math.max(5000, Number(saved.minDelta ?? DEFAULT_V2_FLOW_ALARM_CONFIG.minDelta)),
+                minRatio: Math.max(1.0, Math.min(5.0, Number(saved.minRatio ?? DEFAULT_V2_FLOW_ALARM_CONFIG.minRatio))),
+                minOptWt: Math.max(50, Math.min(95, Number(saved.minOptWt ?? DEFAULT_V2_FLOW_ALARM_CONFIG.minOptWt))),
+                minOiPct: Math.max(0, Math.min(80, Number(saved.minOiPct ?? DEFAULT_V2_FLOW_ALARM_CONFIG.minOiPct))),
+                minStkWt: Math.max(50, Math.min(95, Number(saved.minStkWt ?? DEFAULT_V2_FLOW_ALARM_CONFIG.minStkWt))),
+                maxWickPct: Math.max(10, Math.min(80, Number(saved.maxWickPct ?? DEFAULT_V2_FLOW_ALARM_CONFIG.maxWickPct))),
+                tiers: { ...DEFAULT_V2_FLOW_ALARM_CONFIG.tiers, ...(saved.tiers || {}) },
+                factors: {
+                    delta: { ...DEFAULT_V2_FLOW_ALARM_CONFIG.factors.delta, ...(sf.delta || {}) },
+                    opt: { ...DEFAULT_V2_FLOW_ALARM_CONFIG.factors.opt, ...(sf.opt || {}) },
+                    stk: { ...DEFAULT_V2_FLOW_ALARM_CONFIG.factors.stk, ...(sf.stk || {}) },
+                    vwap: { ...DEFAULT_V2_FLOW_ALARM_CONFIG.factors.vwap, ...(sf.vwap || {}) },
+                    trigger: { ...DEFAULT_V2_FLOW_ALARM_CONFIG.factors.trigger, ...(sf.trigger || {}) },
+                    launch: { ...DEFAULT_V2_FLOW_ALARM_CONFIG.factors.launch, ...(sf.launch || {}) },
+                },
+            };
+        } catch (e) {
+            return JSON.parse(JSON.stringify(DEFAULT_V2_FLOW_ALARM_CONFIG));
+        }
+    })();
+
+    function doesV2ScoreMatchAlarmFilter(pctScore) {
+        if (pctScore < v2FlowAlarmConfig.minPct) return false;
+        const t = v2FlowAlarmConfig.tiers || DEFAULT_V2_FLOW_ALARM_CONFIG.tiers;
+        if (pctScore >= 100) return !!t.crown;
+        if (pctScore >= 90) return !!t.diamond;
+        if (pctScore >= 85) return !!t.gold;
+        return !!t.below85;
+    }
+
+    function getV2TierMeta(pctScore) {
+        if (pctScore >= 100) return { key: 'CROWN', icon: '👑', label: 'CROWN 100%' };
+        if (pctScore >= 90) return { key: 'DIAMOND', icon: '💎', label: 'DIAMOND' };
+        if (pctScore >= 85) return { key: 'GOLD', icon: '🥇', label: 'GOLD' };
+        return { key: 'BELOW_GOLD', icon: '⚪', label: 'BELOW GOLD' };
+    }
+
+    function syncV2FlowAlarmConfigUI() {
+        const c = v2FlowAlarmConfig;
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+        setChk('cfg-v2-conf-enabled', c.confEnabled);
+        setChk('cfg-v2-topn-gold-only', c.topNGoldOnly);
+        setVal('cfg-v2-alarm-pct', c.minPct);
+        setChk('cfg-v2-tier-gold', c.tiers.gold);
+        setChk('cfg-v2-tier-diamond', c.tiers.diamond);
+        setChk('cfg-v2-tier-crown', c.tiers.crown);
+        setChk('cfg-v2-tier-below85', c.tiers.below85);
+        ['delta', 'opt', 'stk', 'vwap', 'trigger', 'launch'].forEach(k => {
+            setChk(`cfg-v2-en-${k}`, c.factors[k].enabled);
+            setVal(`cfg-v2-wt-${k}`, c.factors[k].weight);
+        });
+        setVal('cfg-v2-min-delta', c.minDelta);
+        setVal('cfg-v2-min-ratio', c.minRatio);
+        setVal('cfg-v2-min-opt', c.minOptWt);
+        setVal('cfg-v2-min-oi', c.minOiPct);
+        setVal('cfg-v2-min-stk', c.minStkWt);
+        setVal('cfg-v2-max-wick', c.maxWickPct);
+        updateV2CfgTotalWeightPreview();
+    }
+    window.syncV2FlowAlarmConfigUI = syncV2FlowAlarmConfigUI;
+
+    function applyV2TierPreset(mode) {
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+        setChk('cfg-v2-tier-gold', true);
+        setChk('cfg-v2-tier-diamond', true);
+        setChk('cfg-v2-tier-crown', true);
+        if (mode === 'all') {
+            setChk('cfg-v2-tier-below85', true);
+            setVal('cfg-v2-alarm-pct', 0);
+        } else {
+            setChk('cfg-v2-tier-below85', false);
+            setVal('cfg-v2-alarm-pct', 85);
+        }
+    }
+    window.applyV2TierPreset = applyV2TierPreset;
+
+    function updateV2CfgTotalWeightPreview() {
+        const keys = ['delta', 'opt', 'stk', 'vwap', 'trigger', 'launch'];
+        let sum = 0, activeCount = 0;
+        keys.forEach(k => {
+            const en = document.getElementById(`cfg-v2-en-${k}`)?.checked;
+            const wt = Math.max(0, Number(document.getElementById(`cfg-v2-wt-${k}`)?.value || 0));
+            if (en) { sum += wt; activeCount++; }
+        });
+        const el = document.getElementById('cfg-v2-total-weight');
+        if (el) {
+            el.textContent = `Active Factors: ${activeCount}/6 | Weight Sum: ${sum}%${sum !== 100 && sum > 0 ? ' (normalized to 100%)' : ''}`;
+            el.className = sum === 100 ? 'text-[10.5px] font-mono text-emerald-300' : 'text-[10.5px] font-mono text-amber-300';
+        }
+    }
+    window.updateV2CfgTotalWeightPreview = updateV2CfgTotalWeightPreview;
+
+    function applyV2FlowAlarmConfigFromModal() {
+        const getChk = (id, fb) => { const el = document.getElementById(id); return el ? !!el.checked : fb; };
+        const getNum = (id, fb) => { const el = document.getElementById(id); return el ? Number(el.value) : fb; };
+        v2FlowAlarmConfig.confEnabled = getChk('cfg-v2-conf-enabled', true);
+        v2FlowAlarmConfig.topNGoldOnly = getChk('cfg-v2-topn-gold-only', false);
+        v2FlowAlarmConfig.minPct = Math.max(0, Math.min(100, getNum('cfg-v2-alarm-pct', 85)));
+        v2FlowAlarmConfig.tiers = {
+            gold: getChk('cfg-v2-tier-gold', true),
+            diamond: getChk('cfg-v2-tier-diamond', true),
+            crown: getChk('cfg-v2-tier-crown', true),
+            below85: getChk('cfg-v2-tier-below85', false),
+        };
+        ['delta', 'opt', 'stk', 'vwap', 'trigger', 'launch'].forEach(k => {
+            v2FlowAlarmConfig.factors[k] = {
+                enabled: getChk(`cfg-v2-en-${k}`, true),
+                weight: Math.max(0, getNum(`cfg-v2-wt-${k}`, 15)),
+            };
+        });
+        v2FlowAlarmConfig.minDelta = Math.max(5000, getNum('cfg-v2-min-delta', 40000));
+        v2FlowAlarmConfig.minRatio = Math.max(1.0, Math.min(5.0, getNum('cfg-v2-min-ratio', 1.4)));
+        v2FlowAlarmConfig.minOptWt = Math.max(50, Math.min(95, getNum('cfg-v2-min-opt', 68)));
+        v2FlowAlarmConfig.minOiPct = Math.max(0, Math.min(80, getNum('cfg-v2-min-oi', 20)));
+        v2FlowAlarmConfig.minStkWt = Math.max(50, Math.min(95, getNum('cfg-v2-min-stk', 60)));
+        v2FlowAlarmConfig.maxWickPct = Math.max(10, Math.min(80, getNum('cfg-v2-max-wick', 35)));
+        try { localStorage.setItem('nifty_v2_flow_alarm_config', JSON.stringify(v2FlowAlarmConfig)); } catch (e) {}
+        col2LastConfAlarmKey = null;
+        applyCandleDisplayRedraw();
+    }
+    window.applyV2FlowAlarmConfigFromModal = applyV2FlowAlarmConfigFromModal;
+
+    function resetV2FlowAlarmConfigToDefault() {
+        v2FlowAlarmConfig = JSON.parse(JSON.stringify(DEFAULT_V2_FLOW_ALARM_CONFIG));
+        try { localStorage.setItem('nifty_v2_flow_alarm_config', JSON.stringify(v2FlowAlarmConfig)); } catch (e) {}
+        syncV2FlowAlarmConfigUI();
+        applyCandleDisplayRedraw();
+    }
+    window.resetV2FlowAlarmConfigToDefault = resetV2FlowAlarmConfigToDefault;
+
+    let col2LastConfAlarmKey = null;
+    const V2_TRADE_PTS = 20;
+    let v2ActiveTradeSetup = null;
+
+    function computeV2ActiveTradeSetup(bars, preferredTime = null) {
+        v2ActiveTradeSetup = null;
+        if (!Array.isArray(bars) || !bars.length) return null;
+
+        let targetIdx = -1;
+        let targetConf = null;
+        if (preferredTime !== null) {
+            const idx = bars.findIndex(x => x.time === preferredTime || x.timeStr === preferredTime);
+            if (idx >= 0) {
+                const c = computeV2BarFactors(bars[idx]);
+                if (doesV2ScoreMatchAlarmFilter(c.pctScore)) {
+                    targetIdx = idx;
+                    targetConf = c;
+                }
+            }
+        }
+        if (targetIdx < 0) {
+            for (let i = bars.length - 1; i >= 0; i--) {
+                const c = computeV2BarFactors(bars[i]);
+                if (doesV2ScoreMatchAlarmFilter(c.pctScore)) {
+                    targetIdx = i;
+                    targetConf = c;
+                    break;
+                }
+            }
+        }
+        if (targetIdx < 0 || !targetConf) return null;
+
+        const sig = bars[targetIdx];
+        const entry = Number(sig.close);
+        const tp = targetConf.optBull ? (entry + V2_TRADE_PTS) : (entry - V2_TRADE_PTS);
+        const sl = targetConf.optBull ? (entry - V2_TRADE_PTS) : (entry + V2_TRADE_PTS);
+        let status = 'OPEN';
+        let exitTime = null;
+        for (let j = targetIdx + 1; j < bars.length; j++) {
+            const nb = bars[j];
+            if (targetConf.optBull) {
+                if (nb.low <= sl) { status = 'SL HIT'; exitTime = nb.timeStr; break; }
+                if (nb.high >= tp) { status = 'TP HIT'; exitTime = nb.timeStr; break; }
+            } else {
+                if (nb.high >= sl) { status = 'SL HIT'; exitTime = nb.timeStr; break; }
+                if (nb.low <= tp) { status = 'TP HIT'; exitTime = nb.timeStr; break; }
+            }
+        }
+        const tierMeta = getV2TierMeta(targetConf.pctScore);
+        v2ActiveTradeSetup = {
+            time: sig.time,
+            timeStr: sig.timeStr,
+            dir: targetConf.optBull ? 'BULL' : 'BEAR',
+            entry,
+            tp,
+            sl,
+            tierIcon: tierMeta.icon,
+            tierLabel: tierMeta.label,
+            pctScore: targetConf.pctScore,
+            status,
+            exitTime,
+        };
+        return v2ActiveTradeSetup;
+    }
+
+    function computeV2BarFactors(b) {
+        if (!b) return { pctScore: 0, optBull: true, passedCount: 0, totalCount: 6, factors: [] };
+        const cfg = v2FlowAlarmConfig;
+        const fc = cfg.factors || DEFAULT_V2_FLOW_ALARM_CONFIG.factors;
+        const optBull = (b.optUpWt || 0) >= (b.optDownWt || 0);
+        const domOptWt = (b.optUpWt !== null && b.optDownWt !== null) ? Math.max(b.optUpWt, b.optDownWt) : 0;
+        const domStkWt = optBull ? (b.stkUpWt ?? 0) : (b.stkDownWt ?? 0);
+        const hasStkData = (b.stkUpWt !== null && b.stkUpWt !== undefined);
+
+        const fDelta = optBull ? (b.netDelta >= cfg.minDelta && b.ratio >= cfg.minRatio) : (b.netDelta <= -cfg.minDelta && b.ratio >= cfg.minRatio);
+        const fOptOi = domOptWt >= cfg.minOptWt && (optBull ? b.diffPct >= cfg.minOiPct : b.diffPct <= -cfg.minOiPct);
+        const fStk = hasStkData ? (domStkWt >= cfg.minStkWt) : false;
+        const fVwap = b.vwap ? (optBull ? b.close >= b.vwap : b.close <= b.vwap) : true;
+        const fTrig = optBull
+            ? (b.situation === 'BULL_ABSORPTION' || b.situation === 'FAILED_BEAR_ABSORPTION' || b.situation === 'BULL_VOLUME_COILING' || (b.icebergBuy > 0 && b.situation !== 'BEAR_ABSORPTION'))
+            : (b.situation === 'BEAR_ABSORPTION' || b.situation === 'FAILED_BULL_ABSORPTION' || b.situation === 'BEAR_VOLUME_COILING' || (b.icebergSell > 0 && b.situation !== 'BULL_ABSORPTION'));
+        const maxWickFrac = (cfg.maxWickPct || 35) / 100;
+        const fLaunch = b.span > 0 ? (optBull ? (b.isPriceUp && b.lowerWick <= b.span * maxWickFrac) : (!b.isPriceUp && b.upperWick <= b.span * maxWickFrac)) : false;
+
+        const factors = [
+            { label: 'Delta', enabled: fc.delta.enabled, weight: fc.delta.weight, ok: fDelta, val: `${b.netDelta >= 0 ? '+' : '-'}${v2FmtQty(b.netDelta)} (${b.ratio.toFixed(1)}x)` },
+            { label: 'Opt/OI', enabled: fc.opt.enabled, weight: fc.opt.weight, ok: fOptOi, val: `${domOptWt.toFixed(0)}% / ${b.diffPct.toFixed(0)}%` },
+            { label: 'Stock Wt', enabled: fc.stk.enabled && hasStkData, weight: fc.stk.weight, ok: fStk, val: hasStkData ? `${domStkWt.toFixed(0)}%` : 'N/A' },
+            { label: 'VWAP Align', enabled: fc.vwap.enabled, weight: fc.vwap.weight, ok: fVwap, val: fVwap ? 'Aligned' : 'Opposed' },
+            { label: 'Flow Trigger', enabled: fc.trigger.enabled, weight: fc.trigger.weight, ok: fTrig, val: String(b.situation || '').replace(/_/g, ' ') },
+            { label: 'Clean Launch', enabled: fc.launch.enabled, weight: fc.launch.weight, ok: fLaunch, val: fLaunch ? 'Clean' : 'Wick/Opp' },
+        ];
+        let earned = 0, totalW = 0;
+        factors.forEach(f => { if (f.enabled && f.weight > 0) { totalW += f.weight; if (f.ok) earned += f.weight; } });
+        let pctScore = totalW > 0 ? Math.round((earned / totalW) * 100) : 0;
+        const isDirClose = optBull ? b.isPriceUp : !b.isPriceUp;
+        if (fc.launch.enabled && !isDirClose) pctScore = Math.min(pctScore, 79);
+
+        const activeFactors = factors.filter(f => f.enabled);
+        const passedCount = activeFactors.filter(f => f.ok).length;
+        return { pctScore, optBull, passedCount, totalCount: activeFactors.length, factors: activeFactors };
+    }
+
+    function renderCol2ConfidenceAndTopNDelta(bars, targetTimeStr = null, triggerAlarm = false) {
+        const list = Array.isArray(bars) ? bars : [];
+        const todayBars = list.filter(b => b && b.isToday);
+        const topN = Math.max(1, Math.min(10, Number(wCandleDisplaySettings.topDeltaN || 5)));
+
+        const titleEl = document.getElementById('col2-topn-title');
+        if (titleEl) titleEl.textContent = `TOP-${topN} Δ SO FAR`;
+        const selEl = document.getElementById('col2-topn-select');
+        if (selEl) selEl.value = String(topN);
+        syncCol2TopNAlarmBtn();
+
+        if (!todayBars.length) {
+            const pctEl = document.getElementById('col2-conf-pct');
+            if (pctEl) pctEl.textContent = '--%';
+            return;
+        }
+
+        let focusIdx = todayBars.length - 1;
+        if (targetTimeStr) {
+            const foundIdx = todayBars.findIndex(b => b.timeStr === targetTimeStr);
+            if (foundIdx >= 0) focusIdx = foundIdx;
+        }
+        const focusBar = todayBars[focusIdx];
+        const sliced = todayBars.slice(0, focusIdx + 1);
+        computeV2ActiveTradeSetup(sliced, focusBar.time);
+        if (wFlowPrimitive && wFlowPrimitive._requestUpdate) wFlowPrimitive._requestUpdate();
+
+        // 1. Update Candle Confidence Card (compact % + X/6 + collapsible 6-item details)
+        const conf = computeV2BarFactors(focusBar);
+        const pctEl = document.getElementById('col2-conf-pct');
+        const dirEl = document.getElementById('col2-conf-dir');
+        const cntEl = document.getElementById('col2-conf-count');
+        const sitEl = document.getElementById('col2-conf-situation');
+        const tmEl = document.getElementById('col2-conf-time');
+        const facEl = document.getElementById('col2-conf-factors');
+
+        if (pctEl) {
+            pctEl.textContent = `${conf.pctScore}%`;
+            pctEl.className = conf.pctScore >= 85
+                ? 'text-sm font-mono font-black text-emerald-300 leading-none'
+                : (conf.pctScore >= 70 ? 'text-sm font-mono font-black text-amber-300 leading-none' : 'text-sm font-mono font-black text-slate-200 leading-none');
+        }
+        if (dirEl) {
+            dirEl.textContent = conf.optBull ? 'BULL' : 'BEAR';
+            dirEl.className = conf.optBull
+                ? 'text-[9.5px] font-mono font-black px-1 py-0.2 rounded bg-emerald-950/90 border border-emerald-500/40 text-emerald-300'
+                : 'text-[9.5px] font-mono font-black px-1 py-0.2 rounded bg-rose-950/90 border border-rose-500/40 text-rose-300';
+        }
+        if (cntEl) cntEl.textContent = `${conf.passedCount}/${conf.totalCount}`;
+        if (sitEl) sitEl.textContent = String(focusBar.situation || '--').replace(/_/g, ' ');
+        if (tmEl) tmEl.textContent = focusBar.timeStr || '--:--';
+        if (facEl) {
+            facEl.innerHTML = conf.factors.map(f => `
+                <div class="flex items-center justify-between gap-1 ${f.ok ? 'text-emerald-300' : 'text-slate-500'}">
+                    <span>${f.ok ? '✓' : '✗'} ${f.label}</span>
+                    <span class="truncate">${f.val}</span>
+                </div>
+            `).join('');
+        }
+
+        // 2. Update Top-N Positive & Negative Delta So Far
+        const cutoffEl = document.getElementById('col2-topn-cutoff');
+        if (cutoffEl) cutoffEl.textContent = `≤ ${focusBar.timeStr}`;
+
+        const posTop = sliced.filter(b => b.netDelta > 0).sort((a, b) => b.netDelta - a.netDelta).slice(0, topN);
+        const negTop = sliced.filter(b => b.netDelta < 0).sort((a, b) => a.netDelta - b.netDelta).slice(0, topN);
+
+        const posEl = document.getElementById('col2-topn-pos-list');
+        const negEl = document.getElementById('col2-topn-neg-list');
+        if (posEl) {
+            posEl.innerHTML = posTop.length ? posTop.map((b, i) => {
+                const isCurr = (b.timeStr === focusBar.timeStr);
+                return `<div class="flex items-center justify-between px-1 py-0.2 rounded ${isCurr ? 'bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 font-black animate-pulse' : ''}">
+                    <span>#${i + 1} ${b.timeStr}</span>
+                    <span class="text-emerald-400 font-bold">+${v2FmtQty(b.netDelta)}</span>
+                </div>`;
+            }).join('') : '<div class="text-slate-500 text-[8.5px]">--</div>';
+        }
+        if (negEl) {
+            negEl.innerHTML = negTop.length ? negTop.map((b, i) => {
+                const isCurr = (b.timeStr === focusBar.timeStr);
+                return `<div class="flex items-center justify-between px-1 py-0.2 rounded ${isCurr ? 'bg-rose-950/90 border border-rose-400/70 text-rose-200 font-black animate-pulse' : ''}">
+                    <span>#${i + 1} ${b.timeStr}</span>
+                    <span class="text-rose-400 font-bold">-${v2FmtQty(b.netDelta)}</span>
+                </div>`;
+            }).join('') : '<div class="text-slate-500 text-[8.5px]">--</div>';
+        }
+
+        // 2b. Update Top-10 Accum Zones for Active/Selected Bar
+        const azTimeEl = document.getElementById('col2-accum-time');
+        const azEl = document.getElementById('col2-accum-zones');
+        if (azTimeEl) azTimeEl.textContent = focusBar.timeStr || '--:--';
+        if (azEl) {
+            if (Array.isArray(focusBar.topVolZones) && focusBar.topVolZones.length > 0) {
+                azEl.innerHTML = focusBar.topVolZones.map(zv => `
+                    <div class="flex justify-between items-center">
+                        <span class="${zv.side === 'BID' ? 'text-emerald-300' : 'text-amber-300'} font-bold">#${zv.rank || '-'} ${String(zv.time || '').slice(0, 5)} @ ${Number(zv.price).toFixed(1)}</span>
+                        <span class="text-slate-200">${v2FmtQty(zv.qty)} ${zv.side}</span>
+                    </div>
+                `).join('');
+            } else {
+                azEl.innerHTML = '<div class="text-slate-600 text-[8.5px]">None in this 5m bar</div>';
+            }
+        }
+
+        // 3. Continuous Alarm if latest/current candle triggers Alert Tiers (Gold/Diamond/Crown) OR enters Top-N Δ
+        const latestBar = todayBars[todayBars.length - 1];
+        const latestConf = computeV2BarFactors(latestBar);
+        const tierMatch = v2FlowAlarmConfig.confEnabled && doesV2ScoreMatchAlarmFilter(latestConf.pctScore);
+        const posRank = posTop.findIndex(b => b.timeStr === latestBar.timeStr);
+        const negRank = negTop.findIndex(b => b.timeStr === latestBar.timeStr);
+        const isPosEntry = (posRank >= 0 && latestBar.netDelta > 0);
+        const isNegEntry = (negRank >= 0 && latestBar.netDelta < 0);
+        const topNAllowed = !v2FlowAlarmConfig.topNGoldOnly || doesV2ScoreMatchAlarmFilter(latestConf.pctScore);
+
+        if (triggerAlarm && col2TopNAlarmEnabled && sliced.length > 1) {
+            const liveToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            const isTodayLive = (typeof selectedDate !== 'undefined' && selectedDate === liveToday);
+
+            if (tierMatch) {
+                const tierMeta = getV2TierMeta(latestConf.pctScore);
+                const confKey = `${latestBar.timeStr}_${tierMeta.key}_${latestConf.pctScore}`;
+                if (col2LastConfAlarmKey !== confKey) {
+                    col2LastConfAlarmKey = confKey;
+                    const banner = document.getElementById('col2-topn-alarm-banner');
+                    const aTitle = document.getElementById('col2-topn-alarm-title');
+                    const aDetail = document.getElementById('col2-topn-alarm-detail');
+                    if (banner && aTitle && aDetail) {
+                        banner.className = `mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 ${latestConf.pctScore >= 100 ? 'bg-cyan-950/95 border-amber-400 text-amber-100' : (latestConf.pctScore >= 90 ? 'bg-cyan-950/95 border-cyan-400 text-cyan-100' : (latestConf.optBull ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'))}`;
+                        aTitle.textContent = `${tierMeta.icon} ${tierMeta.label} ${latestConf.optBull ? 'BULL' : 'BEAR'} ${latestConf.pctScore}% @ ${latestBar.timeStr}`;
+                        aDetail.textContent = `Close: ${latestBar.close.toFixed(1)} | Net Δ: ${latestBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(latestBar.netDelta)} (${latestBar.ratio.toFixed(1)}x) | ${latestConf.passedCount}/${latestConf.totalCount}`;
+                        banner.classList.remove('hidden');
+                    }
+                    if (isTodayLive) startCol2TopNAlarm();
+                }
+            } else if (topNAllowed && (isPosEntry || isNegEntry)) {
+                const side = isPosEntry ? 'POS' : 'NEG';
+                const rankNum = isPosEntry ? (posRank + 1) : (negRank + 1);
+                const key = `${latestBar.timeStr}_${side}_${rankNum}`;
+                if (col2LastTopNAlarmKey !== key) {
+                    col2LastTopNAlarmKey = key;
+                    const banner = document.getElementById('col2-topn-alarm-banner');
+                    const aTitle = document.getElementById('col2-topn-alarm-title');
+                    const aDetail = document.getElementById('col2-topn-alarm-detail');
+                    if (banner && aTitle && aDetail) {
+                        banner.className = `mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 ${isPosEntry ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'}`;
+                        aTitle.textContent = `${isPosEntry ? '▲' : '▼'} NEW TOP-${topN} #${rankNum} ${isPosEntry ? '+Δ' : '-Δ'} @ ${latestBar.timeStr}`;
+                        aDetail.textContent = `New Vol: ${v2FmtQty(latestBar.totalQty)} | Net Δ: ${latestBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(latestBar.netDelta)} (${latestBar.ratio.toFixed(1)}x) | Conf: ${latestConf.pctScore}%`;
+                        banner.classList.remove('hidden');
+                    }
+                    if (isTodayLive) startCol2TopNAlarm();
+                }
+            }
+        }
+    }
+    window.renderCol2ConfidenceAndTopNDelta = renderCol2ConfidenceAndTopNDelta;
+
+    function onCandleSignalSettingChange(kind, checked) {
+        if (kind === 'opt' && typeof alarmSettings !== 'undefined') {
+            alarmSettings.chart1ShowOptions = !!checked;
+        } else if (kind === 'stk' && typeof alarmSettings !== 'undefined') {
+            alarmSettings.chart1ShowStocks = !!checked;
+        } else if (kind === 'trap' && typeof alarmSettings !== 'undefined') {
+            alarmSettings.chart1ShowTrap = !!checked;
+        } else if (kind === 'hl') {
+            if (typeof toggleActiveCandleHighlight === 'function') toggleActiveCandleHighlight();
+            syncCandleSettingsUI();
+            return;
+        }
+        if (typeof saveAlarmSettings === 'function') saveAlarmSettings();
+        if (typeof updateChartSignalBadgesUI === 'function') updateChartSignalBadgesUI();
+        if (typeof renderWeightageColumn === 'function') renderWeightageColumn();
+    }
+    window.onCandleSignalSettingChange = onCandleSignalSettingChange;
+
+    function onCandleFilterSelectChange(kind, val) {
+        if (typeof alarmSettings === 'undefined') return;
+        if (kind === 'sig') {
+            alarmSettings.stocksMarkerMode = val;
+            alarmSettings.stocksShowMarkers = (val !== 'off');
+        } else if (kind === 'hawick') {
+            alarmSettings.stocksHaWickFilter = val;
+        }
+        if (typeof saveAlarmSettings === 'function') saveAlarmSettings();
+        if (typeof updateChartSignalBadgesUI === 'function') updateChartSignalBadgesUI();
+        if (typeof updateHaWickFilterUI === 'function') updateHaWickFilterUI();
+        if (typeof renderWeightageColumn === 'function') renderWeightageColumn();
+    }
+    window.onCandleFilterSelectChange = onCandleFilterSelectChange;
+
+    function applyCandleSettingsPreset(preset) {
+        if (preset === 'all') {
+            wCandleDisplaySettings = { ...DEFAULT_W_CANDLE_SETTINGS, topDeltaN: 5 };
+            if (typeof alarmSettings !== 'undefined') {
+                alarmSettings.chart1ShowOptions = true;
+                alarmSettings.chart1ShowStocks = true;
+                alarmSettings.chart1ShowTrap = true;
+                if (typeof saveAlarmSettings === 'function') saveAlarmSettings();
+            }
+        } else if (preset === 'minimal') {
+            wCandleDisplaySettings = {
+                ...DEFAULT_W_CANDLE_SETTINGS,
+                showIcebergs: false,
+                showTopDelta: false,
+                showTopVolZones: false,
+                showWickCaps: false,
+                showTierAura: false,
+                useActivityWidth: false,
+                showHeatTicks: true,
+                showEventStrike: false,
+                showCircleBadges: false,
+                showSessionMarkers: false,
+                showOpenLowZone: false,
+                showTpSlLines: false,
+            };
+        } else {
+            wCandleDisplaySettings = { ...DEFAULT_W_CANDLE_SETTINGS };
+        }
+        saveWCandleDisplaySettings();
+        syncCandleSettingsUI();
+        applyCandleDisplayRedraw();
+    }
+    window.applyCandleSettingsPreset = applyCandleSettingsPreset;
 
     // Chart instances
     let wChart = null;
@@ -8368,6 +9424,7 @@
         syncSynergyControlsUI();
         renderWeightageColumn();
         renderWeightageSuperTrend();
+        if (typeof syncChart1FlowTypeUI === 'function') syncChart1FlowTypeUI();
         if (typeof activeCandleIndex !== 'undefined' && typeof timestampsList !== 'undefined' && timestampsList[activeCandleIndex]) {
             syncWeightageUI(activeCandleIndex, timestampsList[activeCandleIndex]);
         }
@@ -9190,6 +10247,647 @@
 
         return { bull, bear, flips };
     }
+
+    // ── Future Flow Chart Types (1. Split Intent, 2. Heat, 3. Candle) for Chart 1 ──
+    function v2FlowClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function v2FmtQty(q) {
+        const a = Math.abs(Number(q || 0));
+        if (a >= 1000000) return `${(a / 1000000).toFixed(2)}M`;
+        if (a >= 1000) return `${(a / 1000).toFixed(1)}k`;
+        return String(Math.round(a));
+    }
+
+    function v2IstHHMM(c) {
+        if (c && c.time_str && String(c.time_str).length >= 5) return String(c.time_str).slice(0, 5);
+        const ts = Number(c?.time || c?.timestamp || 0);
+        if (!ts) return '00:00';
+        const d = new Date(ts * 1000);
+        return d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    function v2MatchOfBucketsForBar(buckets, tStr, nextBarTStr, tfMin) {
+        if (!Array.isArray(buckets) || !buckets.length || tfMin >= 375) return null;
+        if (tfMin === 5) {
+            return buckets.find(x => (x.time_bucket || x.time) === tStr) || null;
+        }
+        if (tfMin < 5) {
+            const [hh, mm] = tStr.split(':').map(Number);
+            if (!Number.isFinite(hh) || !Number.isFinite(mm)) return null;
+            const floored = `${String(hh).padStart(2, '0')}:${String(Math.floor(mm / 5) * 5).padStart(2, '0')}`;
+            return buckets.find(x => (x.time_bucket || x.time) === floored) || null;
+        }
+        // Aggregated timeframe (>5m): sum all 5m buckets in [tStr, nextBarTStr)
+        const matching = buckets.filter(x => {
+            const bt = String(x.time_bucket || x.time || '').slice(0, 5);
+            return bt >= tStr && bt < nextBarTStr;
+        });
+        if (!matching.length) return null;
+        let buy_qty = 0, sell_qty = 0, total_qty = 0, iceberg_buy = 0, iceberg_sell = 0, avgClipSum = 0, clipCnt = 0;
+        let ask_block_qty = 0, ask_block_price = 0, bid_block_qty = 0, bid_block_price = 0;
+        let dynamics = 'NORMAL';
+        for (const bk of matching) {
+            const bq = Number(bk.buy_qty || 0);
+            const sq = Number(bk.sell_qty || 0);
+            buy_qty += bq;
+            sell_qty += sq;
+            total_qty += Number(bk.total_qty || (bq + sq));
+            iceberg_buy += Number(bk.iceberg_buy || 0);
+            iceberg_sell += Number(bk.iceberg_sell || 0);
+            if (Number(bk.avg_clip_qty || 0) > 0) { avgClipSum += Number(bk.avg_clip_qty); clipCnt++; }
+            if (Number(bk.ask_block_qty || 0) > ask_block_qty) {
+                ask_block_qty = Number(bk.ask_block_qty || 0);
+                ask_block_price = Number(bk.ask_block_price || 0);
+            }
+            if (Number(bk.bid_block_qty || 0) > bid_block_qty) {
+                bid_block_qty = Number(bk.bid_block_qty || 0);
+                bid_block_price = Number(bk.bid_block_price || 0);
+            }
+            if (bk.dynamics && bk.dynamics !== 'NORMAL') dynamics = bk.dynamics;
+        }
+        return {
+            buy_qty, sell_qty, total_qty,
+            net_delta: buy_qty - sell_qty,
+            iceberg_buy, iceberg_sell,
+            avg_clip_qty: clipCnt > 0 ? (avgClipSum / clipCnt) : 0,
+            ask_block_qty, ask_block_price, bid_block_qty, bid_block_price,
+            dynamics
+        };
+    }
+
+    function enrichV2FlowBars(displayCandles) {
+        if (!Array.isArray(displayCandles) || !displayCandles.length) return [];
+        const tfMin = typeof getTfMinutes === 'function' ? getTfMinutes(wTimeframe) : 5;
+        const firstTodayTime = (Array.isArray(window._unifiedTodayCandles) && window._unifiedTodayCandles.length > 0)
+            ? Number(window._unifiedTodayCandles[0].time)
+            : 0;
+
+        const buckets = orderFlow5mData?.buckets || [];
+        const intelData = orderFlowIntelData || null;
+        const breadthByTime = (wBreadthData || breadthData)?.breadth_by_time || {};
+        const stkBreadthByTime = (wWeightageData || weightageData)?.breadth_by_time || {};
+
+        const allTopVolPrints = [];
+        if (orderFlowTopVolData) {
+            const asks = Array.isArray(orderFlowTopVolData.ask) ? orderFlowTopVolData.ask : (Array.isArray(orderFlowTopVolData.top_ask) ? orderFlowTopVolData.top_ask : []);
+            const bids = Array.isArray(orderFlowTopVolData.bid) ? orderFlowTopVolData.bid : (Array.isArray(orderFlowTopVolData.top_bid) ? orderFlowTopVolData.top_bid : []);
+            for (const p of [...asks, ...bids]) {
+                if (p && p.time && p.price && p.qty) {
+                    allTopVolPrints.push({
+                        time: String(p.time).slice(0, 8),
+                        hhmm: String(p.time).slice(0, 5),
+                        price: Number(p.price),
+                        qty: Number(p.qty),
+                        side: String(p.side || '').toUpperCase()
+                    });
+                }
+            }
+        }
+
+        const totals = buckets.map(bk => Number(bk.total_qty || (Number(bk.buy_qty || 0) + Number(bk.sell_qty || 0)))).filter(v => v > 0);
+        const sortedTotals = [...totals].sort((a, b) => b - a);
+        const medianVol = sortedTotals.length ? sortedTotals[Math.floor(sortedTotals.length / 2)] : 0;
+
+        const clips = buckets.map(bk => Number(bk.avg_clip_qty || 0)).filter(v => v > 0).sort((a, b) => a - b);
+        const medianClip = clips.length ? clips[Math.floor(clips.length / 2)] : 0;
+
+        const ranges = displayCandles.map(c => Math.abs(Number(c.high) - Number(c.low))).filter(v => v > 0).sort((a, b) => a - b);
+        const medianRange = ranges.length ? ranges[Math.floor(ranges.length / 2)] : 20;
+
+        const bars = displayCandles.map((c, idx) => {
+            const open = Number(c.open), high = Number(c.high), low = Number(c.low), close = Number(c.close);
+            const tNum = Number(c.time || c.timestamp || 0);
+            const isToday = firstTodayTime > 0 ? (tNum >= firstTodayTime) : true;
+            const tStr = v2IstHHMM(c);
+            const nextBarTStr = (idx + 1 < displayCandles.length && Number(displayCandles[idx + 1].time || 0) >= firstTodayTime)
+                ? v2IstHHMM(displayCandles[idx + 1])
+                : '15:35';
+            const isPriceUp = close >= open;
+            const span = Math.max(0.05, high - low);
+            const upperWick = high - Math.max(open, close);
+            const lowerWick = Math.min(open, close) - low;
+
+            if (!isToday || tfMin >= 375) {
+                return {
+                    time: tNum, timeStr: tStr, isToday,
+                    open, high, low, close, isPriceUp, span, upperWick, lowerWick,
+                    buyQty: 0, sellQty: 0, totalQty: Number(c.volume || 0), netDelta: 0, ratio: 1.0,
+                    avgClipQty: 0, icebergBuy: 0, icebergSell: 0,
+                    posDeltaRank: null, negDeltaRank: null, posIcebergRank: null, negIcebergRank: null,
+                    topVolZones: [], optUpWt: null, optDownWt: null, stkUpWt: null, stkDownWt: null,
+                    diffPct: 0, oiBias: 'NEUTRAL',
+                    situation: isPriceUp ? 'CLEAN_BULL' : 'CLEAN_BEAR',
+                    topWickCause: 'THIN_DRIFT', botWickCause: 'THIN_DRIFT',
+                    tier: 'STANDARD', pctScore: 0, optBull: isPriceUp, activityWidthMult: 1.0
+                };
+            }
+
+            const bk = v2MatchOfBucketsForBar(buckets, tStr, nextBarTStr, tfMin);
+            const buyQty = bk ? Number(bk.buy_qty || 0) : 0;
+            const sellQty = bk ? Number(bk.sell_qty || 0) : 0;
+            const avgClipQty = bk ? Number(bk.avg_clip_qty || 0) : 0;
+            const icebergBuy = bk ? Number(bk.iceberg_buy || 0) : 0;
+            const icebergSell = bk ? Number(bk.iceberg_sell || 0) : 0;
+            const totalQty = bk ? Number(bk.total_qty || (buyQty + sellQty)) : Number(c.volume || 0);
+            const netDelta = bk ? Number(bk.net_delta || (buyQty - sellQty)) : 0;
+            const dynamics = bk?.dynamics || 'NORMAL';
+            const ratio = buyQty >= sellQty
+                ? (sellQty > 0 ? buyQty / sellQty : (buyQty > 0 ? 9.9 : 1.0))
+                : (buyQty > 0 ? sellQty / buyQty : (sellQty > 0 ? 9.9 : 1.0));
+
+            const isHighVol = medianVol > 0 && totalQty >= medianVol * 1.25;
+            const askBlockPrice = Number(bk?.ask_block_price ?? intelData?.ask_block_price ?? 0);
+            const bidBlockPrice = Number(bk?.bid_block_price ?? intelData?.bid_block_price ?? 0);
+
+            const printsSoFar = allTopVolPrints
+                .filter(p => p.hhmm < nextBarTStr)
+                .sort((a, x) => x.qty - a.qty)
+                .slice(0, 10)
+                .map((p, idx) => ({ ...p, rank: idx + 1 }));
+            const topVolZones = printsSoFar.filter(p => p.hhmm >= tStr && p.hhmm < nextBarTStr);
+
+            const opt = breadthByTime[tStr] || null;
+            const optUpWt = opt?.up_weight !== undefined ? Number(opt.up_weight) : null;
+            const optDownWt = opt?.down_weight !== undefined ? Number(opt.down_weight) : null;
+            const stk = stkBreadthByTime[tStr] || null;
+            const rawStkUp = stk ? (stk.green_weight ?? stk.up_weight) : null;
+            const rawStkDn = stk ? (stk.red_weight ?? stk.down_weight) : null;
+            const stkUpWt = (rawStkUp !== null && rawStkUp !== undefined && Number.isFinite(Number(rawStkUp))) ? Number(rawStkUp) : null;
+            const stkDownWt = (rawStkDn !== null && rawStkDn !== undefined && Number.isFinite(Number(rawStkDn))) ? Number(rawStkDn) : null;
+            const diffPct = Number(opt?.diff_pct ?? opt?.oi_diff_pct ?? 0);
+            const oiBias = diffPct > 10 ? 'BULL' : (diffPct < -10 ? 'BEAR' : 'NEUTRAL');
+
+            let situation = isPriceUp ? 'CLEAN_BULL' : 'CLEAN_BEAR';
+            if (dynamics === 'FAILED_BULL_ABSORPTION') situation = 'FAILED_BULL_ABSORPTION';
+            else if (dynamics === 'FAILED_BEAR_ABSORPTION') situation = 'FAILED_BEAR_ABSORPTION';
+            else if (dynamics === 'BULL_ABSORPTION' || (netDelta <= -15000 && close > open)) situation = 'BULL_ABSORPTION';
+            else if (dynamics === 'BEAR_ABSORPTION' || (netDelta >= 15000 && close < open)) situation = 'BEAR_ABSORPTION';
+            else if (span <= medianRange * 0.85 && isHighVol) {
+                situation = netDelta >= 0 ? 'BULL_VOLUME_COILING' : 'BEAR_VOLUME_COILING';
+            } else if (upperWick >= span * 0.45 && (!isPriceUp || netDelta < 0)) {
+                situation = 'BULL_FAIL';
+            } else if (lowerWick >= span * 0.45 && (isPriceUp || netDelta > 0)) {
+                situation = 'BEAR_FAIL';
+            }
+
+            let topWickCause = 'THIN_DRIFT';
+            if (upperWick >= span * 0.22) {
+                if (askBlockPrice > 0 && Math.abs(askBlockPrice - high) <= span * 0.45) topWickCause = 'ASK_BLOCK';
+                else if (oiBias === 'BEAR') topWickCause = 'CALL_OI_WALL';
+                else if (netDelta < 0) topWickCause = 'SUPPLY_REJECTION';
+            }
+            let botWickCause = 'THIN_DRIFT';
+            if (lowerWick >= span * 0.22) {
+                if (bidBlockPrice > 0 && Math.abs(bidBlockPrice - low) <= span * 0.45) botWickCause = 'BID_BLOCK';
+                else if (oiBias === 'BULL') botWickCause = 'PUT_OI_WALL';
+                else if (netDelta > 0) botWickCause = 'DEMAND_SUPPORT';
+            }
+
+            let activityWidthMult = 0.72;
+            if (topVolZones.length > 0) activityWidthMult += 0.28;
+            if (icebergBuy > 0 || icebergSell > 0) activityWidthMult += 0.22;
+            if (isHighVol) activityWidthMult += 0.16;
+            if ((medianClip > 0 && avgClipQty >= medianClip * 1.35) || situation.includes('ABSORPTION')) activityWidthMult += 0.12;
+            activityWidthMult = Number(v2FlowClamp(activityWidthMult, 0.58, 1.32).toFixed(2));
+
+            return {
+                time: tNum, timeStr: tStr, isToday,
+                open, high, low, close, isPriceUp, span, upperWick, lowerWick,
+                buyQty, sellQty, totalQty, netDelta, ratio,
+                avgClipQty, icebergBuy, icebergSell,
+                posDeltaRank: null, negDeltaRank: null, posIcebergRank: null, negIcebergRank: null,
+                topVolZones, optUpWt, optDownWt, stkUpWt, stkDownWt,
+                diffPct, oiBias, situation, topWickCause, botWickCause,
+                tier: 'STANDARD', pctScore: 0, optBull: isPriceUp, activityWidthMult
+            };
+        });
+
+        // Chronological Top-N Delta & Iceberg ranks (today bars only)
+        const posSoFar = [], negSoFar = [], iceBuySoFar = [], iceSellSoFar = [];
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            if (!b.isToday) continue;
+            if (b.netDelta > 0) {
+                posSoFar.push(b.netDelta);
+                posSoFar.sort((a, x) => x - a);
+                const r = posSoFar.indexOf(b.netDelta) + 1;
+                if (r >= 1 && r <= 10) b.posDeltaRank = r;
+            } else if (b.netDelta < 0) {
+                negSoFar.push(b.netDelta);
+                negSoFar.sort((a, x) => a - x);
+                const r = negSoFar.indexOf(b.netDelta) + 1;
+                if (r >= 1 && r <= 10) b.negDeltaRank = r;
+            }
+            if (b.icebergBuy > 0) {
+                iceBuySoFar.push(b.icebergBuy);
+                iceBuySoFar.sort((a, x) => x - a);
+                const r = iceBuySoFar.indexOf(b.icebergBuy) + 1;
+                if (r >= 1 && r <= 10) b.posIcebergRank = r;
+            }
+            if (b.icebergSell > 0) {
+                iceSellSoFar.push(b.icebergSell);
+                iceSellSoFar.sort((a, x) => x - a);
+                const r = iceSellSoFar.indexOf(b.icebergSell) + 1;
+                if (r >= 1 && r <= 10) b.negIcebergRank = r;
+            }
+
+            // Tier & Confluence Score using v2FlowAlarmConfig (Gold / Diamond / Crown)
+            const cRes = computeV2BarFactors(b);
+            b.optBull = cRes.optBull;
+            b.pctScore = cRes.pctScore;
+            if (cRes.pctScore >= 100) b.tier = 'CROWN';
+            else if (cRes.pctScore >= 90) b.tier = 'DIAMOND';
+            else if (cRes.pctScore >= 85) b.tier = 'GOLD';
+            else if (cRes.pctScore >= 75) b.tier = 'SILVER';
+        }
+        return bars;
+    }
+
+    function drawV2WickCap(ctx, cx, yTip, wPx, cause, isTop, hR, vR, scale) {
+        const capW = Math.max(4 * hR, wPx * 0.75);
+        if (cause === 'ASK_BLOCK' || cause === 'BID_BLOCK') {
+            ctx.fillStyle = isTop ? '#fb7185' : '#34d399';
+            const barH = 2.5 * vR;
+            ctx.fillRect(cx - capW / 2, isTop ? yTip : yTip - barH, capW, barH);
+        } else if (cause === 'CALL_OI_WALL' || cause === 'PUT_OI_WALL') {
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 1.6 * scale;
+            ctx.setLineDash([2 * scale, 1.5 * scale]);
+            ctx.beginPath(); ctx.moveTo(cx - capW / 2, yTip); ctx.lineTo(cx + capW / 2, yTip); ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    }
+
+    function drawV2SplitIntent(ctx, b, cx, wPx, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale) {
+        const halfW = Math.max(2 * hR, wPx / 2);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = Math.max(1, 1.4 * scale);
+        if (bodyTop > topY) {
+            ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, bodyTop); ctx.stroke();
+            if (wCandleDisplaySettings.showWickCaps) drawV2WickCap(ctx, cx, topY, wPx, b.topWickCause, true, hR, vR, scale);
+        }
+        if (botY > bodyBot) {
+            ctx.beginPath(); ctx.moveTo(cx, bodyBot); ctx.lineTo(cx, botY); ctx.stroke();
+            if (wCandleDisplaySettings.showWickCaps) drawV2WickCap(ctx, cx, botY, wPx, b.botWickCause, false, hR, vR, scale);
+        }
+        ctx.fillStyle = b.isPriceUp ? '#10b981' : '#ef4444';
+        ctx.fillRect(cx - halfW, bodyTop, halfW, bodyH);
+        ctx.fillStyle = b.netDelta > 0 ? '#22c55e' : (b.netDelta < 0 ? '#f43f5e' : '#64748b');
+        ctx.fillRect(cx, bodyTop, halfW, bodyH);
+        ctx.strokeStyle = '#0b0e14';
+        ctx.lineWidth = Math.max(1, scale);
+        ctx.beginPath(); ctx.moveTo(cx, bodyTop); ctx.lineTo(cx, bodyBot); ctx.stroke();
+
+        if (wCandleDisplaySettings.showTierAura && (b.situation.includes('ABSORPTION') || b.tier !== 'STANDARD')) {
+            ctx.strokeStyle = b.situation.includes('FAILED') ? '#f59e0b' : (b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : '#e2e8f0'));
+            ctx.lineWidth = 1.5 * scale;
+            if (b.situation.includes('FAILED')) ctx.setLineDash([2 * scale, 2 * scale]);
+            ctx.strokeRect(cx - halfW, bodyTop, halfW * 2, bodyH);
+            ctx.setLineDash([]);
+        }
+    }
+
+    function drawV2Heatmap(ctx, b, cx, wPx, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale) {
+        const topN = 3;
+        const isDeltaTop = (b.posDeltaRank && b.posDeltaRank <= topN) || (b.negDeltaRank && b.negDeltaRank <= topN);
+        const isImportant = (b.tier !== 'STANDARD') || isDeltaTop || b.situation.includes('ABSORPTION') || b.situation.includes('COILING');
+        if (!isImportant) {
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+            ctx.lineWidth = 1.2 * scale;
+            ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, botY); ctx.stroke();
+            ctx.fillStyle = b.isPriceUp ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)';
+            const slimW = Math.max(2 * hR, wPx * 0.32);
+            ctx.fillRect(cx - slimW / 2, bodyTop, slimW, bodyH);
+            return;
+        }
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4 * scale;
+        ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, botY); ctx.stroke();
+        ctx.fillStyle = b.isPriceUp ? '#10b981' : '#ef4444';
+        ctx.fillRect(cx - wPx / 2, bodyTop, wPx, bodyH);
+        if (wCandleDisplaySettings.showTierAura) {
+            ctx.strokeStyle = b.tier === 'DIAMOND' ? '#22d3ee' : (b.tier === 'GOLD' ? '#fbbf24' : (b.tier === 'SILVER' ? '#e2e8f0' : '#38bdf8'));
+            ctx.lineWidth = 1.8 * scale;
+            ctx.strokeRect(cx - wPx / 2, bodyTop, wPx, bodyH);
+        }
+    }
+
+    class V2FlowChartPrimitive {
+        constructor() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+            this._bars = [];
+        }
+        attached(param) {
+            this._chart = param.chart;
+            this._series = param.series;
+            this._requestUpdate = param.requestUpdate;
+        }
+        detached() {
+            this._chart = null;
+            this._series = null;
+            this._requestUpdate = null;
+        }
+        setBars(bars) {
+            this._bars = Array.isArray(bars) ? bars : [];
+            if (this._requestUpdate) this._requestUpdate();
+        }
+        updateAllViews() {}
+        paneViews() {
+            const self = this;
+            return [{
+                zOrder: () => 'normal',
+                renderer: () => ({
+                    draw: (target) => {
+                        if (!self._chart || !self._series || !self._bars.length) return;
+                        const cs = wCandleDisplaySettings;
+                        const isCustomCandle = (wFlowChartType !== 'candle');
+                        if (!isCustomCandle && !cs.showIcebergs && !cs.showTopDelta && !cs.showTopVolZones && !cs.showTpSlLines) return;
+                        const timeScale = self._chart.timeScale();
+                        target.useBitmapCoordinateSpace((scope) => {
+                            const ctx = scope.context;
+                            const hR = scope.horizontalPixelRatio;
+                            const vR = scope.verticalPixelRatio;
+                            const scale = Math.min(hR, vR);
+
+                            // ── DRAW ACTIVE SIGNAL 20-PT TARGET (TP) & STOP LOSS (SL) ON CHART ──
+                            if (cs.showTpSlLines && v2ActiveTradeSetup) {
+                                const xSig = timeScale.timeToCoordinate(v2ActiveTradeSetup.time);
+                                const yEnt = self._series.priceToCoordinate(v2ActiveTradeSetup.entry);
+                                const yTp = self._series.priceToCoordinate(v2ActiveTradeSetup.tp);
+                                const ySl = self._series.priceToCoordinate(v2ActiveTradeSetup.sl);
+                                if (yEnt !== null && yTp !== null && ySl !== null) {
+                                    ctx.save();
+                                    const sx = xSig !== null ? Math.max(0, xSig * hR) : 0;
+                                    const rightX = scope.bitmapSize.width - 8 * hR;
+                                    const ey = yEnt * vR;
+                                    const ty = yTp * vR;
+                                    const sy = ySl * vR;
+
+                                    if (rightX > sx) {
+                                        ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+                                        ctx.fillRect(sx, Math.min(ey, ty), rightX - sx, Math.abs(ty - ey));
+                                        ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
+                                        ctx.fillRect(sx, Math.min(ey, sy), rightX - sx, Math.abs(sy - ey));
+
+                                        const drawTradeLine = (py, color, width, dash, label) => {
+                                            ctx.strokeStyle = color;
+                                            ctx.lineWidth = width * scale;
+                                            ctx.setLineDash(dash);
+                                            ctx.beginPath();
+                                            ctx.moveTo(sx, py);
+                                            ctx.lineTo(rightX, py);
+                                            ctx.stroke();
+                                            ctx.setLineDash([]);
+
+                                            ctx.font = `900 ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+                                            const tw = ctx.measureText(label).width + 10 * hR;
+                                            const th = 14 * vR;
+                                            ctx.fillStyle = 'rgba(11, 14, 20, 0.90)';
+                                            ctx.fillRect(rightX - tw, py - th - 2 * vR, tw, th);
+                                            ctx.strokeStyle = color;
+                                            ctx.lineWidth = 1 * scale;
+                                            ctx.strokeRect(rightX - tw, py - th - 2 * vR, tw, th);
+                                            ctx.fillStyle = color;
+                                            ctx.textAlign = 'right';
+                                            ctx.textBaseline = 'middle';
+                                            ctx.fillText(label, rightX - 5 * hR, py - th / 2 - 2 * vR);
+                                        };
+
+                                        const tpTag = v2ActiveTradeSetup.status === 'TP HIT' ? ` ✅ HIT @ ${v2ActiveTradeSetup.exitTime}` : '';
+                                        const slTag = v2ActiveTradeSetup.status === 'SL HIT' ? ` ❌ HIT @ ${v2ActiveTradeSetup.exitTime}` : '';
+                                        drawTradeLine(ty, '#10b981', 1.8, [], `🎯 TP +${V2_TRADE_PTS}p: ${v2ActiveTradeSetup.tp.toFixed(1)}${tpTag}`);
+                                        drawTradeLine(ey, '#38bdf8', 1.3, [4 * scale, 3 * scale], `▶ ${v2ActiveTradeSetup.tierIcon} ${v2ActiveTradeSetup.dir} ENTRY (${v2ActiveTradeSetup.timeStr}): ${v2ActiveTradeSetup.entry.toFixed(1)}`);
+                                        drawTradeLine(sy, '#f43f5e', 1.8, [], `🛑 SL -${V2_TRADE_PTS}p: ${v2ActiveTradeSetup.sl.toFixed(1)}${slTag}`);
+                                    }
+                                    ctx.restore();
+                                }
+                            }
+
+                            let barSpacingPx = 10;
+                            if (self._bars.length >= 2) {
+                                const x0 = timeScale.timeToCoordinate(self._bars[0].time);
+                                const x1 = timeScale.timeToCoordinate(self._bars[1].time);
+                                if (x0 !== null && x1 !== null) {
+                                    barSpacingPx = Math.abs(x1 - x0);
+                                }
+                            }
+                            const baseBarPx = Math.max(4, Math.min(24, barSpacingPx * 0.70));
+                            const topN = Number(cs.topDeltaN || 5);
+
+                            ctx.save();
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+
+                            for (let i = 0; i < self._bars.length; i++) {
+                                const b = self._bars[i];
+                                const widthMult = cs.useActivityWidth ? v2FlowClamp(Number(b.activityWidthMult || 1.0), 0.45, 1.35) : 1.0;
+                                const wPx = Math.max(3, baseBarPx * widthMult) * hR;
+                                const xCoord = timeScale.timeToCoordinate(b.time);
+                                const yHCoord = self._series.priceToCoordinate(b.high);
+                                const yLCoord = self._series.priceToCoordinate(b.low);
+                                const yOCoord = self._series.priceToCoordinate(b.open);
+                                const yCCoord = self._series.priceToCoordinate(b.close);
+                                if (xCoord === null || yHCoord === null || yLCoord === null || yOCoord === null || yCCoord === null) continue;
+
+                                const cx = xCoord * hR;
+                                const topY = Math.min(yHCoord, yLCoord) * vR;
+                                const botY = Math.max(yHCoord, yLCoord) * vR;
+                                const spanH = Math.max(2 * vR, botY - topY);
+
+                                const yO = v2FlowClamp(yOCoord * vR, topY, botY);
+                                const yC = v2FlowClamp(yCCoord * vR, topY, botY);
+                                const bodyTop = v2FlowClamp(Math.min(yO, yC), topY, botY);
+                                const bodyBot = v2FlowClamp(Math.max(yO, yC), topY, botY);
+                                const bodyH = Math.max(2 * vR, bodyBot - bodyTop);
+
+                                const isConfBadge = b.isToday && doesV2ScoreMatchAlarmFilter(b.pctScore);
+                                if (isCustomCandle && cs.showTierAura && isConfBadge && b.pctScore >= 85) {
+                                    const auraW = wPx + 6 * hR;
+                                    ctx.fillStyle = b.pctScore >= 100
+                                        ? 'rgba(251, 191, 36, 0.22)'
+                                        : (b.pctScore >= 90 ? 'rgba(34, 211, 238, 0.22)' : 'rgba(245, 158, 11, 0.18)');
+                                    ctx.fillRect(cx - auraW / 2, topY, auraW, spanH);
+                                }
+
+                                if (wFlowChartType === 'split_intent') {
+                                    drawV2SplitIntent(ctx, b, cx, wPx, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale);
+                                } else if (wFlowChartType === 'heat') {
+                                    drawV2Heatmap(ctx, b, cx, wPx, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale);
+                                    if (cs.showHeatTicks) {
+                                        const tickW = Math.max(3 * hR, wPx * 0.42);
+                                        ctx.strokeStyle = '#94a3b8';
+                                        ctx.lineWidth = Math.max(1, 1.3 * scale);
+                                        ctx.beginPath(); ctx.moveTo(cx - tickW, yO); ctx.lineTo(cx, yO); ctx.stroke();
+                                        ctx.strokeStyle = b.isPriceUp ? '#34d399' : '#fb7185';
+                                        ctx.lineWidth = Math.max(1.2, 1.8 * scale);
+                                        ctx.beginPath(); ctx.moveTo(cx, yC); ctx.lineTo(cx + tickW, yC); ctx.stroke();
+                                    }
+                                }
+
+                                // Top-10 Accumulation Volume Zones
+                                if (cs.showTopVolZones && b.isToday && Array.isArray(b.topVolZones) && b.topVolZones.length > 0) {
+                                    const shelfHalfW = (wPx * 0.62) + 3 * hR;
+                                    for (let z = 0; z < b.topVolZones.length; z++) {
+                                        const zv = b.topVolZones[z];
+                                        const yZ = self._series.priceToCoordinate(zv.price);
+                                        if (yZ === null) continue;
+                                        const zy = v2FlowClamp(yZ * vR, topY, botY);
+                                        ctx.strokeStyle = zv.side === 'BID' ? '#34d399' : '#fbbf24';
+                                        ctx.lineWidth = Math.max(2, 2.5 * scale);
+                                        ctx.beginPath(); ctx.moveTo(cx - shelfHalfW, zy); ctx.lineTo(cx + shelfHalfW, zy); ctx.stroke();
+                                        ctx.fillStyle = zv.side === 'BID' ? '#10b981' : '#f59e0b';
+                                        ctx.beginPath(); ctx.arc(cx + shelfHalfW, zy, 2.2 * scale, 0, Math.PI * 2); ctx.fill();
+                                    }
+                                }
+
+                                // Top-N Icebergs, Confluence Tier Pill & Top-N ±Delta Badges (today bars)
+                                if (b.isToday) {
+                                    let nextTopY = topY - 11 * vR;
+                                    const isTopBuyIce = cs.showIcebergs && (b.icebergBuy > 0 && b.posIcebergRank && b.posIcebergRank <= topN);
+                                    const isTopSellIce = cs.showIcebergs && (b.icebergSell > 0 && b.negIcebergRank && b.negIcebergRank <= topN);
+                                    if (isTopBuyIce || isTopSellIce) {
+                                        const isBuyDom = isTopBuyIce && (!isTopSellIce || b.icebergBuy >= b.icebergSell);
+                                        const iceLabel = (isTopBuyIce && isTopSellIce)
+                                            ? `🧊${b.icebergBuy}B/${b.icebergSell}S`
+                                            : (isTopBuyIce ? `🧊${b.icebergBuy}B` : `🧊${b.icebergSell}S`);
+                                        ctx.font = `900 ${Math.round(9 * scale)}px ui-monospace, monospace`;
+                                        const iw = ctx.measureText(iceLabel).width + 6 * hR;
+                                        const ih = 13 * vR;
+                                        ctx.fillStyle = isBuyDom ? 'rgba(6, 78, 59, 0.94)' : 'rgba(136, 19, 55, 0.94)';
+                                        ctx.strokeStyle = isBuyDom ? '#10b981' : '#fb7185';
+                                        ctx.lineWidth = 1.2 * scale;
+                                        ctx.fillRect(cx - iw / 2, nextTopY - ih / 2, iw, ih);
+                                        ctx.strokeRect(cx - iw / 2, nextTopY - ih / 2, iw, ih);
+                                        ctx.fillStyle = isBuyDom ? '#a7f3d0' : '#fecdd3';
+                                        ctx.fillText(iceLabel, cx, nextTopY);
+                                        nextTopY -= 15 * vR;
+                                    }
+
+                                    if (cs.showTierAura && isConfBadge) {
+                                        const cIcon = b.pctScore >= 100 ? '👑' : (b.pctScore >= 90 ? '💎' : (b.pctScore >= 85 ? '🥇' : '⚪'));
+                                        const cLabel = `${cIcon} ${b.pctScore}%`;
+                                        const cBg = b.pctScore >= 100 ? 'rgba(8, 51, 68, 0.96)' : (b.pctScore >= 90 ? 'rgba(8, 51, 68, 0.92)' : (b.pctScore >= 85 ? 'rgba(69, 26, 3, 0.92)' : 'rgba(15, 23, 42, 0.90)'));
+                                        const cBorder = b.pctScore >= 100 ? '#fbbf24' : (b.pctScore >= 90 ? '#22d3ee' : (b.pctScore >= 85 ? '#f59e0b' : (b.optBull ? '#34d399' : '#fb7185')));
+                                        const cText = b.pctScore >= 100 ? '#fde68a' : (b.pctScore >= 90 ? '#a5f3fc' : (b.pctScore >= 85 ? '#fde68a' : '#e2e8f0'));
+                                        ctx.font = `900 ${Math.round(9 * scale)}px ui-monospace, monospace`;
+                                        const cw = ctx.measureText(cLabel).width + 7 * hR;
+                                        const ch = 13 * vR;
+                                        ctx.fillStyle = cBg;
+                                        ctx.strokeStyle = cBorder;
+                                        ctx.lineWidth = (b.pctScore >= 100 ? 1.7 : 1.3) * scale;
+                                        ctx.fillRect(cx - cw / 2, nextTopY - ch / 2, cw, ch);
+                                        ctx.strokeRect(cx - cw / 2, nextTopY - ch / 2, cw, ch);
+                                        ctx.fillStyle = cText;
+                                        ctx.fillText(cLabel, cx, nextTopY);
+                                        nextTopY -= 15 * vR;
+                                    }
+
+                                    const isPosTop = cs.showTopDelta && (b.posDeltaRank && b.posDeltaRank <= topN);
+                                    const isNegTop = cs.showTopDelta && (b.negDeltaRank && b.negDeltaRank <= topN);
+                                    if (isPosTop || isNegTop) {
+                                        const rankNum = isPosTop ? b.posDeltaRank : b.negDeltaRank;
+                                        const arrow = isPosTop ? '▲' : '▼';
+                                        const valStr = `${isPosTop ? '+' : '-'}${v2FmtQty(b.netDelta)}`;
+                                        const lbl = `${arrow}${rankNum} ${valStr}`;
+                                        const labelY = botY + 12 * vR;
+
+                                        ctx.font = `900 ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+                                        const lw = ctx.measureText(lbl).width + 7 * hR;
+                                        const lh = 13 * vR;
+                                        ctx.fillStyle = isPosTop
+                                            ? (rankNum === 1 ? 'rgba(6, 78, 59, 0.96)' : 'rgba(6, 78, 59, 0.78)')
+                                            : (rankNum === 1 ? 'rgba(136, 19, 55, 0.96)' : 'rgba(136, 19, 55, 0.78)');
+                                        ctx.strokeStyle = isPosTop ? '#34d399' : '#fb7185';
+                                        ctx.lineWidth = (rankNum === 1 ? 1.5 : 1.1) * scale;
+                                        ctx.fillRect(cx - lw / 2, labelY - lh / 2, lw, lh);
+                                        ctx.strokeRect(cx - lw / 2, labelY - lh / 2, lw, lh);
+                                        ctx.fillStyle = isPosTop ? '#a7f3d0' : '#fecdd3';
+                                        ctx.fillText(lbl, cx, labelY);
+                                    }
+                                }
+                            }
+                            ctx.restore();
+                        });
+                    }
+                })
+            }];
+        }
+    }
+
+    function applyWFlowSeriesStyle() {
+        if (!wCandleSeries) return;
+        const isNativeCandle = (wFlowChartType === 'candle');
+        try {
+            wCandleSeries.applyOptions(isNativeCandle ? {
+                upColor: '#10b981',
+                downColor: '#ef4444',
+                borderUpColor: '#10b981',
+                borderDownColor: '#ef4444',
+                wickUpColor: '#10b981',
+                wickDownColor: '#ef4444',
+            } : {
+                upColor: 'rgba(0,0,0,0)',
+                downColor: 'rgba(0,0,0,0)',
+                borderUpColor: 'rgba(0,0,0,0)',
+                borderDownColor: 'rgba(0,0,0,0)',
+                wickUpColor: 'rgba(0,0,0,0)',
+                wickDownColor: 'rgba(0,0,0,0)',
+            });
+        } catch (e) {}
+    }
+
+    function updateWFlowChartVisuals(displayCandles) {
+        applyWFlowSeriesStyle();
+        const enriched = enrichV2FlowBars(displayCandles || []);
+        window._v2EnrichedFlowBars = enriched;
+        if (wFlowPrimitive) wFlowPrimitive.setBars(enriched);
+        const curTimeStr = (typeof timestampsList !== 'undefined' && typeof activeCandleIndex !== 'undefined' && timestampsList[activeCandleIndex])
+            ? timestampsList[activeCandleIndex]
+            : null;
+        renderCol2ConfidenceAndTopNDelta(enriched, curTimeStr, true);
+    }
+
+    function syncChart1FlowTypeUI() {
+        const sel = document.getElementById('w-chart-type-select');
+        if (!sel) return;
+        const activeVal = (wCandleStyle === 'heikin_ashi' && wFlowChartType === 'candle') ? 'heikin_ashi' : wFlowChartType;
+        sel.value = activeVal;
+    }
+
+    function setChart1FlowType(type) {
+        if (type === 'heikin_ashi') {
+            wFlowChartType = 'candle';
+            wCandleStyle = 'heikin_ashi';
+            try {
+                localStorage.setItem('nifty_v2_w_flow_chart_type', wFlowChartType);
+                localStorage.setItem('nifty_unified_w_candle_style', wCandleStyle);
+            } catch (e) {}
+            syncChart1FlowTypeUI();
+            if (typeof updateCandleStyleUI === 'function') updateCandleStyleUI();
+            if (typeof renderWeightageColumn === 'function') renderWeightageColumn();
+            if (typeof renderWeightageSuperTrend === 'function') renderWeightageSuperTrend();
+            return;
+        }
+        if (type !== 'split_intent' && type !== 'heat' && type !== 'candle') type = 'split_intent';
+        const wasHa = (wCandleStyle === 'heikin_ashi');
+        wFlowChartType = type;
+        wCandleStyle = 'candle';
+        try {
+            localStorage.setItem('nifty_v2_w_flow_chart_type', wFlowChartType);
+            localStorage.setItem('nifty_unified_w_candle_style', wCandleStyle);
+        } catch (e) {}
+        syncChart1FlowTypeUI();
+        if (wasHa) {
+            if (typeof updateCandleStyleUI === 'function') updateCandleStyleUI();
+            if (typeof renderWeightageColumn === 'function') renderWeightageColumn();
+            if (typeof renderWeightageSuperTrend === 'function') renderWeightageSuperTrend();
+            return;
+        }
+        updateWFlowChartVisuals(window._unifiedAllCandles || []);
+    }
+    window.setChart1FlowType = setChart1FlowType;
 
     // ── TradingView SuperTrend (ta.supertrend with whitespace line breaks & fill) ──
     class SuperTrendFillPrimitive {
@@ -11695,14 +13393,25 @@
                 height: currentChart1Height,
             });
 
-            wCandleSeries = wChart.addCandlestickSeries({
+            const isNativeCandle = (wFlowChartType === 'candle');
+            wCandleSeries = wChart.addCandlestickSeries(isNativeCandle ? {
                 upColor: '#10b981',
                 downColor: '#ef4444',
                 borderUpColor: '#10b981',
                 borderDownColor: '#ef4444',
                 wickUpColor: '#10b981',
                 wickDownColor: '#ef4444',
+            } : {
+                upColor: 'rgba(0,0,0,0)',
+                downColor: 'rgba(0,0,0,0)',
+                borderUpColor: 'rgba(0,0,0,0)',
+                borderDownColor: 'rgba(0,0,0,0)',
+                wickUpColor: 'rgba(0,0,0,0)',
+                wickDownColor: 'rgba(0,0,0,0)',
             });
+            wFlowPrimitive = new V2FlowChartPrimitive();
+            try { wCandleSeries.attachPrimitive(wFlowPrimitive); } catch (e) {}
+            syncChart1FlowTypeUI();
             wStFillPrimitive = new SuperTrendFillPrimitive();
             try { wCandleSeries.attachPrimitive(wStFillPrimitive); } catch (e) {}
 
@@ -12493,6 +14202,14 @@
             })
             .catch(e => console.warn('30-Depth intelligence fetch skipped:', e));
 
+        const pTopVol = fetchJsonSafe(`/api/order-flow/top-traded-volume?symbol=NIFTY&date=${selectedDate}&limit=40&skip=none&_t=${Date.now()}`)
+            .then(data => {
+                if (data && data.success !== false) {
+                    orderFlowTopVolData = data;
+                }
+            })
+            .catch(() => {});
+
         // 1. Fetch Chart 1 Stocks & Options (wTimeframe with wChartBasis)
         const wDaysParam = (wMin === 375) ? `&days=${encodeURIComponent(wDailyRange)}` : getChart1HistoryQueryParam();
         const oDaysParam = (oMin === 375) ? `&days=${encodeURIComponent(oDailyRange)}` : '';
@@ -12667,7 +14384,7 @@
         const pMultiDayOf = fetchMultiDayOrderFlowLevels();
 
         try {
-            await Promise.allSettled([pChart1Stk, pChart1Opt, pChart2Stk, pChart2Opt, pTrendingOi, pQuant, pOrderFlow, pMultiDayOf, pOf5m, pOfIntel]);
+            await Promise.allSettled([pChart1Stk, pChart1Opt, pChart2Stk, pChart2Opt, pTrendingOi, pQuant, pOrderFlow, pMultiDayOf, pOf5m, pOfIntel, pTopVol]);
             renderWeightageColumn();
             renderOptionsBreadthColumn();
             applyAllSectionHeights();
@@ -13216,6 +14933,7 @@
 
         if (wCandleSeries && displayCandles.length > 0) {
             wCandleSeries.setData(displayCandles);
+            updateWFlowChartVisuals(displayCandles);
 
             const markerMode = alarmSettings.stocksMarkerMode || (alarmSettings.stocksShowMarkers ? 'breach' : 'off');
             const badges = [];
@@ -13444,14 +15162,16 @@
                 }
             }
             markers.sort((a, b) => a.time - b.time);
-            window._wCandleMarkers = markers;
-            wCandleSeries.setMarkers(markers);
-            window._wTodayCircleBadges = badges;
-            window._wCircleBadges = badges;
+            const filteredMarkers = wCandleDisplaySettings.showSessionMarkers ? markers : [];
+            window._wCandleMarkers = filteredMarkers;
+            wCandleSeries.setMarkers(filteredMarkers);
+            const filteredBadges = wCandleDisplaySettings.showCircleBadges ? badges : [];
+            window._wTodayCircleBadges = filteredBadges;
+            window._wCircleBadges = filteredBadges;
             if (typeof setSeriesCircleBadges === 'function') {
-                setSeriesCircleBadges(wCandleSeries, wChart, badges);
+                setSeriesCircleBadges(wCandleSeries, wChart, filteredBadges);
             }
-            if (typeof applyYesterdayCircleBadges === 'function') {
+            if (typeof applyYesterdayCircleBadges === 'function' && wCandleDisplaySettings.showCircleBadges) {
                 applyYesterdayCircleBadges('w');
             }
             window._wTodayFirstTime = todayCandles.length > 0 ? todayCandles[0].time : null;
@@ -14048,6 +15768,7 @@
         clearCandleOpenLowZone(which);
 
         if (!series || !targetTime || targetTime === 'off' || tf === '1D') return;
+        if (isW && typeof wCandleDisplaySettings !== 'undefined' && !wCandleDisplaySettings.showOpenLowZone) return;
 
         const candles = overrideCandles || (isW ? window._unifiedTodayCandles : window._unifiedOptionsTodayCandles) || [];
         if (!candles.length) return;
@@ -14298,7 +16019,10 @@
             : (window._unifiedOptionsTodayCandles || []);
 
         if (wCandleSeries) {
-            setSeriesTierAlertItems(wCandleSeries, buildTierItemsForCandles(wCandles, eventsMap, wTimeframe !== '5m'));
+            const wItems = (typeof wCandleDisplaySettings !== 'undefined' && !wCandleDisplaySettings.showEventStrike)
+                ? []
+                : buildTierItemsForCandles(wCandles, eventsMap, wTimeframe !== '5m');
+            setSeriesTierAlertItems(wCandleSeries, wItems);
         }
         if (oCandleSeries) {
             setSeriesTierAlertItems(oCandleSeries, buildTierItemsForCandles(oCandles, eventsMap, oTimeframe !== '5m'));
@@ -16839,6 +18563,9 @@
 
         if (candle) {
             document.getElementById('w-chart-time').textContent = candle.time_str;
+            if (Array.isArray(window._v2EnrichedFlowBars) && window._v2EnrichedFlowBars.length > 0 && typeof renderCol2ConfidenceAndTopNDelta === 'function') {
+                renderCol2ConfidenceAndTopNDelta(window._v2EnrichedFlowBars, candle.time_str, false);
+            }
             const wTfSuffix = (wTimeframe === '1D') ? '1-Day candle' : `${wTimeframe} candle`;
             const wStatTimeEl = document.getElementById('w-stat-time');
             if (wStatTimeEl) wStatTimeEl.textContent = `${candle.time_str} - ${wTfSuffix}`;
@@ -19189,6 +20916,7 @@
             const displayCandles = (wCandleStyle === 'heikin_ashi') ? calculateHeikinAshi(visibleAll) : visibleAll;
             try {
                 wCandleSeries.setData(displayCandles);
+                updateWFlowChartVisuals(displayCandles);
             } catch (e) {
                 console.warn('wCandleSeries setData slice error:', e);
             }
@@ -19285,6 +21013,7 @@
             const displayCandles = (wCandleStyle === 'heikin_ashi') ? (window._unifiedHaCandles || calculateHeikinAshi(window._unifiedAllCandles)) : window._unifiedAllCandles;
             try {
                 wCandleSeries.setData(displayCandles);
+                updateWFlowChartVisuals(displayCandles);
                 const fullSpotMarkers = [...(window._wCandleMarkers || []), ...(showTop8Markers ? (window._wPanicMarkers || []) : [])].sort((a, b) => Number(a.time) - Number(b.time));
                 if (fullSpotMarkers.length > 0) wCandleSeries.setMarkers(fullSpotMarkers);
                 if (typeof setSeriesCircleBadges === 'function') {
