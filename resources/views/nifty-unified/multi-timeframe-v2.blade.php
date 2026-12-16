@@ -996,6 +996,9 @@
                                         <option value="500" class="bg-[#131722] text-white">500px</option>
                                         <option value="550" class="bg-[#131722] text-white">550px</option>
                                         <option value="600" class="bg-[#131722] text-white">600px</option>
+                                        <option value="650" class="bg-[#131722] text-white">650px</option>
+                                        <option value="715" class="bg-[#131722] text-white">715px</option>
+                                        <option value="800" class="bg-[#131722] text-white">800px</option>
                                     </select>
                                 </div>
                                 <div class="flex items-center bg-[#151924] border border-blue-500/40 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0 ml-1" title="Draw Blue High & Low Lines with Light Blue Background for Selected Candle (15M default: 09:45-10:00)">
@@ -2973,6 +2976,9 @@
                                 <option value="500">500px</option>
                                 <option value="550">550px</option>
                                 <option value="600">600px</option>
+                                <option value="650">650px</option>
+                                <option value="715">715px</option>
+                                <option value="800">800px</option>
                             </select>
                         </div>
                         <div class="p-2 rounded bg-[#1a1e29] border border-gray-800">
@@ -3388,10 +3394,10 @@
                             </span>
                             <span id="alarm-buyer-momentum-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">MOMENTUM</span>
                         </div>
-                        <div class="my-1.5 flex items-center gap-2">
-                            <span class="px-1.5 py-0.5 rounded font-black text-xs bg-emerald-600 text-white shadow-sm font-mono" id="alarm-buyer-action-badge">BUY</span>
-                            <span class="font-black text-sm text-white font-mono" id="alarm-buyer-strike-badge">22950 CE</span>
-                            <span class="text-[10px] text-gray-400 font-mono" id="alarm-buyer-itm-label">(1-ITM)</span>
+                        <div class="my-2 flex items-center gap-2 flex-wrap">
+                            <span class="px-2.5 py-1 rounded-lg font-black text-sm bg-emerald-600 text-white shadow-sm font-mono tracking-wide" id="alarm-buyer-action-badge">BUY</span>
+                            <span class="font-black text-lg sm:text-xl text-white font-mono tracking-tight" id="alarm-buyer-strike-badge">22950 CE</span>
+                            <span class="text-[11px] text-gray-300 font-mono font-bold" id="alarm-buyer-itm-label">(1-ITM)</span>
                         </div>
                         <div class="text-[10px] text-gray-400 flex items-center justify-between border-t border-white/5 pt-1">
                             <span id="alarm-buyer-strategy-note">Call Scalp / Directional</span>
@@ -3408,10 +3414,10 @@
                             </span>
                             <span id="alarm-zeroclick-status-pill" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-sky-500/20 text-sky-200 border border-sky-400/40 whitespace-nowrap">0CLICK DEFAULT</span>
                         </div>
-                        <div class="my-1.5 flex items-center gap-2">
-                            <span id="alarm-trade-action-badge" class="px-1.5 py-0.5 rounded font-black text-xs bg-amber-500 text-black shadow-sm font-mono">SELL</span>
-                            <span id="alarm-trade-strike-badge" class="font-black text-sm text-white font-mono">23000 PE</span>
-                            <span class="text-[10px] text-gray-400 font-mono" id="alarm-seller-itm-label">(1-ITM)</span>
+                        <div class="my-2 flex items-center gap-2 flex-wrap">
+                            <span id="alarm-trade-action-badge" class="px-2.5 py-1 rounded-lg font-black text-sm bg-amber-500 text-black shadow-sm font-mono tracking-wide">SELL</span>
+                            <span id="alarm-trade-strike-badge" class="font-black text-lg sm:text-xl text-white font-mono tracking-tight">23000 PE</span>
+                            <span class="text-[11px] text-gray-300 font-mono font-bold" id="alarm-seller-itm-label">(1-ITM)</span>
                         </div>
                         <div class="text-[10px] text-gray-400 flex items-center justify-between border-t border-white/5 pt-1">
                             <span id="alarm-seller-strategy-note">Theta Premium Decay</span>
@@ -3443,7 +3449,7 @@
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span id="alarm-trade-rr-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/40" title="Risk-to-Reward Ratio">1:2.5 R:R</span>
-                        <span id="alarm-trade-lots-badge" class="text-gray-300 font-bold text-[10px] bg-white/10 px-2 py-0.5 rounded border border-white/10">1 Lot (SIMULATION)</span>
+                        <span id="alarm-trade-lots-badge" class="text-amber-300 font-black text-xs sm:text-sm bg-amber-500/20 px-3 py-1 rounded-lg border border-amber-400/60">1 LOT · 65 QTY (SIMULATION)</span>
                     </div>
                 </div>
 
@@ -3998,6 +4004,9 @@
             </span>
             <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-gray-300" title="Delta/Ratio (30) + Dynamics (30) + CVD (15) + Stealth/Iceberg (15) + Book TBQ/TSQ (10) — Spoof excluded">
                 Live 30-Depth: <strong id="v2-live30-score-val" class="text-cyan-300">--/100</strong>
+            </span>
+            <span id="v2-accum-dist-badge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-gray-300 font-bold" title="Multi-Bar (5×5m) 30-Depth Accumulation vs Distribution Phase (Spoof Excluded)">
+                ⚖️ A/D: --
             </span>
             <span id="v2-dual-status-badge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-gray-400 font-bold">
                 ⏳ SCANNING
@@ -4592,7 +4601,10 @@
                         <div class="lg:col-span-7 bg-gradient-to-r from-[#12192c] to-[#18233c] p-3.5 rounded-lg border border-sky-500/35 flex flex-col justify-between gap-2 shadow-xs">
                             <div class="flex items-start justify-between gap-3 flex-wrap">
                                 <div>
-                                    <span id="at-lots-summary" class="text-xs text-gray-300 block font-bold tracking-wider">NET P&amp;L (3 LOTS / 195 QTY @ 65/LOT)</span>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-xs text-gray-400 font-bold tracking-wider">NET P&amp;L</span>
+                                        <span id="at-lots-summary" class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 text-amber-300 text-sm sm:text-base font-black tracking-wide font-mono">3 LOTS · 195 QTY @ 65</span>
+                                    </div>
                                     <div class="flex items-baseline gap-2.5 mt-1">
                                         <span id="at-pnl-rupees" class="text-3xl sm:text-4xl font-black text-emerald-400 font-mono leading-none">+₹0</span>
                                         <span id="at-pnl-points" class="text-base sm:text-lg font-bold text-emerald-300 font-mono">(+0.0 pts)</span>
@@ -4942,6 +4954,11 @@
                                         <div class="col-span-4 font-bold text-white truncate">Book TBQ / TSQ <span class="text-[10px] text-gray-400">(10)</span></div>
                                         <div id="v2-m-bk-state" class="col-span-5 text-gray-300 truncate">--</div>
                                         <div id="v2-m-bk-pts" class="col-span-3 text-right font-bold text-cyan-300">0/10</div>
+                                    </div>
+                                    <div class="grid grid-cols-12 items-center gap-2 px-3 py-1.5 bg-slate-900/40">
+                                        <div class="col-span-4 font-bold text-amber-200 truncate">Accum / Dist <span class="text-[10px] text-gray-400">(5-Bar)</span></div>
+                                        <div id="v2-m-ad-state" class="col-span-5 text-gray-300 truncate">--</div>
+                                        <div id="v2-m-ad-pts" class="col-span-3 text-right font-bold text-amber-300">A:0 | D:0</div>
                                     </div>
                                 </div>
                             </div>
@@ -13115,8 +13132,8 @@
         if (buyerActionBadge) {
             buyerActionBadge.textContent = 'BUY';
             buyerActionBadge.className = isBull
-                ? 'px-1.5 py-0.5 rounded font-black text-xs bg-emerald-600 text-white shadow-sm font-mono'
-                : 'px-1.5 py-0.5 rounded font-black text-xs bg-rose-600 text-white shadow-sm font-mono';
+                ? 'px-2.5 py-1 rounded-lg font-black text-sm bg-emerald-600 text-white shadow-sm font-mono tracking-wide'
+                : 'px-2.5 py-1 rounded-lg font-black text-sm bg-rose-600 text-white shadow-sm font-mono tracking-wide';
         }
         if (buyerStrikeBadge) {
             buyerStrikeBadge.textContent = `${buyerStrike} ${buyerInstrument}`;
@@ -13137,8 +13154,8 @@
         if (sellerActionBadge) {
             sellerActionBadge.textContent = 'SELL';
             sellerActionBadge.className = isBull
-                ? 'px-1.5 py-0.5 rounded font-black text-xs bg-emerald-600 text-white shadow-sm font-mono'
-                : 'px-1.5 py-0.5 rounded font-black text-xs bg-amber-500 text-black shadow-sm font-mono';
+                ? 'px-2.5 py-1 rounded-lg font-black text-sm bg-emerald-600 text-white shadow-sm font-mono tracking-wide'
+                : 'px-2.5 py-1 rounded-lg font-black text-sm bg-amber-500 text-black shadow-sm font-mono tracking-wide';
         }
         if (sellerStrikeBadge) {
             sellerStrikeBadge.textContent = `${contract.strike} ${contract.instrument}`;
@@ -13200,7 +13217,11 @@
         if (rrBadge) rrBadge.textContent = `1:${contract.rr} R:R`;
 
         const lotsBadge = document.getElementById('alarm-trade-lots-badge');
-        if (lotsBadge) lotsBadge.textContent = `${zeroClickSettings.lots} Lot${zeroClickSettings.lots > 1 ? 's' : ''} (${zeroClickSettings.mode})`;
+        if (lotsBadge) {
+            const zLots = Number(zeroClickSettings.lots) || 1;
+            const zLotSize = Number(tradeEngineConfig?.lotSize) || 65;
+            lotsBadge.textContent = `${zLots} ${zLots === 1 ? 'LOT' : 'LOTS'} · ${zLots * zLotSize} QTY (${zeroClickSettings.mode})`;
+        }
 
         const payloadCode = document.getElementById('alarm-trade-payload-code');
         if (payloadCode) payloadCode.textContent = JSON.stringify(contract.payload, null, 2);
@@ -21605,7 +21626,9 @@
                 }
             }
         }
-        const intel = orderFlowIntelData || null;
+        const latestBucketTime = buckets.length > 0 ? (buckets[buckets.length - 1].time_bucket || buckets[buckets.length - 1].time || '') : '';
+        const isLatestBucket = !tStr || !latestBucketTime || tStr >= latestBucketTime;
+        const intel = isLatestBucket ? (orderFlowIntelData || null) : null;
         const tbqTsqRatio = intel ? Number(intel.tbq_tsq_ratio || 1.0) : null;
         const askBlockQty = intel ? Number(intel.ask_block_qty || 0) : 0;
         const askBlockPrice = intel ? Number(intel.ask_block_price || 0) : 0;
@@ -21821,6 +21844,170 @@
             isHighClue,
             isOpposing,
             summary: `${score}/100 (${liveDir}) • Δ/Ratio:${deltaRatioPts} Dyn:${dynamicsPts} CVD:${cvdSlopePts} Stl/Ice:${stealthIcebergPts} Bk:${bookPressurePts}`
+        };
+    }
+
+    // ── Multi-Bar 30-Depth Accumulation vs Distribution Phase Detector (Spoof Excluded) ──
+    function evaluateAccumDistPhase(tStr = null, lookback = 5) {
+        const buckets = orderFlow5mData?.buckets || [];
+        if (!buckets.length) {
+            return {
+                hasData: false, phase: 'NEUTRAL', label: '⚖️ A/D: --',
+                badgeCls: 'bg-slate-900 border-slate-700 text-gray-400',
+                accumScore: 0, distScore: 0, rangeHigh: null, rangeLow: null, rangePts: 0,
+                watchNote: 'Awaiting 30-Depth', summary: 'Awaiting 30-Depth'
+            };
+        }
+
+        const eligible = tStr
+            ? buckets.filter(bk => (bk.time_bucket || bk.time || '') <= tStr)
+            : buckets;
+        const win = (eligible.length ? eligible : buckets).slice(-Math.max(3, lookback));
+        if (win.length < 2) {
+            return {
+                hasData: false, phase: 'NEUTRAL', label: '⚖️ A/D: WARMING UP',
+                badgeCls: 'bg-slate-900 border-slate-700 text-gray-400',
+                accumScore: 0, distScore: 0, rangeHigh: null, rangeLow: null, rangePts: 0,
+                watchNote: 'Need ≥2 bars', summary: 'Need ≥2 bars'
+            };
+        }
+
+        const candleMap = new Map();
+        const candles = (typeof window._unifiedTodayCandles !== 'undefined' && Array.isArray(window._unifiedTodayCandles)) ? window._unifiedTodayCandles : [];
+        for (let i = 0; i < candles.length; i++) {
+            const c = candles[i];
+            if (c?.time_str) candleMap.set(c.time_str, c);
+        }
+
+        let rangeHigh = -Infinity;
+        let rangeLow = Infinity;
+        let cumDelta = 0;
+        let netPriceMove = 0;
+        let bullAbsPts = 0;
+        let bearAbsPts = 0;
+        let stealthBuyPts = 0;
+        let stealthSellPts = 0;
+        let coilBuyPts = 0;
+        let coilSellPts = 0;
+
+        for (let i = 0; i < win.length; i++) {
+            const bk = win[i];
+            const bTime = bk.time_bucket || bk.time || '';
+            const cRef = candleMap.get(bTime);
+            const hi = Number(bk.high ?? cRef?.high ?? 0);
+            const lo = Number(bk.low ?? cRef?.low ?? 0);
+            if (hi > 0 && hi > rangeHigh) rangeHigh = hi;
+            if (lo > 0 && lo < rangeLow) rangeLow = lo;
+
+            const delta = Number(bk.net_delta || 0);
+            const pChg = Number(bk.price_change || 0);
+            const dyn = bk.dynamics || 'NORMAL';
+            cumDelta += delta;
+            netPriceMove += pChg;
+
+            // 1. Passive Absorption (Body Close OR >=45% Wick Rejection) & Iceberg Reloads (max 40)
+            const op = Number(bk.open_price ?? cRef?.open ?? 0);
+            const cl = Number(bk.close_price ?? cRef?.close ?? 0);
+            const rng = (hi > 0 && lo > 0 && hi > lo) ? (hi - lo) : 0;
+            const lowWick = (rng > 0 && op > 0 && cl > 0) ? Math.max(0, Math.min(op, cl) - lo) : 0;
+            const upWick = (rng > 0 && op > 0 && cl > 0) ? Math.max(0, hi - Math.max(op, cl)) : 0;
+            const clPos = rng > 0 ? ((cl - lo) / rng) : 0.5;
+            const isBullWickAbs = (rng >= 8 && (lowWick / rng) >= 0.45 && clPos >= 0.45);
+            const isBearWickAbs = (rng >= 8 && (upWick / rng) >= 0.45 && clPos <= 0.55);
+
+            if (dyn === 'BULL_ABSORPTION' || (delta <= -12000 && (pChg >= 0 || isBullWickAbs))) bullAbsPts += 15;
+            if ((bk.iceberg_buy || 0) > 0) bullAbsPts += 10;
+            if (dyn === 'BEAR_ABSORPTION' || (delta >= 12000 && (pChg <= 0 || isBearWickAbs))) bearAbsPts += 15;
+            if ((bk.iceberg_sell || 0) > 0) bearAbsPts += 10;
+
+            // 2. Stealth Slicing & Volume Compression Coiling (max 25)
+            const hasStealth = !!(bk.is_stealth_slicing || (bk.slicing_count || 0) > 0);
+            if (hasStealth && bk.dominant_side === 'BUY') stealthBuyPts += 15;
+            if (hasStealth && bk.dominant_side === 'SELL') stealthSellPts += 15;
+            if (dyn === 'VOL_COMPRESSION') {
+                if (Number(bk.buy_qty || 0) > Number(bk.sell_qty || 0)) coilBuyPts += 10;
+                else if (Number(bk.sell_qty || 0) > Number(bk.buy_qty || 0)) coilSellPts += 10;
+            }
+        }
+
+        bullAbsPts = Math.min(40, bullAbsPts);
+        bearAbsPts = Math.min(40, bearAbsPts);
+        const stlCoilBuy = Math.min(25, stealthBuyPts + coilBuyPts);
+        const stlCoilSell = Math.min(25, stealthSellPts + coilSellPts);
+
+        // 3. Book Pressure TBQ/TSQ & 30-Level Block Walls (max 20)
+        const depthSnap = getOrderFlowDepthAtTime(tStr || (win[win.length - 1].time_bucket || win[win.length - 1].time || ''));
+        let bookBuyPts = 0;
+        let bookSellPts = 0;
+        if (depthSnap?.tbqTsqRatio !== null && depthSnap?.tbqTsqRatio !== undefined) {
+            if (depthSnap.tbqTsqRatio >= 1.25) bookBuyPts += 12;
+            else if (depthSnap.tbqTsqRatio <= 0.80) bookSellPts += 12;
+        }
+        if ((depthSnap?.bidBlockQty || 0) > (depthSnap?.askBlockQty || 0) * 1.25 && depthSnap.bidBlockQty > 0) bookBuyPts += 8;
+        if ((depthSnap?.askBlockQty || 0) > (depthSnap?.bidBlockQty || 0) * 1.25 && depthSnap.askBlockQty > 0) bookSellPts += 8;
+
+        // 4. Multi-Bar Effort vs Result Divergence (max 15)
+        let divBuyPts = 0;
+        let divSellPts = 0;
+        if (cumDelta <= -20000 && netPriceMove >= -5) divBuyPts = 15;
+        if (cumDelta >= 20000 && netPriceMove <= 5) divSellPts = 15;
+
+        const accumScore = Math.min(100, bullAbsPts + stlCoilBuy + bookBuyPts + divBuyPts);
+        const distScore = Math.min(100, bearAbsPts + stlCoilSell + bookSellPts + divSellPts);
+
+        const hasRange = (rangeHigh > -Infinity && rangeLow < Infinity && rangeHigh >= rangeLow);
+        const rangePts = hasRange ? Math.round((rangeHigh - rangeLow) * 10) / 10 : 0;
+        const latestBk = win[win.length - 1];
+        const latestTime = latestBk.time_bucket || latestBk.time || '';
+        const latestCandle = candleMap.get(latestTime);
+        const latestClose = Number(latestBk.close ?? latestCandle?.close ?? 0);
+        const latestDyn = latestBk.dynamics || 'NORMAL';
+
+        let phase = 'NEUTRAL';
+        let label = `⚖️ BALANCED (${accumScore}/${distScore})`;
+        let badgeCls = 'bg-slate-900 border-slate-700 text-gray-300';
+        let watchNote = hasRange ? `Range ${rangeLow.toFixed(0)}–${rangeHigh.toFixed(0)} (${rangePts}p)` : 'No clear A/D skew';
+
+        if (latestDyn === 'FAILED_BULL_ABSORPTION') {
+            phase = 'FAILED_ACCUM';
+            label = '🔥 FAILED ACCUM ↓';
+            badgeCls = 'bg-rose-950/90 border-rose-500 text-rose-200';
+            watchNote = 'Bull absorption failed — Bearish trap!';
+        } else if (latestDyn === 'FAILED_BEAR_ABSORPTION') {
+            phase = 'FAILED_DIST';
+            label = '🔥 FAILED DIST ↑';
+            badgeCls = 'bg-emerald-950/90 border-emerald-500 text-emerald-200';
+            watchNote = 'Bear absorption failed — Bullish squeeze!';
+        } else if (accumScore >= 40 && accumScore >= distScore + 15) {
+            const brokeOut = hasRange && latestClose > rangeHigh && Number(latestBk.net_delta || 0) > 0;
+            phase = brokeOut ? 'ACCUM_BREAKOUT' : 'ACCUMULATION';
+            label = brokeOut ? `🚀 ACCUM BREAKOUT ↑ (${accumScore}%)` : `🛡️ ACCUMULATION (${accumScore}%)`;
+            badgeCls = 'bg-emerald-950/90 border-emerald-500/80 text-emerald-200';
+            watchNote = hasRange
+                ? (brokeOut ? `Broke > ${rangeHigh.toFixed(0)} (${rangePts}p coil)` : `Watch > ${rangeHigh.toFixed(0)} (${rangePts}p coil)`)
+                : `Passive bid absorption (${accumScore}%)`;
+        } else if (distScore >= 40 && distScore >= accumScore + 15) {
+            const brokeDown = hasRange && latestClose > 0 && latestClose < rangeLow && Number(latestBk.net_delta || 0) < 0;
+            phase = brokeDown ? 'DIST_BREAKDOWN' : 'DISTRIBUTION';
+            label = brokeDown ? `💥 DIST BREAKDOWN ↓ (${distScore}%)` : `🧱 DISTRIBUTION (${distScore}%)`;
+            badgeCls = 'bg-rose-950/90 border-rose-500/80 text-rose-200';
+            watchNote = hasRange
+                ? (brokeDown ? `Broke < ${rangeLow.toFixed(0)} (${rangePts}p coil)` : `Watch < ${rangeLow.toFixed(0)} (${rangePts}p coil)`)
+                : `Passive ask absorption (${distScore}%)`;
+        }
+
+        return {
+            hasData: true,
+            phase,
+            label,
+            badgeCls,
+            accumScore,
+            distScore,
+            rangeHigh: hasRange ? rangeHigh : null,
+            rangeLow: hasRange ? rangeLow : null,
+            rangePts,
+            watchNote,
+            summary: `${label} • ${watchNote}`
         };
     }
 
@@ -23113,6 +23300,226 @@
         };
     }
 
+    // ── Persistent Live Trade Locking (localStorage + DB Sync) ──
+    function getLockedLiveTradesStorageKey(tradeDate) {
+        const d = tradeDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        return `nifty_v2_locked_trades_${d}`;
+    }
+
+    function readAllLockedLiveTrades(tradeDate = null) {
+        try {
+            const raw = localStorage.getItem(getLockedLiveTradesStorageKey(tradeDate));
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function getLockedLiveTradesMap(engineMode, tradeDate = null) {
+        const all = readAllLockedLiveTrades(tradeDate);
+        const out = {};
+        Object.values(all).forEach((item) => {
+            if (!item || !item.entryTime) return;
+            const itemVer = String(item.engineVersion || 'V1');
+            const matchesMode = (engineMode === 'V2') ? itemVer.startsWith('V2') : (itemVer === 'V1');
+            if (matchesMode) out[item.entryTime] = item;
+        });
+        return out;
+    }
+
+    function saveLockedLiveTrade(engineMode, trade) {
+        if (!trade || !trade.entryTime) return;
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const key = getLockedLiveTradesStorageKey(todayStr);
+        const all = readAllLockedLiveTrades(todayStr);
+        const lockId = `${engineMode}_${trade.entryTime}`;
+        if (all[lockId]) return; // Already locked — never overwrite original entry snapshot
+        all[lockId] = {
+            id: trade.id,
+            engineVersion: trade.engineVersion || (engineMode === 'V2' ? 'V2-DUAL' : 'V1'),
+            structScore: trade.structScore ?? null,
+            live30Score: trade.live30Score ?? null,
+            direction: trade.direction,
+            setupType: trade.setupType,
+            setupBadge: trade.setupBadge,
+            setupReason: trade.setupReason,
+            highProbMeta: trade.highProbMeta || null,
+            oiDiffPct: trade.oiDiffPct ?? 0,
+            isConf: Boolean(trade.isConf),
+            entryMode: trade.entryMode || 'Breakout Confirmed',
+            triggerPrice: trade.triggerPrice ?? trade.entrySpot,
+            entrySnapshot: trade.entrySnapshot || null,
+            strategy: trade.strategy,
+            action: trade.action,
+            optType: trade.optType,
+            instrument: trade.instrument,
+            strike: trade.strike,
+            atmStrike: trade.atmStrike ?? null,
+            sellStrike: trade.sellStrike ?? null,
+            buyStrike: trade.buyStrike ?? null,
+            signalTime: trade.signalTime || trade.entryTime,
+            entryTime: trade.entryTime,
+            entrySpot: trade.entrySpot,
+            entryOptPrice: trade.entryOptPrice,
+            hasRealLtp: Boolean(trade.hasRealLtp),
+            entryLots: trade.entryLots || 3,
+            lotSize: trade.lotSize || 65,
+            baseSl: trade.baseSl,
+            riskPts: trade.riskPts || 20,
+            t1: trade.t1,
+            t2: trade.t2,
+            t3: trade.t3,
+        };
+        try {
+            localStorage.setItem(key, JSON.stringify(all));
+        } catch (e) {}
+    }
+
+    function hydrateLockedLiveTradesFromDb(tradeDate, dbTrades) {
+        if (!tradeDate || !Array.isArray(dbTrades) || dbTrades.length === 0) return;
+        const key = getLockedLiveTradesStorageKey(tradeDate);
+        const all = readAllLockedLiveTrades(tradeDate);
+        let changed = false;
+        dbTrades.forEach((t) => {
+            if (!t || !t.entryTime) return;
+            const mode = String(t.engineVersion || '').startsWith('V2') ? 'V2' : 'V1';
+            const lockId = `${mode}_${t.entryTime}`;
+            if (!all[lockId] && t.entrySpot > 0) {
+                const riskPts = Number(t.riskPts || 20);
+                const isBull = (t.direction === 'BULL');
+                all[lockId] = {
+                    id: t.id || `T_${t.entryTime}`,
+                    engineVersion: t.engineVersion || mode,
+                    structScore: t.structScore ?? null,
+                    live30Score: t.live30Score ?? null,
+                    direction: t.direction || 'BULL',
+                    setupType: t.setupType || 'STANDARD',
+                    setupBadge: t.setupBadge || 'LIVE',
+                    setupReason: t.setupReason || 'Restored from DB',
+                    highProbMeta: t.highProbMeta || null,
+                    oiDiffPct: t.oiDiffPct ?? 0,
+                    isConf: true,
+                    entryMode: 'Restored (DB)',
+                    triggerPrice: t.entrySpot,
+                    entrySnapshot: null,
+                    strategy: t.strategy || (isBull ? 'BUY_CE' : 'BUY_PE'),
+                    action: t.action || 'BUY',
+                    optType: t.optType || (isBull ? 'CE' : 'PE'),
+                    instrument: t.instrument || `NIFTY ${t.strike || ''} ${t.optType || ''}`.trim(),
+                    strike: t.strike,
+                    atmStrike: t.atmStrike ?? t.strike,
+                    sellStrike: t.sellStrike ?? null,
+                    buyStrike: t.buyStrike ?? t.strike,
+                    signalTime: t.signalTime || t.entryTime,
+                    entryTime: t.entryTime,
+                    entrySpot: t.entrySpot,
+                    entryOptPrice: t.entryOptPrice || 0,
+                    hasRealLtp: Boolean(t.entryOptPrice > 0),
+                    entryLots: t.entryLots || 3,
+                    lotSize: t.lotSize || 65,
+                    baseSl: t.baseSl ?? (isBull ? t.entrySpot - riskPts : t.entrySpot + riskPts),
+                    riskPts: riskPts,
+                    t1: t.t1 ?? (isBull ? t.entrySpot + riskPts : t.entrySpot - riskPts),
+                    t2: t.t2 ?? (isBull ? t.entrySpot + riskPts * 2 : t.entrySpot - riskPts * 2),
+                    t3: t.t3 ?? (isBull ? t.entrySpot + riskPts * 3 : t.entrySpot - riskPts * 3),
+                    t1Hit: Boolean(t.t1Hit),
+                    t2Hit: Boolean(t.t2Hit),
+                    t3Hit: Boolean(t.t3Hit),
+                    t3TrailSlLocked: Boolean(t.t3TrailSlLocked),
+                    bookedLots: Number(t.bookedLots || 0),
+                    bookedPnlRupees: Number(t.bookedPnlRupees || 0),
+                    t1PnlRs: Number(t.t1PnlRs || 0),
+                    t2PnlRs: Number(t.t2PnlRs || 0),
+                    optSlTrailed: t.optSlTrailed ?? null,
+                    slType: t.slType || 'SIGNAL_CANDLE_SL',
+                };
+                changed = true;
+            }
+        });
+        if (changed) {
+            try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {}
+        }
+    }
+
+    function updateLockedLiveTradeProgress(trade) {
+        if (!trade || !trade.entryTime) return;
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const key = getLockedLiveTradesStorageKey(todayStr);
+        const all = readAllLockedLiveTrades(todayStr);
+        const mode = String(trade.engineVersion || '').startsWith('V2') ? 'V2' : 'V1';
+        const lockId = `${mode}_${trade.entryTime}`;
+        const existing = all[lockId];
+        if (!existing) return;
+
+        // Monotonic merge: once T1/T2/T3 or bookedLots is reached, never revert backward
+        const nextT1 = Boolean(existing.t1Hit || trade.t1Hit);
+        const nextT2 = Boolean(existing.t2Hit || trade.t2Hit);
+        const nextT3 = Boolean(existing.t3Hit || trade.t3Hit);
+        const nextT3Lock = Boolean(existing.t3TrailSlLocked || trade.t3TrailSlLocked);
+        const nextBookedLots = Math.max(Number(existing.bookedLots || 0), Number(trade.bookedLots || 0));
+        const entryLots = Number(existing.entryLots || trade.entryLots || 3);
+        const nextOpenLots = Math.max(0, entryLots - nextBookedLots);
+
+        all[lockId] = {
+            ...existing,
+            t1Hit: nextT1,
+            t2Hit: nextT2,
+            t3Hit: nextT3,
+            t3TrailSlLocked: nextT3Lock,
+            bookedLots: nextBookedLots,
+            openLots: nextOpenLots,
+            bookedPnlRupees: Math.max(Number(existing.bookedPnlRupees || 0), Number(trade.bookedPnlRupees || 0)),
+            t1PnlRs: Math.max(Number(existing.t1PnlRs || 0), Number(trade.t1PnlRs || 0)),
+            t2PnlRs: Math.max(Number(existing.t2PnlRs || 0), Number(trade.t2PnlRs || 0)),
+            t3PnlRs: Math.max(Number(existing.t3PnlRs || 0), Number(trade.t3PnlRs || 0)),
+            currentSl: nextT3Lock ? existing.t3 : (nextT3 ? existing.t2 : (nextT2 ? existing.t1 : (nextT1 ? existing.entrySpot : existing.baseSl))),
+            optSlTrailed: (trade.optSlTrailed !== undefined && trade.optSlTrailed !== null) ? trade.optSlTrailed : existing.optSlTrailed,
+            slType: nextT3Lock ? 'TRAILED_TO_T3' : (nextT3 ? 'TRAILED_TO_T2' : (nextT2 ? 'TRAILED_TO_T1' : (nextT1 ? 'COST_BREAKEVEN' : (existing.slType || 'SIGNAL_CANDLE_SL')))),
+        };
+        try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {}
+    }
+
+    function buildRestoredLockedTrade(locked, entryIdx) {
+        const entryLots = Number(locked.entryLots || 3);
+        const bookedLots = Number(locked.bookedLots || 0);
+        const openLots = (locked.openLots !== undefined && locked.openLots !== null)
+            ? Number(locked.openLots)
+            : Math.max(0, entryLots - bookedLots);
+        return {
+            ...locked,
+            status: 'ACTIVE',
+            entryIndex: entryIdx,
+            currentSpot: locked.entrySpot,
+            currentOptPrice: locked.entryOptPrice,
+            entryLots: entryLots,
+            openLots: openLots,
+            bookedLots: bookedLots,
+            bookedPnlRupees: Number(locked.bookedPnlRupees || 0),
+            maxPnlRupees: 0,
+            minPnlRupees: 0,
+            maxPnlPoints: 0,
+            minPnlPoints: 0,
+            openPnlRupees: 0,
+            currentSl: locked.currentSl ?? locked.baseSl,
+            optSlTrailed: locked.optSlTrailed ?? null,
+            slType: locked.slType || 'SIGNAL_CANDLE_SL',
+            t1Hit: Boolean(locked.t1Hit),
+            t1PnlRs: Number(locked.t1PnlRs || 0),
+            t2Hit: Boolean(locked.t2Hit),
+            t2PnlRs: Number(locked.t2PnlRs || 0),
+            t3Hit: Boolean(locked.t3Hit),
+            t3TrailSlLocked: Boolean(locked.t3TrailSlLocked),
+            t3PnlRs: Number(locked.t3PnlRs || 0),
+            pnlPoints: 0,
+            pnlRupees: 0,
+            mfePoints: 0,
+            maePoints: 0,
+            exitTime: null,
+            exitSpot: null,
+            exitReason: null,
+        };
+    }
+
     function simulateEnginePass(engineMode, rawCandles, upToIndex, curTimeStr) {
         let lastStructScore = 0;
         let lastLive30Score = 0;
@@ -23145,6 +23552,11 @@
         let runningCumVol = 0;
         let lastCalculatedVwap = 0;
 
+        const isLiveModeToday = (typeof selectedDate === 'undefined' || selectedDate === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })) && !(typeof isBarReplayMode !== 'undefined' && isBarReplayMode);
+        const lockedTradesMap = (isLiveModeToday && typeof getLockedLiveTradesMap === 'function')
+            ? getLockedLiveTradesMap(engineMode)
+            : {};
+
         for (let i = 0; i < rawCandles.length; i++) {
             const candle = rawCandles[i];
             if (!candle) continue;
@@ -23153,6 +23565,14 @@
             const cHigh = Number(candle.high);
             const cLow = Number(candle.low);
             const cClose = Number(candle.close);
+
+            // Restore locked live trade immediately at its entry candle so it NEVER un-enters on re-poll or reload
+            const lockedForBar = (!currentTrade && lockedTradesMap[tStr]) ? lockedTradesMap[tStr] : null;
+            if (lockedForBar) {
+                pendingBreakout = null;
+                executedSignalsCount++;
+                currentTrade = buildRestoredLockedTrade(lockedForBar, i);
+            }
 
             // Cumulative Intraday VWAP Calculation
             const cVol = (Number(candle.volume) > 0) ? Number(candle.volume) : 1;
@@ -23364,6 +23784,9 @@
                         exitSpot: null,
                         exitReason: null,
                     };
+                    if (isLiveSessionToday && isLiveBarNow && typeof saveLockedLiveTrade === 'function') {
+                        saveLockedLiveTrade(engineMode, currentTrade);
+                    }
 
                     candleState = 'CONFIRMED_BREAKOUT';
                     verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-emerald-950 text-emerald-300 border border-emerald-500 font-bold">🟢 CONFIRMED BREAKOUT</span>';
@@ -23834,7 +24257,8 @@
                         ? true
                         : ((armDir === 'BULL' && cClose >= curVwap) || (armDir === 'BEAR' && cClose <= curVwap));
 
-                    if (driftOk && oiTrig && flowCont && vwapOk) {
+                    const live30Vetoed = (engineMode === 'V2' && live30.hasData && live30.isOpposing);
+                    if (driftOk && oiTrig && flowCont && vwapOk && !live30Vetoed) {
                         triggeredDirection = armDir;
                         triggeredEngineVersion = (engineMode === 'V2') ? 'V2-DUAL' : 'V1';
                         const isCross = (armDir === 'BULL') ? oiSnap.isBullCrossover : oiSnap.isBearCrossover;
@@ -24187,6 +24611,9 @@
                                     exitSpot: null,
                                     exitReason: null,
                                 };
+                                if (isLiveSessionToday && isLiveBarNow && typeof saveLockedLiveTrade === 'function') {
+                                    saveLockedLiveTrade(engineMode, currentTrade);
+                                }
 
                                 candleState = 'TRADE_ENTRY';
                                 const badgeColor = (setupType === 'SQUEEZE_BREAKOUT') ? 'bg-amber-950 text-amber-300 border-amber-600/70' : (setupType === 'GRADE_A_CONFLUENCE' ? 'bg-cyan-950 text-cyan-300 border-cyan-600/70' : 'bg-emerald-950 text-emerald-300 border-emerald-600/70');
@@ -24440,7 +24867,7 @@
 
         const curTradeDate = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '';
         const isLiveNow = (typeof isLiveMarketOpen === 'function') ? isLiveMarketOpen() : false;
-        if (!isLiveNow && curTradeDate && typeof ensureStoredV2SessionTradesLoaded === 'function') {
+        if (curTradeDate && typeof ensureStoredV2SessionTradesLoaded === 'function') {
             ensureStoredV2SessionTradesLoaded(curTradeDate);
         }
 
@@ -24474,6 +24901,16 @@
         if (dualBadgeEl) {
             dualBadgeEl.textContent = resV2.lastDualStatus;
             dualBadgeEl.className = `px-2 py-0.5 rounded border font-bold ${resV2.lastDualStatusCls}`;
+        }
+        const adBadgeEl = document.getElementById('v2-accum-dist-badge');
+        if (adBadgeEl && typeof evaluateAccumDistPhase === 'function') {
+            const latestCandleTime = (Array.isArray(window._unifiedTodayCandles) && window._unifiedTodayCandles.length)
+                ? window._unifiedTodayCandles[window._unifiedTodayCandles.length - 1].time_str
+                : null;
+            const adRes = evaluateAccumDistPhase(latestCandleTime, 5);
+            adBadgeEl.textContent = adRes.label;
+            adBadgeEl.className = `px-2 py-0.5 rounded border font-bold ${adRes.badgeCls}`;
+            adBadgeEl.title = adRes.summary;
         }
 
         const v1All = useStoredTrades ? [...(storedV1Trades || [])] : [...resV1.sessionTrades];
@@ -24530,10 +24967,15 @@
         }
         if (typeof rawCandles !== 'undefined' && Array.isArray(rawCandles) && upToIndex >= rawCandles.length - 1) {
             if (isLiveNow) {
-                // Execute & persist BOTH V1 and V2 independently only during live market hours
+                // Execute & persist BOTH V1 and V2 independently (active + closed) during live market hours
                 syncZeroClickV2Lifecycle(resV1.activeTrade, resV1.sessionTrades, true);
                 syncZeroClickV2Lifecycle(resV2.activeTrade, resV2.sessionTrades, true);
-                const combinedTrades = [...resV1.sessionTrades, ...resV2.sessionTrades];
+                const combinedTrades = [
+                    ...resV1.sessionTrades,
+                    ...(resV1.activeTrade ? [resV1.activeTrade] : []),
+                    ...resV2.sessionTrades,
+                    ...(resV2.activeTrade ? [resV2.activeTrade] : []),
+                ];
                 schedulePersistV2Session(viewRes.telemetryLogs, combinedTrades);
             } else {
                 schedulePersistV2Session(viewRes.telemetryLogs, []);
@@ -24580,6 +25022,27 @@
                     entrySpot: r.entry_spot !== null ? Number(r.entry_spot) : 0,
                     entryOptPrice: r.entry_opt_price !== null ? Number(r.entry_opt_price) : null,
                     entryLots: r.entry_lots ? Number(r.entry_lots) : 3,
+                    lotSize: meta.lot_size ? Number(meta.lot_size) : 65,
+                    strategy: meta.strategy || null,
+                    baseSl: meta.base_sl !== undefined && meta.base_sl !== null ? Number(meta.base_sl) : null,
+                    riskPts: meta.risk_pts !== undefined && meta.risk_pts !== null ? Number(meta.risk_pts) : 20,
+                    t1: meta.t1 !== undefined && meta.t1 !== null ? Number(meta.t1) : null,
+                    t2: meta.t2 !== undefined && meta.t2 !== null ? Number(meta.t2) : null,
+                    t3: meta.t3 !== undefined && meta.t3 !== null ? Number(meta.t3) : null,
+                    t1Hit: Boolean(meta.t1_hit),
+                    t2Hit: Boolean(meta.t2_hit),
+                    t3Hit: Boolean(meta.t3_hit),
+                    t3TrailSlLocked: Boolean(meta.t3_trail_locked),
+                    bookedLots: meta.booked_lots ? Number(meta.booked_lots) : 0,
+                    bookedPnlRupees: meta.booked_pnl_rs ? Number(meta.booked_pnl_rs) : 0,
+                    t1PnlRs: meta.t1_pnl_rs ? Number(meta.t1_pnl_rs) : 0,
+                    t2PnlRs: meta.t2_pnl_rs ? Number(meta.t2_pnl_rs) : 0,
+                    optSlTrailed: meta.opt_sl_trailed !== undefined && meta.opt_sl_trailed !== null ? Number(meta.opt_sl_trailed) : null,
+                    slType: meta.sl_type || 'SIGNAL_CANDLE_SL',
+                    atmStrike: meta.atm_strike ?? null,
+                    sellStrike: meta.sell_strike ?? null,
+                    buyStrike: meta.buy_strike ?? null,
+                    setupReason: meta.setup_reason || r.exit_reason || 'Captured Live Session Trade',
                     exitTime: r.exit_time || '--:--',
                     exitSpot: r.exit_spot !== null ? Number(r.exit_spot) : 0,
                     exitOptPrice: r.exit_opt_price !== null ? Number(r.exit_opt_price) : null,
@@ -24592,6 +25055,10 @@
                 };
             });
             window._storedV2SessionTradesByDate[tradeDate] = mapped;
+            const todayIso = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            if (tradeDate === todayIso && mapped.length > 0 && typeof hydrateLockedLiveTradesFromDb === 'function') {
+                hydrateLockedLiveTradesFromDb(tradeDate, mapped);
+            }
             if (mapped.length > 0 && Array.isArray(window._lastReplayArgs) && typeof selectedDate !== 'undefined' && selectedDate === tradeDate) {
                 runHighProbabilityTradeEngine(window._lastReplayArgs[0], window._lastReplayArgs[1]);
             }
@@ -24637,7 +25104,28 @@
                 live30_score: t.live30Score ?? null,
                 signal_time: t.signalTime || null,
                 setup_badge: t.setupBadge || null,
+                setup_reason: t.setupReason || null,
                 high_prob_meta: t.highProbMeta || null,
+                strategy: t.strategy || null,
+                lot_size: t.lotSize || 65,
+                base_sl: t.baseSl ?? null,
+                risk_pts: t.riskPts ?? null,
+                t1: t.t1 ?? null,
+                t2: t.t2 ?? null,
+                t3: t.t3 ?? null,
+                t1_hit: Boolean(t.t1Hit),
+                t2_hit: Boolean(t.t2Hit),
+                t3_hit: Boolean(t.t3Hit),
+                t3_trail_locked: Boolean(t.t3TrailSlLocked),
+                booked_lots: Number(t.bookedLots || 0),
+                booked_pnl_rs: Number(t.bookedPnlRupees || 0),
+                t1_pnl_rs: Number(t.t1PnlRs || 0),
+                t2_pnl_rs: Number(t.t2PnlRs || 0),
+                opt_sl_trailed: t.optSlTrailed ?? null,
+                sl_type: t.slType || 'SIGNAL_CANDLE_SL',
+                atm_strike: t.atmStrike ?? null,
+                sell_strike: t.sellStrike ?? null,
+                buy_strike: t.buyStrike ?? null,
             },
         }));
 
@@ -25000,6 +25488,7 @@
             }
             if (typeof updateTradePriceLines === 'function') updateTradePriceLines(activeTrade, typeof activePendingBreakout !== 'undefined' ? activePendingBreakout : null);
             if (typeof updateExitMatrixUI === 'function') updateExitMatrixUI(activeTrade);
+            if (typeof updateLockedLiveTradeProgress === 'function') updateLockedLiveTradeProgress(activeTrade);
             if (typeof syncZeroClickV2Lifecycle === 'function') syncZeroClickV2Lifecycle(activeTrade, typeof sessionTrades !== 'undefined' ? sessionTrades : [], true);
         }
 
@@ -25951,6 +26440,16 @@
         const btnLabel = isConfirmed ? '🛑 STOP ALARM (ESC)' : '✕ DISMISS (ESC)';
         const triggerText = isBull ? `High ≥ ${triggerPrice.toFixed(2)}` : `Low ≤ ${triggerPrice.toFixed(2)}`;
         const spotLine = liveSpot ? ` • Live Spot: ₹${Number(liveSpot).toFixed(2)}` : '';
+        const parsedStrike = data.strike || plan.strike || (String(plan.instrument || '').match(/\d{4,5}/)?.[0] || '--');
+        const parsedOptType = plan.primaryOptType || (String(plan.instrument || '').match(/\b(CE|PE)\b/i)?.[1]?.toUpperCase() || '');
+        const isBuyAction = String(plan.action || '').toUpperCase() === 'BUY';
+        const actionBadgeCls = isBuyAction
+            ? 'bg-emerald-600 text-white border border-emerald-400/70'
+            : 'bg-rose-600 text-white border border-rose-400/70';
+        const optTypeBadgeCls = parsedOptType === 'CE'
+            ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/60'
+            : 'bg-amber-500/20 text-amber-200 border border-amber-400/60';
+        const lotWord = Number(plan.entryLots) === 1 ? 'LOT' : 'LOTS';
 
         popup.className = `fixed top-14 left-1/2 -translate-x-1/2 z-[999999] w-[95vw] max-w-2xl rounded-2xl border-2 p-4 shadow-2xl font-mono transition-all duration-200 ${borderClass}`;
         popup.innerHTML = `
@@ -25966,20 +26465,22 @@
                     <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black">${triggerText}</span>
                 </div>
                 <div class="grid grid-cols-12 gap-2.5">
-                    <div class="col-span-12 sm:col-span-6 p-3 rounded-xl bg-black/45 border border-white/15">
-                        <div class="text-[10px] text-gray-400 uppercase font-bold">ACTION &amp; STRIKE</div>
-                        <div class="text-xl sm:text-2xl font-black tracking-tight mt-0.5 ${isBull ? 'text-emerald-300' : 'text-rose-300'}">${plan.action} ${plan.instrument}</div>
-                        <div class="text-xs text-cyan-300 font-bold mt-1">1-ITM 50-pt Alt: <strong>${plan.itm50Strike} ${plan.primaryOptType}</strong></div>
+                    <div class="col-span-12 sm:col-span-7 p-3.5 rounded-xl bg-black/55 border border-white/20 flex flex-col justify-between">
+                        <div class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">ORDER ACTION &amp; STRIKE</div>
+                        <div class="flex items-center gap-2.5 flex-wrap mt-1.5">
+                            <span class="px-3 py-1 rounded-lg text-lg sm:text-xl font-black tracking-wide shadow-md ${actionBadgeCls}">${plan.action}</span>
+                            <span class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-none">${parsedStrike}</span>
+                            <span class="px-2.5 py-0.5 rounded-lg text-lg sm:text-xl font-black tracking-wide ${optTypeBadgeCls}">${parsedOptType}</span>
+                        </div>
+                        <div class="text-xs text-cyan-300 font-bold mt-2 flex items-center justify-between gap-2 flex-wrap">
+                            <span>1-ITM Alt: <strong class="text-white">${plan.itm50Strike} ${parsedOptType}</strong></span>
+                            <span class="text-indigo-200">Exp: ${plan.expiryLabel}</span>
+                        </div>
                     </div>
-                    <div class="col-span-6 sm:col-span-3 p-3 rounded-xl bg-black/45 border border-white/15">
-                        <div class="text-[10px] text-gray-400 uppercase font-bold">LOTS / QTY</div>
-                        <div class="text-xl sm:text-2xl font-black text-amber-300 mt-0.5">${plan.entryLots} LOTS</div>
-                        <div class="text-xs text-gray-300 font-bold mt-1">${plan.entryLots * plan.lotSize} Qty</div>
-                    </div>
-                    <div class="col-span-6 sm:col-span-3 p-3 rounded-xl bg-black/45 border border-white/15">
-                        <div class="text-[10px] text-gray-400 uppercase font-bold">EXPIRY</div>
-                        <div class="text-lg sm:text-xl font-black text-indigo-200 mt-0.5">${plan.expiryLabel}</div>
-                        <div class="text-[11px] text-indigo-300/80 font-bold mt-1">NIFTY OPT</div>
+                    <div class="col-span-12 sm:col-span-5 p-3.5 rounded-xl bg-amber-950/35 border-2 border-amber-400/70 flex flex-col justify-between">
+                        <div class="text-[10px] text-amber-200/90 uppercase font-bold tracking-wider">LOT SIZE &amp; QUANTITY</div>
+                        <div class="text-2xl sm:text-3xl font-black text-amber-300 leading-none mt-1.5">${plan.entryLots} ${lotWord}</div>
+                        <div class="text-xs sm:text-sm text-amber-100 font-bold mt-2">${plan.entryLots * plan.lotSize} QTY <span class="text-amber-300/80">(${plan.lotSize}/lot)</span></div>
                     </div>
                 </div>
                 <div class="flex items-center justify-between text-xs text-gray-200 pt-1">
@@ -26256,7 +26757,8 @@
             // Lots breakdown & Net P&L
             const atLotsSummary = document.getElementById('at-lots-summary');
             if (atLotsSummary) {
-                atLotsSummary.textContent = `NET P&L (${trade.entryLots} LOTS / ${trade.entryLots * trade.lotSize} QTY @ ${trade.lotSize}/LOT)`;
+                const lotLabel = Number(trade.entryLots) === 1 ? 'LOT' : 'LOTS';
+                atLotsSummary.textContent = `${trade.entryLots} ${lotLabel} · ${trade.entryLots * trade.lotSize} QTY @ ${trade.lotSize}`;
             }
 
             const atPnlRs = document.getElementById('at-pnl-rupees');
@@ -27717,6 +28219,17 @@
             setTxt('v2-m-stl-pts', `${l30.stealthIcebergPts}/15`);
             setTxt('v2-m-bk-state', dSnap?.tbqTsqRatio ? `TBQ/TSQ: ${dSnap.tbqTsqRatio.toFixed(2)}x` : '--');
             setTxt('v2-m-bk-pts', `${l30.bookPressurePts}/10`);
+            const adPhase = evaluateAccumDistPhase(tStr, 5);
+            const adStateEl = document.getElementById('v2-m-ad-state');
+            if (adStateEl) {
+                adStateEl.textContent = adPhase.hasData ? `${adPhase.label} · ${adPhase.watchNote}` : 'Awaiting 30-Depth';
+                adStateEl.className = adPhase.phase.includes('ACCUM') || adPhase.phase === 'FAILED_DIST'
+                    ? 'col-span-5 text-emerald-300 font-bold truncate'
+                    : (adPhase.phase.includes('DIST') || adPhase.phase === 'FAILED_ACCUM'
+                        ? 'col-span-5 text-rose-300 font-bold truncate'
+                        : 'col-span-5 text-gray-300 truncate');
+            }
+            setTxt('v2-m-ad-pts', `A:${adPhase.accumScore} | D:${adPhase.distScore}`);
         }
 
         // 9. Smart 3-Zone VWAP Trend & Mean-Reversion Gate

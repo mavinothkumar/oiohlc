@@ -1458,16 +1458,26 @@ class OrderFlowStrategyController extends Controller
                 $absRefLevel = $activeBearAbs['high'];
                 $activeBearAbs = null;
             } elseif ($tot >= 25000) {
-                if ($delta <= -15000 && $priceChange >= 1.0) {
-                    // Heavy aggressive sell volume but price CLOSED UP: Buyers absorbed all selling!
+                $lowerWick = max(0, min($openPrice, $closePrice) - $lowPrice);
+                $upperWick = max(0, $highPrice - max($openPrice, $closePrice));
+                $closePos = $priceRange > 0 ? (($closePrice - $lowPrice) / $priceRange) : 0.5;
+                $isBullWickAbs = ($priceRange >= 8.0 && ($lowerWick / $priceRange) >= 0.45 && $closePos >= 0.45);
+                $isBearWickAbs = ($priceRange >= 8.0 && ($upperWick / $priceRange) >= 0.45 && $closePos <= 0.55);
+
+                if ($delta <= -15000 && ($priceChange >= 1.0 || $isBullWickAbs)) {
+                    // Heavy aggressive sell volume absorbed: either closed up OR rejected into >=45% bottom wick
                     $dynamics = 'BULL_ABSORPTION';
-                    $dynamicsTag = '🛡️ Bull Absorption (Passive Bids)';
+                    $dynamicsTag = $isBullWickAbs && $priceChange < 1.0
+                        ? '🛡️ Bull Wick Absorption (Bottom Wick)'
+                        : '🛡️ Bull Absorption (Passive Bids)';
                     $dynamicsColor = 'text-emerald-300 bg-emerald-950/80 border-emerald-500/50';
                     $activeBullAbs = ['time' => $row->time_bucket, 'low' => $lowPrice, 'idx' => $bucketIdx];
-                } elseif ($delta >= 15000 && $priceChange <= -1.0) {
-                    // Heavy aggressive buy volume but price CLOSED DOWN: Sellers absorbed all buying!
+                } elseif ($delta >= 15000 && ($priceChange <= -1.0 || $isBearWickAbs)) {
+                    // Heavy aggressive buy volume absorbed: either closed down OR rejected into >=45% upper wick
                     $dynamics = 'BEAR_ABSORPTION';
-                    $dynamicsTag = '🧱 Bear Absorption (Passive Asks)';
+                    $dynamicsTag = $isBearWickAbs && $priceChange > -1.0
+                        ? '🧱 Bear Wick Absorption (Upper Wick)'
+                        : '🧱 Bear Absorption (Passive Asks)';
                     $dynamicsColor = 'text-rose-300 bg-rose-950/80 border-rose-500/50';
                     $activeBearAbs = ['time' => $row->time_bucket, 'high' => $highPrice, 'idx' => $bucketIdx];
                 } elseif ($tot >= $alertThreshold && abs($priceChange) <= 6.0 && $priceRange <= 18.0) {

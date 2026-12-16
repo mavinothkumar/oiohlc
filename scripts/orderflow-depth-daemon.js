@@ -26,7 +26,7 @@ dotenv.config({ path: path.join(rootDir, '.env') });
 const CONFIG = {
     symbol: process.env.ORDER_FLOW_SYMBOL || 'NIFTY',
     indexKey: 'NSE_INDEX|Nifty 50',
-    minTradeQty: 500,
+    minTradeQty: 65,
     maxTradeQty: 35000,
     minWhaleQty: 8000,
     minFomoQty: 1800,
@@ -419,6 +419,8 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
     state.tbq = tbq;
     state.tsq = tsq;
 
+    const prevBestBid = state.bestBid;
+    const prevBestAsk = state.bestAsk;
     const bestBid = bids.length > 0 ? bids[0].price : (ltp ? ltp - 0.05 : null);
     const bestAsk = asks.length > 0 ? asks[0].price : (ltp ? ltp + 0.05 : null);
     state.bestBid = bestBid;
@@ -448,14 +450,22 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
 
     if (deltaV >= CONFIG.minTradeQty && deltaV <= CONFIG.maxTradeQty && ltp) {
         let side = 'ASK';
-        if (bestAsk && ltp >= bestAsk) {
+        const refAsk = prevBestAsk || bestAsk;
+        const refBid = prevBestBid || bestBid;
+        if (refAsk && ltp >= refAsk) {
             side = 'ASK'; // Aggressive buyer lifting offer
             state.cvd += deltaV;
-        } else if (bestBid && ltp <= bestBid) {
+        } else if (refBid && ltp <= refBid) {
             side = 'BID'; // Aggressive seller hitting bid
             state.cvd -= deltaV;
+        } else if (state.prevLtp && ltp > state.prevLtp) {
+            side = 'ASK'; // Tick-rule uptick
+            state.cvd += deltaV;
+        } else if (state.prevLtp && ltp < state.prevLtp) {
+            side = 'BID'; // Tick-rule downtick
+            state.cvd -= deltaV;
         } else {
-            // Inside spread: check micro-price drift
+            // Inside spread with unchanged LTP: check micro-price drift
             const midPrice = (bestBid && bestAsk) ? (bestBid + bestAsk) / 2 : ltp;
             if (state.microPrice > midPrice) {
                 side = 'ASK';
