@@ -205,33 +205,36 @@ class NiftyWeightageMonitorController extends Controller
             $extraHistoryDays = [];
             $historyStartDate = $prevTradingDate ?: $date;
 
-            if ($historyRange !== '') {
-                $cDate = Carbon::parse($date, 'Asia/Kolkata');
-                $currWed = $cDate->isWednesday() ? $cDate->copy() : $cDate->copy()->previous(Carbon::WEDNESDAY);
-                $lastTueOfMonth = function (int $year, int $month): Carbon {
-                    $end = Carbon::create($year, $month, 1, 0, 0, 0, 'Asia/Kolkata')->endOfMonth();
-                    return $end->isTuesday() ? $end : $end->previous(Carbon::TUESDAY);
-                };
+            $cDate = Carbon::parse($date, 'Asia/Kolkata');
+            $currWed = $cDate->isWednesday() ? $cDate->copy() : $cDate->copy()->previous(Carbon::WEDNESDAY);
+            $lastTueOfMonth = function (int $year, int $month): Carbon {
+                $end = Carbon::create($year, $month, 1, 0, 0, 0, 'Asia/Kolkata')->endOfMonth();
+                return $end->isTuesday() ? $end : $end->previous(Carbon::TUESDAY);
+            };
+            $thisMonthExp = $lastTueOfMonth($cDate->year, $cDate->month);
+            if ($cDate->lte($thisMonthExp)) {
+                $prevM = $cDate->copy()->subMonthNoOverflow();
+                $currMonthStart = $lastTueOfMonth($prevM->year, $prevM->month)->addDay();
+                $prevM2 = $prevM->copy()->subMonthNoOverflow();
+                $prevMonthStart = $lastTueOfMonth($prevM2->year, $prevM2->month)->addDay();
+            } else {
+                $currMonthStart = $thisMonthExp->copy()->addDay();
+                $prevM = $cDate->copy()->subMonthNoOverflow();
+                $prevMonthStart = $lastTueOfMonth($prevM->year, $prevM->month)->addDay();
+            }
+            $currWeekStartDate = $currWed->toDateString();
+            $currMonthStartDate = $currMonthStart->toDateString();
+            $prevMonthStartDate = $prevMonthStart->toDateString();
 
+            if ($historyRange !== '') {
                 if ($historyRange === 'curr_week') {
-                    $historyStartDate = $currWed->toDateString();
+                    $historyStartDate = $currWeekStartDate;
                 } elseif ($historyRange === 'prev_week') {
                     $historyStartDate = $currWed->copy()->subDays(7)->toDateString();
-                } elseif ($historyRange === 'curr_month' || $historyRange === 'prev_month') {
-                    $thisMonthExp = $lastTueOfMonth($cDate->year, $cDate->month);
-                    if ($cDate->lte($thisMonthExp)) {
-                        $prevM = $cDate->copy()->subMonthNoOverflow();
-                        $currMonthStart = $lastTueOfMonth($prevM->year, $prevM->month)->addDay();
-                        $prevM2 = $prevM->copy()->subMonthNoOverflow();
-                        $prevMonthStart = $lastTueOfMonth($prevM2->year, $prevM2->month)->addDay();
-                    } else {
-                        $currMonthStart = $thisMonthExp->copy()->addDay();
-                        $prevM = $cDate->copy()->subMonthNoOverflow();
-                        $prevMonthStart = $lastTueOfMonth($prevM->year, $prevM->month)->addDay();
-                    }
-                    $historyStartDate = ($historyRange === 'curr_month')
-                        ? $currMonthStart->toDateString()
-                        : $prevMonthStart->toDateString();
+                } elseif ($historyRange === 'curr_month') {
+                    $historyStartDate = $currMonthStartDate;
+                } elseif ($historyRange === 'prev_month') {
+                    $historyStartDate = $prevMonthStartDate;
                 }
 
                 // If selected date is Wednesday (only 1 day in curr_week), keep yesterdayCandles null-extra and let frontend anchor VW2 to historyStartDate
@@ -284,6 +287,56 @@ class NiftyWeightageMonitorController extends Controller
                 );
             }
 
+            // Compute VWAP cumulative seeds for Current Week Expiry & Current Month Expiry
+            // whenever the loaded candle window starts after the expiry cycle start date.
+            $firstLoadedDate = !empty($extraHistoryDays)
+                ? $extraHistoryDays[0]['date']
+                : ($prevTradingDate ?: $date);
+            $currWeekSeed = ['cum_tp_vol' => 0.0, 'cum_vol' => 0.0];
+            $currMonthSeed = ['cum_tp_vol' => 0.0, 'cum_vol' => 0.0];
+            $earliestAnchor = min($currWeekStartDate, $currMonthStartDate);
+            if ($firstLoadedDate > $earliestAnchor && \Illuminate\Support\Facades\Schema::hasTable('nse_working_days')) {
+                $seedDates = DB::table('nse_working_days')
+                    ->where('working_date', '>=', $earliestAnchor)
+                    ->where('working_date', '<', $firstLoadedDate)
+                    ->orderBy('working_date')
+                    ->pluck('working_date')
+                    ->toArray();
+                foreach ($seedDates as $sd) {
+                    $sc = $loadDayCandles($sd, false);
+                    if (empty($sc)) continue;
+                    $dayTpVol = 0.0;
+                    $dayVol = 0.0;
+                    foreach ($sc as $c) {
+                        $tp = ((float)$c['high'] + (float)$c['low'] + (float)$c['close']) / 3.0;
+                        $vol = ((float)($c['volume'] ?? 0) > 0) ? (float)$c['volume'] : 1.0;
+                        $dayTpVol += ($tp * $vol);
+                        $dayVol += $vol;
+                    }
+                    if ($sd >= $currWeekStartDate) {
+                        $currWeekSeed['cum_tp_vol'] += $dayTpVol;
+                        $currWeekSeed['cum_vol'] += $dayVol;
+                    }
+                    if ($sd >= $currMonthStartDate) {
+                        $currMonthSeed['cum_tp_vol'] += $dayTpVol;
+                        $currMonthSeed['cum_vol'] += $dayVol;
+                    }
+                }
+            }
+            $vwapAnchors = [
+                'curr_week_start'  => $currWeekStartDate,
+                'curr_month_start' => $currMonthStartDate,
+                'prev_month_start' => $prevMonthStartDate,
+                'curr_week_seed'   => [
+                    'cum_tp_vol' => round($currWeekSeed['cum_tp_vol'], 2),
+                    'cum_vol'    => round($currWeekSeed['cum_vol'], 2),
+                ],
+                'curr_month_seed'  => [
+                    'cum_tp_vol' => round($currMonthSeed['cum_tp_vol'], 2),
+                    'cum_vol'    => round($currMonthSeed['cum_vol'], 2),
+                ],
+            ];
+
             // 2. Synthesize all 50 constituent stocks' candles perfectly coordinated with Nifty
             $stockData = $this->generateConstituentsMatrix($niftyCandles, $date, $constituents, $interval);
 
@@ -324,6 +377,7 @@ class NiftyWeightageMonitorController extends Controller
                 'yesterday_candles'  => $yesterdayCandles,
                 'extra_history_days' => $extraHistoryDays,
                 'history_start_date' => $historyStartDate,
+                'vwap_anchors'       => $vwapAnchors,
                 'warmup_candles'     => $warmupCandles,
                 'lw_chart_candles'   => $lwChartCandles,
                 'timestamps'         => $timestamps,

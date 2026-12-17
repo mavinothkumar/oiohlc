@@ -282,6 +282,21 @@
                 </button>
             </div>
 
+            <!-- Midpoint Cross 70/70 Final Gate Pill (MID_CROSS_70 / MID_CROSS_GD) -->
+            <div class="flex items-center bg-[#141a29] border border-cyan-500/50 rounded text-xs overflow-hidden shrink-0">
+                <button type="button" id="mid-cross-quick-btn" onclick="window.MidpointCrossSystem?.toggleEnabled()" title="Toggle Midpoint Cross 70/70 Final Entry Gate" class="flex items-center gap-1 px-1.5 py-0.5 text-cyan-300 hover:bg-cyan-950/60 font-bold transition cursor-pointer">
+                    <span>📐</span>
+                    <span class="text-[10.5px]">MidCross</span>
+                    <span id="mid-cross-quick-badge" class="px-1 rounded text-[9px] font-mono bg-cyan-500/20 text-cyan-300">70/70</span>
+                </button>
+                <button type="button" onclick="window.MidpointCrossSystem?.openInfo()" title="View Midpoint Cross 70/70 Strategy Rules & 6M Backtest Stats" class="px-1.5 py-0.5 border-l border-cyan-500/30 text-sky-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
+                    ℹ️
+                </button>
+                <button type="button" onclick="window.MidpointCrossSystem?.openSettings()" title="Configure Midpoint Cross 70/70 Gate & Test" class="px-1.5 py-0.5 border-l border-cyan-500/30 text-gray-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
+                    ⚙️
+                </button>
+            </div>
+
             <!-- 09:15 Open = High / Low Regime Pill -->
             <a id="v2-ohl-pill" href="{{ route('open-high-low.index') }}" target="_blank"
                title="09:15 NIFTY Open = High / Low Regime • Click to open full O=H/O=L Monitor"
@@ -303,6 +318,22 @@
                     title="Configure 30-DOM Top-N Delta Alert & View Triggers"
                     class="px-1.5 py-0.5 border-l border-violet-500/40 text-violet-300 hover:text-white hover:bg-violet-900/70 transition cursor-pointer font-bold">
                     ⚙️
+                </button>
+            </div>
+
+            <!-- Standalone Volume Profile Shape Pill (D / P / b / 2-Dist / Thin) -->
+            <div class="flex items-center bg-[#1a1e29] border border-amber-500/50 rounded text-[10px] font-mono overflow-hidden shrink-0" id="vp-shape-pill-wrap">
+                <button type="button" id="btn-vp-shape-toggle" onclick="window.VpShapeSystem?.toggleAlerts()"
+                    title="Click to Toggle VP Shape High-Probability Reason Alerts ON / OFF"
+                    class="flex items-center gap-1 px-1.5 py-0.5 text-amber-200 hover:bg-amber-950/60 font-bold transition cursor-pointer">
+                    <span>📐</span>
+                    <span id="vp-shape-pill-text">VP: --</span>
+                    <span id="vp-shape-alert-count" class="px-1 rounded-full bg-amber-800/80 text-amber-100 text-[9px]">0</span>
+                </button>
+                <button type="button" id="btn-vp-shape-modal" onclick="window.VpShapeSystem?.openModal()"
+                    title="View Developing VP Shape, Mini Profile, Rules & Reason-Based Alerts"
+                    class="px-1.5 py-0.5 border-l border-amber-500/40 text-amber-300 hover:text-white hover:bg-amber-950/60 transition cursor-pointer font-bold">
+                    ℹ️
                 </button>
             </div>
 
@@ -538,6 +569,40 @@
                                     <option value="20">20 Days</option>
                                     <option value="30">30 Days</option>
                                 </select>
+                                <!-- Chart 1 Individual VWAP Selector (Daily / Weekly Expiry / Monthly Expiry) -->
+                                <div class="relative shrink-0 ml-0.5" id="w-vwap-menu-wrap">
+                                    <button type="button" id="w-vwap-menu-btn" onclick="toggleWVwapDropdown(event)"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-bold border transition flex items-center gap-1 bg-[#151924] border-fuchsia-500/40 text-fuchsia-200 hover:bg-fuchsia-950/50 cursor-pointer select-none shadow-inner"
+                                        title="Toggle Daily, Weekly Expiry, and Monthly Expiry VWAPs individually">
+                                        <span>VWAP:</span>
+                                        <span id="w-vwap-nav-badge" class="font-mono font-extrabold text-fuchsia-300">D·W·M</span>
+                                        <span class="text-[8px] text-gray-400">▾</span>
+                                    </button>
+                                    <div id="w-vwap-dropdown" class="hidden fixed z-[90] w-52 bg-[#131722] border border-gray-700 rounded-md shadow-2xl p-2 space-y-1.5 text-[10.5px]">
+                                        <div class="text-[9px] uppercase tracking-wider text-gray-400 font-bold pb-1 border-b border-gray-800">Chart 1 VWAP Overlays</div>
+                                        <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-gray-800/70 cursor-pointer">
+                                            <span class="flex items-center gap-1.5 text-gray-200 font-semibold">
+                                                <span class="w-2.5 h-0.5 bg-fuchsia-500 inline-block rounded"></span>
+                                                <span>Daily (09:15 Reset)</span>
+                                            </span>
+                                            <input type="checkbox" id="w-vwap-chk-d" onchange="toggleWeightageVwapMode()" class="accent-fuchsia-500 cursor-pointer">
+                                        </label>
+                                        <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-gray-800/70 cursor-pointer">
+                                            <span class="flex items-center gap-1.5 text-gray-200 font-semibold">
+                                                <span class="w-2.5 h-0.5 bg-cyan-400 inline-block rounded"></span>
+                                                <span>Weekly Expiry</span>
+                                            </span>
+                                            <input type="checkbox" id="w-vwap-chk-w" onchange="toggleWeightageWeeklyVwapMode()" class="accent-cyan-400 cursor-pointer">
+                                        </label>
+                                        <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-gray-800/70 cursor-pointer">
+                                            <span class="flex items-center gap-1.5 text-gray-200 font-semibold">
+                                                <span class="w-2.5 h-0.5 bg-amber-400 inline-block rounded"></span>
+                                                <span>Monthly Expiry</span>
+                                            </span>
+                                            <input type="checkbox" id="w-vwap-chk-m" onchange="toggleWeightageMonthlyVwapMode()" class="accent-amber-400 cursor-pointer">
+                                        </label>
+                                    </div>
+                                </div>
                                 <!-- Chart 1 Candlestick Mode (SPOT vs FUT) -->
                                 <div class="flex items-center bg-[#151924] border border-sky-500/40 rounded p-0.5 gap-0.5 shrink-0 shadow-inner ml-1" title="Chart 1 Candlestick Mode: NIFTY 50 Spot Index vs Near-Month Futures">
                                     <button type="button" id="w-basis-spot-btn" onclick="setChart1CandleBasis('spot')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">SPOT</button>
@@ -614,11 +679,14 @@
                                 <button type="button" onclick="cycleWeightageSuperTrendMode()" id="w-tv-st" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="SuperTrend Indicator (10,3 / 10,2 / TV / Off)">
                                     ST
                                 </button>
-                                <button type="button" onclick="toggleWeightageVwapMode()" id="w-tv-vwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs" title="Intraday Session VWAP (Resets Daily at 09:15 - On / Off)">
-                                    VW
+                                <button type="button" onclick="toggleWeightageVwapMode()" id="w-tv-vwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs" title="Daily VWAP (Resets Daily at 09:15 - On / Off)">
+                                    VWD
                                 </button>
-                                <button type="button" onclick="toggleWeightageContVwapMode()" id="w-tv-cvwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8.5px] font-black cursor-pointer shadow-xs" title="Continuous VWAP from Yesterday (No Daily Reset - On / Off)">
-                                    VW2
+                                <button type="button" onclick="toggleWeightageWeeklyVwapMode()" id="w-tv-wvwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs" title="Current Week Expiry VWAP (Resets Weekly - On / Off)">
+                                    VWW
+                                </button>
+                                <button type="button" onclick="toggleWeightageMonthlyVwapMode()" id="w-tv-mvwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-950/90 border border-amber-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs" title="Current Month Expiry VWAP (Resets Monthly - On / Off)">
+                                    VWM
                                 </button>
                                 <button type="button" onclick="toggleWeightageMeasureTool()" id="w-tv-measure" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 cursor-pointer" title="Measure Price &amp; Bars Movement (Click Point A then Point B)">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 17l14-14 4 4L7 21H3v-4zM14 6l2 2M11 9l2 2M8 12l2 2"/></svg>
@@ -1057,11 +1125,14 @@
                                 <button type="button" onclick="cycleOptionsSuperTrendMode()" id="o-tv-st" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 font-mono text-[9px] font-black cursor-pointer" title="SuperTrend Indicator (10,3 / 10,2 / TV / Off)">
                                     ST
                                 </button>
-                                <button type="button" onclick="toggleOptionsVwapMode()" id="o-tv-vwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs" title="Intraday Session VWAP (Resets Daily at 09:15 - On / Off)">
-                                    VW
+                                <button type="button" onclick="toggleOptionsVwapMode()" id="o-tv-vwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs" title="Daily VWAP (Resets Daily at 09:15 - On / Off)">
+                                    VWD
                                 </button>
-                                <button type="button" onclick="toggleOptionsContVwapMode()" id="o-tv-cvwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8.5px] font-black cursor-pointer shadow-xs" title="Continuous VWAP from Yesterday (No Daily Reset - On / Off)">
-                                    VW2
+                                <button type="button" onclick="toggleOptionsWeeklyVwapMode()" id="o-tv-wvwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs" title="Current Week Expiry VWAP (Resets Weekly - On / Off)">
+                                    VWW
+                                </button>
+                                <button type="button" onclick="toggleOptionsMonthlyVwapMode()" id="o-tv-mvwap" class="tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-950/90 border border-amber-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs" title="Current Month Expiry VWAP (Resets Monthly - On / Off)">
+                                    VWM
                                 </button>
                                 <button type="button" onclick="toggleOptionsMeasureTool()" id="o-tv-measure" class="tv-tool-btn w-6 h-6 flex items-center justify-center rounded transition text-gray-400 hover:text-white hover:bg-gray-700 cursor-pointer" title="Measure Price &amp; Bars Movement (Click Point A then Point B)">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 17l14-14 4 4L7 21H3v-4zM14 6l2 2M11 9l2 2M8 12l2 2"/></svg>
@@ -1375,6 +1446,12 @@
                             🔔
                         </button>
                     </div>
+                </div>
+
+                <!-- Compact VP Shape Context Hint -->
+                <div id="col2-vp-shape-hint" onclick="window.VpShapeSystem?.openModal()" class="mb-1.5 px-2 py-1 rounded border border-amber-500/30 bg-amber-950/20 text-[10px] font-mono text-amber-200 flex items-center justify-between gap-1.5 cursor-pointer hover:bg-amber-950/40 transition" title="Click for full Volume Profile Shape breakdown & reason-based alerts">
+                    <span id="col2-vp-shape-hint-text" class="truncate">📐 VP Shape: Loading...</span>
+                    <span id="col2-vp-shape-conf" class="text-[9.5px] font-bold px-1 rounded bg-slate-900 text-amber-300 shrink-0">--%</span>
                 </div>
 
                 <!-- In-Location New Volume / Top-N Alarm Banner -->
@@ -6031,6 +6108,9 @@
 
     function saveWCandleDisplaySettings() {
         try { localStorage.setItem('nifty_v2_w_candle_settings', JSON.stringify(wCandleDisplaySettings)); } catch (e) {}
+        if (typeof persistSettingsToDb === 'function') {
+            persistSettingsToDb('nifty_v2_w_candle_settings', wCandleDisplaySettings, 'candle_settings');
+        }
     }
 
     function openCandleSettingsPage() {
@@ -6713,14 +6793,16 @@
     let wStBearSeries = null;
     let wStFillPrimitive = null;
     let wVwapSeries = null;
-    let wContVwapSeries = null;
+    let wWeeklyVwapSeries = null;
+    let wMonthlyVwapSeries = null;
     let oChart = null;
     let oCandleSeries = null;
     let oStBullSeries = null;
     let oStBearSeries = null;
     let oStFillPrimitive = null;
     let oVwapSeries = null;
-    let oContVwapSeries = null;
+    let oWeeklyVwapSeries = null;
+    let oMonthlyVwapSeries = null;
     let toiChartInstance = null;
     let buildupChartInstance = null;
 
@@ -6748,16 +6830,18 @@
     // Decoupled TradingView Dock & Overlay Settings per chart
     let wTvSettings = {
         superTrend: localStorage.getItem('nifty_unified_w_st_mode') || 'off', // 'off', '10_3', '10_2', 'tv'
-        vwap: localStorage.getItem('nifty_unified_w_vwap_mode') || 'on', // 'on', 'off' (Intraday Reset)
-        cvwap: localStorage.getItem('nifty_unified_w_cvwap_mode') || 'on', // 'on', 'off' (Continuous from Yesterday)
+        vwap: localStorage.getItem('nifty_unified_w_vwap_mode') || 'on', // 'on', 'off' (Daily Reset)
+        wvwap: localStorage.getItem('nifty_unified_w_wvwap_mode') || (localStorage.getItem('nifty_unified_w_cvwap_mode') === 'off' ? 'off' : 'on'), // 'on', 'off' (Weekly Expiry Reset)
+        mvwap: localStorage.getItem('nifty_unified_w_mvwap_mode') || 'on', // 'on', 'off' (Monthly Expiry Reset)
         fibMode: localStorage.getItem('nifty_unified_w_fib_mode') || 'off', // 'off', 'auto', 'manual'
         manualFibPoints: JSON.parse(localStorage.getItem('nifty_unified_w_manual_fib') || 'null'),
         manualHLines: JSON.parse(localStorage.getItem('nifty_unified_w_manual_hlines') || '[]'),
     };
     let oTvSettings = {
         superTrend: localStorage.getItem('nifty_unified_o_st_mode') || 'off', // 'off', '10_3', '10_2', 'tv'
-        vwap: localStorage.getItem('nifty_unified_o_vwap_mode') || 'on', // 'on', 'off' (Intraday Reset)
-        cvwap: localStorage.getItem('nifty_unified_o_cvwap_mode') || 'on', // 'on', 'off' (Continuous from Yesterday)
+        vwap: localStorage.getItem('nifty_unified_o_vwap_mode') || 'on', // 'on', 'off' (Daily Reset)
+        wvwap: localStorage.getItem('nifty_unified_o_wvwap_mode') || (localStorage.getItem('nifty_unified_o_cvwap_mode') === 'off' ? 'off' : 'on'), // 'on', 'off' (Weekly Expiry Reset)
+        mvwap: localStorage.getItem('nifty_unified_o_mvwap_mode') || 'on', // 'on', 'off' (Monthly Expiry Reset)
         fibMode: localStorage.getItem('nifty_unified_o_fib_mode') || 'off', // 'off', 'auto', 'manual'
         manualFibPoints: JSON.parse(localStorage.getItem('nifty_unified_o_manual_fib') || 'null'),
         manualHLines: JSON.parse(localStorage.getItem('nifty_unified_o_manual_hlines') || '[]'),
@@ -9703,25 +9787,70 @@
     }
     window.toggleOptionsVwapMode = toggleOptionsVwapMode;
 
-    function toggleWeightageContVwapMode() {
-        wTvSettings.cvwap = (wTvSettings.cvwap === 'off') ? 'on' : 'off';
+    function toggleWeightageWeeklyVwapMode() {
+        wTvSettings.wvwap = (wTvSettings.wvwap === 'off') ? 'on' : 'off';
         try {
-            localStorage.setItem('nifty_unified_w_cvwap_mode', wTvSettings.cvwap);
+            localStorage.setItem('nifty_unified_w_wvwap_mode', wTvSettings.wvwap);
         } catch(e){}
         updateTvToolsUI();
         renderWeightageVwap();
     }
-    window.toggleWeightageContVwapMode = toggleWeightageContVwapMode;
+    window.toggleWeightageWeeklyVwapMode = toggleWeightageWeeklyVwapMode;
 
-    function toggleOptionsContVwapMode() {
-        oTvSettings.cvwap = (oTvSettings.cvwap === 'off') ? 'on' : 'off';
+    function toggleWeightageMonthlyVwapMode() {
+        wTvSettings.mvwap = (wTvSettings.mvwap === 'off') ? 'on' : 'off';
         try {
-            localStorage.setItem('nifty_unified_o_cvwap_mode', oTvSettings.cvwap);
+            localStorage.setItem('nifty_unified_w_mvwap_mode', wTvSettings.mvwap);
+        } catch(e){}
+        updateTvToolsUI();
+        renderWeightageVwap();
+    }
+    window.toggleWeightageMonthlyVwapMode = toggleWeightageMonthlyVwapMode;
+
+    function toggleOptionsWeeklyVwapMode() {
+        oTvSettings.wvwap = (oTvSettings.wvwap === 'off') ? 'on' : 'off';
+        try {
+            localStorage.setItem('nifty_unified_o_wvwap_mode', oTvSettings.wvwap);
         } catch(e){}
         updateTvToolsUI();
         renderOptionsVwap();
     }
-    window.toggleOptionsContVwapMode = toggleOptionsContVwapMode;
+    window.toggleOptionsWeeklyVwapMode = toggleOptionsWeeklyVwapMode;
+
+    function toggleOptionsMonthlyVwapMode() {
+        oTvSettings.mvwap = (oTvSettings.mvwap === 'off') ? 'on' : 'off';
+        try {
+            localStorage.setItem('nifty_unified_o_mvwap_mode', oTvSettings.mvwap);
+        } catch(e){}
+        updateTvToolsUI();
+        renderOptionsVwap();
+    }
+    window.toggleOptionsMonthlyVwapMode = toggleOptionsMonthlyVwapMode;
+
+    function toggleWVwapDropdown(e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        const dd = document.getElementById('w-vwap-dropdown');
+        const btn = document.getElementById('w-vwap-menu-btn');
+        if (!dd || !btn) return;
+        const isHidden = dd.classList.contains('hidden');
+        if (isHidden) {
+            const rect = btn.getBoundingClientRect();
+            dd.style.top = `${rect.bottom + 4}px`;
+            dd.style.left = `${Math.max(10, Math.min(window.innerWidth - 220, rect.left))}px`;
+            dd.classList.remove('hidden');
+        } else {
+            dd.classList.add('hidden');
+        }
+    }
+    window.toggleWVwapDropdown = toggleWVwapDropdown;
+
+    document.addEventListener('click', (e) => {
+        const dd = document.getElementById('w-vwap-dropdown');
+        const wrap = document.getElementById('w-vwap-menu-wrap');
+        if (dd && !dd.classList.contains('hidden') && wrap && !wrap.contains(e.target)) {
+            dd.classList.add('hidden');
+        }
+    });
 
     function cycleWeightageFibMode() {
         let cur = wTvSettings.fibMode;
@@ -10173,7 +10302,8 @@
         const wBtnFib = document.getElementById('w-tv-fib');
         const wBtnSt = document.getElementById('w-tv-st');
         const wBtnVwap = document.getElementById('w-tv-vwap');
-        const wBtnCvwap = document.getElementById('w-tv-cvwap');
+        const wBtnWvwap = document.getElementById('w-tv-wvwap');
+        const wBtnMvwap = document.getElementById('w-tv-mvwap');
         const wBtnMeasure = document.getElementById('w-tv-measure');
 
         if (wBtnPointer) wBtnPointer.className = (wActiveTvTool === 'pointer') ? toolClasses.active : toolClasses.inactive;
@@ -10195,8 +10325,24 @@
                 wBtnSt.title = 'SuperTrend Indicator (10,3 / 10,2 / TV / Off)';
             }
         }
-        if (wBtnVwap) wBtnVwap.className = (wTvSettings.vwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs' : toolClasses.inactive;
-        if (wBtnCvwap) wBtnCvwap.className = (wTvSettings.cvwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8.5px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8.5px] font-black');
+        if (wBtnVwap) wBtnVwap.className = (wTvSettings.vwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8px] font-black');
+        if (wBtnWvwap) wBtnWvwap.className = (wTvSettings.wvwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8px] font-black');
+        if (wBtnMvwap) wBtnMvwap.className = (wTvSettings.mvwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-950/90 border border-amber-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8px] font-black');
+
+        const chkD = document.getElementById('w-vwap-chk-d');
+        const chkW = document.getElementById('w-vwap-chk-w');
+        const chkM = document.getElementById('w-vwap-chk-m');
+        if (chkD) chkD.checked = (wTvSettings.vwap !== 'off');
+        if (chkW) chkW.checked = (wTvSettings.wvwap !== 'off');
+        if (chkM) chkM.checked = (wTvSettings.mvwap !== 'off');
+        const navBadge = document.getElementById('w-vwap-nav-badge');
+        if (navBadge) {
+            const activeTags = [];
+            if (wTvSettings.vwap !== 'off') activeTags.push('D');
+            if (wTvSettings.wvwap !== 'off') activeTags.push('W');
+            if (wTvSettings.mvwap !== 'off') activeTags.push('M');
+            navBadge.textContent = activeTags.length > 0 ? activeTags.join('·') : 'OFF';
+        }
 
         // Row 2 dock
         const oBtnPointer = document.getElementById('o-tv-pointer');
@@ -10204,7 +10350,8 @@
         const oBtnFib = document.getElementById('o-tv-fib');
         const oBtnSt = document.getElementById('o-tv-st');
         const oBtnVwap = document.getElementById('o-tv-vwap');
-        const oBtnCvwap = document.getElementById('o-tv-cvwap');
+        const oBtnWvwap = document.getElementById('o-tv-wvwap');
+        const oBtnMvwap = document.getElementById('o-tv-mvwap');
         const oBtnMeasure = document.getElementById('o-tv-measure');
 
         if (oBtnPointer) oBtnPointer.className = (oActiveTvTool === 'pointer') ? toolClasses.active : toolClasses.inactive;
@@ -10226,8 +10373,9 @@
                 oBtnSt.title = 'SuperTrend Indicator (10,3 / 10,2 / TV / Off)';
             }
         }
-        if (oBtnVwap) oBtnVwap.className = (oTvSettings.vwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[9px] font-black cursor-pointer shadow-xs' : toolClasses.inactive;
-        if (oBtnCvwap) oBtnCvwap.className = (oTvSettings.cvwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8.5px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8.5px] font-black');
+        if (oBtnVwap) oBtnVwap.className = (oTvSettings.vwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-fuchsia-200 bg-fuchsia-950/90 border border-fuchsia-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8px] font-black');
+        if (oBtnWvwap) oBtnWvwap.className = (oTvSettings.wvwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-cyan-200 bg-cyan-950/90 border border-cyan-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8px] font-black');
+        if (oBtnMvwap) oBtnMvwap.className = (oTvSettings.mvwap !== 'off') ? 'tv-tool-btn active w-6 h-6 flex items-center justify-center rounded transition text-amber-200 bg-amber-950/90 border border-amber-500/80 font-mono text-[8px] font-black cursor-pointer shadow-xs' : (toolClasses.inactive + ' font-mono text-[8px] font-black');
 
         updateTvHint();
     }
@@ -11314,10 +11462,81 @@
         return vwapPoints;
     }
 
+    function getExpiryWeekBucket(dateStr) {
+        const d = new Date(dateStr + 'T00:00:00Z');
+        const diffToWed = (d.getUTCDay() - 3 + 7) % 7;
+        d.setUTCDate(d.getUTCDate() - diffToWed);
+        return d.toISOString().slice(0, 10);
+    }
+
+    function getExpiryMonthBucket(dateStr, anchors) {
+        if (anchors?.curr_month_start && dateStr >= anchors.curr_month_start) {
+            return anchors.curr_month_start;
+        }
+        if (anchors?.prev_month_start && dateStr >= anchors.prev_month_start) {
+            return anchors.prev_month_start;
+        }
+        return dateStr.slice(0, 7);
+    }
+
+    function calculateAnchoredPeriodVwap(candles, mode, anchors, useSeed = true) {
+        if (!candles || candles.length === 0) return [];
+        let cumTpVol = 0;
+        let cumVol = 0;
+        let currentBucket = null;
+        const vwapPoints = [];
+
+        const firstTime = Number(candles[0].time || candles[0].timestamp || 0);
+        const firstDate = firstTime > 0 ? new Date(firstTime * 1000).toISOString().slice(0, 10) : '';
+
+        for (let i = 0; i < candles.length; i++) {
+            const c = candles[i];
+            const timeVal = Number(c.time || c.timestamp);
+            const dateStr = new Date(timeVal * 1000).toISOString().slice(0, 10);
+            const bucket = (mode === 'weekly')
+                ? getExpiryWeekBucket(dateStr)
+                : getExpiryMonthBucket(dateStr, anchors);
+
+            if (currentBucket !== bucket) {
+                cumTpVol = 0;
+                cumVol = 0;
+                currentBucket = bucket;
+
+                if (i === 0 && useSeed && anchors) {
+                    if (mode === 'weekly' && anchors.curr_week_start && firstDate > anchors.curr_week_start && bucket === anchors.curr_week_start && anchors.curr_week_seed?.cum_vol > 0) {
+                        cumTpVol = Number(anchors.curr_week_seed.cum_tp_vol) || 0;
+                        cumVol = Number(anchors.curr_week_seed.cum_vol) || 0;
+                    } else if (mode === 'monthly' && anchors.curr_month_start && firstDate > anchors.curr_month_start && bucket === anchors.curr_month_start && anchors.curr_month_seed?.cum_vol > 0) {
+                        cumTpVol = Number(anchors.curr_month_seed.cum_tp_vol) || 0;
+                        cumVol = Number(anchors.curr_month_seed.cum_vol) || 0;
+                    }
+                }
+            }
+
+            const high = Number(c.high);
+            const low = Number(c.low);
+            const close = Number(c.close);
+            const vol = (Number(c.volume) > 0) ? Number(c.volume) : 1;
+            const tp = (high + low + close) / 3;
+
+            cumTpVol += (tp * vol);
+            cumVol += vol;
+
+            const vwap = cumVol > 0 ? (cumTpVol / cumVol) : close;
+
+            vwapPoints.push({
+                time: timeVal,
+                value: Math.round(vwap * 100) / 100
+            });
+        }
+        return vwapPoints;
+    }
+
     function renderWeightageVwap() {
         const allCandles = (wCandleStyle === 'heikin_ashi' && window._unifiedHaCandles && window._unifiedHaCandles.length > 0)
             ? window._unifiedHaCandles
             : (window._unifiedAllCandles || (weightageData?.candles || weightageData?.nifty_candles) || []);
+        const anchors = weightageData?.vwap_anchors || null;
 
         if (wVwapSeries) {
             if (wTvSettings.vwap === 'off' || !allCandles || allCandles.length === 0) {
@@ -11326,18 +11545,18 @@
                 wVwapSeries.setData(calculateIntradayVwap(allCandles, true));
             }
         }
-        if (wContVwapSeries) {
-            if (wTvSettings.cvwap === 'off' || !allCandles || allCandles.length === 0) {
-                wContVwapSeries.setData([]);
+        if (wWeeklyVwapSeries) {
+            if (wTvSettings.wvwap === 'off' || !allCandles || allCandles.length === 0) {
+                wWeeklyVwapSeries.setData([]);
             } else {
-                const startDateStr = weightageData?.history_start_date || '';
-                const contInput = startDateStr
-                    ? allCandles.filter(c => {
-                        const t = Number(c.time || c.timestamp || 0);
-                        return t > 0 && new Date(t * 1000).toISOString().slice(0, 10) >= startDateStr;
-                    })
-                    : allCandles;
-                wContVwapSeries.setData(calculateIntradayVwap(contInput.length > 0 ? contInput : allCandles, false));
+                wWeeklyVwapSeries.setData(calculateAnchoredPeriodVwap(allCandles, 'weekly', anchors, true));
+            }
+        }
+        if (wMonthlyVwapSeries) {
+            if (wTvSettings.mvwap === 'off' || !allCandles || allCandles.length === 0) {
+                wMonthlyVwapSeries.setData([]);
+            } else {
+                wMonthlyVwapSeries.setData(calculateAnchoredPeriodVwap(allCandles, 'monthly', anchors, true));
             }
         }
     }
@@ -11346,6 +11565,8 @@
         const allCandles = (oCandleStyle === 'heikin_ashi' && window._unifiedOptionsHaCandles && window._unifiedOptionsHaCandles.length > 0)
             ? window._unifiedOptionsHaCandles
             : (window._unifiedOptionsCandles || (breadthData?.candles || breadthData?.nifty_candles) || []);
+        const anchors = weightageData?.vwap_anchors || null;
+        const canUseSpotSeed = (typeof wCandleBasis === 'undefined' || wCandleBasis === 'spot');
 
         if (oVwapSeries) {
             if (oTvSettings.vwap === 'off' || !allCandles || allCandles.length === 0) {
@@ -11354,11 +11575,18 @@
                 oVwapSeries.setData(calculateIntradayVwap(allCandles, true));
             }
         }
-        if (oContVwapSeries) {
-            if (oTvSettings.cvwap === 'off' || !allCandles || allCandles.length === 0) {
-                oContVwapSeries.setData([]);
+        if (oWeeklyVwapSeries) {
+            if (oTvSettings.wvwap === 'off' || !allCandles || allCandles.length === 0) {
+                oWeeklyVwapSeries.setData([]);
             } else {
-                oContVwapSeries.setData(calculateIntradayVwap(allCandles, false));
+                oWeeklyVwapSeries.setData(calculateAnchoredPeriodVwap(allCandles, 'weekly', anchors, canUseSpotSeed));
+            }
+        }
+        if (oMonthlyVwapSeries) {
+            if (oTvSettings.mvwap === 'off' || !allCandles || allCandles.length === 0) {
+                oMonthlyVwapSeries.setData([]);
+            } else {
+                oMonthlyVwapSeries.setData(calculateAnchoredPeriodVwap(allCandles, 'monthly', anchors, canUseSpotSeed));
             }
         }
     }
@@ -13533,25 +13761,36 @@
                 crosshairMarkerVisible: false,
             });
 
-            // VWAP Line Series (Thick Vibrant Fuchsia Line - Intraday Session Reset)
+            // Daily VWAP Line Series (Thick Vibrant Fuchsia Line - Intraday Session Reset)
             wVwapSeries = wChart.addLineSeries({
                 color: '#d946ef',
                 lineWidth: 3,
                 priceLineVisible: true,
                 lastValueVisible: true,
                 crosshairMarkerVisible: true,
-                title: 'VWAP',
+                title: 'VWAP (D)',
             });
 
-            // Continuous VWAP Line Series (Cyan Dashed Line - Continues from Yesterday without Reset)
-            wContVwapSeries = wChart.addLineSeries({
+            // Weekly Expiry VWAP Line Series (Cyan Dashed Line - Resets Weekly Expiry)
+            wWeeklyVwapSeries = wChart.addLineSeries({
                 color: '#06b6d4',
                 lineWidth: 2,
                 lineStyle: 2,
                 priceLineVisible: true,
                 lastValueVisible: true,
                 crosshairMarkerVisible: true,
-                title: 'VWAP-2D',
+                title: 'VWAP (W)',
+            });
+
+            // Monthly Expiry VWAP Line Series (Amber Dotted Line - Resets Monthly Expiry)
+            wMonthlyVwapSeries = wChart.addLineSeries({
+                color: '#f59e0b',
+                lineWidth: 2,
+                lineStyle: 1,
+                priceLineVisible: true,
+                lastValueVisible: true,
+                crosshairMarkerVisible: true,
+                title: 'VWAP (M)',
             });
 
             wChart.subscribeClick(param => {
@@ -13645,25 +13884,36 @@
                 crosshairMarkerVisible: false,
             });
 
-            // VWAP Line Series (Thick Vibrant Fuchsia Line - Intraday Session Reset)
+            // Daily VWAP Line Series (Thick Vibrant Fuchsia Line - Intraday Session Reset)
             oVwapSeries = oChart.addLineSeries({
                 color: '#d946ef',
                 lineWidth: 3,
                 priceLineVisible: true,
                 lastValueVisible: true,
                 crosshairMarkerVisible: true,
-                title: 'VWAP',
+                title: 'VWAP (D)',
             });
 
-            // Continuous VWAP Line Series (Cyan Dashed Line - Continues from Yesterday without Reset)
-            oContVwapSeries = oChart.addLineSeries({
+            // Weekly Expiry VWAP Line Series (Cyan Dashed Line - Resets Weekly Expiry)
+            oWeeklyVwapSeries = oChart.addLineSeries({
                 color: '#06b6d4',
                 lineWidth: 2,
                 lineStyle: 2,
                 priceLineVisible: true,
                 lastValueVisible: true,
                 crosshairMarkerVisible: true,
-                title: 'VWAP-2D',
+                title: 'VWAP (W)',
+            });
+
+            // Monthly Expiry VWAP Line Series (Amber Dotted Line - Resets Monthly Expiry)
+            oMonthlyVwapSeries = oChart.addLineSeries({
+                color: '#f59e0b',
+                lineWidth: 2,
+                lineStyle: 1,
+                priceLineVisible: true,
+                lastValueVisible: true,
+                crosshairMarkerVisible: true,
+                title: 'VWAP (M)',
             });
 
             oChart.subscribeClick(param => {
@@ -20476,6 +20726,7 @@
         if (ofCalib) ofCalib.value = alarmSettings.ofCalibration || ofCalibrationMode || 'spot';
         updateOfCalibrationUI();
         renderOfLevelsPreview();
+        if (typeof syncCandleSettingsUI === 'function') syncCandleSettingsUI();
     }
 
     function persistSettingsToDb(settingKey, data, source = 'ui') {
@@ -20522,6 +20773,16 @@
             } else {
                 persistSettingsToDb('nifty_unified_alarm_settings', alarmSettings, 'initial_seed');
             }
+
+            const dbCandleCfg = json.settings.nifty_v2_w_candle_settings?.data;
+            if (dbCandleCfg && typeof dbCandleCfg === 'object' && typeof wCandleDisplaySettings !== 'undefined') {
+                wCandleDisplaySettings = { ...DEFAULT_W_CANDLE_SETTINGS, ...dbCandleCfg };
+                try { localStorage.setItem('nifty_v2_w_candle_settings', JSON.stringify(wCandleDisplaySettings)); } catch (e) {}
+                if (typeof applyCandleDisplayRedraw === 'function') applyCandleDisplayRedraw();
+            } else if (typeof wCandleDisplaySettings !== 'undefined') {
+                persistSettingsToDb('nifty_v2_w_candle_settings', wCandleDisplaySettings, 'initial_seed');
+            }
+            if (typeof syncCandleSettingsUI === 'function') syncCandleSettingsUI();
         } catch (e) {}
     }
     if (document.readyState === 'loading') {
@@ -25077,8 +25338,13 @@
         if (!/^\d{4}-\d{2}-\d{2}$/.test(tradeDate)) return;
 
         const candlePayloads = (telemetryLogs || []).filter(l => l && !l.isFuture && l.dbSnap).map(l => l.dbSnap);
-        const tradePayloads = (trades || []).map((t, idx) => ({
-            trade_uid: t.id ? `UI_${tradeDate}_${t.engineVersion || 'V1'}_${String(t.id)}` : `UI_${tradeDate}_${t.engineVersion || 'V1'}_${String(t.entryTime || '').replace(':', '')}_${t.direction || 'BULL'}_${idx + 1}`,
+        const tradePayloads = (trades || []).map((t, idx) => {
+            const rawId = String(t.id || '');
+            const uid = rawId.startsWith(`UI_${tradeDate}_`)
+                ? rawId
+                : (t.id ? `UI_${tradeDate}_${t.engineVersion || 'V1'}_${rawId}` : `UI_${tradeDate}_${t.engineVersion || 'V1'}_${String(t.entryTime || '').replace(':', '')}_${t.direction || 'BULL'}_${idx + 1}`);
+            return {
+                trade_uid: uid,
             direction: t.direction || 'BULL',
             action: t.action || 'BUY',
             instrument: t.instrument || `NIFTY ${t.strike || ''} ${t.optType || ''}`.trim(),
@@ -25127,7 +25393,8 @@
                 sell_strike: t.sellStrike ?? null,
                 buy_strike: t.buyStrike ?? null,
             },
-        }));
+            };
+        });
 
         if (candlePayloads.length === 0 && tradePayloads.length === 0) return;
 
@@ -30235,6 +30502,778 @@
 
         checkSignal();
         setInterval(checkSignal, 30000);
+    });
+})();
+</script>
+
+<!-- ════════════ MIDPOINT CROSS 70/70 (MID_CROSS_70 / MID_CROSS_GD) BANNER, SETTINGS & INFO DOCS ════════════ -->
+<div id="mid-cross-banner" class="hidden fixed bottom-4 left-4 z-[70] w-[410px] max-w-[94vw] rounded-xl border-2 border-cyan-400/80 bg-[#0b1322]/95 shadow-2xl p-3.5 text-xs text-gray-100 backdrop-blur-md">
+    <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="mid-cross-banner-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">📐 MID_CROSS_70</span>
+            <span id="mid-cross-banner-dir" class="text-sm font-black text-white"></span>
+        </div>
+        <div class="flex items-center gap-1">
+            <button type="button" onclick="window.MidpointCrossSystem?.openInfo()" title="View Strategy Rules & 6M Backtest" class="text-sky-300 hover:text-white text-sm px-1 cursor-pointer">ℹ️</button>
+            <button type="button" onclick="window.MidpointCrossSystem?.hideBanner()" class="text-gray-400 hover:text-white text-base leading-none px-1 cursor-pointer">✕</button>
+        </div>
+    </div>
+    <div id="mid-cross-banner-reason" class="mt-1.5 text-[11px] text-cyan-100 font-medium leading-snug"></div>
+    <div id="mid-cross-banner-plan" class="mt-2 rounded bg-black/40 border border-gray-800 px-2.5 py-1.5 font-mono text-[10.5px] flex items-center justify-between">
+        <span>Target: <strong class="text-emerald-300">+20 pts</strong> (Min +15)</span>
+        <span>SL: <strong class="text-rose-300">Close &lt; Midpoint</strong> (Max -15)</span>
+    </div>
+</div>
+
+<!-- Midpoint Cross Settings Modal -->
+<div id="mid-cross-settings-modal" class="hidden fixed inset-0 z-[76] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl border border-cyan-500/40 bg-[#0f1524] text-gray-100 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800 bg-[#141c2f]">
+            <div>
+                <h3 class="text-sm font-black text-white flex items-center gap-1.5">
+                    <span>📐</span> Midpoint Cross 70/70 — Final Entry Gate
+                </h3>
+                <p class="text-[10.5px] text-gray-400">Tags trades as <span class="font-mono text-cyan-300">MID_CROSS_70</span> / <span class="font-mono text-amber-300">MID_CROSS_GD</span></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="window.MidpointCrossSystem?.openInfo()" class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-300 text-[10.5px] font-bold cursor-pointer">ℹ️ Docs</button>
+                <button type="button" onclick="window.MidpointCrossSystem?.closeSettings()" class="text-gray-400 hover:text-white text-lg leading-none px-1 cursor-pointer">✕</button>
+            </div>
+        </div>
+
+        <div class="p-4 space-y-3 max-h-[80vh] overflow-y-auto text-xs">
+            <div class="p-2.5 rounded-lg bg-[#161f33] border border-gray-700/80 space-y-2">
+                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Gate Mode</label>
+                <select id="mid-cross-cfg-mode" class="w-full rounded bg-[#0d1322] border border-gray-700 px-2.5 py-1.5 text-xs text-white">
+                    <option value="OFF">Off (Disabled)</option>
+                    <option value="70_70">Midpoint Cross 70/70 (Stock ≥70% AND Option ≥70% — 91.7% 6M)</option>
+                    <option value="GOLD_DIAMOND">Midpoint Cross Gold/Diamond (Score ≥85% — 87.5% 6M)</option>
+                    <option value="BOTH">Both (70/70 OR Gold/Diamond ≥85%)</option>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-cyan-300">Start Only After 09:30 IST</div>
+                        <div class="text-[10px] text-gray-400">Skip 09:15–09:30 opening volatility</div>
+                    </div>
+                    <input type="checkbox" id="mid-cross-cfg-after0930" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                </label>
+
+                <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-cyan-300">Check ATM + 1-Step ITM (Buy Nearest-50 ATM)</div>
+                        <div class="text-[10px] text-gray-400">Triggers if ATM or ITM-1 crosses midpoint; always buys Nearest-50 ATM</div>
+                    </div>
+                    <input type="checkbox" id="mid-cross-cfg-itm1" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                </label>
+
+                <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 cursor-pointer">
+                    <div>
+                        <div class="font-bold text-cyan-300">Require Opposite Leg &lt; Midpoint</div>
+                        <div class="text-[10px] text-gray-400">Blocks entry if opposite leg at that strike is ≥ Midpoint</div>
+                    </div>
+                    <input type="checkbox" id="mid-cross-cfg-oppBelow" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                </label>
+
+                <div class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800">
+                    <div>
+                        <div class="font-bold text-gray-200">Max Midpoint Crosses / Day</div>
+                        <div class="text-[10px] text-gray-400">Only allow fresh 1st to Nth crosses (recommended: 3)</div>
+                    </div>
+                    <input type="number" id="mid-cross-cfg-maxCrosses" min="1" max="5" class="w-16 rounded bg-[#0d1322] border border-gray-700 px-2 py-1 text-center font-mono text-white">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 cursor-pointer">
+                        <span class="font-bold text-gray-200">🔊 Sound Alert</span>
+                        <input type="checkbox" id="mid-cross-cfg-sound" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between p-2 rounded-lg bg-[#131a2b] border border-gray-800 cursor-pointer">
+                        <span class="font-bold text-gray-200">🪟 Floating Banner</span>
+                        <input type="checkbox" id="mid-cross-cfg-banner" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                    </label>
+                </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-[#151e32] border border-cyan-500/30 space-y-2">
+                <div class="font-bold text-cyan-300">🧪 Live Status &amp; Test Alert</div>
+                <div id="mid-cross-live-status" class="text-[10.5px] font-mono text-gray-300">Checking midpoint status…</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="window.MidpointCrossSystem?.triggerTest('MID_CROSS_70')" class="px-2.5 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] cursor-pointer">Test MID_CROSS_70</button>
+                    <button type="button" onclick="window.MidpointCrossSystem?.triggerTest('MID_CROSS_GD')" class="px-2.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] cursor-pointer">Test MID_CROSS_GD</button>
+                    <button type="button" onclick="window.MidpointCrossSystem?.checkNow()" class="px-2.5 py-1.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-100 font-bold text-[11px] cursor-pointer">Refresh Now</button>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Midpoint Cross Alert Log</span>
+                    <button type="button" onclick="window.MidpointCrossSystem?.clearLog()" class="text-[10px] text-gray-400 hover:text-white cursor-pointer">Clear</button>
+                </div>
+                <div id="mid-cross-log" class="max-h-24 overflow-y-auto rounded bg-black/40 border border-gray-800 p-2 font-mono text-[10px] text-gray-300 space-y-1">
+                    <div class="text-gray-500">No midpoint cross alerts fired yet.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Midpoint Cross Info (ℹ️) Documentation Modal -->
+<div id="mid-cross-info-modal" class="hidden fixed inset-0 z-[77] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl border border-sky-500/40 bg-[#0f1524] text-gray-100 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800 bg-[#141c2f]">
+            <h3 class="text-sm font-black text-white flex items-center gap-1.5"><span>ℹ️</span> Midpoint Cross 70/70 — Strategy Documentation</h3>
+            <button type="button" onclick="window.MidpointCrossSystem?.closeInfo()" class="text-gray-400 hover:text-white text-lg leading-none px-1 cursor-pointer">✕</button>
+        </div>
+        <div class="p-4 space-y-3 text-xs leading-relaxed max-h-[80vh] overflow-y-auto">
+            <div class="p-2.5 rounded-lg bg-cyan-950/40 border border-cyan-500/30">
+                <div class="font-bold text-cyan-300 mb-1">Why This Gate Exists</div>
+                <p class="text-gray-300">If the opposite option leg at the nearest-50 strike is still above the current-week <code class="text-cyan-200">daily_trend.mid_point</code>, institutional support on the opposite side is still strong. Entering only on a <strong>fresh cross (1st–3rd of the day)</strong> while the opposite leg stays <strong>&lt; Midpoint</strong> ensures clean momentum.</p>
+            </div>
+            <div>
+                <div class="font-bold text-white mb-1">Exact Entry Checklist</div>
+                <ul class="list-disc pl-5 space-y-1 text-gray-300">
+                    <li><strong>Time:</strong> Strictly after <strong>09:30 IST</strong>.</li>
+                    <li><strong>Flow / Tier Qualifier:</strong>
+                        <span class="font-mono text-cyan-300">MID_CROSS_70</span> = <strong>Stock Wt ≥ 70% AND Option Wt ≥ 70%</strong>;
+                        <span class="font-mono text-amber-300">MID_CROSS_GD</span> = <strong>Gold / Diamond (Score ≥ 85%)</strong>.
+                    </li>
+                    <li><strong>Midpoint Cross:</strong> Nearest-50 <strong>ATM</strong> or <strong>1-Step ITM</strong> (<code class="text-gray-200">ATM - 50 CE</code> / <code class="text-gray-200">ATM + 50 PE</code>) freshly crosses above <code class="text-gray-200">mid_point</code> (cross #1–#3 of the day).</li>
+                    <li><strong>Opposite Leg Weak:</strong> Opposite leg at that strike must be <strong>&lt; mid_point</strong>.</li>
+                    <li><strong>Execution:</strong> Always <strong>BUY Nearest-50 ATM option</strong> (<code class="text-gray-200">round(spot/50)*50</code>).</li>
+                </ul>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#141c2f] border border-gray-800">
+                <div class="font-bold text-white mb-1">Exit Rules</div>
+                <div class="flex justify-between font-mono text-[11px]">
+                    <span class="text-emerald-300">Target: +20 pts (Min +15 pts)</span>
+                    <span class="text-rose-300">SL: Close &lt; Midpoint (Max -15 pts)</span>
+                </div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30">
+                <div class="font-bold text-emerald-300 mb-1">6-Month Verified Backtest (2026-06-17 to 2026-12-17)</div>
+                <div class="font-mono text-[11px] space-y-0.5 text-gray-200">
+                    <div>• <strong>MID_CROSS_70 (Stk≥70 &amp; Opt≥70):</strong> 11W / 1L (<strong>91.7%</strong>) · ₹+8,408 / lot</div>
+                    <div>• <strong>MID_CROSS_GD (Gold/Diamond ≥85%):</strong> 7W / 1L (<strong>87.5%</strong>) · ₹+6,497 / lot</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const STORAGE_KEY = 'nifty_v2_midpoint_cross_cfg_v1';
+    const DEFAULTS = {
+        mode: '70_70', // OFF | 70_70 | GOLD_DIAMOND | BOTH
+        after0930: true,
+        checkItm1: true,
+        oppBelow: true,
+        maxCrosses: 3,
+        sound: true,
+        banner: true,
+    };
+
+    let cfg = { ...DEFAULTS };
+    try {
+        cfg = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+    } catch (_) {}
+
+    const firedKeys = new Set();
+    const logs = [];
+    let lastSignalData = null;
+
+    function saveCfg() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+        syncUI();
+    }
+
+    function syncUI() {
+        const badge = document.getElementById('mid-cross-quick-badge');
+        const btn = document.getElementById('mid-cross-quick-btn');
+        if (badge) {
+            const labels = { OFF: 'OFF', '70_70': '70/70', GOLD_DIAMOND: 'G/D', BOTH: 'ALL' };
+            badge.textContent = labels[cfg.mode] || cfg.mode;
+            badge.className = cfg.mode === 'OFF'
+                ? 'px-1 rounded text-[9px] font-mono bg-rose-500/20 text-rose-300'
+                : 'px-1 rounded text-[9px] font-mono bg-cyan-500/20 text-cyan-300';
+        }
+        if (btn) btn.classList.toggle('opacity-60', cfg.mode === 'OFF');
+
+        const modeEl = document.getElementById('mid-cross-cfg-mode');
+        if (modeEl) modeEl.value = cfg.mode;
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+        setChk('mid-cross-cfg-after0930', cfg.after0930);
+        setChk('mid-cross-cfg-itm1', cfg.checkItm1);
+        setChk('mid-cross-cfg-oppBelow', cfg.oppBelow);
+        setChk('mid-cross-cfg-sound', cfg.sound);
+        setChk('mid-cross-cfg-banner', cfg.banner);
+        const mc = document.getElementById('mid-cross-cfg-maxCrosses');
+        if (mc) mc.value = cfg.maxCrosses;
+    }
+
+    function playChime() {
+        if (!cfg.sound) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            [587.33, 783.99, 1046.5].forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = f;
+                const t0 = ctx.currentTime + idx * 0.12;
+                g.gain.setValueAtTime(0.001, t0);
+                g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(t0); osc.stop(t0 + 0.28);
+            });
+        } catch (_) {}
+    }
+
+    function renderLogs() {
+        const el = document.getElementById('mid-cross-log');
+        if (!el) return;
+        el.innerHTML = logs.length
+            ? logs.slice(0, 15).map(x => `<div>${x}</div>`).join('')
+            : '<div class="text-gray-500">No midpoint cross alerts fired yet.</div>';
+    }
+
+    function showAlert(tag, dir, strike, optType, ltp, reason, isTest = false) {
+        playChime();
+        const prefix = isTest ? '[TEST] ' : '';
+        if (cfg.banner) {
+            const b = document.getElementById('mid-cross-banner');
+            const bTag = document.getElementById('mid-cross-banner-badge');
+            const bDir = document.getElementById('mid-cross-banner-dir');
+            const bReason = document.getElementById('mid-cross-banner-reason');
+            if (bTag) bTag.textContent = `${prefix}📐 ${tag}`;
+            if (bDir) bDir.textContent = `${dir} BUY ${strike} ${optType} @ ₹${ltp ?? '—'}`;
+            if (bReason) bReason.textContent = `Reason: ${reason}`;
+            b?.classList.remove('hidden');
+        }
+        logs.unshift(`${new Date().toLocaleTimeString()} · ${prefix}[${tag}] ${dir} ${strike} ${optType} @ ₹${ltp} — ${reason}`);
+        renderLogs();
+    }
+
+    async function checkMidpointSignal() {
+        const dateEl = document.getElementById('date-select') || document.querySelector('select[name="date"]');
+        const params = new URLSearchParams({
+            max_crosses: String(cfg.maxCrosses || 3),
+            check_itm1: cfg.checkItm1 ? '1' : '0',
+        });
+        if (dateEl?.value) params.set('date', dateEl.value);
+
+        try {
+            const res = await fetch(`/api/multi-timeframe-v2/midpoint-cross-signal?${params.toString()}`);
+            const data = await res.json();
+            lastSignalData = data;
+            const st = document.getElementById('mid-cross-live-status');
+            if (st) {
+                st.textContent = data.success
+                    ? `${data.date} ${data.time} | Mid=₹${data.mid_point} | ATM=${data.atm} | BullCross=${data.bull.passed ? 'YES' : 'NO'} | BearCross=${data.bear.passed ? 'YES' : 'NO'}`
+                    : (data.reason || 'No midpoint data');
+            }
+        } catch (_) {}
+    }
+
+    window.MidpointCrossSystem = {
+        getConfig: () => ({ ...cfg }),
+        getLastSignal: () => lastSignalData,
+        toggleEnabled() {
+            cfg.mode = (cfg.mode === 'OFF') ? '70_70' : 'OFF';
+            saveCfg();
+        },
+        openSettings() { syncUI(); renderLogs(); checkMidpointSignal(); document.getElementById('mid-cross-settings-modal')?.classList.remove('hidden'); },
+        closeSettings() { document.getElementById('mid-cross-settings-modal')?.classList.add('hidden'); },
+        openInfo() { document.getElementById('mid-cross-info-modal')?.classList.remove('hidden'); },
+        closeInfo() { document.getElementById('mid-cross-info-modal')?.classList.add('hidden'); },
+        hideBanner() { document.getElementById('mid-cross-banner')?.classList.add('hidden'); },
+        clearLog() { logs.length = 0; renderLogs(); },
+        checkNow() { checkMidpointSignal(); },
+        evaluateAndAlert({ direction, stkWt, optWt, totalScore, date, time }) {
+            if (cfg.mode === 'OFF' || !lastSignalData?.success) return { allowed: true, tag: null, reason: null };
+            const isBull = String(direction || '').toUpperCase().startsWith('BULL');
+            const sideData = isBull ? lastSignalData.bull : lastSignalData.bear;
+            const flow70 = (Number(stkWt || 0) >= 70 && Number(optWt || 0) >= 70);
+            const gdOk = (Number(totalScore || 0) >= 85);
+
+            let qualifierOk = false;
+            let tag = 'MID_CROSS_70';
+            if (cfg.mode === '70_70') { qualifierOk = flow70; tag = 'MID_CROSS_70'; }
+            else if (cfg.mode === 'GOLD_DIAMOND') { qualifierOk = gdOk; tag = 'MID_CROSS_GD'; }
+            else if (cfg.mode === 'BOTH') {
+                qualifierOk = (flow70 || gdOk);
+                tag = flow70 ? 'MID_CROSS_70' : 'MID_CROSS_GD';
+            }
+
+            if (!qualifierOk || !sideData?.passed) {
+                return { allowed: false, tag, reason: sideData?.reason || 'Midpoint Cross gate not met' };
+            }
+
+            const fullReason = `Stock ${stkWt}% & Option ${optWt}% | ${sideData.reason}`;
+            const key = `${date}_${time}_${tag}_${direction}`;
+            if (!firedKeys.has(key)) {
+                firedKeys.add(key);
+                showAlert(tag, isBull ? 'BULLISH' : 'BEARISH', sideData.buy_strike, sideData.buy_opt, sideData.buy_ltp, fullReason, false);
+            }
+            return { allowed: true, tag, reason: fullReason };
+        },
+        triggerTest(tag) {
+            const isGd = (tag === 'MID_CROSS_GD');
+            const reason = isGd
+                ? 'V2 Score 91% (Diamond) | 25,550 CE Crossed Midpoint ₹168.20 (Cross #1) while PE ₹142.10 < Midpoint'
+                : 'Stock 74% & Option 78% | 25,550 CE Crossed Midpoint ₹168.20 (Cross #1) while PE ₹142.10 < Midpoint';
+            showAlert(tag, 'BULLISH', 25600, 'CE', '174.50', reason, true);
+        },
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncUI();
+        document.getElementById('mid-cross-cfg-mode')?.addEventListener('change', (e) => { cfg.mode = e.target.value; saveCfg(); });
+        document.getElementById('mid-cross-cfg-maxCrosses')?.addEventListener('change', (e) => { cfg.maxCrosses = Math.max(1, Math.min(5, Number(e.target.value || 3))); saveCfg(); });
+        const bind = (id, key) => document.getElementById(id)?.addEventListener('change', (e) => { cfg[key] = e.target.checked; saveCfg(); });
+        bind('mid-cross-cfg-after0930', 'after0930');
+        bind('mid-cross-cfg-itm1', 'checkItm1');
+        bind('mid-cross-cfg-oppBelow', 'oppBelow');
+        bind('mid-cross-cfg-sound', 'sound');
+        bind('mid-cross-cfg-banner', 'banner');
+
+        checkMidpointSignal();
+        setInterval(checkMidpointSignal, 30000);
+    });
+})();
+</script>
+
+<!-- Volume Profile Shape Modal (D / P / b / Double Dist / Thin Trend) -->
+<div id="vp-shape-modal" class="fixed inset-0 z-[95] hidden flex items-center justify-center bg-black/75 backdrop-blur-xs p-3">
+    <div class="w-full max-w-2xl rounded-2xl border border-amber-500/40 bg-[#0d111a] text-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="px-4 py-3 bg-[#131926] border-b border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="text-base">📐</span>
+                <div>
+                    <h3 class="text-sm font-black text-white">Volume Profile Shape Radar (5m Stored Snapshots)</h3>
+                    <p id="vp-modal-subtitle" class="text-[10.5px] text-slate-400 font-mono">Loading developing profile...</p>
+                </div>
+            </div>
+            <button type="button" onclick="window.VpShapeSystem?.closeModal()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-4 space-y-3 overflow-y-auto">
+            <!-- Current Shape Summary + Levels -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span id="vp-modal-shape-badge" class="px-2 py-0.5 rounded text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">--</span>
+                        <span id="vp-modal-conf" class="text-xs font-mono font-bold text-slate-300">--%</span>
+                    </div>
+                    <p id="vp-modal-rule" class="text-xs text-slate-300 leading-relaxed">--</p>
+                    <div class="grid grid-cols-4 gap-1.5 pt-1 text-center font-mono text-[10.5px]">
+                        <div class="bg-slate-900 rounded p-1.5 border border-slate-800">
+                            <div class="text-[9px] text-slate-400">POC</div>
+                            <div id="vp-lvl-poc" class="font-bold text-amber-300">--</div>
+                        </div>
+                        <div class="bg-slate-900 rounded p-1.5 border border-slate-800">
+                            <div class="text-[9px] text-slate-400">VAH</div>
+                            <div id="vp-lvl-vah" class="font-bold text-emerald-300">--</div>
+                        </div>
+                        <div class="bg-slate-900 rounded p-1.5 border border-slate-800">
+                            <div class="text-[9px] text-slate-400">VAL</div>
+                            <div id="vp-lvl-val" class="font-bold text-rose-300">--</div>
+                        </div>
+                        <div class="bg-slate-900 rounded p-1.5 border border-slate-800">
+                            <div id="vp-lvl-inval" class="font-bold text-cyan-300 text-[10px]">--</div>
+                            <div class="text-[9px] text-slate-400">Key/Stem</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mini Profile Histogram -->
+                <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 flex flex-col">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex justify-between">
+                        <span>Developing Volume Distribution</span>
+                        <span id="vp-modal-delta" class="font-mono">Δ --</span>
+                    </div>
+                    <div id="vp-mini-histogram" class="flex-1 flex flex-col-reverse justify-center gap-0.5 max-h-40 overflow-y-auto font-mono text-[9.5px]">
+                        <div class="text-slate-500 text-center py-6">No profile bins</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls & Grade Filters -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="vp-cfg-alerts-enabled" class="accent-amber-500" />
+                        <span>Alerts ON</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer select-none text-emerald-300 font-bold" title="80%+ historical win rate">
+                        <input type="checkbox" id="vp-cfg-grade-aplus" class="accent-emerald-500" />
+                        <span>A+ (80%+)</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer select-none text-cyan-300 font-bold" title="70-79% historical win rate">
+                        <input type="checkbox" id="vp-cfg-grade-a" class="accent-cyan-500" />
+                        <span>A (70%+)</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer select-none text-slate-400" title="<70% historical win rate (D-Shape/2-Dist/Counter-VWAP)">
+                        <input type="checkbox" id="vp-cfg-grade-b" class="accent-slate-500" />
+                        <span>B (&lt;70%)</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="vp-cfg-vwap-only" class="accent-cyan-500" />
+                        <span>VWAP Aligned</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="vp-cfg-sound" class="accent-emerald-500" />
+                        <span>Continuous Alarm</span>
+                    </label>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="window.VpShapeSystem?.testAlarm()" class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-[11px] cursor-pointer">
+                        🔔 Test Alarm
+                    </button>
+                    <button type="button" onclick="window.VpShapeSystem?.refresh(true)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-[11px] cursor-pointer">
+                        ↻ Rebuild
+                    </button>
+                </div>
+            </div>
+
+            <!-- Reason-Based High-Probability Alerts -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-amber-300">🎯 Reason-Based High-Probability Alerts (Nifty Options)</span>
+                    <span id="vp-alerts-summary" class="text-[10.5px] font-mono text-slate-400">0 alerts</span>
+                </div>
+                <div id="vp-alerts-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                    <div class="text-xs text-slate-500 text-center py-4">No high-probability VP shape alerts triggered yet.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Persistent Continuous VP Shape Alarm Modal (Rings until closed) -->
+<div id="vp-shape-alarm-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md rounded-2xl border-2 border-amber-400 bg-[#0b101b] text-slate-100 p-5 shadow-2xl">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span id="vp-alarm-grade-badge" class="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">A+ TRADE</span>
+                    <span id="vp-alarm-time" class="font-mono text-xs font-bold text-slate-300">--:--</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/25 text-rose-300 animate-pulse">ALARM ACTIVE</span>
+                </div>
+                <h3 id="vp-alarm-option" class="text-xl font-black text-amber-300 mt-2 font-mono">BUY NIFTY --</h3>
+                <p id="vp-alarm-title" class="text-xs font-bold text-slate-300 mt-0.5">--</p>
+            </div>
+            <button type="button" onclick="window.VpShapeSystem?.closeAlarm()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+        </div>
+
+        <p id="vp-alarm-reason" class="my-3 text-xs text-slate-200 bg-slate-900/80 border border-slate-800 rounded-xl p-3 leading-relaxed">--</p>
+
+        <div class="grid grid-cols-4 gap-2 mb-4 text-center font-mono">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+                <div class="text-[9.5px] text-slate-400">FUT ENTRY</div>
+                <div id="vp-alarm-entry" class="text-xs font-black text-white mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-900 border border-rose-500/30 rounded-xl p-2">
+                <div class="text-[9.5px] text-rose-400">SL</div>
+                <div id="vp-alarm-sl" class="text-xs font-black text-rose-300 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-900 border border-emerald-500/30 rounded-xl p-2">
+                <div class="text-[9.5px] text-emerald-400">T1</div>
+                <div id="vp-alarm-t1" class="text-xs font-black text-emerald-300 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-900 border border-emerald-500/30 rounded-xl p-2">
+                <div class="text-[9.5px] text-emerald-400">T2</div>
+                <div id="vp-alarm-t2" class="text-xs font-black text-emerald-300 mt-0.5">--</div>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="window.VpShapeSystem?.muteAlarm()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
+                🔇 Mute Sound
+            </button>
+            <button type="button" onclick="window.VpShapeSystem?.closeAlarm()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
+                ✓ Acknowledge &amp; Stop Alarm
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const STORAGE_KEY = 'v2_vp_shape_cfg_v2';
+    const defaultCfg = { alertsEnabled: true, gradeAPlus: true, gradeA: true, gradeB: false, vwapOnly: true, sound: true };
+    let cfg = { ...defaultCfg };
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        cfg = { ...defaultCfg, ...saved };
+    } catch (_) {}
+
+    let lastPayload = null;
+    let lastUpToKey = '';
+    let alarmInterval = null;
+    const firedAlertKeys = new Set();
+
+    const SHAPE_META = {
+        P_SHAPE:     { short: 'P-SHAPE', color: 'text-emerald-300', border: 'border-emerald-500/60', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+        B_SHAPE:     { short: 'b-SHAPE', color: 'text-rose-300',    border: 'border-rose-500/60',    badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40' },
+        D_SHAPE:     { short: 'D-SHAPE', color: 'text-slate-200',   border: 'border-slate-500/60',   badge: 'bg-slate-700/60 text-slate-200 border-slate-500/40' },
+        DOUBLE_DIST: { short: '2-DIST',  color: 'text-amber-300',   border: 'border-amber-500/60',   badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+        THIN_TREND:  { short: 'THIN',    color: 'text-cyan-300',    border: 'border-cyan-500/60',    badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' },
+        FORMING:     { short: 'FORMING', color: 'text-slate-400',   border: 'border-slate-700',      badge: 'bg-slate-800 text-slate-400 border-slate-700' },
+    };
+
+    const GRADE_BADGE = {
+        'A+': 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50',
+        'A':  'bg-cyan-500/20 text-cyan-300 border-cyan-400/50',
+        'B':  'bg-slate-700/60 text-slate-300 border-slate-500/50',
+    };
+
+    function saveCfg() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+        renderUI();
+    }
+
+    function passesFilters(a) {
+        if (!a) return false;
+        const g = a.grade || 'B';
+        if (g === 'A+' && !cfg.gradeAPlus) return false;
+        if (g === 'A' && !cfg.gradeA) return false;
+        if (g === 'B' && !cfg.gradeB) return false;
+        if (cfg.vwapOnly && !(a.vwap_aligned ?? a.meta?.vwap_aligned)) return false;
+        return true;
+    }
+
+    function getActiveContext() {
+        const dateEl = document.getElementById('filter-date') || document.querySelector('input[type="date"]');
+        const date = dateEl ? dateEl.value : new Date().toISOString().slice(0, 10);
+        const isReplay = (typeof isBarReplayMode === 'boolean' && isBarReplayMode && Array.isArray(window._lastReplayArgs));
+        const upToTime = isReplay ? (window._lastReplayArgs[1] || null) : null;
+        return { date, upToTime };
+    }
+
+    function playChime() {
+        if (!cfg.sound) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(780, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1040, ctx.currentTime + 0.16);
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.30);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.30);
+        } catch (_) {}
+    }
+
+    function startContinuousAlarm(a) {
+        stopSoundLoop();
+        const modal = document.getElementById('vp-shape-alarm-modal');
+        if (!modal) return;
+        const g = a.grade || 'A';
+        const gBadge = document.getElementById('vp-alarm-grade-badge');
+        if (gBadge) {
+            gBadge.textContent = `GRADE ${g}`;
+            gBadge.className = `px-2 py-0.5 rounded-full text-xs font-black border ${GRADE_BADGE[g] || GRADE_BADGE.A}`;
+        }
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? '--'; };
+        setTxt('vp-alarm-time', a.bar_time);
+        setTxt('vp-alarm-option', `BUY NIFTY ${a.option_label || (a.alert_direction === 'BUY_CE' || a.direction === 'BUY_CE' ? 'ATM CE' : 'ATM PE')}`);
+        setTxt('vp-alarm-title', a.title || a.alert_title || '--');
+        setTxt('vp-alarm-reason', a.reason || a.alert_reason || '--');
+        setTxt('vp-alarm-entry', a.price ?? a.close ?? '--');
+        setTxt('vp-alarm-sl', a.sl_price ?? '--');
+        setTxt('vp-alarm-t1', a.t1_price ?? '--');
+        setTxt('vp-alarm-t2', a.t2_price ?? '--');
+        modal.classList.remove('hidden');
+
+        if (cfg.sound) {
+            playChime();
+            alarmInterval = setInterval(playChime, 2500);
+        }
+    }
+
+    function stopSoundLoop() {
+        if (alarmInterval) {
+            clearInterval(alarmInterval);
+            alarmInterval = null;
+        }
+    }
+
+    function renderUI() {
+        const c = lastPayload?.current || null;
+        const rawAlerts = lastPayload?.alerts || [];
+        const alerts = rawAlerts.filter(passesFilters);
+
+        const wrap = document.getElementById('vp-shape-pill-wrap');
+        const pillText = document.getElementById('vp-shape-pill-text');
+        const countBadge = document.getElementById('vp-shape-alert-count');
+        const hintText = document.getElementById('col2-vp-shape-hint-text');
+        const hintConf = document.getElementById('col2-vp-shape-conf');
+
+        if (c) {
+            const m = SHAPE_META[c.shape] || SHAPE_META.FORMING;
+            if (wrap) {
+                wrap.className = `flex items-center bg-[#1a1e29] border ${cfg.alertsEnabled ? m.border : 'border-slate-700 opacity-75'} rounded text-[10px] font-mono overflow-hidden shrink-0`;
+            }
+            if (pillText) {
+                pillText.textContent = `VP: ${m.short} ${c.confidence}%${cfg.alertsEnabled ? '' : ' (OFF)'}`;
+                pillText.className = m.color;
+            }
+            if (hintText) hintText.textContent = `📐 ${c.hint_text || m.short}`;
+            if (hintConf) hintConf.textContent = `${c.confidence}%`;
+        }
+        if (countBadge) countBadge.textContent = String(alerts.length);
+
+        if (c) {
+            const m = SHAPE_META[c.shape] || SHAPE_META.FORMING;
+            const sub = document.getElementById('vp-modal-subtitle');
+            if (sub) sub.textContent = `${lastPayload.symbol} · ${lastPayload.date} · As of ${c.bar_time} (Stored 5m Snapshot)`;
+            const badge = document.getElementById('vp-modal-shape-badge');
+            if (badge) {
+                badge.textContent = c.shape_label || m.short;
+                badge.className = `px-2 py-0.5 rounded text-xs font-black border ${m.badge}`;
+            }
+            const confEl = document.getElementById('vp-modal-conf');
+            if (confEl) confEl.textContent = `${c.confidence}% conf`;
+            const ruleEl = document.getElementById('vp-modal-rule');
+            if (ruleEl) ruleEl.textContent = c.rule_text || '--';
+
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val ?? '--'; };
+            setTxt('vp-lvl-poc', c.poc);
+            setTxt('vp-lvl-vah', c.vah);
+            setTxt('vp-lvl-val', c.val);
+            setTxt('vp-lvl-inval', c.thin_stem_level ?? (c.lvn_gap_low ? `${c.lvn_gap_low}-${c.lvn_gap_high}` : (c.target_level ?? '--')));
+            setTxt('vp-modal-delta', `Δ ${c.net_delta >= 0 ? '+' : ''}${c.net_delta}`);
+
+            const hist = document.getElementById('vp-mini-histogram');
+            if (hist && Array.isArray(c.bins) && c.bins.length) {
+                hist.innerHTML = c.bins.map(b => {
+                    const isPoc = Math.abs(b.p - c.poc) < 10;
+                    const barColor = isPoc ? 'bg-amber-400' : (b.d >= 0 ? 'bg-emerald-500/70' : 'bg-rose-500/70');
+                    return `<div class="flex items-center gap-1.5">
+                        <span class="w-12 text-right text-slate-400">${b.p}</span>
+                        <div class="flex-1 bg-slate-900 rounded-xs h-2 overflow-hidden">
+                            <div class="${barColor} h-full" style="width:${Math.max(4, b.pct)}%"></div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        const sumEl = document.getElementById('vp-alerts-summary');
+        if (sumEl) sumEl.textContent = `${alerts.length} of ${rawAlerts.length} alerts`;
+
+        const listEl = document.getElementById('vp-alerts-list');
+        if (listEl) {
+            if (!alerts.length) {
+                listEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">No VP shape alerts match the selected Grades (${[cfg.gradeAPlus?'A+':'', cfg.gradeA?'A':'', cfg.gradeB?'B':''].filter(Boolean).join(', ') || 'None'}).</div>`;
+            } else {
+                listEl.innerHTML = alerts.map(a => {
+                    const isCe = a.direction === 'BUY_CE';
+                    const cls = isCe ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-rose-500/40 bg-rose-950/20';
+                    const dirCls = isCe ? 'text-emerald-300' : 'text-rose-300';
+                    const g = a.grade || 'B';
+                    const gCls = GRADE_BADGE[g] || GRADE_BADGE.B;
+                    return `<div class="p-2.5 rounded-xl border ${cls} text-xs space-y-1">
+                        <div class="flex items-center justify-between gap-2 font-mono flex-wrap">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.2 rounded text-[10px] font-black border ${gCls}">${g}</span>
+                                <span class="font-black ${dirCls}">${a.bar_time} · ${a.title}</span>
+                                <span class="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black text-[10px]">OPT: ${a.option_label || '--'}</span>
+                            </div>
+                            <span class="text-[10.5px] text-slate-400">Entry ${a.price} | SL ${a.sl_price} | T1 ${a.t1_price}</span>
+                        </div>
+                        <div class="text-slate-200 text-[11px]">${a.reason}</div>
+                    </div>`;
+                }).join('');
+            }
+        }
+    }
+
+    async function fetchShape(force = false) {
+        const { date, upToTime } = getActiveContext();
+        const url = `/api/multi-timeframe-v2/vp-shape-signal?date=${encodeURIComponent(date)}${upToTime ? `&up_to_time=${encodeURIComponent(upToTime)}` : ''}${force ? '&force=1' : ''}`;
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!data || !data.success) return;
+            lastPayload = data;
+
+            if (cfg.alertsEnabled && data.current?.alert_triggered && !upToTime) {
+                const a = data.current;
+                const key = `${data.date}_${a.bar_time}_${a.alert_direction}`;
+                if (passesFilters(a) && !firedAlertKeys.has(key)) {
+                    firedAlertKeys.add(key);
+                    startContinuousAlarm(a);
+                }
+            }
+            renderUI();
+        } catch (_) {}
+    }
+
+    window.VpShapeSystem = {
+        toggleAlerts() { cfg.alertsEnabled = !cfg.alertsEnabled; saveCfg(); },
+        openModal() {
+            const setCb = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
+            setCb('vp-cfg-alerts-enabled', cfg.alertsEnabled);
+            setCb('vp-cfg-grade-aplus', cfg.gradeAPlus);
+            setCb('vp-cfg-grade-a', cfg.gradeA);
+            setCb('vp-cfg-grade-b', cfg.gradeB);
+            setCb('vp-cfg-vwap-only', cfg.vwapOnly);
+            setCb('vp-cfg-sound', cfg.sound);
+            renderUI();
+            document.getElementById('vp-shape-modal')?.classList.remove('hidden');
+        },
+        closeModal() { document.getElementById('vp-shape-modal')?.classList.add('hidden'); },
+        muteAlarm() { stopSoundLoop(); },
+        closeAlarm() {
+            stopSoundLoop();
+            document.getElementById('vp-shape-alarm-modal')?.classList.add('hidden');
+        },
+        testAlarm() {
+            startContinuousAlarm({
+                grade: 'A+',
+                bar_time: '10:15',
+                option_label: '25650 CE',
+                title: '[P_SHAPE] BUY_CE (98%)',
+                reason: 'P-Shape pullback holding upper head above thin stem (25610) with +8,450 delta & VWAP aligned',
+                price: 25648,
+                sl_price: 25600,
+                t1_price: 25673,
+                t2_price: 25698,
+            });
+        },
+        refresh(force = false) { fetchShape(force); },
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const bind = (id, key) => document.getElementById(id)?.addEventListener('change', (e) => { cfg[key] = e.target.checked; saveCfg(); });
+        bind('vp-cfg-alerts-enabled', 'alertsEnabled');
+        bind('vp-cfg-grade-aplus', 'gradeAPlus');
+        bind('vp-cfg-grade-a', 'gradeA');
+        bind('vp-cfg-grade-b', 'gradeB');
+        bind('vp-cfg-vwap-only', 'vwapOnly');
+        bind('vp-cfg-sound', 'sound');
+
+        fetchShape();
+        setInterval(() => fetchShape(false), 30000);
+
+        setInterval(() => {
+            const ctx = getActiveContext();
+            const k = `${ctx.date}_${ctx.upToTime || 'LIVE'}`;
+            if (k !== lastUpToKey) {
+                lastUpToKey = k;
+                fetchShape(false);
+            }
+        }, 400);
     });
 })();
 </script>
