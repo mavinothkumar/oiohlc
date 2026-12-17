@@ -182,30 +182,21 @@
             </button>
         </div>
 
-        <!-- AI Snapshot Export Section -->
-        <div class="flex items-center bg-[#1a1e29] border border-emerald-500/40 hover:border-emerald-500/70 rounded px-1.5 py-0.5 shadow-inner shrink-0 transition" title="1-Click Copy Market Structure & Order Flow Snapshot JSON for AI Prediction">
-            <button id="btn-ai-snapshot" type="button" onclick="copyAiMarketSnapshot()" title="Copy Instant Market Structure JSON Snapshot for AI Prediction" class="px-2 py-0.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition shadow-xs cursor-pointer tracking-wide">
-                <span id="btn-ai-snapshot-icon">📋</span>
-                <span id="btn-ai-snapshot-text">AI Snapshot</span>
-            </button>
-        </div>
-
         <!-- Whole Day AI Diagnosis Download Section -->
         <div class="relative flex items-center bg-[#1a1e29] border border-purple-500/50 hover:border-purple-400 rounded px-1 py-0.5 shadow-inner shrink-0 transition" title="Download Whole Day Market Data & Forensic Diagnosis for AI (ChatGPT / Claude / Gemini)">
             <button id="btn-day-ai-download" type="button" onclick="downloadWholeDayAiData('md')" title="Download Whole Day Market Autopsy (.md) for AI Analysis" class="px-2 py-0.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition shadow-xs cursor-pointer tracking-wide">
                 <span id="btn-day-ai-icon">📥</span>
                 <span id="btn-day-ai-text">Day AI Data</span>
             </button>
-            <button id="btn-day-ai-dropdown" type="button" onclick="toggleDayAiMenu(event)" title="Options: Markdown (.md), JSON (.json), Copy to Clipboard, or On-Screen Preview" class="px-1.5 py-0.5 text-purple-300 hover:text-white border-l border-purple-500/40 text-[9px] font-bold cursor-pointer">
+            <button id="btn-day-ai-dropdown" type="button" onclick="toggleDayAiMenu(event)" title="Options: AI Snapshot, Markdown (.md), JSON (.json), Copy to Clipboard, or On-Screen Preview" class="px-1.5 py-0.5 text-purple-300 hover:text-white border-l border-purple-500/40 text-[9px] font-bold cursor-pointer">
                 ▼
             </button>
         </div>
 
-        <!-- Print / Screenshot Export Section -->
-        <div class="flex items-center bg-[#1a1e29] border border-amber-500/40 hover:border-amber-500/70 rounded px-1.5 py-0.5 shadow-inner shrink-0 transition" title="Save full page screenshot (PNG) to D:\OneDrive - Buffercode\0iohlc">
-            <button id="btn-print-page" type="button" onclick="captureAndSavePageScreenshot()" title="Take full page screenshot & save to D:\OneDrive - Buffercode\0iohlc" class="px-2 py-0.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition shadow-xs cursor-pointer tracking-wide">
+        <!-- Print / Screenshot Export Icon -->
+        <div class="flex items-center bg-[#1a1e29] border border-amber-500/40 hover:border-amber-500/70 rounded px-1 py-0.5 shadow-inner shrink-0 transition" title="Save full page screenshot (PNG) to D:\OneDrive - Buffercode\0iohlc">
+            <button id="btn-print-page" type="button" onclick="captureAndSavePageScreenshot()" title="Take full page screenshot & save to D:\OneDrive - Buffercode\0iohlc" class="px-1.5 py-0.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 active:scale-95 text-white font-bold rounded text-[10px] flex items-center justify-center transition shadow-xs cursor-pointer">
                 <span id="btn-print-page-icon">📸</span>
-                <span id="btn-print-page-text">Print</span>
             </button>
         </div>
 
@@ -236,39 +227,16 @@
                 </select>
             </div>
 
-            <!-- Dynamic Font Size / Cockpit Scale Selector -->
-            <div class="flex items-center bg-[#1a1e29] border border-gray-700 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0" title="Adjust Font Size / Scale for Your Monitor">
-                <span class="text-gray-400 text-[10px] flex items-center gap-0.5 font-bold">
-                    <span class="text-amber-400 text-[10px]">A</span><span class="text-amber-300 text-[12px] font-black">A:</span>
-                </span>
-                <select id="cockpit-font-scale-select" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[11px]" title="Scale Font & Data Panels to fit your Monitor">
-                    <option value="100" class="bg-[#131722] text-white">100%</option>
-                    <option value="105" class="bg-[#131722] text-white">105%</option>
-                    <option value="110" class="bg-[#131722] text-white">110%</option>
-                    <option value="115" selected class="bg-[#131722] text-white">115%</option>
-                    <option value="120" class="bg-[#131722] text-white">120%</option>
-                    <option value="125" class="bg-[#131722] text-white">125%</option>
-                    <option value="130" class="bg-[#131722] text-white">130%</option>
-                    <option value="140" class="bg-[#131722] text-white">140%</option>
-                </select>
-            </div>
-
             <!-- Confluence & Alarm Controls -->
             <div class="flex items-center bg-[#1a1e29] border border-gray-700 rounded text-xs overflow-hidden shrink-0">
                 <button id="btn-quick-alarm" title="Click to Toggle Alarm On/Off" class="flex items-center gap-1 px-1.5 py-0.5 text-amber-400 hover:bg-amber-950/50 font-bold transition cursor-pointer">
                     <span id="alarm-bell-icon">🔔</span>
                     <span id="alarm-toolbar-label" class="text-[11px]">80%</span>
                 </button>
-                <button id="btn-open-alarm-settings" title="Configure NIFTY Breadth Extreme & 0Click.in Webhook" class="px-1 py-0.5 border-l border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
+                <button id="btn-open-alarm-settings" title="Configure NIFTY Breadth Extreme, Font Scale & 0Click.in Webhook" class="px-1 py-0.5 border-l border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
                     ⚙️
                 </button>
             </div>
-
-            <!-- 5 Quant Edge Boosters Status Pill -->
-            <button type="button" onclick="openQuantEdgeModalTab()" id="btn-quant-edge-status" title="5 Quant Edge & Accuracy Boosters • Click to Configure" class="hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-950/80 text-sky-300 border border-sky-500/40 hover:bg-sky-900 transition cursor-pointer shrink-0">
-                <span>🎯</span>
-                <span id="quant-edge-status-label">Edge 5/5</span>
-            </button>
 
             <!-- Standalone Daily OAI V2 Alarm System (Isolated) -->
             <div class="flex items-center bg-[#141a29] border border-emerald-500/40 rounded text-xs overflow-hidden shrink-0">
@@ -318,22 +286,6 @@
                     title="Configure 30-DOM Top-N Delta Alert & View Triggers"
                     class="px-1.5 py-0.5 border-l border-violet-500/40 text-violet-300 hover:text-white hover:bg-violet-900/70 transition cursor-pointer font-bold">
                     ⚙️
-                </button>
-            </div>
-
-            <!-- Standalone Volume Profile Shape Pill (D / P / b / 2-Dist / Thin) -->
-            <div class="flex items-center bg-[#1a1e29] border border-amber-500/50 rounded text-[10px] font-mono overflow-hidden shrink-0" id="vp-shape-pill-wrap">
-                <button type="button" id="btn-vp-shape-toggle" onclick="window.VpShapeSystem?.toggleAlerts()"
-                    title="Click to Toggle VP Shape High-Probability Reason Alerts ON / OFF"
-                    class="flex items-center gap-1 px-1.5 py-0.5 text-amber-200 hover:bg-amber-950/60 font-bold transition cursor-pointer">
-                    <span>📐</span>
-                    <span id="vp-shape-pill-text">VP: --</span>
-                    <span id="vp-shape-alert-count" class="px-1 rounded-full bg-amber-800/80 text-amber-100 text-[9px]">0</span>
-                </button>
-                <button type="button" id="btn-vp-shape-modal" onclick="window.VpShapeSystem?.openModal()"
-                    title="View Developing VP Shape, Mini Profile, Rules & Reason-Based Alerts"
-                    class="px-1.5 py-0.5 border-l border-amber-500/40 text-amber-300 hover:text-white hover:bg-amber-950/60 transition cursor-pointer font-bold">
-                    ℹ️
                 </button>
             </div>
 
@@ -633,6 +585,29 @@
                                     class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/40 bg-[#151924] text-sky-300 hover:bg-sky-900/60 hover:text-white transition cursor-pointer shrink-0"
                                     title="Expand Chart 1 to full screen (Press Esc to exit)">
                                     ⛶ Full
+                                </button>
+
+                                <!-- Standalone Volume Profile Shape Pill (D / P / b / 2-Dist / Thin) -->
+                                <div class="flex items-center bg-[#151924] border border-amber-500/50 rounded text-[10px] font-mono overflow-hidden shrink-0 ml-1" id="vp-shape-pill-wrap">
+                                    <button type="button" id="btn-vp-shape-toggle" onclick="window.VpShapeSystem?.toggleAlerts()"
+                                        title="Click to Toggle VP Shape High-Probability Reason Alerts ON / OFF"
+                                        class="flex items-center gap-1 px-1.5 py-0.5 text-amber-200 hover:bg-amber-950/60 font-bold transition cursor-pointer">
+                                        <span>📐</span>
+                                        <span id="vp-shape-pill-text">VP: --</span>
+                                        <span id="vp-shape-alert-count" class="px-1 rounded-full bg-amber-800/80 text-amber-100 text-[9px]">0</span>
+                                    </button>
+                                    <button type="button" id="btn-vp-shape-modal" onclick="window.VpShapeSystem?.openModal()"
+                                        title="View Developing VP Shape, Mini Profile, Rules & Reason-Based Alerts"
+                                        class="px-1.5 py-0.5 border-l border-amber-500/40 text-amber-300 hover:text-white hover:bg-amber-950/60 transition cursor-pointer font-bold">
+                                        ℹ️
+                                    </button>
+                                </div>
+
+                                <!-- Toggle: 1m Peak-Volume Micro-Line & Micro-Dots on Chart 1 -->
+                                <button type="button" id="btn-v2-micro-toggle" onclick="window.V2CandleMicroSystem?.toggle()"
+                                    title="Toggle 1-Minute Peak Volume Lines & Absorption/Exhaustion/3-Agree Micro-Dots on Chart 1"
+                                    class="ml-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#151924] border border-cyan-500/50 text-cyan-300 hover:bg-cyan-950/60 text-[10px] font-mono font-bold transition cursor-pointer shrink-0">
+                                    📌 1m Micro: ON
                                 </button>
                             </div>
                             <div class="flex items-center gap-1.5 text-[10px] shrink-0 whitespace-nowrap ml-2">
@@ -2023,11 +1998,26 @@
                     </label>
                 </div>
 
-                <!-- Global Volume Slider -->
-                <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-gray-400">Vol:</span>
-                    <input type="range" id="alarm-volume-slider" min="10" max="100" value="100" class="w-20 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
-                    <span id="alarm-vol-label" class="font-mono text-white text-[10px] w-6 text-right">100%</span>
+                <!-- Global Volume & Font Scale -->
+                <div class="flex items-center gap-3 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-amber-300 font-bold">AA Scale:</span>
+                        <select id="cockpit-font-scale-select" class="bg-[#0b0f19] border border-gray-700 rounded px-1.5 py-0.5 text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[11px]" title="Scale Font & Data Panels to fit your Monitor">
+                            <option value="100" class="bg-[#131722] text-white">100%</option>
+                            <option value="105" class="bg-[#131722] text-white">105%</option>
+                            <option value="110" class="bg-[#131722] text-white">110%</option>
+                            <option value="115" selected class="bg-[#131722] text-white">115%</option>
+                            <option value="120" class="bg-[#131722] text-white">120%</option>
+                            <option value="125" class="bg-[#131722] text-white">125%</option>
+                            <option value="130" class="bg-[#131722] text-white">130%</option>
+                            <option value="140" class="bg-[#131722] text-white">140%</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-gray-400">Vol:</span>
+                        <input type="range" id="alarm-volume-slider" min="10" max="100" value="100" class="w-20 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                        <span id="alarm-vol-label" class="font-mono text-white text-[10px] w-6 text-right">100%</span>
+                    </div>
                 </div>
             </div>
 
@@ -3709,6 +3699,9 @@
 
     <!-- Fixed Dropdown Menu for Day AI Data (Positioned dynamically via getBoundingClientRect, immune to overflow) -->
     <div id="day-ai-menu" class="hidden fixed z-[999999] bg-[#131722] border border-purple-500/70 rounded-md shadow-2xl py-1 px-1 text-[11px] font-mono min-w-[220px] backdrop-blur-md">
+        <button type="button" id="btn-ai-snapshot" onclick="copyAiMarketSnapshot(); document.getElementById('day-ai-menu')?.classList.add('hidden');" class="w-full text-left px-2.5 py-1.5 hover:bg-emerald-950/70 text-emerald-300 rounded flex items-center gap-2 cursor-pointer transition border-b border-gray-800 mb-1 pb-1.5 font-bold">
+            <span id="btn-ai-snapshot-icon">📋</span> <span id="btn-ai-snapshot-text">Copy AI Snapshot (JSON)</span>
+        </button>
         <button type="button" onclick="downloadWholeDayAiData('md')" class="w-full text-left px-2.5 py-1.5 hover:bg-purple-950/70 text-purple-200 rounded flex items-center gap-2 cursor-pointer transition">
             <span>📄</span> <span>Download Markdown (.md)</span>
         </button>
@@ -31048,8 +31041,7 @@
     }
 
     function getActiveContext() {
-        const dateEl = document.getElementById('filter-date') || document.querySelector('input[type="date"]');
-        const date = dateEl ? dateEl.value : new Date().toISOString().slice(0, 10);
+        const date = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '{{ $selectedDate }}';
         const isReplay = (typeof isBarReplayMode === 'boolean' && isBarReplayMode && Array.isArray(window._lastReplayArgs));
         const upToTime = isReplay ? (window._lastReplayArgs[1] || null) : null;
         return { date, upToTime };
@@ -31274,6 +31266,281 @@
                 fetchShape(false);
             }
         }, 400);
+    });
+})();
+</script>
+
+<script>
+(() => {
+    const MICRO_KEY = 'v2_candle_micro_enabled_v1';
+    let enabled = localStorage.getItem(MICRO_KEY) !== '0';
+    let anchorsMap = {};
+    let anchorsByTs = new Map();
+    let lastDate = '';
+    let boundChartRef = null;
+    let boundSeriesRef = null;
+    let microPrimitive = null;
+
+    class V2MicroAnchorPrimitive {
+        constructor() { this._chart = null; this._series = null; this._requestUpdate = null; }
+        attached(p) { this._chart = p.chart; this._series = p.series; this._requestUpdate = p.requestUpdate; }
+        detached() { this._chart = null; this._series = null; this._requestUpdate = null; }
+        redraw() { if (this._requestUpdate) this._requestUpdate(); }
+        updateAllViews() {}
+        paneViews() {
+            const self = this;
+            return [{
+                zOrder: () => 'top',
+                renderer: () => ({
+                    draw: (target) => {
+                        if (!enabled || !self._chart || !self._series || !anchorsByTs.size) return;
+                        target.useBitmapCoordinateSpace(({ context: ctx, horizontalPixelRatio: hpr, verticalPixelRatio: vpr }) => {
+                            const tsApi = self._chart.timeScale();
+                            anchorsByTs.forEach((a, ts) => {
+                                const xMedia = tsApi.timeToCoordinate(ts);
+                                if (xMedia === null) return;
+                                const x = Math.round(xMedia * hpr);
+
+                                // 1. 1-Minute Peak-Volume Line: Yellow = BUY, Sky Blue = SELL
+                                if (a.plot_peak_price !== null) {
+                                    const yMedia = self._series.priceToCoordinate(a.plot_peak_price);
+                                    if (yMedia !== null) {
+                                        const py = Math.round(yMedia * vpr);
+                                        const clr = a.peak_side === 'BUY' ? '#facc15' : '#38bdf8';
+                                        const halfW = Math.round(13 * hpr);
+                                        ctx.save();
+                                        if (a.peak_broken) ctx.setLineDash([4 * hpr, 3 * hpr]);
+                                        ctx.strokeStyle = 'rgba(7, 11, 20, 0.95)';
+                                        ctx.lineWidth = Math.max(4, 5 * vpr);
+                                        ctx.beginPath();
+                                        ctx.moveTo(x - halfW, py);
+                                        ctx.lineTo(x + halfW, py);
+                                        ctx.stroke();
+
+                                        ctx.strokeStyle = clr;
+                                        ctx.lineWidth = Math.max(2.5, 3 * vpr);
+                                        ctx.beginPath();
+                                        ctx.moveTo(x - halfW, py);
+                                        ctx.lineTo(x + halfW, py);
+                                        ctx.stroke();
+
+                                        ctx.setLineDash([]);
+                                        ctx.fillStyle = clr;
+                                        ctx.beginPath();
+                                        ctx.arc(x + halfW, py, 2.8 * hpr, 0, Math.PI * 2);
+                                        ctx.fill();
+                                        ctx.restore();
+                                    }
+                                }
+
+                                const hyMedia = self._series.priceToCoordinate(a.plot_high);
+                                const lyMedia = self._series.priceToCoordinate(a.plot_low);
+
+                                // 2. Absorption Ring (◎)
+                                if (a.absorption) {
+                                    const yM = a.absorption === 'TOP' ? (hyMedia !== null ? hyMedia - 9 : null) : (lyMedia !== null ? lyMedia + 9 : null);
+                                    if (yM !== null) {
+                                        ctx.save();
+                                        ctx.strokeStyle = a.absorption === 'TOP' ? '#facc15' : '#38bdf8';
+                                        ctx.lineWidth = 2 * hpr;
+                                        ctx.beginPath();
+                                        ctx.arc(x, Math.round(yM * vpr), 4.5 * hpr, 0, Math.PI * 2);
+                                        ctx.stroke();
+                                        ctx.restore();
+                                    }
+                                }
+
+                                // 3. Exhaustion Hollow Dot (○)
+                                if (a.exhaustion) {
+                                    const yM = a.exhaustion === 'TOP' ? (hyMedia !== null ? hyMedia - 15 : null) : (lyMedia !== null ? lyMedia + 15 : null);
+                                    if (yM !== null) {
+                                        ctx.save();
+                                        ctx.strokeStyle = '#fb923c';
+                                        ctx.lineWidth = 1.6 * hpr;
+                                        ctx.beginPath();
+                                        ctx.arc(x, Math.round(yM * vpr), 3.5 * hpr, 0, Math.PI * 2);
+                                        ctx.stroke();
+                                        ctx.restore();
+                                    }
+                                }
+
+                                // 4. 3/3 Triple Agree Diamond (◆)
+                                if (a.triple_agree) {
+                                    const isBull = a.triple_agree === 'BULL';
+                                    const yM = isBull ? (lyMedia !== null ? lyMedia + 11 : null) : (hyMedia !== null ? hyMedia - 11 : null);
+                                    if (yM !== null) {
+                                        const cy = Math.round(yM * vpr);
+                                        const r = 5 * hpr;
+                                        ctx.save();
+                                        ctx.fillStyle = isBull ? '#facc15' : '#38bdf8';
+                                        ctx.beginPath();
+                                        ctx.moveTo(x, cy - r);
+                                        ctx.lineTo(x + r, cy);
+                                        ctx.lineTo(x, cy + r);
+                                        ctx.lineTo(x - r, cy);
+                                        ctx.closePath();
+                                        ctx.fill();
+                                        ctx.restore();
+                                    }
+                                }
+                            });
+                        });
+                    }
+                })
+            }];
+        }
+    }
+
+    function syncBtn() {
+        const btn = document.getElementById('btn-v2-micro-toggle');
+        if (!btn) return;
+        btn.textContent = enabled ? '📌 1m Micro: ON' : '📌 1m Micro: OFF';
+        btn.className = enabled
+            ? 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1a1e29] border border-cyan-500/50 text-cyan-300 hover:bg-cyan-950/60 text-[10px] font-mono font-bold transition cursor-pointer shrink-0'
+            : 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1a1e29] border border-slate-700 text-slate-500 hover:text-slate-300 text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+    }
+
+    function ensureOverlayAndTooltip() {
+        const container = document.getElementById('w-chart-container');
+        if (!container) return null;
+        let tip = document.getElementById('wchart-micro-tooltip');
+        if (!tip || tip.parentElement !== container) {
+            if (tip) tip.remove();
+            tip = document.createElement('div');
+            tip.id = 'wchart-micro-tooltip';
+            tip.className = 'hidden rounded-lg border border-slate-700 bg-slate-950/95 px-2.5 py-1.5 text-[10.5px] font-mono text-slate-100 shadow-xl backdrop-blur-xs max-w-[260px]';
+            tip.style.cssText = 'position:absolute;pointer-events:none;z-index:30;';
+            container.appendChild(tip);
+        }
+        return { container, tip };
+    }
+
+    function drawMicroOverlay() {
+        if (typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) return;
+        if (!enabled || !Object.keys(anchorsMap).length) {
+            if (microPrimitive) microPrimitive.redraw();
+            return;
+        }
+
+        const sourceBars = (Array.isArray(window._v2EnrichedFlowBars) && window._v2EnrichedFlowBars.length)
+            ? window._v2EnrichedFlowBars
+            : (Array.isArray(window._unifiedTodayCandles) ? window._unifiedTodayCandles : []);
+        anchorsByTs = new Map();
+        const isSpotBasis = (typeof wChartBasis !== 'undefined' && wChartBasis !== 'future');
+        const todayStartTs = window._wTodayFirstTime ? Number(window._wTodayFirstTime) : 0;
+
+        sourceBars.forEach(c => {
+            const tsNum = Number(c.time);
+            if (!tsNum || (todayStartTs && tsNum < todayStartTs)) return;
+            const hhmm = c.time_str ? String(c.time_str).slice(0, 5) : new Date(tsNum * 1000).toISOString().slice(11, 16);
+            const a = anchorsMap[hhmm];
+            if (!a) return;
+            const basisOffset = isSpotBasis ? (Number(c.close) - Number(a.close || c.close)) : 0;
+            anchorsByTs.set(tsNum, {
+                ...a,
+                plot_peak_price: a.peak_price !== null ? (a.peak_price + basisOffset) : null,
+                plot_high: Number(c.high),
+                plot_low: Number(c.low),
+            });
+        });
+
+        if (microPrimitive) microPrimitive.redraw();
+    }
+
+    function handleHover(param) {
+        const els = ensureOverlayAndTooltip();
+        if (!els) return;
+        const { container, tip } = els;
+        if (!enabled || !param || !param.time || !param.point) {
+            tip.classList.add('hidden');
+            return;
+        }
+        const a = anchorsByTs.get(Number(param.time));
+        if (!a || (!a.peak_price && !a.absorption && !a.exhaustion && !a.triple_agree)) {
+            tip.classList.add('hidden');
+            return;
+        }
+
+        const lines = [];
+        if (a.peak_price !== null) {
+            const sideClr = a.peak_side === 'BUY' ? 'text-emerald-300' : 'text-rose-300';
+            const qtyK = a.peak_qty >= 1000 ? `${(a.peak_qty / 1000).toFixed(1)}k` : a.peak_qty;
+            const status = a.peak_broken ? '<span class="text-amber-300">(Broken next bar)</span>' : '<span class="text-slate-400">(Held)</span>';
+            lines.push(`<div class="${sideClr} font-bold">1m Peak (${a.peak_min}): ${a.peak_price} · ${a.peak_side} ${qtyK} ${status}</div>`);
+        }
+        if (a.triple_agree) {
+            const isBull = a.triple_agree === 'BULL';
+            lines.push(`<div class="${isBull ? 'text-emerald-300' : 'text-rose-300'} font-bold">◆ 3/3 Triple Agree (${a.triple_agree}): Absorption + 3x Stack + Delta Flip</div>`);
+        }
+        if (a.absorption) {
+            lines.push(`<div class="text-amber-300">◎ Absorption (${a.absorption}): Heavy volume stalled at ${a.absorption === 'TOP' ? 'high' : 'low'}</div>`);
+        }
+        if (a.exhaustion) {
+            lines.push(`<div class="text-orange-300">○ Exhaustion (${a.exhaustion}): Push volume shrank &lt;65%</div>`);
+        }
+
+        tip.innerHTML = `<div class="text-[9.5px] text-slate-400 border-b border-slate-800 pb-0.5 mb-1">${a.bar_time} · Δ ${a.net_delta >= 0 ? '+' : ''}${a.net_delta}</div>` + lines.join('');
+        tip.classList.remove('hidden');
+
+        const left = Math.min(container.clientWidth - 265, Math.max(8, param.point.x + 14));
+        const top = Math.max(8, Math.min(container.clientHeight - 90, param.point.y - 20));
+        tip.style.left = `${left}px`;
+        tip.style.top = `${top}px`;
+    }
+
+    function bindChartEvents() {
+        if (typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) return;
+        if (boundSeriesRef !== wCandleSeries) {
+            boundSeriesRef = wCandleSeries;
+            microPrimitive = new V2MicroAnchorPrimitive();
+            try { wCandleSeries.attachPrimitive(microPrimitive); } catch (_) {}
+        }
+        if (boundChartRef !== wChart) {
+            boundChartRef = wChart;
+            try {
+                wChart.subscribeCrosshairMove(handleHover);
+            } catch (_) {}
+        }
+        drawMicroOverlay();
+    }
+
+    async function fetchMicroAnchors() {
+        const date = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '{{ $selectedDate }}';
+        lastDate = date;
+        try {
+            const res = await fetch(`/api/multi-timeframe-v2/candle-micro-anchors?date=${encodeURIComponent(date)}`);
+            const data = await res.json();
+            if (!data || !data.success || !data.anchors) return;
+            anchorsMap = data.anchors;
+            anchorsByTs = new Map();
+            Object.values(anchorsMap).forEach(a => {
+                if (a.timestamp) anchorsByTs.set(Number(a.timestamp), a);
+            });
+            bindChartEvents();
+            drawMicroOverlay();
+        } catch (_) {}
+    }
+
+    window.V2CandleMicroSystem = {
+        toggle() {
+            enabled = !enabled;
+            localStorage.setItem(MICRO_KEY, enabled ? '1' : '0');
+            syncBtn();
+            drawMicroOverlay();
+        },
+        refresh() { fetchMicroAnchors(); },
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncBtn();
+        setTimeout(fetchMicroAnchors, 1200);
+        setInterval(fetchMicroAnchors, 30000);
+        setInterval(() => {
+            bindChartEvents();
+            drawMicroOverlay();
+            const date = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '';
+            if (date && date !== lastDate) fetchMicroAnchors();
+        }, 800);
     });
 })();
 </script>

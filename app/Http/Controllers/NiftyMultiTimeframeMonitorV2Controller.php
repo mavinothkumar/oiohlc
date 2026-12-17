@@ -1197,4 +1197,373 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             'basket_legs'           => $basketLegs,
         ]);
     }
+
+    /**
+     * Evaluate the Midpoint Cross 70/70 & Gold/Diamond Final Entry Gate:
+     * - Fetches current-week expiry mid_point from daily_trend
+     * - Tracks fresh mid_point crosses (1st..N) from 09:15 for Nearest-50 ATM & 1-step ITM
+     * - Requires opposite leg < mid_point and entry after 09:30
+     */
+    public function getMidpointCrossSignal(Request $request): JsonResponse
+    {
+        $nowKolkata = Carbon::now('Asia/Kolkata');
+        $todayStr = $nowKolkata->toDateString();
+        $date = (string) $request->query('date', $todayStr);
+        $asOfTime = $request->query('time');
+        $maxCrosses = max(1, min(5, (int) $request->query('max_crosses', 3)));
+        $checkItm1 = filter_var($request->query('check_itm1', '1'), FILTER_VALIDATE_BOOLEAN);
+
+        $mpRow = DB::table('daily_trend')
+            ->where('symbol_name', 'NIFTY')
+            ->where('trading_date', $date)
+            ->where('expiry_date', '>=', $date)
+            ->orderBy('expiry_date')
+            ->first(['expiry_date', 'mid_point']);
+
+        if (!$mpRow || (float) $mpRow->mid_point <= 0) {
+            return response()->json([
+                'success' => false,
+                'reason'  => "No daily_trend mid_point found for {$date}",
+            ]);
+        }
+
+        $expiry = (string) $mpRow->expiry_date;
+        $midPoint = (float) $mpRow->mid_point;
+
+        $table = ($date === $todayStr && Schema::hasTable('option_chains'))
+            ? 'option_chains'
+            : 'option_chains_history';
+
+        $endCap = $asOfTime
+            ? "{$date} " . (strlen((string) $asOfTime) === 5 ? "{$asOfTime}:59" : (string) $asOfTime)
+            : "{$date} 15:30:00";
+
+        $rows = DB::table($table)
+            ->where('trading_symbol', 'NIFTY')
+            ->where('expiry', $expiry)
+            ->where('captured_at', '>=', "{$date} 09:15:00")
+            ->where('captured_at', '<=', $endCap)
+            ->orderBy('captured_at')
+            ->get(['strike_price', 'option_type', 'ltp', 'underlying_spot_price', 'captured_at']);
+
+        if ($rows->isEmpty()) {
+            return response()->json([
+                'success'   => false,
+                'mid_point' => $midPoint,
+                'expiry'    => $expiry,
+                'reason'    => 'No option chain snapshots available',
+            ]);
+        }
+
+        $byTime = [];
+        foreach ($rows as $r) {
+            $t = substr((string) $r->captured_at, 11, 8);
+            $k = (int) $r->strike_price . '_' . strtoupper((string) $r->option_type);
+            $byTime[$t]['ltp'][$k] = (float) $r->ltp;
+            if (!isset($byTime[$t]['spot'])) {
+                $byTime[$t]['spot'] = (float) $r->underlying_spot_price;
+            }
+        }
+        ksort($byTime);
+        $times = array_keys($byTime);
+        $latestTime = end($times);
+
+        $crossCount = [];
+        $prevAbove = [];
+        foreach ($byTime[$times[0]]['ltp'] as $k => $ltp) {
+            $prevAbove[$k] = ($ltp >= $midPoint);
+            $crossCount[$k] = 0;
+        }
+
+        $freshAtLatest = [];
+        foreach ($times as $idx => $t) {
+            if ($idx === 0) continue;
+            $isLast = ($t === $latestTime);
+            foreach ($byTime[$t]['ltp'] as $k => $ltp) {
+                $wasAbove = $prevAbove[$k] ?? false;
+                $isAbove = ($ltp >= $midPoint);
+                if (!$wasAbove && $isAbove) {
+                    $crossCount[$k] = ($crossCount[$k] ?? 0) + 1;
+                    if ($isLast) {
+                        $freshAtLatest[$k] = $crossCount[$k];
+                    }
+                }
+                $prevAbove[$k] = $isAbove;
+            }
+        }
+
+        $spot = (float) ($byTime[$latestTime]['spot'] ?? 0);
+        $atm = (int) (round($spot / 50.0) * 50.0);
+        $after0930 = ($latestTime > '09:30:00');
+
+        $evalDir = function (bool $isBull) use ($atm, $byTime, $latestTime, $midPoint, $freshAtLatest, $crossCount, $maxCrosses, $checkItm1, $after0930): array {
+            $opt = $isBull ? 'CE' : 'PE';
+            $opp = $isBull ? 'PE' : 'CE';
+            $itmStrike = $isBull ? ($atm - 50) : ($atm + 50);
+
+            $atmKey = "{$atm}_{$opt}";
+            $atmOppKey = "{$atm}_{$opp}";
+            $itmKey = "{$itmStrike}_{$opt}";
+            $itmOppKey = "{$itmStrike}_{$opp}";
+
+            $atmLtp = $byTime[$latestTime]['ltp'][$atmKey] ?? null;
+            $atmOppLtp = $byTime[$latestTime]['ltp'][$atmOppKey] ?? null;
+            $itmLtp = $byTime[$latestTime]['ltp'][$itmKey] ?? null;
+            $itmOppLtp = $byTime[$latestTime]['ltp'][$itmOppKey] ?? null;
+
+            $atmCrossNum = $freshAtLatest[$atmKey] ?? 0;
+            $itmCrossNum = $freshAtLatest[$itmKey] ?? 0;
+
+            $atmOk = $after0930 && $atmCrossNum >= 1 && $atmCrossNum <= $maxCrosses && $atmOppLtp !== null && $atmOppLtp < $midPoint;
+            $itmOk = $checkItm1 && $after0930 && $itmCrossNum >= 1 && $itmCrossNum <= $maxCrosses && $itmOppLtp !== null && $itmOppLtp < $midPoint;
+
+            $passed = ($atmOk || $itmOk);
+            $triggerStrike = $atmOk ? $atm : ($itmOk ? $itmStrike : $atm);
+            $triggerCrossNo = $atmOk ? $atmCrossNum : ($itmOk ? $itmCrossNum : ($crossCount[$atmKey] ?? 0));
+            $triggerOppLtp = $atmOk ? $atmOppLtp : ($itmOk ? $itmOppLtp : $atmOppLtp);
+
+            $reason = $passed
+                ? "{$triggerStrike} {$opt} Crossed Midpoint ₹{$midPoint} (Cross #{$triggerCrossNo}) while {$opp} ₹{$triggerOppLtp} < Midpoint"
+                : (!$after0930
+                    ? "Waiting for > 09:30 IST"
+                    : "No fresh 1–{$maxCrosses} cross with {$opp} < ₹{$midPoint} (ATM {$opt}=" . ($atmLtp ?? '—') . ", {$opp}=" . ($atmOppLtp ?? '—') . ")");
+
+            return [
+                'passed'          => $passed,
+                'buy_strike'      => $atm,
+                'buy_opt'         => $opt,
+                'buy_ltp'         => $atmLtp,
+                'opp_ltp'         => $atmOppLtp,
+                'trigger_strike'  => $triggerStrike,
+                'cross_number'    => $triggerCrossNo,
+                'total_crosses'   => $crossCount[$atmKey] ?? 0,
+                'itm1_strike'     => $itmStrike,
+                'itm1_ltp'        => $itmLtp,
+                'itm1_crosses'    => $crossCount[$itmKey] ?? 0,
+                'reason'          => $reason,
+            ];
+        };
+
+        return response()->json([
+            'success'    => true,
+            'date'       => $date,
+            'expiry'     => $expiry,
+            'time'       => substr($latestTime, 0, 5),
+            'after_0930' => $after0930,
+            'spot'       => round($spot, 2),
+            'atm'        => $atm,
+            'mid_point'  => round($midPoint, 2),
+            'bull'       => $evalDir(true),
+            'bear'       => $evalDir(false),
+        ]);
+    }
+
+    /**
+     * Developing Volume Profile Shape (D, P, b, Double Distribution, Thin Trend)
+     * with stored 5m snapshots for instant backward/forward replay.
+     */
+    public function getVpShapeSignal(Request $request): JsonResponse
+    {
+        $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        $upToTime = $request->input('up_to_time');
+        $force = $request->boolean('force', false);
+
+        $service = app(\App\Services\OrderFlow\VolumeProfileShapeService::class);
+
+        return response()->json($service->getTimelineForDate($symbol, $date, $upToTime, $force));
+    }
+
+    /**
+     * Per-5m-candle 1-minute Peak Volume Anchor (e.g. 10:07 @ 25,640) +
+     * Minimalist Micro-Dots (3/3 Triple Agree, Absorption, Exhaustion) for Chart 1.
+     */
+    public function getCandleMicroAnchors(Request $request): JsonResponse
+    {
+        $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+
+        $candles = \App\Services\FuturesCandleService::loadCandlesForDate($symbol, $date, 5);
+        if (empty($candles)) {
+            return response()->json(['success' => false, 'anchors' => []]);
+        }
+
+        $ticks = \App\Models\OrderFlowTradedVolume::where('trade_date', $date)
+            ->where('symbol', $symbol)
+            ->where('quantity', '<=', 3000)
+            ->orderBy('trade_time')
+            ->get(['trade_time', 'side', 'price', 'quantity']);
+
+        // Bucket ticks by 5m -> 1m -> 5-pt price, and 5m -> footprint
+        $by5m1mPrice = [];
+        $fpBy5m = [];
+        $deltaBy5m = [];
+        $volBy5m = [];
+
+        foreach ($ticks as $t) {
+            $tt = substr((string) $t->trade_time, 0, 5);
+            $parts = explode(':', $tt);
+            if (count($parts) < 2) {
+                continue;
+            }
+            $mins = ((int) $parts[0] * 60) + (int) $parts[1];
+            $bMins = (int) (floor($mins / 5) * 5);
+            $bStr = sprintf('%02d:%02d', intdiv($bMins, 60), $bMins % 60);
+            $pBin = (int) (round(((float) $t->price) / 5) * 5);
+            $qty = (int) $t->quantity;
+            $isAsk = strtoupper((string) $t->side) === 'ASK';
+
+            if (! isset($by5m1mPrice[$bStr][$tt][$pBin])) {
+                $by5m1mPrice[$bStr][$tt][$pBin] = ['ask' => 0, 'bid' => 0, 'tot' => 0];
+            }
+            $by5m1mPrice[$bStr][$tt][$pBin][$isAsk ? 'ask' : 'bid'] += $qty;
+            $by5m1mPrice[$bStr][$tt][$pBin]['tot'] += $qty;
+
+            if (! isset($fpBy5m[$bStr][$pBin])) {
+                $fpBy5m[$bStr][$pBin] = ['ask' => 0, 'bid' => 0];
+            }
+            $fpBy5m[$bStr][$pBin][$isAsk ? 'ask' : 'bid'] += $qty;
+
+            $deltaBy5m[$bStr] = ($deltaBy5m[$bStr] ?? 0) + ($isAsk ? $qty : -$qty);
+            $volBy5m[$bStr] = ($volBy5m[$bStr] ?? 0) + $qty;
+        }
+
+        $avg5mVol = ! empty($volBy5m) ? (array_sum($volBy5m) / count($volBy5m)) : 1000;
+        $anchors = [];
+
+        foreach ($candles as $idx => $bar) {
+            $bt = $bar['time_str'];
+            $open = (float) $bar['open'];
+            $high = (float) $bar['high'];
+            $low = (float) $bar['low'];
+            $close = (float) $bar['close'];
+            $nextBar = $candles[$idx + 1] ?? null;
+            $prevBar = $idx > 0 ? $candles[$idx - 1] : null;
+
+            // 1. Find biggest 1-minute + price inside this 5m candle
+            $peakMin = null;
+            $peakPrice = null;
+            $peakQty = 0;
+            $peakAsk = 0;
+            $peakBid = 0;
+            if (! empty($by5m1mPrice[$bt])) {
+                foreach ($by5m1mPrice[$bt] as $mStr => $priceMap) {
+                    foreach ($priceMap as $p => $stats) {
+                        if ($stats['tot'] > $peakQty) {
+                            $peakQty = $stats['tot'];
+                            $peakMin = $mStr;
+                            $peakPrice = (float) $p;
+                            $peakAsk = $stats['ask'];
+                            $peakBid = $stats['bid'];
+                        }
+                    }
+                }
+            }
+
+            $peakSide = $peakAsk >= $peakBid ? 'BUY' : 'SELL';
+            $peakBroken = false;
+            if ($peakPrice !== null && $nextBar) {
+                $peakBroken = ($peakSide === 'BUY')
+                    ? ((float) $nextBar['close'] < $peakPrice)
+                    : ((float) $nextBar['close'] > $peakPrice);
+            }
+
+            // 2. Absorption (heavy 30-DOM volume stalled at extreme)
+            $barTickVol = $volBy5m[$bt] ?? 0;
+            $upperWick = $high - max($open, $close);
+            $lowerWick = min($open, $close) - $low;
+            $absorption = null;
+            if ($barTickVol >= $avg5mVol * 1.15) {
+                if ($upperWick >= 5 && ($deltaBy5m[$bt] ?? 0) > 0 && $close <= $open) {
+                    $absorption = 'TOP';
+                } elseif ($lowerWick >= 5 && ($deltaBy5m[$bt] ?? 0) < 0 && $close >= $open) {
+                    $absorption = 'BOT';
+                }
+            }
+
+            // 3. Exhaustion (equal/higher high or lower low with shrinking volume < 65% of prior bar)
+            $exhaustion = null;
+            if ($prevBar) {
+                $prevVol = $volBy5m[$prevBar['time_str']] ?? 0;
+                if ($prevVol >= $avg5mVol * 0.7 && $barTickVol > 0 && $barTickVol < $prevVol * 0.65) {
+                    if ($high >= (float) $prevBar['high'] - 3 && $close > $open) {
+                        $exhaustion = 'TOP';
+                    } elseif ($low <= (float) $prevBar['low'] + 3 && $close < $open) {
+                        $exhaustion = 'BOT';
+                    }
+                }
+            }
+
+            // 4. 3/3 Triple Agree (Prev bar absorption + >=3 diagonal stacked imbalances + Delta flip)
+            $tripleAgree = null;
+            $fp = $fpBy5m[$bt] ?? [];
+            if ($prevBar && count($fp) >= 4) {
+                ksort($fp);
+                $prices = array_keys($fp);
+                $bullStack = 0;
+                $maxBullStack = 0;
+                $bearStack = 0;
+                $maxBearStack = 0;
+                for ($k = 1; $k < count($prices); $k++) {
+                    $pL = $prices[$k - 1];
+                    $pH = $prices[$k];
+                    if (($pH - $pL) > 10) {
+                        $bullStack = 0;
+                        $bearStack = 0;
+                        continue;
+                    }
+                    $askAbove = $fp[$pH]['ask'];
+                    $bidBelow = $fp[$pL]['bid'];
+                    if ($askAbove >= 100 && $askAbove >= max(50, $bidBelow * 2.5)) {
+                        $bullStack++;
+                        $maxBullStack = max($maxBullStack, $bullStack);
+                    } else {
+                        $bullStack = 0;
+                    }
+                    if ($bidBelow >= 100 && $bidBelow >= max(50, $askAbove * 2.5)) {
+                        $bearStack++;
+                        $maxBearStack = max($maxBearStack, $bearStack);
+                    } else {
+                        $bearStack = 0;
+                    }
+                }
+
+                $prevD = $deltaBy5m[$prevBar['time_str']] ?? 0;
+                $curD = $deltaBy5m[$bt] ?? 0;
+                $pRange = max(1.0, (float) $prevBar['high'] - (float) $prevBar['low']);
+                $bullAbsPrev = ($prevD <= -1000 && ((float) $prevBar['close'] - (float) $prevBar['low']) >= $pRange * 0.35);
+                $bearAbsPrev = ($prevD >= 1000 && ((float) $prevBar['high'] - (float) $prevBar['close']) >= $pRange * 0.35);
+
+                if ($bullAbsPrev && $maxBullStack >= 3 && $curD > 0 && $close > $open) {
+                    $tripleAgree = 'BULL';
+                } elseif ($bearAbsPrev && $maxBearStack >= 3 && $curD < 0 && $close < $open) {
+                    $tripleAgree = 'BEAR';
+                }
+            }
+
+            $anchors[$bt] = [
+                'bar_time'     => $bt,
+                'timestamp'    => $bar['timestamp'] ?? null,
+                'high'         => $high,
+                'low'          => $low,
+                'close'        => $close,
+                'peak_min'     => $peakMin,
+                'peak_price'   => $peakPrice,
+                'peak_side'    => $peakSide,
+                'peak_qty'     => $peakQty,
+                'peak_broken'  => $peakBroken,
+                'net_delta'    => $deltaBy5m[$bt] ?? 0,
+                'absorption'   => $absorption,
+                'exhaustion'   => $exhaustion,
+                'triple_agree' => $tripleAgree,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'date'    => $date,
+            'symbol'  => $symbol,
+            'anchors' => $anchors,
+        ]);
+    }
 }

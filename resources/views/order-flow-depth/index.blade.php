@@ -271,7 +271,11 @@
                     {{-- DOM Header with Target & Dynamic Legend (Single Strict Line) --}}
                 <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-800 text-xs overflow-x-auto overflow-y-hidden whitespace-nowrap gap-1.5 no-scrollbar">
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <span class="font-black text-white text-xs sm:text-sm whitespace-nowrap">🌊 30-Level</span>
+                        <span id="dom-depth-title" class="font-black text-white text-xs sm:text-sm whitespace-nowrap">🌊 30-Level</span>
+                        <div class="inline-flex items-center bg-slate-950 p-0.5 rounded border border-slate-700/80 text-[9.5px] font-black">
+                            <button type="button" id="btn-depth-30d" onclick="setDepthStreamMode('full_d30')" class="px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 transition" title="Upstox 30-Level Depth (full_d30)">30D</button>
+                            <button type="button" id="btn-depth-5d" onclick="setDepthStreamMode('full')" class="px-1.5 py-0.2 rounded text-slate-400 hover:text-white transition" title="Upstox 5-Level Depth (full)">5D</button>
+                        </div>
                         <span id="dom-contract-name" class="text-[10px] font-bold text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/30 truncate max-w-[130px]" title="Streaming Target Contract">
                             Loading...
                         </span>
@@ -286,6 +290,9 @@
                         </span>
                         <span id="dom-header-poc" class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400 font-mono font-black text-[9.5px] whitespace-nowrap shadow-xs" title="Order Book Point of Control (Highest Limit Volume)">
                             👑 POC: --
+                        </span>
+                        <span id="dom-header-vpshape" onclick="document.getElementById('depth-vp-shape-strip')?.scrollIntoView({behavior:'smooth', block:'nearest'})" class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono font-black text-[9.5px] whitespace-nowrap shadow-xs cursor-pointer" title="Developing Volume Profile Shape (D / P / b / 2-Dist / Thin)">
+                            📐 VP: --
                         </span>
                     </div>
                 </div>
@@ -556,6 +563,23 @@
                 </div>
             </div>
 
+            {{-- Compact VP Shape Context & Reason-Only Alert Strip --}}
+            <div id="depth-vp-shape-strip" class="bg-slate-900/90 border border-amber-500/30 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="depth-vp-shape-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black text-[10px] shrink-0">📐 --</span>
+                    <span id="depth-wall-setup-badge" class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-400 font-bold text-[10px] shrink-0" title="Strict Heatmap Wall Setup: Entry #4 (Pulled Wall + Big Sweep Retest) & Entry #2 (Iceberg + Quiet Pullback)">🧱 Wall: Monitoring</span>
+                    <span id="depth-vp-shape-hint" class="text-slate-200 truncate">Loading developing Volume Profile shape...</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                    <span id="depth-vp-shape-alert" class="text-[10px] text-slate-400 truncate max-w-[380px]">No A+/A alert yet</span>
+                    <div class="flex items-center gap-1.5 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-[10px]">
+                        <label class="flex items-center gap-1 text-emerald-300 font-bold cursor-pointer select-none"><input type="checkbox" id="depth-vp-g-aplus" class="accent-emerald-500" />A+</label>
+                        <label class="flex items-center gap-1 text-cyan-300 font-bold cursor-pointer select-none"><input type="checkbox" id="depth-vp-g-a" class="accent-cyan-500" />A</label>
+                        <label class="flex items-center gap-1 text-slate-400 cursor-pointer select-none"><input type="checkbox" id="depth-vp-g-b" class="accent-slate-500" />B</label>
+                    </div>
+                </div>
+            </div>
+
             {{-- 2. 5-MIN AGGRESSIVE VOLUME & DELTA COCKPIT --}}
             <div id="flow-5m-cockpit-card" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-indigo-900/50 rounded-xl p-2 shadow-xl space-y-1.5 relative transition-all duration-200">
                 {{-- Single-Row Header: Title + Live Pills + Modes + Legend & Settings Popovers --}}
@@ -592,6 +616,16 @@
                             <button type="button" id="btn-v5m-scroll" onclick="setV5mBarMode('scroll')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-sky-600 text-white shadow-xs" title="Horizontal Scroll Mode">↔ Scroll</button>
                             <button type="button" id="btn-v5m-fit" onclick="setV5mBarMode('fit')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-slate-400 hover:text-white" title="Fit Mode">↕ Fit</button>
                         </div>
+
+                        {{-- Toggle: Absorption Wall / Exhaustion / Big-Trade Bubbles Overlay --}}
+                        <button type="button" id="btn-v5m-absexh-toggle" onclick="toggleV5mAbsExh()" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 text-[9px] font-black transition cursor-pointer" title="Toggle Big-Trade Bubbles, Absorption Wall & Exhaustion Overlay ON/OFF">
+                            🧱 Abs/Exh: ON
+                        </button>
+
+                        {{-- Toggle: Continuous CVD Line Overlay --}}
+                        <button type="button" id="btn-v5m-cvdline-toggle" onclick="toggleV5mCvdLine()" class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 hover:bg-sky-500/30 text-[9px] font-black transition cursor-pointer" title="Toggle Continuous Cumulative Volume Delta (CVD) Line Overlay ON/OFF">
+                            📈 CVD Line: ON
+                        </button>
 
                         {{-- Compact Color Legend Popover (Hover or Click) --}}
                         <div id="v5m-legend-popover-wrap" class="relative group">
@@ -3850,6 +3884,9 @@
         activeInstrumentType: 'FUT',
         activeStrike: 0,
         feedMode: 'live',
+        depthMode: 'full_d30',
+        _staleDepthTicks: 0,
+        _autoSwitchedTo5D: false,
         ws: null,
         wsUrl: null,
         protobufRoot: null,
@@ -6019,22 +6056,81 @@
         }
     }
 
-    // ── 6. SUBSCRIBE IN "full_d30" MODE ──
+    // ── 6. SUBSCRIBE IN "full_d30" OR "full" (5D) MODE ──
+    function updateDepthModeToggleUI(isAuto = false) {
+        const btn30 = document.getElementById('btn-depth-30d');
+        const btn5 = document.getElementById('btn-depth-5d');
+        const titleEl = document.getElementById('dom-depth-title');
+        const is30 = (state.depthMode === 'full_d30');
+
+        if (btn30) {
+            btn30.className = is30
+                ? 'px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 transition'
+                : 'px-1.5 py-0.2 rounded text-slate-400 hover:text-white transition';
+        }
+        if (btn5) {
+            btn5.className = !is30
+                ? 'px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-300 border border-amber-500/50 transition'
+                : 'px-1.5 py-0.2 rounded text-slate-400 hover:text-white transition';
+        }
+        if (titleEl) {
+            titleEl.textContent = is30 ? '🌊 30-Level' : (isAuto ? '🌊 5-Level (Auto)' : '🌊 5-Level');
+        }
+    }
+
+    window.setDepthStreamMode = function(mode, isAuto = false) {
+        if (mode !== 'full_d30' && mode !== 'full') return;
+        state.depthMode = mode;
+        state._staleDepthTicks = 0;
+        if (!isAuto) {
+            state._autoSwitchedTo5D = false;
+        }
+        // Clear any stale depth levels from the previous mode
+        state.depthData.bids = [];
+        state.depthData.asks = [];
+        updateDepthModeToggleUI(isAuto);
+
+        if (state.ws && state.ws.readyState === WebSocket.OPEN && state.activeInstrumentKey) {
+            const changeMsg = {
+                guid: "mode_" + Date.now(),
+                method: "change_mode",
+                data: {
+                    mode: state.depthMode,
+                    instrumentKeys: [state.activeInstrumentKey]
+                }
+            };
+            state.ws.send(new TextEncoder().encode(JSON.stringify(changeMsg)));
+            console.log(`🔄 Switched depth stream for ${state.activeInstrumentKey} to ${state.depthMode}${isAuto ? ' (auto-fallback from stale full_d30)' : ''}`);
+        }
+    };
+
     function subscribeActiveTarget() {
         if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
         if (!state.activeInstrumentKey) return;
 
+        state._staleDepthTicks = 0;
         const subMsg = {
             guid: "d30_sub_" + Date.now(),
             method: "sub",
             data: {
-                mode: "full_d30",
-                instrumentKeys: [state.activeInstrumentKey, state.indexKey]
+                mode: state.depthMode,
+                instrumentKeys: [state.activeInstrumentKey]
             }
         };
-
         state.ws.send(new TextEncoder().encode(JSON.stringify(subMsg)));
-        console.log(`📡 Subscribed to 30-depth stream for ${state.activeInstrumentKey} (mode: full_d30)`);
+
+        if (state.indexKey && state.indexKey !== state.activeInstrumentKey) {
+            const idxMsg = {
+                guid: "idx_ltpc_" + Date.now(),
+                method: "sub",
+                data: {
+                    mode: "ltpc",
+                    instrumentKeys: [state.indexKey]
+                }
+            };
+            state.ws.send(new TextEncoder().encode(JSON.stringify(idxMsg)));
+        }
+        console.log(`📡 Subscribed to depth stream for ${state.activeInstrumentKey} (mode: ${state.depthMode})`);
     }
 
     // ── 7. PROTOBUF DECODER ──
@@ -6060,6 +6156,24 @@
 
                 if (obj.feeds[state.activeInstrumentKey]) {
                     const targetFeed = obj.feeds[state.activeInstrumentKey];
+                    const rawQuotes = targetFeed.fullFeed?.marketFF?.marketLevel?.bidAskQuote || [];
+                    const ltpVal = parseFloat(targetFeed.fullFeed?.marketFF?.ltpc?.ltp ?? targetFeed.ltpc?.ltp ?? 0);
+                    const topBidP = parseFloat(rawQuotes[0]?.bidP ?? 0);
+
+                    // Auto-fallback to 5D ("full") if Upstox full_d30 sends a frozen book >50 pts away from LTP
+                    if (state.depthMode === 'full_d30' && ltpVal > 0 && topBidP > 0) {
+                        if (Math.abs(topBidP - ltpVal) > 50) {
+                            state._staleDepthTicks++;
+                            if (state._staleDepthTicks >= 3 && !state._autoSwitchedTo5D) {
+                                state._autoSwitchedTo5D = true;
+                                console.warn(`⚠️ Upstox full_d30 book (${topBidP}) is >50 pts from LTP (${ltpVal}). Auto-switching to 5D (full) mode.`);
+                                window.setDepthStreamMode('full', true);
+                            }
+                        } else {
+                            state._staleDepthTicks = 0;
+                        }
+                    }
+
                     parseMarketFeed(targetFeed);
                 }
             }
@@ -6079,21 +6193,48 @@
         const tbq = mff.tbq ? parseFloat(mff.tbq) : state.depthData.tbq;
         const tsq = mff.tsq ? parseFloat(mff.tsq) : state.depthData.tsq;
 
-        const quotes = mff.marketLevel?.bidAskQuote || [];
-        const bids = [];
-        const asks = [];
+        const quotes = mff.marketLevel?.bidAskQuote;
+        let bids = state.depthData.bids || [];
+        let asks = state.depthData.asks || [];
 
-        quotes.forEach(q => {
-            if (q.bidP && q.bidP > 0) {
-                bids.push({ price: parseFloat(q.bidP), qty: parseInt(q.bidQ || 0), orders: 1 });
-            }
-            if (q.askP && q.askP > 0) {
-                asks.push({ price: parseFloat(q.askP), qty: parseInt(q.askQ || 0), orders: 1 });
-            }
-        });
+        if (Array.isArray(quotes) && quotes.length > 0) {
+            const nextBids = [];
+            const nextAsks = [];
 
-        bids.sort((a, b) => b.price - a.price);
-        asks.sort((a, b) => a.price - b.price);
+            quotes.forEach(q => {
+                if (q.bidP && q.bidP > 0) {
+                    nextBids.push({ price: parseFloat(q.bidP), qty: parseInt(q.bidQ || 0), orders: 1 });
+                }
+                if (q.askP && q.askP > 0) {
+                    nextAsks.push({ price: parseFloat(q.askP), qty: parseInt(q.askQ || 0), orders: 1 });
+                }
+            });
+
+            if (nextBids.length > 0) {
+                nextBids.sort((a, b) => b.price - a.price);
+                if (state.depthMode === 'full_d30' && nextBids.length < 15 && bids.length > nextBids.length) {
+                    const minNewBid = nextBids[nextBids.length - 1].price;
+                    const bestAskPrice = nextAsks.length > 0
+                        ? Math.min(...nextAsks.map(a => a.price))
+                        : (asks[0]?.price || Infinity);
+                    const deeperBids = bids.filter(b => b.price < minNewBid - 0.001 && b.price < bestAskPrice && (!ltp || Math.abs(b.price - ltp) <= 50));
+                    bids = [...nextBids, ...deeperBids].slice(0, 30);
+                } else {
+                    bids = nextBids.slice(0, 30);
+                }
+            }
+            if (nextAsks.length > 0) {
+                nextAsks.sort((a, b) => a.price - b.price);
+                if (state.depthMode === 'full_d30' && nextAsks.length < 15 && asks.length > nextAsks.length) {
+                    const maxNewAsk = nextAsks[nextAsks.length - 1].price;
+                    const bestBidPrice = bids[0]?.price || 0;
+                    const deeperAsks = asks.filter(a => a.price > maxNewAsk + 0.001 && a.price > bestBidPrice && (!ltp || Math.abs(a.price - ltp) <= 50));
+                    asks = [...nextAsks, ...deeperAsks].slice(0, 30);
+                } else {
+                    asks = nextAsks.slice(0, 30);
+                }
+            }
+        }
 
         applyNewDepthState(bids, asks, ltp, atp, vtt, tbq, tsq);
     }
@@ -7307,14 +7448,16 @@
             }
         }
 
-        // Micro-Price Directional Vector Pull Arrow
+        // Micro-Price Directional Vector Pull Arrow (avoid animate-pulse so rapid ticks don't strobe)
         if (bannerMicroVector) {
-            if (drift > 0.10) {
-                bannerMicroVector.innerHTML = `<span class="inline-flex items-center gap-1 text-[10px] font-black text-emerald-300 animate-pulse"><span>▲ PULLING UP</span> <span class="font-mono">(+${drift.toFixed(2)} pts)</span></span>`;
-            } else if (drift < -0.10) {
-                bannerMicroVector.innerHTML = `<span class="inline-flex items-center gap-1 text-[10px] font-black text-rose-300 animate-pulse"><span>▼ PULLING DOWN</span> <span class="font-mono">(${drift.toFixed(2)} pts)</span></span>`;
-            } else {
-                bannerMicroVector.innerHTML = `<span class="text-[10px] font-bold text-slate-400">➔ BALANCED (±0.00)</span>`;
+            const nextVectorHtml = drift > 0.10
+                ? `<span class="inline-flex items-center gap-1 text-[10px] font-black text-emerald-300"><span>▲ PULLING UP</span> <span class="font-mono">(+${drift.toFixed(2)} pts)</span></span>`
+                : (drift < -0.10
+                    ? `<span class="inline-flex items-center gap-1 text-[10px] font-black text-rose-300"><span>▼ PULLING DOWN</span> <span class="font-mono">(${drift.toFixed(2)} pts)</span></span>`
+                    : `<span class="text-[10px] font-bold text-slate-400">➔ BALANCED (±0.00)</span>`);
+            if (bannerMicroVector._lastHtml !== nextVectorHtml) {
+                bannerMicroVector.innerHTML = nextVectorHtml;
+                bannerMicroVector._lastHtml = nextVectorHtml;
             }
         }
 
@@ -7382,8 +7525,112 @@
             1000
         );
 
-        let html = '';
         const levels = Math.max(bids.length, asks.length, 30);
+
+        // Build persistent DOM row & LTP divider nodes once to eliminate innerHTML teardown flicker
+        if (!container._domRows || container._domLevelCount !== levels) {
+            const frag = document.createDocumentFragment();
+            const rows = [];
+
+            for (let idx = 0; idx < levels; idx++) {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'grid grid-cols-12 gap-1 items-center py-0.5 px-1.5 rounded text-[11px] relative min-h-[24px] whitespace-nowrap';
+
+                const orderBidEl = document.createElement('div');
+                orderBidEl.className = 'col-span-2 text-left text-[11px] overflow-hidden whitespace-nowrap';
+
+                const bidQtyWrapEl = document.createElement('div');
+                bidQtyWrapEl.className = 'col-span-2 text-right relative pr-1.5 text-xs overflow-hidden whitespace-nowrap';
+                const bidFillEl = document.createElement('div');
+                bidFillEl.className = 'absolute right-0 top-0 bottom-0 bg-emerald-500/20 rounded-l';
+                const bidQtyEl = document.createElement('span');
+                bidQtyEl.className = 'relative z-10';
+                bidQtyWrapEl.appendChild(bidFillEl);
+                bidQtyWrapEl.appendChild(bidQtyEl);
+
+                const bidPriceEl = document.createElement('div');
+                bidPriceEl.className = 'col-span-2 text-right font-mono font-black text-emerald-400 text-sm sm:text-[15px] leading-tight whitespace-nowrap';
+
+                const askPriceEl = document.createElement('div');
+                askPriceEl.className = 'col-span-2 text-left font-mono font-black text-rose-400 text-sm sm:text-[15px] leading-tight pl-1.5 whitespace-nowrap';
+
+                const askQtyWrapEl = document.createElement('div');
+                askQtyWrapEl.className = 'col-span-2 text-left relative pl-1.5 text-xs overflow-hidden whitespace-nowrap';
+                const askFillEl = document.createElement('div');
+                askFillEl.className = 'absolute left-0 top-0 bottom-0 bg-rose-500/20 rounded-r';
+                const askQtyEl = document.createElement('span');
+                askQtyEl.className = 'relative z-10';
+                askQtyWrapEl.appendChild(askFillEl);
+                askQtyWrapEl.appendChild(askQtyEl);
+
+                const orderAskEl = document.createElement('div');
+                orderAskEl.className = 'col-span-2 text-right text-[11px] overflow-hidden whitespace-nowrap';
+
+                rowEl.appendChild(orderBidEl);
+                rowEl.appendChild(bidQtyWrapEl);
+                rowEl.appendChild(bidPriceEl);
+                rowEl.appendChild(askPriceEl);
+                rowEl.appendChild(askQtyWrapEl);
+                rowEl.appendChild(orderAskEl);
+                frag.appendChild(rowEl);
+
+                rows.push({
+                    el: rowEl,
+                    orderBidEl,
+                    bidQtyWrapEl,
+                    bidFillEl,
+                    bidQtyEl,
+                    bidPriceEl,
+                    askPriceEl,
+                    askQtyWrapEl,
+                    askFillEl,
+                    askQtyEl,
+                    orderAskEl,
+                    cache: {}
+                });
+
+                if (idx === 0) {
+                    const divEl = document.createElement('div');
+                    divEl.className = 'my-0.5 py-1.5 px-2.5 rounded bg-amber-500/15 border-y border-amber-400/60 flex items-center justify-between gap-2 text-[11px] font-black text-amber-300 shadow-sm whitespace-nowrap overflow-hidden hidden';
+                    divEl.innerHTML = `
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+                            <span class="text-[10px] sm:text-[11px] tracking-wide truncate">◄ CURRENT LTP:</span>
+                            <span data-dom-ltp class="text-white bg-slate-900 px-2 py-0.5 rounded font-mono text-sm sm:text-base font-black border border-amber-400/50 shrink-0">₹--</span>
+                        </div>
+                        <div class="flex items-center gap-2.5 text-[10px] sm:text-[11px] text-slate-300 font-mono shrink-0">
+                            <span class="flex items-baseline gap-1">
+                                <span class="text-slate-400 font-sans text-[10px] font-bold">Spread:</span>
+                                <strong data-dom-spread class="text-white text-xs sm:text-sm font-black">0.00</strong>
+                                <span class="text-[9px] text-slate-400">pts</span>
+                            </span>
+                            <span class="text-slate-600">|</span>
+                            <span data-dom-pull-wrap class="flex items-baseline gap-1 text-slate-400 font-bold">
+                                <span class="font-sans text-[10px] opacity-85">Pull:</span>
+                                <strong data-dom-pull-val class="text-xs sm:text-sm font-black">0.00</strong>
+                                <span class="text-[9px] opacity-80">pts</span>
+                                <span data-dom-pull-icon class="text-xs font-black">⏸️</span>
+                            </span>
+                        </div>
+                    `;
+                    frag.appendChild(divEl);
+                    container._ltpDivider = {
+                        el: divEl,
+                        ltpEl: divEl.querySelector('[data-dom-ltp]'),
+                        spreadEl: divEl.querySelector('[data-dom-spread]'),
+                        pullWrapEl: divEl.querySelector('[data-dom-pull-wrap]'),
+                        pullValEl: divEl.querySelector('[data-dom-pull-val]'),
+                        pullIconEl: divEl.querySelector('[data-dom-pull-icon]'),
+                        cache: {}
+                    };
+                }
+            }
+
+            container.textContent = '';
+            container.appendChild(frag);
+            container._domRows = rows;
+            container._domLevelCount = levels;
+        }
 
         let totalBidSum = 0;
         let totalAskSum = 0;
@@ -7426,8 +7673,8 @@
             // 4. LTP Row Check
             const isNearLtp = (b && Math.abs(b.price - ltp) < 0.05) || (a && Math.abs(a.price - ltp) < 0.05);
 
-            // Dynamic Row Classes
-            let rowClasses = "grid grid-cols-12 gap-1 items-center py-0.5 px-1.5 rounded transition text-[11px] relative ";
+            // Dynamic Row Classes (no CSS transition to prevent mid-fade flicker on live ticks)
+            let rowClasses = "grid grid-cols-12 gap-1 items-center py-0.5 px-1.5 rounded text-[11px] relative min-h-[24px] whitespace-nowrap ";
             if (isNearLtp) {
                 rowClasses += "bg-amber-500/20 ring-1 ring-amber-400 font-bold ";
             } else if (isVpocRow) {
@@ -7459,30 +7706,15 @@
                 askFillClass = 'bg-gradient-to-r from-rose-500/35 to-rose-400/25';
             }
 
-            // High-Impact Quantity Content & Badges
+            // High-Impact Quantity Content & Badges (no animate-pulse to avoid strobe on rapid ticks)
             let bidQtyHtml = '';
             if (b) {
                 if (isBidBlock && isBidInStack) {
-                    bidQtyHtml = `
-                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-gradient-to-r from-amber-500/30 to-emerald-500/30 border border-amber-400 text-amber-200 font-black font-mono text-[10.5px] shadow-[0_0_10px_rgba(251,191,36,0.6)] animate-pulse">
-                            <span>⚡🌊</span>
-                            <span>${b.qty.toLocaleString()}</span>
-                        </span>
-                    `;
+                    bidQtyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-gradient-to-r from-amber-500/30 to-emerald-500/30 border border-amber-400 text-amber-200 font-black font-mono text-[10.5px] shadow-[0_0_10px_rgba(251,191,36,0.6)]"><span>⚡🌊</span><span>${b.qty.toLocaleString()}</span></span>`;
                 } else if (isBidInStack) {
-                    bidQtyHtml = `
-                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(52,211,153,0.5)]">
-                            <span>🌊</span>
-                            <span>${b.qty.toLocaleString()}</span>
-                        </span>
-                    `;
+                    bidQtyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(52,211,153,0.5)]"><span>🌊</span><span>${b.qty.toLocaleString()}</span></span>`;
                 } else if (isBidBlock) {
-                    bidQtyHtml = `
-                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/25 border border-amber-400 text-amber-300 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(251,191,36,0.5)] animate-pulse">
-                            <span>⚡</span>
-                            <span>${b.qty.toLocaleString()}</span>
-                        </span>
-                    `;
+                    bidQtyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/25 border border-amber-400 text-amber-300 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(251,191,36,0.5)]"><span>⚡</span><span>${b.qty.toLocaleString()}</span></span>`;
                 } else {
                     bidQtyHtml = `<span class="font-mono font-bold text-slate-100">${b.qty.toLocaleString()}</span>`;
                 }
@@ -7493,26 +7725,11 @@
             let askQtyHtml = '';
             if (a) {
                 if (isAskBlock && isAskInStack) {
-                    askQtyHtml = `
-                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-gradient-to-r from-rose-500/30 to-amber-500/30 border border-amber-400 text-amber-200 font-black font-mono text-[10.5px] shadow-[0_0_10px_rgba(251,191,36,0.6)] animate-pulse">
-                            <span>⚡🌊</span>
-                            <span>${a.qty.toLocaleString()}</span>
-                        </span>
-                    `;
+                    askQtyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-gradient-to-r from-rose-500/30 to-amber-500/30 border border-amber-400 text-amber-200 font-black font-mono text-[10.5px] shadow-[0_0_10px_rgba(251,191,36,0.6)]"><span>⚡🌊</span><span>${a.qty.toLocaleString()}</span></span>`;
                 } else if (isAskInStack) {
-                    askQtyHtml = `
-                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-rose-500/25 border border-rose-400 text-rose-200 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(244,63,94,0.5)]">
-                            <span>🌊</span>
-                            <span>${a.qty.toLocaleString()}</span>
-                        </span>
-                    `;
+                    askQtyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-rose-500/25 border border-rose-400 text-rose-200 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(244,63,94,0.5)]"><span>🌊</span><span>${a.qty.toLocaleString()}</span></span>`;
                 } else if (isAskBlock) {
-                    askQtyHtml = `
-                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/25 border border-amber-400 text-amber-300 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(251,191,36,0.5)] animate-pulse">
-                            <span>⚡</span>
-                            <span>${a.qty.toLocaleString()}</span>
-                        </span>
-                    `;
+                    askQtyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/25 border border-amber-400 text-amber-300 font-black font-mono text-[10.5px] shadow-[0_0_8px_rgba(251,191,36,0.5)]"><span>⚡</span><span>${a.qty.toLocaleString()}</span></span>`;
                 } else {
                     askQtyHtml = `<span class="font-mono font-bold text-slate-100">${a.qty.toLocaleString()}</span>`;
                 }
@@ -7521,93 +7738,122 @@
             }
 
             // Orders Column Content with Stack Pills, POC Anchor, VPOC & Iceberg/Single-Order Badges
-            let bidOrderHtml = b ? `
-                <div class="flex items-center gap-1">
-                    ${isBidIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Bid">🧊 ICE</span>' : ''}
-                    ${isBidVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}
-                    ${isBidPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}
-                    ${isBidInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-emerald-500 text-slate-950 uppercase tracking-tighter shadow-xs">STACK</span>' : ''}
-                    <span class="${isBidSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isBidInStack ? 'text-emerald-300 font-bold' : (isBidVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isBidSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${b.orders || 1}</span>
-                </div>
-            ` : '-';
+            let bidOrderHtml = b ? `<div class="flex items-center gap-1 whitespace-nowrap">${isBidIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Bid">🧊 ICE</span>' : ''}${isBidVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}${isBidPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}${isBidInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-emerald-500 text-slate-950 uppercase tracking-tighter shadow-xs">STACK</span>' : ''}<span class="${isBidSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isBidInStack ? 'text-emerald-300 font-bold' : (isBidVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isBidSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${b.orders || 1}</span></div>` : '-';
 
-            let askOrderHtml = a ? `
-                <div class="flex items-center justify-end gap-1">
-                    <span class="${isAskSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isAskInStack ? 'text-rose-300 font-bold' : (isAskVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isAskSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${a.orders || 1}</span>
-                    ${isAskInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-rose-500 text-white uppercase tracking-tighter shadow-xs">STACK</span>' : ''}
-                    ${isAskPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}
-                    ${isAskVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}
-                    ${isAskIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Ask">🧊 ICE</span>' : ''}
-                </div>
-            ` : '-';
+            let askOrderHtml = a ? `<div class="flex items-center justify-end gap-1 whitespace-nowrap"><span class="${isAskSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isAskInStack ? 'text-rose-300 font-bold' : (isAskVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isAskSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${a.orders || 1}</span>${isAskInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-rose-500 text-white uppercase tracking-tighter shadow-xs">STACK</span>' : ''}${isAskPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}${isAskVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}${isAskIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Ask">🧊 ICE</span>' : ''}</div>` : '-';
 
-            html += `
-            <div class="${rowClasses}">
-                
-                {{-- Bid Orders --}}
-                <div class="col-span-2 text-left text-[11px]">
-                    ${bidOrderHtml}
-                </div>
+            const r = container._domRows[i];
+            const c = r.cache;
 
-                {{-- Bid Qty with horizontal fill bar & block/stack highlight --}}
-                <div class="col-span-2 text-right relative pr-1.5 text-xs ${isBidBlock && !isBidInStack ? 'ring-1 ring-amber-400/60 bg-amber-500/10 rounded' : ''}">
-                    <div class="absolute right-0 top-0 bottom-0 ${bidFillClass} rounded-l ${isBidBlock ? 'border-r-2 border-amber-400' : ''}" style="width: ${bidPct}%;"></div>
-                    ${bidQtyHtml}
-                </div>
+            if (c.rowClasses !== rowClasses) {
+                r.el.className = rowClasses;
+                c.rowClasses = rowClasses;
+            }
+            if (c.bidOrderHtml !== bidOrderHtml) {
+                r.orderBidEl.innerHTML = bidOrderHtml;
+                c.bidOrderHtml = bidOrderHtml;
+            }
 
-                {{-- Bid Price --}}
-                <div class="col-span-2 text-right font-mono font-black text-emerald-400 text-sm sm:text-[15px] leading-tight">
-                    ${b ? b.price.toFixed(2) : '-'}
-                </div>
+            const bidWrapClass = `col-span-2 text-right relative pr-1.5 text-xs overflow-hidden whitespace-nowrap ${isBidBlock && !isBidInStack ? 'ring-1 ring-amber-400/60 bg-amber-500/10 rounded' : ''}`;
+            if (c.bidWrapClass !== bidWrapClass) {
+                r.bidQtyWrapEl.className = bidWrapClass;
+                c.bidWrapClass = bidWrapClass;
+            }
 
-                {{-- Ask Price --}}
-                <div class="col-span-2 text-left font-mono font-black text-rose-400 text-sm sm:text-[15px] leading-tight pl-1.5">
-                    ${a ? a.price.toFixed(2) : '-'}
-                </div>
+            const bidFillFullClass = `absolute right-0 top-0 bottom-0 ${bidFillClass} rounded-l ${isBidBlock ? 'border-r-2 border-amber-400' : ''}`;
+            if (c.bidFillFullClass !== bidFillFullClass) {
+                r.bidFillEl.className = bidFillFullClass;
+                c.bidFillFullClass = bidFillFullClass;
+            }
 
-                {{-- Ask Qty with horizontal fill bar & block/stack highlight --}}
-                <div class="col-span-2 text-left relative pl-1.5 text-xs ${isAskBlock && !isAskInStack ? 'ring-1 ring-amber-400/60 bg-amber-500/10 rounded' : ''}">
-                    <div class="absolute left-0 top-0 bottom-0 ${askFillClass} rounded-r ${isAskBlock ? 'border-l-2 border-amber-400' : ''}" style="width: ${askPct}%;"></div>
-                    ${askQtyHtml}
-                </div>
+            const bidWidth = `${bidPct.toFixed(1)}%`;
+            if (c.bidWidth !== bidWidth) {
+                r.bidFillEl.style.width = bidWidth;
+                c.bidWidth = bidWidth;
+            }
 
-                {{-- Ask Orders --}}
-                <div class="col-span-2 text-right text-[11px]">
-                    ${askOrderHtml}
-                </div>
+            if (c.bidQtyHtml !== bidQtyHtml) {
+                r.bidQtyEl.innerHTML = bidQtyHtml;
+                c.bidQtyHtml = bidQtyHtml;
+            }
 
-            </div>
-            `;
+            const bidPriceText = b ? b.price.toFixed(2) : '-';
+            if (c.bidPriceText !== bidPriceText) {
+                r.bidPriceEl.textContent = bidPriceText;
+                c.bidPriceText = bidPriceText;
+            }
 
-            // Insert LTP divider right after Level 1 (i == 0)
-            if (i === 0 && ltp > 0) {
-                html += `
-                <div class="my-0.5 py-1.5 px-2.5 rounded bg-amber-500/15 border-y border-amber-400/60 flex items-center justify-between gap-2 text-[11px] font-black text-amber-300 shadow-sm flex-wrap">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
-                        <span class="text-[10px] sm:text-[11px] tracking-wide truncate">◄ CURRENT LTP:</span>
-                        <span class="text-white bg-slate-900 px-2 py-0.5 rounded font-mono text-sm sm:text-base font-black border border-amber-400/50 shrink-0">₹${ltp.toFixed(2)}</span>
-                    </div>
-                    <div class="flex items-center gap-2.5 text-[10px] sm:text-[11px] text-slate-300 font-mono shrink-0">
-                        <span class="flex items-baseline gap-1">
-                            <span class="text-slate-400 font-sans text-[10px] font-bold">Spread:</span>
-                            <strong class="text-white text-xs sm:text-sm font-black">${spread.toFixed(2)}</strong>
-                            <span class="text-[9px] text-slate-400">pts</span>
-                        </span>
-                        <span class="text-slate-600">|</span>
-                        <span class="flex items-baseline gap-1 ${drift > 0.1 ? 'text-emerald-400' : (drift < -0.1 ? 'text-rose-400' : 'text-slate-400')} font-bold">
-                            <span class="font-sans text-[10px] opacity-85">Pull:</span>
-                            <strong class="text-xs sm:text-sm font-black">${drift > 0 ? '+' : ''}${drift.toFixed(2)}</strong>
-                            <span class="text-[9px] opacity-80">pts</span>
-                            <span class="text-xs font-black">${drift > 0.1 ? '▲' : (drift < -0.1 ? '▼' : '⏸️')}</span>
-                        </span>
-                    </div>
-                </div>
-                `;
+            const askPriceText = a ? a.price.toFixed(2) : '-';
+            if (c.askPriceText !== askPriceText) {
+                r.askPriceEl.textContent = askPriceText;
+                c.askPriceText = askPriceText;
+            }
+
+            const askWrapClass = `col-span-2 text-left relative pl-1.5 text-xs overflow-hidden whitespace-nowrap ${isAskBlock && !isAskInStack ? 'ring-1 ring-amber-400/60 bg-amber-500/10 rounded' : ''}`;
+            if (c.askWrapClass !== askWrapClass) {
+                r.askQtyWrapEl.className = askWrapClass;
+                c.askWrapClass = askWrapClass;
+            }
+
+            const askFillFullClass = `absolute left-0 top-0 bottom-0 ${askFillClass} rounded-r ${isAskBlock ? 'border-l-2 border-amber-400' : ''}`;
+            if (c.askFillFullClass !== askFillFullClass) {
+                r.askFillEl.className = askFillFullClass;
+                c.askFillFullClass = askFillFullClass;
+            }
+
+            const askWidth = `${askPct.toFixed(1)}%`;
+            if (c.askWidth !== askWidth) {
+                r.askFillEl.style.width = askWidth;
+                c.askWidth = askWidth;
+            }
+
+            if (c.askQtyHtml !== askQtyHtml) {
+                r.askQtyEl.innerHTML = askQtyHtml;
+                c.askQtyHtml = askQtyHtml;
+            }
+
+            if (c.askOrderHtml !== askOrderHtml) {
+                r.orderAskEl.innerHTML = askOrderHtml;
+                c.askOrderHtml = askOrderHtml;
             }
         }
 
-        container.innerHTML = html;
+        // Update persistent LTP divider after Level 1 without recreating animate-ping dot
+        const ltpDiv = container._ltpDivider;
+        if (ltpDiv) {
+            const showDiv = ltp > 0;
+            if (ltpDiv.cache.showDiv !== showDiv) {
+                ltpDiv.el.classList.toggle('hidden', !showDiv);
+                ltpDiv.cache.showDiv = showDiv;
+            }
+            if (showDiv) {
+                const ltpStr = `₹${ltp.toFixed(2)}`;
+                if (ltpDiv.cache.ltpStr !== ltpStr) {
+                    ltpDiv.ltpEl.textContent = ltpStr;
+                    ltpDiv.cache.ltpStr = ltpStr;
+                }
+                const spreadStr = spread.toFixed(2);
+                if (ltpDiv.cache.spreadStr !== spreadStr) {
+                    ltpDiv.spreadEl.textContent = spreadStr;
+                    ltpDiv.cache.spreadStr = spreadStr;
+                }
+                const pullClass = `flex items-baseline gap-1 ${drift > 0.1 ? 'text-emerald-400' : (drift < -0.1 ? 'text-rose-400' : 'text-slate-400')} font-bold`;
+                if (ltpDiv.cache.pullClass !== pullClass) {
+                    ltpDiv.pullWrapEl.className = pullClass;
+                    ltpDiv.cache.pullClass = pullClass;
+                }
+                const pullValStr = `${drift > 0 ? '+' : ''}${drift.toFixed(2)}`;
+                if (ltpDiv.cache.pullValStr !== pullValStr) {
+                    ltpDiv.pullValEl.textContent = pullValStr;
+                    ltpDiv.cache.pullValStr = pullValStr;
+                }
+                const pullIcon = drift > 0.1 ? '▲' : (drift < -0.1 ? '▼' : '⏸️');
+                if (ltpDiv.cache.pullIcon !== pullIcon) {
+                    ltpDiv.pullIconEl.textContent = pullIcon;
+                    ltpDiv.cache.pullIcon = pullIcon;
+                }
+            }
+        }
 
         const bidTotEl = document.getElementById('val-total-bid-depth');
         const askTotEl = document.getElementById('val-total-ask-depth');
@@ -12033,12 +12279,203 @@
             ctx.restore();
         });
 
+        // ── DRAW BIG-TRADE BUBBLES, ABSORPTION WALLS & EXHAUSTION OVERLAY (TOGGLEABLE) ──
+        if (window.v5mAbsExhEnabled !== false) {
+            drawV5mAbsExhOverlay(ctx, buckets, slotW, padLeft, padTop, plotH);
+        }
+
+        // ── DRAW CONTINUOUS CVD LINE OVERLAY (TOGGLEABLE) ──
+        if (window.v5mCvdLineEnabled !== false) {
+            drawV5mCvdLineOverlay(ctx, buckets, slotW, padLeft, padTop, plotH);
+        }
+
         // Auto-scroll to latest live candle on initial render
         if (isScroll && scrollWrapper && !v5mState.userHasScrolled) {
             setTimeout(() => {
                 scrollWrapper.scrollLeft = scrollWrapper.scrollWidth - scrollWrapper.clientWidth;
             }, 30);
         }
+    }
+
+    // ── ABSORPTION WALL, EXHAUSTION & BIG-TRADE BUBBLE OVERLAY ──
+    const V5M_ABSEXH_KEY = 'v5m_abs_exh_enabled_v1';
+    window.v5mAbsExhEnabled = localStorage.getItem(V5M_ABSEXH_KEY) !== '0';
+
+    function syncV5mAbsExhBtn() {
+        const btn = document.getElementById('btn-v5m-absexh-toggle');
+        if (!btn) return;
+        const on = window.v5mAbsExhEnabled !== false;
+        btn.textContent = on ? '🧱 Abs/Exh: ON' : '🧱 Abs/Exh: OFF';
+        btn.className = on
+            ? 'px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 text-[9px] font-black transition cursor-pointer'
+            : 'px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-500 hover:text-slate-300 text-[9px] font-bold transition cursor-pointer';
+    }
+
+    window.toggleV5mAbsExh = function() {
+        window.v5mAbsExhEnabled = !(window.v5mAbsExhEnabled !== false);
+        localStorage.setItem(V5M_ABSEXH_KEY, window.v5mAbsExhEnabled ? '1' : '0');
+        syncV5mAbsExhBtn();
+        render5mVolumeChart();
+    };
+    syncV5mAbsExhBtn();
+
+    // ── CONTINUOUS CVD LINE OVERLAY (SESSION SCOREBOARD) ──
+    const V5M_CVDLINE_KEY = 'v5m_cvd_line_enabled_v1';
+    window.v5mCvdLineEnabled = localStorage.getItem(V5M_CVDLINE_KEY) !== '0';
+
+    function syncV5mCvdLineBtn() {
+        const btn = document.getElementById('btn-v5m-cvdline-toggle');
+        if (!btn) return;
+        const on = window.v5mCvdLineEnabled !== false;
+        btn.textContent = on ? '📈 CVD Line: ON' : '📈 CVD Line: OFF';
+        btn.className = on
+            ? 'px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 hover:bg-sky-500/30 text-[9px] font-black transition cursor-pointer'
+            : 'px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-500 hover:text-slate-300 text-[9px] font-bold transition cursor-pointer';
+    }
+
+    window.toggleV5mCvdLine = function() {
+        window.v5mCvdLineEnabled = !(window.v5mCvdLineEnabled !== false);
+        localStorage.setItem(V5M_CVDLINE_KEY, window.v5mCvdLineEnabled ? '1' : '0');
+        syncV5mCvdLineBtn();
+        render5mVolumeChart();
+    };
+    syncV5mCvdLineBtn();
+
+    function drawV5mCvdLineOverlay(ctx, buckets, slotW, padLeft, padTop, plotH) {
+        if (!buckets || buckets.length < 2) return;
+        let cum = 0;
+        const pts = buckets.map((b, idx) => {
+            cum += ((b.buy_qty || 0) - (b.sell_qty || 0));
+            return { x: padLeft + (idx * slotW) + (slotW / 2), val: cum };
+        });
+
+        let minV = Math.min(0, ...pts.map(p => p.val));
+        let maxV = Math.max(0, ...pts.map(p => p.val));
+        const span = Math.max(1000, maxV - minV);
+        const topY = padTop + 18;
+        const botY = padTop + plotH - 10;
+        const hSpan = Math.max(20, botY - topY);
+
+        const toY = (v) => botY - (((v - minV) / span) * hSpan);
+        const last = pts[pts.length - 1];
+        const prev = pts[Math.max(0, pts.length - 3)];
+        const isRising = last.val >= prev.val;
+        const lineColor = isRising ? '#38bdf8' : '#fb7185';
+
+        ctx.save();
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = lineColor;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+            const y = toY(p.val);
+            if (i === 0) ctx.moveTo(p.x, y);
+            else ctx.lineTo(p.x, y);
+        });
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // End dot & label
+        const endY = toY(last.val);
+        ctx.fillStyle = lineColor;
+        ctx.beginPath();
+        ctx.arc(last.x, endY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const lbl = `CVD ${last.val >= 0 ? '+' : ''}${formatV5mQty(last.val)}`;
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = lineColor;
+        ctx.fillText(lbl, last.x - 6, Math.max(padTop + 12, endY - 6));
+        ctx.restore();
+    }
+
+    function drawV5mAbsExhOverlay(ctx, buckets, slotW, padLeft, padTop, plotH) {
+        if (!buckets || !buckets.length) return;
+        const avgVol = Math.max(1000, buckets.reduce((s, b) => s + (b.buy_qty || 0) + (b.sell_qty || 0), 0) / buckets.length);
+
+        buckets.forEach((b, idx) => {
+            const cx = padLeft + (idx * slotW) + (slotW / 2);
+            const buy = b.buy_qty || 0;
+            const sell = b.sell_qty || 0;
+            const tot = buy + sell;
+            const open = parseFloat(b.open || 0);
+            const high = parseFloat(b.high || 0);
+            const low = parseFloat(b.low || 0);
+            const close = parseFloat(b.close || 0);
+
+            // 1. Proportional Big-Trade Bubble at top of slot
+            if (tot >= avgVol * 1.25) {
+                const ratio = Math.min(3.0, tot / avgVol);
+                const r = Math.max(4, Math.min(11, 3 + ratio * 2.6));
+                const isBuyDom = buy >= sell;
+                const by = padTop + 13;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, by, r, 0, Math.PI * 2);
+                ctx.fillStyle = isBuyDom ? 'rgba(16, 185, 129, 0.28)' : 'rgba(244, 63, 94, 0.28)';
+                ctx.fill();
+                ctx.lineWidth = 1.3;
+                ctx.strokeStyle = isBuyDom ? '#34d399' : '#fb7185';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 2. Absorption Wall + Trap Break (Heavy buy stalled at high, or heavy sell absorbed at low)
+            const upperWick = high - Math.max(open, close);
+            const lowerWick = Math.min(open, close) - low;
+            const isTopAbsorb = (buy >= avgVol * 0.85 && (close <= open || upperWick >= 5));
+            const isBotAbsorb = (sell >= avgVol * 0.85 && (close >= open || lowerWick >= 5));
+
+            if (isTopAbsorb || isBotAbsorb) {
+                const wallY = isTopAbsorb ? (padTop + 27) : (padTop + plotH - 18);
+                const wallColor = isTopAbsorb ? '#fbbf24' : '#22d3ee';
+                const nextBar = buckets[idx + 1];
+                const slipped = nextBar && (isTopAbsorb ? parseFloat(nextBar.close || 0) < open : parseFloat(nextBar.close || 0) > open);
+
+                ctx.save();
+                ctx.strokeStyle = wallColor;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx - slotW * 0.35, wallY);
+                ctx.lineTo(cx + slotW * (slipped ? 1.35 : 0.7), wallY);
+                ctx.stroke();
+
+                ctx.fillStyle = wallColor;
+                ctx.font = 'bold 8.5px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(slipped ? (isTopAbsorb ? '▼ TRAP' : '▲ TRAP') : '🧱 WALL', cx + (slipped ? slotW * 0.5 : 0), wallY - 5);
+                ctx.restore();
+            }
+
+            // 3. Exhaustion (Equal/higher high with shrinking buy volume, or equal/lower low with shrinking sell volume)
+            if (idx >= 1) {
+                const prev = buckets[idx - 1];
+                const pHigh = parseFloat(prev.high || 0);
+                const pLow = parseFloat(prev.low || 0);
+                const bullExhaust = (high >= pHigh - 3 && close > open && (prev.buy_qty || 0) > avgVol * 0.6 && buy < (prev.buy_qty || 0) * 0.65);
+                const bearExhaust = (low <= pLow + 3 && close < open && (prev.sell_qty || 0) > avgVol * 0.6 && sell < (prev.sell_qty || 0) * 0.65);
+
+                if (bullExhaust || bearExhaust) {
+                    const exY = bullExhaust ? (padTop + 40) : (padTop + plotH - 30);
+                    ctx.save();
+                    ctx.strokeStyle = '#fb923c';
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([3, 3]);
+                    ctx.beginPath();
+                    ctx.moveTo(cx - slotW, exY);
+                    ctx.lineTo(cx + slotW * 0.3, exY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = '#fdba74';
+                    ctx.font = 'bold 8px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⛽ EXHAUST', cx - slotW * 0.35, exY - 4);
+                    ctx.restore();
+                }
+            }
+        });
     }
 
     function setup5mChartInteractions() {
@@ -12686,6 +13123,226 @@
         state.isReconnecting = true;
         console.log('✅ Network restored: establishing clean volume baseline.');
     });
+
+    // ── 17. DEVELOPING VOLUME PROFILE SHAPE & REASON-BASED ALERT SYNC ──
+    const VP_GRADE_KEY = 'depth_vp_grades_v1';
+    let vpGrades = { aPlus: true, a: true, b: false };
+    try {
+        const saved = JSON.parse(localStorage.getItem(VP_GRADE_KEY) || '{}');
+        vpGrades = { ...vpGrades, ...saved };
+    } catch (_) {}
+
+    const bindGradeCb = (id, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.checked = vpGrades[key];
+        el.addEventListener('change', (e) => {
+            vpGrades[key] = e.target.checked;
+            localStorage.setItem(VP_GRADE_KEY, JSON.stringify(vpGrades));
+            syncDepthVpShape();
+        });
+    };
+    bindGradeCb('depth-vp-g-aplus', 'aPlus');
+    bindGradeCb('depth-vp-g-a', 'a');
+    bindGradeCb('depth-vp-g-b', 'b');
+
+    async function syncDepthVpShape() {
+        const dateEl = document.querySelector('input[type="date"]');
+        const date = dateEl ? dateEl.value : new Date().toISOString().slice(0, 10);
+        try {
+            const res = await fetch(`/api/order-flow/vp-shape?date=${encodeURIComponent(date)}`);
+            const data = await res.json();
+            if (!data || !data.success || !data.current) return;
+            const c = data.current;
+            const shortMap = { P_SHAPE: 'P-SHAPE', B_SHAPE: 'b-SHAPE', D_SHAPE: 'D-SHAPE', DOUBLE_DIST: '2-DIST', THIN_TREND: 'THIN', FORMING: 'FORMING' };
+            const short = shortMap[c.shape] || c.shape;
+
+            const hdr = document.getElementById('dom-header-vpshape');
+            if (hdr) {
+                hdr.textContent = `📐 ${short} ${c.confidence}%`;
+                hdr.title = c.rule_text || c.hint_text || '';
+            }
+            const badge = document.getElementById('depth-vp-shape-badge');
+            if (badge) badge.textContent = `📐 ${short} (${c.confidence}%)`;
+            const hint = document.getElementById('depth-vp-shape-hint');
+            if (hint) hint.textContent = c.hint_text || '--';
+
+            const filteredAlerts = (data.alerts || []).filter(a => {
+                if (a.grade === 'A+') return vpGrades.aPlus;
+                if (a.grade === 'A') return vpGrades.a;
+                return vpGrades.b;
+            });
+
+            const alertEl = document.getElementById('depth-vp-shape-alert');
+            const latestAlert = filteredAlerts.length ? filteredAlerts[0] : null;
+            if (alertEl) {
+                if (latestAlert) {
+                    const isCe = latestAlert.direction === 'BUY_CE';
+                    alertEl.className = `text-[10px] font-bold truncate max-w-[420px] ${isCe ? 'text-emerald-300' : 'text-rose-300'}`;
+                    alertEl.textContent = `[${latestAlert.grade}] ${latestAlert.bar_time} OPT ${latestAlert.option_label || '--'} · ${latestAlert.reason}`;
+                    alertEl.title = latestAlert.reason;
+                } else {
+                    alertEl.className = 'text-[10px] text-slate-400 truncate max-w-[360px]';
+                    alertEl.textContent = 'No matching A+/A/B VP shape alert yet';
+                }
+            }
+        } catch (_) {}
+    }
+
+    syncDepthVpShape();
+    setInterval(syncDepthVpShape, 30000);
+
+    // ── 18. STRICT WALL ENTRY (#4 PULLED WALL + #2 ICEBERG) & 1M CUMULATIVE DOM RECORDER ──
+    let prevCumBuy = null;
+    let prevCumSell = null;
+    let latestWallSignal = null;
+
+    function parseCompactQty(txt) {
+        const s = String(txt || '').replace(/[₹,\s+]/g, '');
+        if (!s) return 0;
+        const m = s.match(/^(-?[\d.]+)(Cr|L|k)?$/i);
+        if (!m) return parseInt(s, 10) || 0;
+        const num = parseFloat(m[1]);
+        const unit = (m[2] || '').toLowerCase();
+        if (unit === 'cr') return Math.round(num * 10000000);
+        if (unit === 'l') return Math.round(num * 100000);
+        if (unit === 'k') return Math.round(num * 1000);
+        return Math.round(num);
+    }
+
+    function getCurrentLtpNum() {
+        const el = document.getElementById('banner-ltp-val');
+        const v = parseFloat(String(el?.textContent || '').replace(/[₹,\s]/g, ''));
+        return Number.isFinite(v) ? v : 0;
+    }
+
+    async function evaluateStrictWallSetups() {
+        const dateEl = document.querySelector('input[type="date"]');
+        const date = dateEl ? dateEl.value : new Date().toISOString().slice(0, 10);
+        const ltp = getCurrentLtpNum();
+        const badge = document.getElementById('depth-wall-setup-badge');
+
+        try {
+            const [liqRes, trdRes] = await Promise.all([
+                fetch(`/api/order-flow/liquidity-alerts?date=${encodeURIComponent(date)}`).then(r => r.json()).catch(() => null),
+                fetch(`/api/order-flow/top-traded-volume?date=${encodeURIComponent(date)}&limit=15`).then(r => r.json()).catch(() => null),
+            ]);
+
+            const alerts = Array.isArray(liqRes?.alerts) ? liqRes.alerts : (Array.isArray(liqRes) ? liqRes : []);
+            const trades = Array.isArray(trdRes?.data) ? trdRes.data : (Array.isArray(trdRes?.trades) ? trdRes.trades : []);
+
+            const spoofs = alerts.filter(a => a.alert_type === 'SPOOF');
+            const icebergs = alerts.filter(a => a.alert_type === 'ICEBERG');
+            const bigBuys = trades.filter(t => String(t.side || '').toUpperCase() === 'ASK' && Number(t.quantity || 0) >= 500);
+            const bigSells = trades.filter(t => String(t.side || '').toUpperCase() === 'BID' && Number(t.quantity || 0) >= 500);
+
+            let sig = null;
+
+            // Entry #4 (Cleanest): Pulled Wall (SPOOF) + Big Sweep Through + Retest Hold
+            if (ltp > 0 && spoofs.length > 0) {
+                const latestSpoof = spoofs[0];
+                const spPrice = parseFloat(latestSpoof.price || 0);
+                const spSide = String(latestSpoof.side || '').toUpperCase();
+                if (spSide === 'ASK' && bigBuys.length > 0 && ltp >= spPrice - 5 && ltp <= spPrice + 12) {
+                    sig = {
+                        code: 'ENTRY_4_LONG',
+                        label: `🧱 #4 Pulled Ask @ ${spPrice} + Big Buy Retest`,
+                        price: spPrice,
+                        cls: 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300',
+                    };
+                } else if (spSide === 'BID' && bigSells.length > 0 && ltp <= spPrice + 5 && ltp >= spPrice - 12) {
+                    sig = {
+                        code: 'ENTRY_4_SHORT',
+                        label: `🧱 #4 Pulled Bid @ ${spPrice} + Big Sell Retest`,
+                        price: spPrice,
+                        cls: 'bg-rose-500/20 border-rose-400/60 text-rose-300',
+                    };
+                }
+            }
+
+            // Entry #2 (Better): Iceberg Hold + Quiet Pullback + Big Sweep Return
+            if (!sig && ltp > 0 && icebergs.length > 0) {
+                const latestIce = icebergs[0];
+                const icePrice = parseFloat(latestIce.price || 0);
+                const iceSide = String(latestIce.side || '').toUpperCase();
+                if (iceSide === 'BID' && bigBuys.length > 0 && ltp >= icePrice && ltp <= icePrice + 15) {
+                    sig = {
+                        code: 'ENTRY_2_LONG',
+                        label: `🧊 #2 Iceberg Bid @ ${icePrice} + Buy Return`,
+                        price: icePrice,
+                        cls: 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300',
+                    };
+                } else if (iceSide === 'ASK' && bigSells.length > 0 && ltp <= icePrice && ltp >= icePrice - 15) {
+                    sig = {
+                        code: 'ENTRY_2_SHORT',
+                        label: `🧊 #2 Iceberg Ask @ ${icePrice} + Sell Return`,
+                        price: icePrice,
+                        cls: 'bg-amber-500/20 border-amber-400/60 text-amber-300',
+                    };
+                }
+            }
+
+            latestWallSignal = sig ? { ...sig, icebergCount: icebergs.length, spoofCount: spoofs.length } : { icebergCount: icebergs.length, spoofCount: spoofs.length };
+
+            if (badge) {
+                if (sig) {
+                    badge.textContent = sig.label;
+                    badge.className = `px-1.5 py-0.5 rounded border font-black text-[10px] shrink-0 ${sig.cls}`;
+                } else {
+                    badge.textContent = `🧱 Wall: Clean (Ice:${icebergs.length} Spf:${spoofs.length})`;
+                    badge.className = 'px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-400 font-bold text-[10px] shrink-0';
+                }
+            }
+        } catch (_) {}
+    }
+
+    async function persist1mDomSnapshot() {
+        if (state.isHistorical) return;
+        const ltp = getCurrentLtpNum();
+        if (ltp <= 0) return;
+
+        const cumBuy = parseCompactQty(document.getElementById('session-buy-vol')?.textContent);
+        const cumSell = parseCompactQty(document.getElementById('session-sell-vol')?.textContent);
+        const minBuy = prevCumBuy !== null ? Math.max(0, cumBuy - prevCumBuy) : 0;
+        const minSell = prevCumSell !== null ? Math.max(0, cumSell - prevCumSell) : 0;
+        prevCumBuy = cumBuy;
+        prevCumSell = cumSell;
+
+        const nowIst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+        const hh = String(nowIst.getHours()).padStart(2, '0');
+        const mm = String(nowIst.getMinutes()).padStart(2, '0');
+
+        try {
+            await fetch('/api/order-flow/dom-snapshot-1m', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                },
+                body: JSON.stringify({
+                    symbol: state.symbol || 'NIFTY',
+                    trade_date: state.workingDate,
+                    minute_time: `${hh}:${mm}`,
+                    ltp,
+                    cum_buy_qty: cumBuy,
+                    cum_sell_qty: cumSell,
+                    cum_net_delta: cumBuy - cumSell,
+                    min_buy_qty: minBuy,
+                    min_sell_qty: minSell,
+                    min_net_delta: minBuy - minSell,
+                    iceberg_count: latestWallSignal?.icebergCount || 0,
+                    spoof_count: latestWallSignal?.spoofCount || 0,
+                    wall_setup_signal: latestWallSignal?.code || null,
+                    wall_setup_price: latestWallSignal?.price || null,
+                    wall_setup_reason: latestWallSignal?.label || null,
+                }),
+            });
+        } catch (_) {}
+    }
+
+    evaluateStrictWallSetups();
+    setInterval(evaluateStrictWallSetups, 15000);
+    setInterval(persist1mDomSnapshot, 60000);
 
 })();
 </script>

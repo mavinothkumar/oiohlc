@@ -2600,4 +2600,84 @@ class OrderFlowStrategyController extends Controller
 
         return response()->json(['success' => true]);
     }
+
+    /**
+     * Developing Volume Profile Shape (D, P, b, Double Distribution, Thin Trend)
+     * & high-probability reason-based alerts for 30-DOM / Order Flow Depth.
+     */
+    public function getVpShape(Request $request): JsonResponse
+    {
+        $date = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        $upToTime = $request->input('up_to_time');
+        $force = $request->boolean('force', false);
+
+        $service = app(\App\Services\OrderFlow\VolumeProfileShapeService::class);
+
+        return response()->json($service->getTimelineForDate($symbol, $date, $upToTime, $force));
+    }
+
+    /**
+     * Persist a 1-minute cumulative 30-DOM execution & wall snapshot for future backtesting.
+     */
+    public function saveDomSnapshot1m(Request $request): JsonResponse
+    {
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('trade_date')
+            ? Carbon::parse($request->input('trade_date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $minuteTime = substr((string) $request->input('minute_time', Carbon::now('Asia/Kolkata')->format('H:i')), 0, 5);
+
+        $snap = \App\Models\OrderFlowDomSnapshot1m::updateOrCreate(
+            [
+                'symbol'      => $symbol,
+                'trade_date'  => $tradeDate,
+                'minute_time' => $minuteTime,
+            ],
+            [
+                'ltp'                => (float) $request->input('ltp', 0),
+                'best_bid'           => $request->filled('best_bid') ? (float) $request->input('best_bid') : null,
+                'best_ask'           => $request->filled('best_ask') ? (float) $request->input('best_ask') : null,
+                'spread'             => (float) $request->input('spread', 0),
+                'cum_buy_qty'        => (int) $request->input('cum_buy_qty', 0),
+                'cum_sell_qty'       => (int) $request->input('cum_sell_qty', 0),
+                'cum_net_delta'      => (int) $request->input('cum_net_delta', 0),
+                'min_buy_qty'        => (int) $request->input('min_buy_qty', 0),
+                'min_sell_qty'       => (int) $request->input('min_sell_qty', 0),
+                'min_net_delta'      => (int) $request->input('min_net_delta', 0),
+                'total_bid_depth'    => (int) $request->input('total_bid_depth', 0),
+                'total_ask_depth'    => (int) $request->input('total_ask_depth', 0),
+                'obi_ratio'          => (float) $request->input('obi_ratio', 1.0),
+                'top_bid_walls_json' => $request->input('top_bid_walls_json', []),
+                'top_ask_walls_json' => $request->input('top_ask_walls_json', []),
+                'iceberg_count'      => (int) $request->input('iceberg_count', 0),
+                'spoof_count'        => (int) $request->input('spoof_count', 0),
+                'wall_setup_signal'  => $request->input('wall_setup_signal'),
+                'wall_setup_price'   => $request->filled('wall_setup_price') ? (float) $request->input('wall_setup_price') : null,
+                'wall_setup_reason'  => $request->input('wall_setup_reason'),
+            ]
+        );
+
+        return response()->json(['success' => true, 'id' => $snap->id]);
+    }
+
+    /**
+     * Retrieve stored 1-minute cumulative 30-DOM snapshots for a date.
+     */
+    public function getDomSnapshots1m(Request $request): JsonResponse
+    {
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+
+        $rows = \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
+            ->where('trade_date', $tradeDate)
+            ->orderBy('minute_time')
+            ->get();
+
+        return response()->json(['success' => true, 'date' => $tradeDate, 'count' => $rows->count(), 'snapshots' => $rows]);
+    }
 }

@@ -52,6 +52,9 @@ Route::post( '/api/order-flow/dispatch-log/{id}', [ \App\Http\Controllers\OrderF
 Route::post( '/api/order-flow/save-traded-volume', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveTradedVolume' ] )->name( 'api.order-flow.save-traded-volume' );
 Route::get( '/api/order-flow/top-traded-volume', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getTopTradedVolume' ] )->name( 'api.order-flow.top-traded-volume' );
 Route::get( '/api/order-flow/5m-volume-flow', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'get5mVolumeFlow' ] )->name( 'api.order-flow.5m-volume-flow' );
+Route::get( '/api/order-flow/vp-shape', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getVpShape' ] )->name( 'api.order-flow.vp-shape' );
+Route::post( '/api/order-flow/dom-snapshot-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveDomSnapshot1m' ] )->name( 'api.order-flow.dom-snapshot-1m.save' );
+Route::get( '/api/order-flow/dom-snapshots-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getDomSnapshots1m' ] )->name( 'api.order-flow.dom-snapshot-1m.index' );
 Route::post( '/api/order-flow/intelligence/snapshot', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.snapshot' );
 Route::get( '/api/order-flow/intelligence/latest', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getLatestIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.latest' );
 Route::get( '/api/order-flow/intelligence/snapshots', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getIntelligenceSnapshots' ] )->name( 'api.order-flow.intelligence.snapshots' );
@@ -389,6 +392,9 @@ Route::post('/api/multi-timeframe-v2/persist-session', [\App\Http\Controllers\Ni
 Route::get('/api/multi-timeframe-v2/session-trades', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getSessionTrades'])->name('api.multi-timeframe-v2.session-trades');
 Route::get('/api/multi-timeframe-v2/decision-logs', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'queryDecisionLogs'])->name('api.multi-timeframe-v2.decision-logs');
 Route::get('/api/multi-timeframe-v2/oai-v2-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getOaiV2Signal'])->name('api.multi-timeframe-v2.oai-v2-signal');
+Route::get('/api/multi-timeframe-v2/midpoint-cross-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getMidpointCrossSignal'])->name('api.multi-timeframe-v2.midpoint-cross-signal');
+Route::get('/api/multi-timeframe-v2/vp-shape-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getVpShapeSignal'])->name('api.multi-timeframe-v2.vp-shape-signal');
+Route::get('/api/multi-timeframe-v2/candle-micro-anchors', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getCandleMicroAnchors'])->name('api.multi-timeframe-v2.candle-micro-anchors');
 Route::get('/multi-timeframe-v2/candle-audit', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'candleAudit'])->name('nifty.v2.candle-audit');
 Route::get('/oi-2candle-research', [\App\Http\Controllers\Oi2CandleResearchController::class, 'index'])->name('oi.2candle.research');
 
