@@ -105,7 +105,8 @@ class VolumeProfileShapeService
         }
 
         $current = $filtered->last();
-        $alerts = $filtered->where('alert_triggered', true)->values()->map(fn ($r) => $this->formatAlertRow($r))->all();
+        $allRows = $filtered->values();
+        $alerts = $filtered->where('alert_triggered', true)->values()->map(fn ($r) => $this->formatAlertRow($r, $allRows))->all();
 
         return [
             'success'  => true,
@@ -802,9 +803,37 @@ class VolumeProfileShapeService
         ];
     }
 
-    protected function formatAlertRow(VolumeProfileShapeSnapshot $r): array
+    protected function formatAlertRow(VolumeProfileShapeSnapshot $r, ?Collection $dayRows = null): array
     {
         $extra = $this->computeGradeAndOption($r);
+        $outcome = 'OPEN';
+        $outcomePts = 0.0;
+        $exitTime = null;
+
+        if ($dayRows && $dayRows->isNotEmpty()) {
+            $entry = (float) $r->close;
+            $sl = (float) $r->sl_price;
+            $t1 = (float) $r->t1_price;
+            $isCe = ($r->alert_direction === 'BUY_CE');
+            $subsequent = $dayRows->filter(fn ($row) => $row->bar_time > $r->bar_time);
+
+            if ($subsequent->isNotEmpty()) {
+                $exitPrice = (float) $subsequent->last()->close;
+                foreach ($subsequent as $bar) {
+                    if ($isCe) {
+                        if ($sl > 0 && (float) $bar->low <= $sl) { $outcome = 'SL_HIT'; $exitPrice = $sl; $exitTime = $bar->bar_time; break; }
+                        if ($t1 > 0 && (float) $bar->high >= $t1) { $outcome = 'T1_HIT'; $exitPrice = $t1; $exitTime = $bar->bar_time; break; }
+                    } else {
+                        if ($sl > 0 && (float) $bar->high >= $sl) { $outcome = 'SL_HIT'; $exitPrice = $sl; $exitTime = $bar->bar_time; break; }
+                        if ($t1 > 0 && (float) $bar->low <= $t1) { $outcome = 'T1_HIT'; $exitPrice = $t1; $exitTime = $bar->bar_time; break; }
+                    }
+                }
+                $outcomePts = round($isCe ? ($exitPrice - $entry) : ($entry - $exitPrice), 2);
+                if ($outcome === 'OPEN') {
+                    $outcome = $outcomePts >= 0 ? 'IN_PROFIT' : 'IN_LOSS';
+                }
+            }
+        }
 
         return [
             'bar_time'        => $r->bar_time,
@@ -822,6 +851,9 @@ class VolumeProfileShapeService
             'sl_price'        => $r->sl_price,
             't1_price'        => $r->t1_price,
             't2_price'        => $r->t2_price,
+            'outcome'         => $outcome,
+            'outcome_pts'     => $outcomePts,
+            'exit_time'       => $exitTime,
             'net_delta'       => $r->net_delta,
             'vwap'            => $r->vwap,
             'vwap_aligned'    => $r->meta_json['vwap_aligned'] ?? false,

@@ -125,6 +125,24 @@
         <div id="stored-trades-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs font-mono"></div>
     </div>
 
+    <!-- VP Shape Alerts & Daily Success Ratio Panel (volume_profile_shape_snapshots) -->
+    <div id="vp-shape-audit-panel" class="bg-[#0f1422] border border-amber-500/40 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-mono font-black text-amber-300 uppercase">📐 Stored VP Shape Alerts &amp; Daily Success Ratio</span>
+                <span id="vp-audit-stats-badge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold text-emerald-300">Loading...</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-mono">
+                <label class="flex items-center gap-1 text-emerald-300 font-bold cursor-pointer"><input type="checkbox" id="vp-audit-g-aplus" checked onchange="renderVpAuditAlerts()" class="accent-emerald-500" />A+</label>
+                <label class="flex items-center gap-1 text-cyan-300 font-bold cursor-pointer"><input type="checkbox" id="vp-audit-g-a" checked onchange="renderVpAuditAlerts()" class="accent-cyan-500" />A</label>
+                <label class="flex items-center gap-1 text-slate-400 cursor-pointer"><input type="checkbox" id="vp-audit-g-b" onchange="renderVpAuditAlerts()" class="accent-slate-500" />B</label>
+            </div>
+        </div>
+        <div id="vp-audit-alerts-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 text-xs font-mono">
+            <div class="text-gray-500 text-xs">Loading VP Shape alerts...</div>
+        </div>
+    </div>
+
     <!-- Quick Client-Side Filter Bar & Column Toggles -->
     <div class="bg-[#0f1422] border border-gray-800 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
         <div class="flex items-center gap-1.5 flex-wrap" id="quick-filter-bar">
@@ -537,10 +555,80 @@ function toggleAutoRefresh() {
         _auditAutoTimer = null;
     }
     if (document.getElementById('chk-auto-refresh')?.checked) {
-        _auditAutoTimer = setInterval(loadAuditData, 30000);
+        _auditAutoTimer = setInterval(() => { loadAuditData(); loadVpAuditAlerts(); }, 30000);
     }
 }
 
-document.addEventListener('DOMContentLoaded', loadAuditData);
+let _vpAuditAlerts = [];
+async function loadVpAuditAlerts() {
+    const dateVal = document.getElementById('flt-date')?.value || '{{ $selectedDate }}';
+    try {
+        const res = await fetch(`/api/multi-timeframe-v2/vp-shape-signal?date=${encodeURIComponent(dateVal)}`);
+        const data = await res.json();
+        _vpAuditAlerts = (data && data.success && Array.isArray(data.alerts)) ? data.alerts : [];
+        renderVpAuditAlerts();
+    } catch (_) {}
+}
+
+function renderVpAuditAlerts() {
+    const showAPlus = document.getElementById('vp-audit-g-aplus')?.checked ?? true;
+    const showA = document.getElementById('vp-audit-g-a')?.checked ?? true;
+    const showB = document.getElementById('vp-audit-g-b')?.checked ?? false;
+
+    const list = _vpAuditAlerts.filter(a => {
+        if (a.grade === 'A+') return showAPlus;
+        if (a.grade === 'A') return showA;
+        return showB;
+    });
+
+    const wins = list.filter(a => a.outcome === 'T1_HIT' || a.outcome === 'IN_PROFIT').length;
+    const total = list.length;
+    const wr = total > 0 ? ((wins / total) * 100).toFixed(1) : '0.0';
+    const netPts = list.reduce((s, a) => s + Number(a.outcome_pts || 0), 0).toFixed(1);
+
+    const badge = document.getElementById('vp-audit-stats-badge');
+    if (badge) {
+        badge.textContent = total > 0
+            ? `Win Rate: ${wr}% (${wins}/${total}) | Net: ${Number(netPts) >= 0 ? '+' : ''}${netPts} pts`
+            : '0 alerts for selected grades';
+        badge.className = `px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold ${Number(wr) >= 70 ? 'text-emerald-300' : 'text-amber-300'}`;
+    }
+
+    const grid = document.getElementById('vp-audit-alerts-grid');
+    if (!grid) return;
+    if (!list.length) {
+        grid.innerHTML = '<div class="text-gray-500 text-xs col-span-full py-2">No VP Shape alerts stored for this date / grade filter.</div>';
+        return;
+    }
+
+    grid.innerHTML = list.map(a => {
+        const isWin = (a.outcome === 'T1_HIT' || a.outcome === 'IN_PROFIT');
+        const outBadge = a.outcome === 'T1_HIT'
+            ? `<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black">✅ T1 HIT (+${a.outcome_pts}p @ ${a.exit_time})</span>`
+            : (a.outcome === 'SL_HIT'
+                ? `<span class="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-black">🛑 SL HIT (${a.outcome_pts}p @ ${a.exit_time})</span>`
+                : `<span class="px-1.5 py-0.2 rounded ${isWin ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'} border border-slate-700 font-bold">${a.outcome} (${Number(a.outcome_pts) >= 0 ? '+' : ''}${a.outcome_pts}p)</span>`);
+        const gCls = a.grade === 'A+' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50' : (a.grade === 'A' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50' : 'bg-slate-700 text-slate-300 border-slate-500');
+        return `<div class="p-2.5 rounded-xl bg-[#0a0e18] border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.2 rounded border text-[10px] font-black ${gCls}">${a.grade}</span>
+                    <span class="font-black text-amber-300">${a.bar_time} · ${a.option_label || a.direction}</span>
+                </div>
+                ${outBadge}
+            </div>
+            <div class="text-[11px] text-gray-300">${a.reason}</div>
+            <div class="text-[10px] text-gray-400 flex items-center justify-between border-t border-slate-800/80 pt-1">
+                <span>Entry: <strong class="text-white">${a.price}</strong></span>
+                <span>SL: <strong class="text-rose-300">${a.sl_price}</strong></span>
+                <span>T1: <strong class="text-emerald-300">${a.t1_price}</strong></span>
+                <span>Δ ${a.net_delta >= 0 ? '+' : ''}${a.net_delta}</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+document.getElementById('flt-date')?.addEventListener('change', loadVpAuditAlerts);
+document.addEventListener('DOMContentLoaded', () => { loadAuditData(); loadVpAuditAlerts(); });
 </script>
 @endsection

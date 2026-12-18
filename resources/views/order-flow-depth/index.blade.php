@@ -368,7 +368,7 @@
                         {{-- ───────────────────── COLUMN 2: RIGHT SIDE (RADAR + ACCUMULATED VOLUME + HIGHEST TRADED) ───────────────────── --}}
         <div id="col-intel-container" class="lg:col-span-7 xl:col-span-8 space-y-1.5">
             
-            {{-- 1. MICROSTRUCTURE RADAR (30%) + SESSION ORDER FLOW DOMINANCE (70%) --}}
+            {{-- 1. MICROSTRUCTURE RADAR + BUY/SELL FLOW CHART (50%) + SESSION ORDER FLOW DOMINANCE (50%) --}}
             @php
                 $initBuyQty = (int) ($sessionTotals['buy_qty'] ?? 0);
                 $initSellQty = (int) ($sessionTotals['sell_qty'] ?? 0);
@@ -390,35 +390,62 @@
                     return number_format($q);
                 };
             @endphp
-            <div class="grid grid-cols-1 lg:grid-cols-10 gap-2.5 items-stretch">
-                {{-- Col 1 (30% width): Microstructure & Directional Liquidity Alert Banner --}}
-                <div class="lg:col-span-3 xl:col-span-3 flex flex-col justify-stretch">
-                    <div id="liquidity-alert-banner" class="bg-slate-900 border border-slate-800 rounded-xl p-2 shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
-                        <div class="flex items-center justify-between gap-1">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                <span class="relative flex h-2 w-2 shrink-0">
-                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                                </span>
-                                <div class="min-w-0">
-                                    <span class="text-[10px] font-black uppercase text-slate-300 tracking-wider flex items-center gap-1">
-                                        <span class="truncate">🛡️ Radar</span>
-                                        <span class="text-[7.5px] bg-emerald-950 text-emerald-400 border border-emerald-800/60 px-1 py-0.2 rounded font-mono shrink-0">NORMAL</span>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+                {{-- Col 1 (50% width): Enterprise Radar (Priority Alert Banner OR Cumulative Buy vs Sell Line Chart) --}}
+                <div class="lg:col-span-6 xl:col-span-6 flex flex-col justify-stretch">
+                    <div id="liquidity-alert-banner" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-xl p-2 shadow-xl transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden">
+                        {{-- Default View (No Active Alert): Cumulative Total Buy vs Total Sell Line Chart --}}
+                        <div id="radar-chart-view" class="flex flex-col justify-between h-full gap-1">
+                            {{-- Top Enterprise Header --}}
+                            <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-800/80">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="relative flex h-2 w-2 shrink-0">
+                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
+                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                    </span>
+                                    <span class="text-[10px] sm:text-[10.5px] font-black uppercase text-white tracking-wider flex items-center gap-1.5 truncate">
+                                        <span class="truncate">🛡️ RADAR · BUY vs SELL FLOW</span>
+                                        <span id="radar-status-badge" class="text-[7.5px] bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 px-1.5 py-0.2 rounded font-mono shrink-0">CLEAN</span>
+                                    </span>
+                                </div>
+                                {{-- Live Inline Legend & Gap Pill --}}
+                                <div class="flex items-center gap-2 text-[9px] font-mono shrink-0">
+                                    <span class="flex items-center gap-1 text-emerald-300 font-bold" title="Cumulative Session Buy (Ask)">
+                                        <span class="w-2 h-0.5 bg-emerald-400 rounded-full inline-block"></span>
+                                        <span>B:</span>
+                                        <strong id="radar-legend-buy" class="font-black">{{ $fmtInitQty($initBuyQty) }}</strong>
+                                    </span>
+                                    <span class="flex items-center gap-1 text-rose-300 font-bold" title="Cumulative Session Sell (Bid)">
+                                        <span class="w-2 h-0.5 bg-rose-400 rounded-full inline-block"></span>
+                                        <span>S:</span>
+                                        <strong id="radar-legend-sell" class="font-black">{{ $fmtInitQty($initSellQty) }}</strong>
+                                    </span>
+                                    <span id="radar-legend-gap" class="px-1.5 py-0.2 rounded text-[8px] font-black border {{ $initNetDelta >= 0 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-rose-500/15 text-rose-300 border-rose-500/35' }}">
+                                        {{ ($initNetDelta >= 0 ? '+' : '') . $fmtInitQty($initNetDelta) }}
                                     </span>
                                 </div>
                             </div>
-                            <span class="text-[7.5px] text-emerald-400 font-mono font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-slate-800 shrink-0">
-                                ACTIVE
-                            </span>
+
+                            {{-- Canvas Line Chart Container --}}
+                            <div id="radar-chart-wrapper" class="relative w-full h-[250px] bg-slate-950/70 rounded-lg border border-slate-800/70 overflow-hidden">
+                                <canvas id="radar-buysell-line-chart" class="w-full h-full block"></canvas>
+                                <div id="radar-chart-empty" class="hidden absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">
+                                    Syncing cumulative Buy / Sell curve...
+                                </div>
+                                <div id="radar-chart-tooltip" class="hidden absolute pointer-events-none bg-slate-950/95 border border-slate-700/90 rounded-lg px-2 py-1.5 text-[9.5px] font-mono text-slate-200 shadow-2xl z-30 space-y-0.5 backdrop-blur-xs"></div>
+                            </div>
+
+                            {{-- Bottom Enterprise Micro-Strip --}}
+                            <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between text-[8.5px] text-slate-400 font-mono gap-2">
+                                <span id="radar-footer-status" class="truncate text-slate-400">Tape Monitor · No active alerts</span>
+                                <span id="radar-footer-insight" class="font-bold shrink-0 {{ $initNetDelta >= 0 ? 'text-emerald-400' : 'text-rose-400' }}">
+                                    {{ $initBuyQty >= $initSellQty ? 'Buyers +' . $fmtInitQty($initNetDelta) . ' (' . number_format($initDomRatio ?? $initRatio, 2) . 'x)' : 'Sellers +' . $fmtInitQty(abs($initNetDelta)) . ' (' . number_format($initSellRatio, 2) . 'x)' }}
+                                </span>
+                            </div>
                         </div>
-                        <div class="my-auto py-1">
-                            <p class="text-[9px] text-slate-400 font-sans leading-tight line-clamp-2">
-                                No active block or stack alerts. Order flow stable.
-                            </p>
-                        </div>
-                        <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between text-[8px] text-slate-500 font-mono">
-                            <span>Tape Monitor</span>
-                            <span class="text-emerald-400 font-bold">● Clean</span>
-                        </div>
+
+                        {{-- Priority Alert View (Shown ONLY when an active alert triggers & is not dismissed) --}}
+                        <div id="radar-alert-view" class="hidden flex-col justify-between h-full"></div>
                     </div>
                 </div>
 
@@ -450,17 +477,17 @@
                         $initBiasClass = 'bg-slate-900 text-slate-400 border-slate-700/60';
                     }
                 @endphp
-                <div class="lg:col-span-7 xl:col-span-7 flex flex-col justify-stretch">
+                <div class="lg:col-span-6 xl:col-span-6 flex flex-col justify-stretch">
                     <div id="session-dominance-radar" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-indigo-900/60 rounded-xl p-2 shadow-xl transition-all duration-300 h-full">
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 h-full items-stretch">
-                            {{-- 75% Left Section: Header + Total Buy / Sell Bars + Volume/Trades Strip --}}
-                            <div class="md:col-span-9 flex flex-col justify-between gap-1.5 min-w-0">
+                        <div class="flex flex-col justify-between gap-2 h-full">
+                            {{-- Row 1: Header + Total Buy / Sell Bars + Volume/Trades Strip --}}
+                            <div class="flex flex-col justify-between gap-1.5 min-w-0 flex-1">
                                 {{-- Top Header: Title & Dynamic Market Dominance Verdict Pill --}}
-                                <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-800/80">
+                                <div class="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-800/80">
                                     <div class="flex items-center gap-1.5 min-w-0">
-                                        <span class="text-sm shrink-0">📊</span>
+                                        <span class="text-xs shrink-0">📊</span>
                                         <div class="min-w-0">
-                                            <h3 class="text-[10px] sm:text-[11px] font-black text-white uppercase tracking-wider flex items-center gap-1.5 flex-wrap leading-tight">
+                                            <h3 class="text-[10px] sm:text-[10.5px] font-black text-white uppercase tracking-wider flex items-center gap-1.5 flex-nowrap leading-tight">
                                                 <span class="truncate">SESSION ORDER FLOW DOMINANCE</span>
                                                 <span class="px-1 py-0.2 rounded text-[7.5px] font-mono font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shrink-0">09:15 → NOW</span>
                                             </h3>
@@ -482,9 +509,9 @@
                                 </div>
 
                                 {{-- Dual Left-to-Right Horizontal Progress Charts --}}
-                                <div class="space-y-1.5 py-0.5">
+                                <div class="space-y-2 my-auto py-0.5">
                                     {{-- 1. TOTAL BUY (ASK / Lifting Offer) --}}
-                                    <div class="space-y-0.5">
+                                    <div class="space-y-1">
                                         <div class="flex items-center justify-between text-[10px] font-mono leading-tight gap-2">
                                             <span class="flex items-center gap-1.5 font-bold text-emerald-400 shrink-0">
                                                 <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
@@ -503,7 +530,7 @@
                                     </div>
 
                                     {{-- 2. TOTAL SELL (BID / Hitting Bid) --}}
-                                    <div class="space-y-0.5">
+                                    <div class="space-y-1">
                                         <div class="flex items-center justify-between text-[10px] font-mono leading-tight gap-2">
                                             <span class="flex items-center gap-1.5 font-bold text-rose-400 shrink-0">
                                                 <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
@@ -522,7 +549,7 @@
                                     </div>
                                 </div>
 
-                                {{-- Bottom Summary Micro-Strip: Totals --}}
+                                {{-- Summary Micro-Strip: Totals --}}
                                 <div class="flex items-center justify-between text-[8px] sm:text-[8.5px] font-mono pt-1 border-t border-slate-800/80 text-slate-400 flex-wrap gap-1">
                                     <div class="flex items-center gap-2">
                                         <span>TOTAL VOL: <strong id="session-total-vol" class="text-slate-200 font-bold">{{ $fmtInitQty($initTotVol) }}</strong></span>
@@ -533,24 +560,21 @@
                                 </div>
                             </div>
 
-                            {{-- 25% Right Section: Big Numbers for Net CVD & Ratio + Actionable Bias --}}
-                            <div id="session-hero-panel" class="md:col-span-3 rounded-lg border px-2.5 py-2 flex flex-row md:flex-col justify-between items-center text-center transition-all duration-300 {{ $initHeroBoxClass }}">
-                                {{-- Net CVD Block --}}
-                                <div class="flex flex-col items-center justify-center flex-1">
+                            {{-- Row 2: 2-Column Hero Strip (Left: Net CVD | Right: Vol Ratio + Actionable Bias) --}}
+                            <div id="session-hero-panel" class="grid grid-cols-2 divide-x divide-slate-800/80 items-center rounded-lg border px-2 py-2.5 text-center transition-all duration-300 {{ $initHeroBoxClass }}">
+                                {{-- Left Column: Net CVD --}}
+                                <div class="flex flex-col items-center justify-center px-2">
                                     <span class="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none mb-1">NET CVD</span>
-                                    <strong id="session-net-delta" class="text-lg sm:text-xl font-black font-mono leading-none tracking-tight {{ $initNetDelta >= 0 ? 'text-emerald-300' : 'text-rose-300' }}">
+                                    <strong id="session-net-delta" class="text-xl sm:text-2xl font-black font-mono leading-none tracking-tight {{ $initNetDelta >= 0 ? 'text-emerald-300' : 'text-rose-300' }}">
                                         {{ ($initNetDelta >= 0 ? '+' : '') . $fmtInitQty($initNetDelta) }}
                                     </strong>
                                 </div>
 
-                                <div class="hidden md:block w-full border-t border-slate-800/80 my-1"></div>
-                                <div class="md:hidden h-8 border-l border-slate-800/80 mx-2"></div>
-
-                                {{-- Vol Ratio + Tactical Bias Block --}}
-                                <div class="flex flex-col items-center justify-center flex-1">
+                                {{-- Right Column: Vol Ratio + Tactical Bias --}}
+                                <div class="flex flex-col items-center justify-center px-2">
                                     <span class="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none mb-1">VOL RATIO</span>
                                     <div class="flex items-baseline justify-center gap-1 leading-none">
-                                        <strong id="session-ratio-val" class="text-lg sm:text-xl font-black font-mono tracking-tight {{ $initBuyQty >= $initSellQty ? 'text-emerald-300' : 'text-rose-300' }}">{{ number_format($initDomRatio, 2) }}x</strong>
+                                        <strong id="session-ratio-val" class="text-xl sm:text-2xl font-black font-mono tracking-tight {{ $initBuyQty >= $initSellQty ? 'text-emerald-300' : 'text-rose-300' }}">{{ number_format($initDomRatio, 2) }}x</strong>
                                         <span id="session-ratio-side" class="text-[9px] font-black font-mono {{ $initBuyQty >= $initSellQty ? 'text-emerald-400' : 'text-rose-400' }}">{{ $initDomSide }}</span>
                                     </div>
                                     <span id="session-bias-badge" class="mt-1 px-1.5 py-0.5 rounded text-[7.5px] font-black uppercase tracking-wider border leading-none {{ $initBiasClass }}">
@@ -3825,29 +3849,31 @@
     window.dismissAlertBanner = function() {
         state.dismissedAlertKey = state.currentAlertKey;
         const banner = document.getElementById('liquidity-alert-banner');
+        const chartView = document.getElementById('radar-chart-view');
+        const alertView = document.getElementById('radar-alert-view');
+        const badge = document.getElementById('radar-status-badge');
+        const footerStatus = document.getElementById('radar-footer-status');
+
         if (banner) {
-            banner.className = 'bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-xl transition-all duration-300';
-            banner.innerHTML = `
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-1.5">
-                        <span class="relative flex h-2 w-2">
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                        </span>
-                        <div>
-                            <span class="text-[10px] font-black uppercase text-slate-300 tracking-wider flex items-center gap-1">
-                                <span>🛡️ Microstructure Radar</span>
-                                <span class="text-[8px] bg-slate-950 text-slate-400 border border-slate-800 px-1 py-0.2 rounded font-mono">MUTED</span>
-                            </span>
-                            <p class="text-[9px] text-slate-400 font-sans mt-0.5 leading-tight">
-                                Alert dismissed. Resuming background order flow monitoring.
-                            </p>
-                        </div>
-                    </div>
-                    <span class="text-[8px] text-slate-400 font-mono font-bold bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800">
-                        MUTED
-                    </span>
-                </div>
-            `;
+            banner.className = 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-xl p-2 shadow-xl transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden';
+        }
+        if (alertView) {
+            alertView.classList.add('hidden');
+            alertView.classList.remove('flex');
+            alertView.innerHTML = '';
+        }
+        if (chartView) {
+            chartView.classList.remove('hidden');
+        }
+        if (badge) {
+            badge.textContent = 'MUTED';
+            badge.className = 'text-[7.5px] bg-slate-950 text-slate-400 border border-slate-700 px-1.5 py-0.2 rounded font-mono shrink-0';
+        }
+        if (footerStatus) {
+            footerStatus.textContent = 'Alert dismissed · Monitoring order flow';
+        }
+        if (typeof window.renderRadarBuySellChart === 'function') {
+            requestAnimationFrame(() => window.renderRadarBuySellChart());
         }
     };
 
@@ -4125,11 +4151,11 @@
         if (totTradesEl) totTradesEl.textContent = totalTrades.toLocaleString();
         if (netDeltaEl) {
             netDeltaEl.textContent = `${netDelta >= 0 ? '+' : ''}${fmtQty(netDelta)}`;
-            netDeltaEl.className = `text-lg sm:text-xl font-black font-mono leading-none tracking-tight ${netDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+            netDeltaEl.className = `text-xl sm:text-2xl font-black font-mono leading-none tracking-tight ${netDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
         }
         if (ratioValEl) {
             ratioValEl.textContent = `${domRatio.toFixed(2)}x`;
-            ratioValEl.className = `text-lg sm:text-xl font-black font-mono tracking-tight ${bQty >= sQty ? 'text-emerald-300' : 'text-rose-300'}`;
+            ratioValEl.className = `text-xl sm:text-2xl font-black font-mono tracking-tight ${bQty >= sQty ? 'text-emerald-300' : 'text-rose-300'}`;
         }
         if (ratioSideEl) {
             ratioSideEl.textContent = domSide;
@@ -4141,7 +4167,7 @@
                 : (isSellDom
                     ? 'bg-rose-950/35 border-rose-500/40 shadow-inner shadow-rose-500/10'
                     : 'bg-slate-950/70 border-slate-800');
-            heroPanelEl.className = `md:col-span-3 rounded-lg border px-2.5 py-2 flex flex-row md:flex-col justify-between items-center text-center transition-all duration-300 ${heroTone}`;
+            heroPanelEl.className = `grid grid-cols-2 divide-x divide-slate-800/80 items-center rounded-lg border px-2 py-2.5 text-center transition-all duration-300 ${heroTone}`;
         }
         if (biasBadgeEl) {
             let biasText = 'BALANCED';
@@ -4177,8 +4203,405 @@
                 pillEl.innerHTML = `<span>⚖️ BALANCED TAPE</span>`;
             }
         }
+
+        // Sync Radar Buy/Sell Line Chart Legend & Insight
+        const radarBuyEl = document.getElementById('radar-legend-buy');
+        const radarSellEl = document.getElementById('radar-legend-sell');
+        const radarGapEl = document.getElementById('radar-legend-gap');
+        const radarInsightEl = document.getElementById('radar-footer-insight');
+        if (radarBuyEl) radarBuyEl.textContent = fmtQty(bQty);
+        if (radarSellEl) radarSellEl.textContent = fmtQty(sQty);
+        if (radarGapEl) {
+            radarGapEl.textContent = `${netDelta >= 0 ? '+' : ''}${fmtQty(netDelta)}`;
+            radarGapEl.className = `px-1.5 py-0.2 rounded text-[8px] font-black border ${netDelta >= 0 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-rose-500/15 text-rose-300 border-rose-500/35'}`;
+        }
+        if (radarInsightEl) {
+            radarInsightEl.textContent = bQty >= sQty
+                ? `Buyers +${fmtQty(netDelta)} (${ratio.toFixed(2)}x)`
+                : `Sellers +${fmtQty(Math.abs(netDelta))} (${sellRatio.toFixed(2)}x)`;
+            radarInsightEl.className = `font-bold shrink-0 ${netDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        }
+        if (typeof window.renderRadarBuySellChart === 'function') {
+            window.renderRadarBuySellChart();
+        }
     }
     window.updateSessionCumulativeRadar = updateSessionCumulativeRadar;
+
+    // ── RADAR CUMULATIVE BUY vs SELL LINE CHART (ENTERPRISE VIEW) ──
+    const radarChartState = {
+        points: [],
+        hoverIdx: -1,
+        resizeBound: false,
+        mouseBound: false,
+    };
+
+    function fmtRadarCompact(q) {
+        const absQ = Math.abs(q);
+        const sign = q < 0 ? '-' : '';
+        if (absQ >= 10000000) return sign + (absQ / 10000000).toFixed(2) + 'Cr';
+        if (absQ >= 100000) return sign + (absQ / 100000).toFixed(1) + 'L';
+        if (absQ >= 1000) return sign + (absQ / 1000).toFixed(1) + 'k';
+        return sign + Math.round(absQ).toLocaleString();
+    }
+
+    function renderRadarBuySellChart() {
+        const chartView = document.getElementById('radar-chart-view');
+        const wrapper = document.getElementById('radar-chart-wrapper');
+        const canvas = document.getElementById('radar-buysell-line-chart');
+        const emptyEl = document.getElementById('radar-chart-empty');
+        if (!chartView || !wrapper || !canvas || chartView.classList.contains('hidden')) return;
+
+        const w = wrapper.clientWidth;
+        const h = wrapper.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        const rawBuckets = (typeof v5mState !== 'undefined' && v5mState.data && Array.isArray(v5mState.data.buckets))
+            ? v5mState.data.buckets
+            : [];
+
+        const points = [];
+        let cumBuy = 0;
+        let cumSell = 0;
+        for (let i = 0; i < rawBuckets.length; i++) {
+            const b = rawBuckets[i];
+            const bBuy = Number(b.buy_qty) || 0;
+            const bSell = Number(b.sell_qty) || 0;
+            cumBuy += bBuy;
+            cumSell += bSell;
+            points.push({
+                time: b.time || '--:--',
+                cumBuy,
+                cumSell,
+                barBuy: bBuy,
+                barSell: bSell,
+            });
+        }
+
+        if (points.length === 0 && (sessionDominanceState.buyQty > 0 || sessionDominanceState.sellQty > 0)) {
+            points.push({ time: '09:15', cumBuy: 0, cumSell: 0, barBuy: 0, barSell: 0 });
+            points.push({
+                time: 'NOW',
+                cumBuy: sessionDominanceState.buyQty,
+                cumSell: sessionDominanceState.sellQty,
+                barBuy: sessionDominanceState.buyQty,
+                barSell: sessionDominanceState.sellQty,
+            });
+        } else if (points.length === 1) {
+            points.unshift({ time: 'OPEN', cumBuy: 0, cumSell: 0, barBuy: 0, barSell: 0 });
+        }
+
+        radarChartState.points = points;
+
+        if (points.length === 0) {
+            if (emptyEl) emptyEl.classList.remove('hidden');
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+        }
+        if (emptyEl) emptyEl.classList.add('hidden');
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.resetTransform();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const padLeft = 8;
+        const padRight = 58;
+        const padTop = 10;
+        const padBottom = 16;
+        const plotW = Math.max(20, w - padLeft - padRight);
+        const plotH = Math.max(20, h - padTop - padBottom);
+
+        let maxVal = 1000;
+        let maxBarVal = 100;
+        for (let i = 0; i < points.length; i++) {
+            if (points[i].cumBuy > maxVal) maxVal = points[i].cumBuy;
+            if (points[i].cumSell > maxVal) maxVal = points[i].cumSell;
+            if (points[i].barBuy > maxBarVal) maxBarVal = points[i].barBuy;
+            if (points[i].barSell > maxBarVal) maxBarVal = points[i].barSell;
+        }
+        maxVal = maxVal * 1.12; // 12% headroom
+
+        const getX = (idx) => {
+            if (points.length <= 1) return padLeft + plotW / 2;
+            return padLeft + (idx / (points.length - 1)) * plotW;
+        };
+        const getY = (val) => padTop + plotH - (val / maxVal) * plotH;
+
+        // 5 Horizontal gridlines & Right-side Y-axis scale labels
+        ctx.font = 'bold 8.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const gridSteps = [0, 0.25, 0.5, 0.75, 1];
+        gridSteps.forEach((step) => {
+            const val = maxVal * step;
+            const y = getY(val);
+            ctx.beginPath();
+            ctx.setLineDash(step === 0 ? [] : [3, 3]);
+            ctx.strokeStyle = step === 0 ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.12)';
+            ctx.lineWidth = 1;
+            ctx.moveTo(padLeft, y);
+            ctx.lineTo(w - padRight, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#64748b';
+            ctx.fillText(step === 0 ? '0' : fmtRadarCompact(val), w - padRight + 5, y);
+        });
+
+        // Vertical time gridlines & Bottom X-axis time ticks (up to 5 ticks)
+        const tickCount = Math.min(5, points.length);
+        const tickIndices = [];
+        for (let t = 0; t < tickCount; t++) {
+            const idx = tickCount <= 1 ? 0 : Math.round((t / (tickCount - 1)) * (points.length - 1));
+            if (!tickIndices.includes(idx)) tickIndices.push(idx);
+        }
+
+        ctx.font = 'bold 8.5px monospace';
+        ctx.textBaseline = 'bottom';
+        tickIndices.forEach((tIdx, pos) => {
+            const tx = getX(tIdx);
+            ctx.beginPath();
+            ctx.setLineDash([2, 4]);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+            ctx.lineWidth = 1;
+            ctx.moveTo(tx, padTop);
+            ctx.lineTo(tx, padTop + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#64748b';
+            ctx.textAlign = pos === 0 ? 'left' : (pos === tickIndices.length - 1 ? 'right' : 'center');
+            ctx.fillText(points[tIdx].time, tx, h - 2);
+        });
+
+        // Right-axis separator line
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.moveTo(w - padRight, padTop);
+        ctx.lineTo(w - padRight, padTop + plotH);
+        ctx.stroke();
+
+        // Subtle Per-5m Activity Bars at the bottom (shows increasing vs decreasing momentum)
+        const slotW = points.length > 1 ? Math.max(3, Math.min(12, (plotW / points.length) * 0.65)) : 8;
+        const singleBarW = Math.max(1.5, slotW / 2 - 0.5);
+        const maxBarPx = plotH * 0.28;
+        points.forEach((p, idx) => {
+            const cx = getX(idx);
+            const buyH = (p.barBuy / maxBarVal) * maxBarPx;
+            const sellH = (p.barSell / maxBarVal) * maxBarPx;
+            if (buyH > 0.5) {
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.26)';
+                ctx.fillRect(cx - singleBarW - 0.5, padTop + plotH - buyH, singleBarW, buyH);
+            }
+            if (sellH > 0.5) {
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.26)';
+                ctx.fillRect(cx + 0.5, padTop + plotH - sellH, singleBarW, sellH);
+            }
+        });
+
+        // Helper to draw area + line
+        function drawSeries(key, lineColor, gradTop, gradBottom) {
+            const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+            grad.addColorStop(0, gradTop);
+            grad.addColorStop(1, gradBottom);
+
+            ctx.beginPath();
+            points.forEach((p, idx) => {
+                const x = getX(idx);
+                const y = getY(p[key]);
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.lineTo(getX(points.length - 1), padTop + plotH);
+            ctx.lineTo(getX(0), padTop + plotH);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.beginPath();
+            points.forEach((p, idx) => {
+                const x = getX(idx);
+                const y = getY(p[key]);
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 2;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+        }
+
+        // Draw Sell first, then Buy
+        drawSeries('cumSell', '#f43f5e', 'rgba(244, 63, 94, 0.16)', 'rgba(244, 63, 94, 0.01)');
+        drawSeries('cumBuy', '#10b981', 'rgba(16, 185, 129, 0.16)', 'rgba(16, 185, 129, 0.01)');
+
+        // Latest endpoint glowing dots + Right-side Live Value Pills with Momentum Arrow
+        const lastIdx = points.length - 1;
+        const lastPt = points[lastIdx];
+        const prevPt = lastIdx > 0 ? points[lastIdx - 1] : null;
+        const lastX = getX(lastIdx);
+        const lastBuyY = getY(lastPt.cumBuy);
+        const lastSellY = getY(lastPt.cumSell);
+
+        const buyTrend = prevPt ? (lastPt.barBuy > prevPt.barBuy * 1.05 ? '▲' : (lastPt.barBuy < prevPt.barBuy * 0.95 ? '▼' : '▬')) : '';
+        const sellTrend = prevPt ? (lastPt.barSell > prevPt.barSell * 1.05 ? '▲' : (lastPt.barSell < prevPt.barSell * 0.95 ? '▼' : '▬')) : '';
+
+        const pills = [
+            { y: lastBuyY, label: `${fmtRadarCompact(lastPt.cumBuy)} ${buyTrend}`.trim(), bg: '#064e3b', border: '#10b981', text: '#6ee7b7', dot: '#34d399', glow: 'rgba(16, 185, 129, 0.45)' },
+            { y: lastSellY, label: `${fmtRadarCompact(lastPt.cumSell)} ${sellTrend}`.trim(), bg: '#4c0519', border: '#f43f5e', text: '#fda4af', dot: '#fb7185', glow: 'rgba(244, 63, 94, 0.45)' },
+        ];
+
+        // Sort top-to-bottom and prevent pill overlap
+        pills.sort((a, b) => a.y - b.y);
+        const pillH = 14;
+        const minGap = 16;
+        pills[0].pillY = Math.max(padTop + pillH / 2, Math.min(padTop + plotH - pillH / 2, pills[0].y));
+        pills[1].pillY = Math.max(padTop + pillH / 2, Math.min(padTop + plotH - pillH / 2, pills[1].y));
+        if (pills[1].pillY - pills[0].pillY < minGap) {
+            const mid = (pills[0].pillY + pills[1].pillY) / 2;
+            pills[0].pillY = Math.max(padTop + pillH / 2, mid - minGap / 2);
+            pills[1].pillY = Math.min(padTop + plotH - pillH / 2, pills[0].pillY + minGap);
+        }
+
+        pills.forEach((p) => {
+            // Endpoint glow & dot
+            ctx.beginPath();
+            ctx.arc(lastX, p.y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = p.glow;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(lastX, p.y, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = p.dot;
+            ctx.fill();
+
+            // Right-side pill badge
+            const rx = w - padRight + 3;
+            const rw = padRight - 5;
+            const ry = p.pillY - pillH / 2;
+            ctx.fillStyle = p.bg;
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(rx, ry, rw, pillH, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = 'bold 8.5px monospace';
+            ctx.fillStyle = p.text;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(p.label, rx + rw / 2, p.pillY + 0.5);
+        });
+
+        // Hover crosshair
+        if (radarChartState.hoverIdx >= 0 && radarChartState.hoverIdx < points.length) {
+            const hIdx = radarChartState.hoverIdx;
+            const hp = points[hIdx];
+            const hx = getX(hIdx);
+
+            ctx.beginPath();
+            ctx.setLineDash([2, 2]);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.moveTo(hx, padTop);
+            ctx.lineTo(hx, padTop + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            [
+                { y: getY(hp.cumBuy), color: '#10b981' },
+                { y: getY(hp.cumSell), color: '#f43f5e' },
+            ].forEach((d) => {
+                ctx.beginPath();
+                ctx.arc(hx, d.y, 3.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#0f172a';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = d.color;
+                ctx.stroke();
+            });
+        }
+
+        // Bind mouse & resize listeners once
+        if (!radarChartState.mouseBound) {
+            radarChartState.mouseBound = true;
+            canvas.addEventListener('mousemove', (e) => {
+                const pts = radarChartState.points;
+                if (!pts || pts.length === 0) return;
+                const rect = canvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const pW = Math.max(20, rect.width - padLeft - padRight);
+                const ratioX = Math.max(0, Math.min(1, (mx - padLeft) / pW));
+                const idx = pts.length <= 1 ? 0 : Math.round(ratioX * (pts.length - 1));
+
+                if (radarChartState.hoverIdx !== idx) {
+                    radarChartState.hoverIdx = idx;
+                    renderRadarBuySellChart();
+                }
+
+                const pt = pts[idx];
+                const tooltip = document.getElementById('radar-chart-tooltip');
+                if (tooltip && pt) {
+                    const net = pt.cumBuy - pt.cumSell;
+                    const ratioVal = pt.cumBuy >= pt.cumSell
+                        ? (pt.cumSell > 0 ? (pt.cumBuy / pt.cumSell).toFixed(2) + 'x BUY' : 'BUY')
+                        : (pt.cumBuy > 0 ? (pt.cumSell / pt.cumBuy).toFixed(2) + 'x SELL' : 'SELL');
+
+                    tooltip.innerHTML = `
+                        <div class="font-black text-white border-b border-slate-800 pb-0.5 mb-0.5 flex items-center justify-between gap-3">
+                            <span>⏱ ${pt.time}</span>
+                            <span class="${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${ratioVal}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 text-emerald-300">
+                            <span>● Cum Buy:</span>
+                            <span class="font-bold">${fmtRadarCompact(pt.cumBuy)} <span class="text-slate-400 text-[8px]">(+${fmtRadarCompact(pt.barBuy)})</span></span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 text-rose-300">
+                            <span>● Cum Sell:</span>
+                            <span class="font-bold">${fmtRadarCompact(pt.cumSell)} <span class="text-slate-400 text-[8px]">(+${fmtRadarCompact(pt.barSell)})</span></span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 pt-0.5 border-t border-slate-800/80">
+                            <span class="text-slate-400">Net CVD:</span>
+                            <span class="font-black ${net >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${net >= 0 ? '+' : ''}${fmtRadarCompact(net)}</span>
+                        </div>
+                    `;
+                    tooltip.classList.remove('hidden');
+
+                    const ttW = tooltip.offsetWidth || 155;
+                    const ttH = tooltip.offsetHeight || 72;
+                    let left = mx + 10;
+                    if (left + ttW > rect.width - 4) left = Math.max(4, mx - ttW - 10);
+                    let top = Math.max(4, Math.min(rect.height - ttH - 4, (e.clientY - rect.top) - ttH / 2));
+                    tooltip.style.left = `${left}px`;
+                    tooltip.style.top = `${top}px`;
+                }
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                radarChartState.hoverIdx = -1;
+                const tooltip = document.getElementById('radar-chart-tooltip');
+                if (tooltip) tooltip.classList.add('hidden');
+                renderRadarBuySellChart();
+            });
+        }
+
+        if (!radarChartState.resizeBound) {
+            radarChartState.resizeBound = true;
+            window.addEventListener('resize', () => {
+                renderRadarBuySellChart();
+            });
+        }
+    }
+    window.renderRadarBuySellChart = renderRadarBuySellChart;
 
     function initTopTradedVolume() {
         const workingDate = "{{ $workingDate }}";
@@ -6557,40 +6980,46 @@
         return { bidStack, askStack };
     }
 
-    // ── 11. DIRECTIONAL ALERT BANNER (COLUMN 3 TOP DOCKED WIDGET) ──
+    // ── 11. DIRECTIONAL ALERT BANNER (PRIORITY OVERLAY OVER RADAR BUY/SELL LINE CHART) ──
     function renderAlertBanner(bidStack, askStack, heavyBidBlock = null, heavyAskBlock = null) {
         const banner = document.getElementById('liquidity-alert-banner');
-        if (!banner) return;
+        const chartView = document.getElementById('radar-chart-view');
+        const alertView = document.getElementById('radar-alert-view');
+        if (!banner || !chartView || !alertView) return;
 
-        function renderAlertPlaceholder(msg = 'No active block or stack alerts. Order flow stable.', status = 'NORMAL') {
-            banner.className = 'bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-xl transition-all duration-300 h-full flex flex-col justify-between';
-            banner.innerHTML = `
-                <div class="flex items-center justify-between gap-1">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="relative flex h-2 w-2 shrink-0">
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                        </span>
-                        <div class="min-w-0">
-                            <span class="text-[10px] font-black uppercase text-slate-300 tracking-wider flex items-center gap-1">
-                                <span class="truncate">🛡️ Radar</span>
-                                <span class="text-[7.5px] bg-emerald-950 text-emerald-400 border border-emerald-800/60 px-1 py-0.2 rounded font-mono shrink-0">${status}</span>
-                            </span>
-                        </div>
-                    </div>
-                    <span class="text-[7.5px] text-emerald-400 font-mono font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-slate-800 shrink-0">
-                        ACTIVE
-                    </span>
-                </div>
-                <div class="my-auto py-1">
-                    <p class="text-[9px] text-slate-400 font-sans leading-tight line-clamp-2">
-                        ${msg}
-                    </p>
-                </div>
-                <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between text-[8px] text-slate-500 font-mono">
-                    <span>Tape Monitor</span>
-                    <span class="text-emerald-400 font-bold">● Clean</span>
-                </div>
-            `;
+        function renderAlertPlaceholder(msg = 'Tape Monitor · No active alerts', status = 'CLEAN') {
+            const wasShowingAlert = !alertView.classList.contains('hidden');
+            banner.className = 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-xl p-2 shadow-xl transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden';
+            alertView.classList.add('hidden');
+            alertView.classList.remove('flex');
+            if (alertView.innerHTML !== '') alertView.innerHTML = '';
+            chartView.classList.remove('hidden');
+
+            const badge = document.getElementById('radar-status-badge');
+            const footerStatus = document.getElementById('radar-footer-status');
+            if (badge) {
+                if (status === 'MUTED') {
+                    badge.textContent = 'MUTED';
+                    badge.className = 'text-[7.5px] bg-slate-950 text-slate-400 border border-slate-700 px-1.5 py-0.2 rounded font-mono shrink-0';
+                } else {
+                    badge.textContent = 'CLEAN';
+                    badge.className = 'text-[7.5px] bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 px-1.5 py-0.2 rounded font-mono shrink-0';
+                }
+            }
+            if (footerStatus) {
+                footerStatus.textContent = status === 'MUTED' ? msg : 'Tape Monitor · No active alerts';
+            }
+            if (wasShowingAlert && typeof window.renderRadarBuySellChart === 'function') {
+                requestAnimationFrame(() => window.renderRadarBuySellChart());
+            }
+        }
+
+        function showRadarAlertView(bannerClass, html) {
+            banner.className = bannerClass;
+            chartView.classList.add('hidden');
+            alertView.classList.remove('hidden');
+            alertView.classList.add('flex');
+            alertView.innerHTML = html;
         }
 
         let alertType = null;
@@ -6644,8 +7073,9 @@
         const soundProfileLabel = getSoundProfileLabel(alertSettings.soundProfile || 'crystal');
 
         if (alertType === 'STACK_BUY') {
-            banner.className = 'bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 border-2 border-emerald-500/80 rounded-xl p-2.5 shadow-xl shadow-emerald-500/15 text-white transition-all duration-300 h-full flex flex-col justify-between';
-            banner.innerHTML = `
+            showRadarAlertView(
+                'bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 border-2 border-emerald-500/80 rounded-xl p-2 shadow-xl shadow-emerald-500/15 text-white transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden',
+                `
                 <div class="flex items-center justify-between gap-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-sm shrink-0">🚀</span>
@@ -6656,10 +7086,10 @@
                     <button onclick="dismissAlertBanner()" class="text-slate-400 hover:text-white px-1.5 py-0.2 rounded text-[10px] bg-slate-950 border border-slate-800 cursor-pointer shrink-0" title="Dismiss Alert">✕</button>
                 </div>
                 <div class="my-auto py-0.5">
-                    <p class="font-black text-emerald-300 text-xs font-mono leading-tight truncate">
+                    <p class="font-black text-emerald-300 text-sm font-mono leading-tight truncate">
                         ${bidStack.count} Levels · ${bidStack.totalQty.toLocaleString()} Qty
                     </p>
-                    <span class="text-[9px] text-slate-400 font-mono block truncate">₹${bidStack.lowP.toFixed(2)} - ₹${bidStack.highP.toFixed(2)}</span>
+                    <span class="text-[10px] text-slate-300 font-mono block truncate mt-0.5">₹${bidStack.lowP.toFixed(2)} - ₹${bidStack.highP.toFixed(2)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80 text-[8.5px]">
                     <span class="text-emerald-300 font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-emerald-500/40 truncate">
@@ -6667,7 +7097,7 @@
                     </span>
                     <span class="text-amber-300/90 font-mono text-[8px] shrink-0">🔊 ${soundProfileLabel}</span>
                 </div>
-            `;
+            `);
 
             if (isNewBannerAlert && (state.feedMode !== 'live' || isMarketHours())) {
                 triggerStackAlertAudio('BUY');
@@ -6705,8 +7135,9 @@
             }
 
         } else if (alertType === 'STACK_SELL') {
-            banner.className = 'bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 border-2 border-rose-500/80 rounded-xl p-2.5 shadow-xl shadow-rose-500/15 text-white transition-all duration-300 h-full flex flex-col justify-between';
-            banner.innerHTML = `
+            showRadarAlertView(
+                'bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 border-2 border-rose-500/80 rounded-xl p-2 shadow-xl shadow-rose-500/15 text-white transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden',
+                `
                 <div class="flex items-center justify-between gap-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-sm shrink-0">🩸</span>
@@ -6717,10 +7148,10 @@
                     <button onclick="dismissAlertBanner()" class="text-slate-400 hover:text-white px-1.5 py-0.2 rounded text-[10px] bg-slate-950 border border-slate-800 cursor-pointer shrink-0" title="Dismiss Alert">✕</button>
                 </div>
                 <div class="my-auto py-0.5">
-                    <p class="font-black text-rose-300 text-xs font-mono leading-tight truncate">
+                    <p class="font-black text-rose-300 text-sm font-mono leading-tight truncate">
                         ${askStack.count} Levels · ${askStack.totalQty.toLocaleString()} Qty
                     </p>
-                    <span class="text-[9px] text-slate-400 font-mono block truncate">₹${askStack.lowP.toFixed(2)} - ₹${askStack.highP.toFixed(2)}</span>
+                    <span class="text-[10px] text-slate-300 font-mono block truncate mt-0.5">₹${askStack.lowP.toFixed(2)} - ₹${askStack.highP.toFixed(2)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80 text-[8.5px]">
                     <span class="text-rose-300 font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-rose-500/40 truncate">
@@ -6728,7 +7159,7 @@
                     </span>
                     <span class="text-amber-300/90 font-mono text-[8px] shrink-0">🔊 ${soundProfileLabel}</span>
                 </div>
-            `;
+            `);
 
             if (isNewBannerAlert && (state.feedMode !== 'live' || isMarketHours())) {
                 triggerStackAlertAudio('SELL');
@@ -6766,8 +7197,9 @@
             }
 
         } else if (alertType === 'BLOCK_BUY') {
-            banner.className = 'bg-gradient-to-br from-amber-950/90 via-slate-900 to-slate-950 border-2 border-amber-400/90 rounded-xl p-2.5 shadow-xl shadow-amber-400/20 text-white transition-all duration-300 h-full flex flex-col justify-between';
-            banner.innerHTML = `
+            showRadarAlertView(
+                'bg-gradient-to-br from-amber-950/90 via-slate-900 to-slate-950 border-2 border-amber-400/90 rounded-xl p-2 shadow-xl shadow-amber-400/20 text-white transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden',
+                `
                 <div class="flex items-center justify-between gap-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-sm shrink-0">⚡</span>
@@ -6778,10 +7210,10 @@
                     <button onclick="dismissAlertBanner()" class="text-slate-400 hover:text-white px-1.5 py-0.2 rounded text-[10px] bg-slate-950 border border-slate-800 cursor-pointer shrink-0" title="Dismiss Alert">✕</button>
                 </div>
                 <div class="my-auto py-0.5">
-                    <p class="font-black text-amber-300 text-xs font-mono leading-tight truncate">
+                    <p class="font-black text-amber-300 text-sm font-mono leading-tight truncate">
                         ${heavyBidBlock.qty.toLocaleString()} Qty @ ₹${heavyBidBlock.price.toFixed(2)}
                     </p>
-                    <span class="text-[9px] text-slate-400 font-mono block truncate">Resting Buy Wall (≥${parseInt(alertSettings.singleThreshold).toLocaleString()})</span>
+                    <span class="text-[10px] text-slate-300 font-mono block truncate mt-0.5">Resting Buy Wall (≥${parseInt(alertSettings.singleThreshold).toLocaleString()})</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80 text-[8.5px]">
                     <span class="text-emerald-300 font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-emerald-500/40 truncate">
@@ -6789,7 +7221,7 @@
                     </span>
                     <span class="text-amber-300/90 font-mono text-[8px] shrink-0">🔊 ${soundProfileLabel}</span>
                 </div>
-            `;
+            `);
 
             if (isNewBannerAlert && (state.feedMode !== 'live' || isMarketHours())) {
                 triggerStackAlertAudio('BUY');
@@ -6828,8 +7260,9 @@
             }
 
         } else if (alertType === 'BLOCK_SELL') {
-            banner.className = 'bg-gradient-to-br from-orange-950/90 via-slate-900 to-slate-950 border-2 border-orange-400/90 rounded-xl p-2.5 shadow-xl shadow-orange-400/20 text-white transition-all duration-300 h-full flex flex-col justify-between';
-            banner.innerHTML = `
+            showRadarAlertView(
+                'bg-gradient-to-br from-orange-950/90 via-slate-900 to-slate-950 border-2 border-orange-400/90 rounded-xl p-2 shadow-xl shadow-orange-400/20 text-white transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden',
+                `
                 <div class="flex items-center justify-between gap-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-sm shrink-0">🚧</span>
@@ -6840,10 +7273,10 @@
                     <button onclick="dismissAlertBanner()" class="text-slate-400 hover:text-white px-1.5 py-0.2 rounded text-[10px] bg-slate-950 border border-slate-800 cursor-pointer shrink-0" title="Dismiss Alert">✕</button>
                 </div>
                 <div class="my-auto py-0.5">
-                    <p class="font-black text-orange-300 text-xs font-mono leading-tight truncate">
+                    <p class="font-black text-orange-300 text-sm font-mono leading-tight truncate">
                         ${heavyAskBlock.qty.toLocaleString()} Qty @ ₹${heavyAskBlock.price.toFixed(2)}
                     </p>
-                    <span class="text-[9px] text-slate-400 font-mono block truncate">Resting Supply Wall (≥${parseInt(alertSettings.singleThreshold).toLocaleString()})</span>
+                    <span class="text-[10px] text-slate-300 font-mono block truncate mt-0.5">Resting Supply Wall (≥${parseInt(alertSettings.singleThreshold).toLocaleString()})</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80 text-[8.5px]">
                     <span class="text-rose-300 font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-rose-500/40 truncate">
@@ -6851,7 +7284,7 @@
                     </span>
                     <span class="text-amber-300/90 font-mono text-[8px] shrink-0">🔊 ${soundProfileLabel}</span>
                 </div>
-            `;
+            `);
 
             if (isNewBannerAlert && (state.feedMode !== 'live' || isMarketHours())) {
                 triggerStackAlertAudio('SELL');
@@ -6890,8 +7323,9 @@
             }
         } else if (alertType === 'MARKET_BUY') {
             const mo = activeMarketOrder || state.activeMarketOrderAlert;
-            banner.className = 'bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 border-2 border-emerald-400/90 rounded-xl p-2.5 shadow-xl shadow-emerald-500/20 text-white transition-all duration-300 h-full flex flex-col justify-between';
-            banner.innerHTML = `
+            showRadarAlertView(
+                'bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 border-2 border-emerald-400/90 rounded-xl p-2 shadow-xl shadow-emerald-500/20 text-white transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden',
+                `
                 <div class="flex items-center justify-between gap-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-sm shrink-0">💥</span>
@@ -6902,10 +7336,10 @@
                     <button onclick="dismissAlertBanner()" class="text-slate-400 hover:text-white px-1.5 py-0.2 rounded text-[10px] bg-slate-950 border border-slate-800 cursor-pointer shrink-0" title="Dismiss Alert">✕</button>
                 </div>
                 <div class="my-auto py-0.5">
-                    <p class="font-black text-emerald-300 text-xs font-mono leading-tight truncate">
+                    <p class="font-black text-emerald-300 text-sm font-mono leading-tight truncate">
                         ${mo ? mo.qty.toLocaleString() : 'Trade'} Qty @ ₹${mo ? mo.price.toFixed(2) : '--'}
                     </p>
-                    <span class="text-[9px] text-slate-300 font-mono block truncate">Lifting Offer (≥${parseInt(alertSettings.marketOrderThreshold).toLocaleString()})</span>
+                    <span class="text-[10px] text-slate-300 font-mono block truncate mt-0.5">Lifting Offer (≥${parseInt(alertSettings.marketOrderThreshold).toLocaleString()})</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80 text-[8.5px]">
                     <span class="text-emerald-300 font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-emerald-500/40 truncate">
@@ -6913,11 +7347,12 @@
                     </span>
                     <span class="text-amber-300/90 font-mono text-[8px] shrink-0">🔊 ${soundProfileLabel}</span>
                 </div>
-            `;
+            `);
         } else if (alertType === 'MARKET_SELL') {
             const mo = activeMarketOrder || state.activeMarketOrderAlert;
-            banner.className = 'bg-gradient-to-br from-rose-950 via-pink-950 to-slate-950 border-2 border-rose-400/90 rounded-xl p-2.5 shadow-xl shadow-rose-500/20 text-white transition-all duration-300 h-full flex flex-col justify-between';
-            banner.innerHTML = `
+            showRadarAlertView(
+                'bg-gradient-to-br from-rose-950 via-pink-950 to-slate-950 border-2 border-rose-400/90 rounded-xl p-2 shadow-xl shadow-rose-500/20 text-white transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden',
+                `
                 <div class="flex items-center justify-between gap-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-sm shrink-0">🩸</span>
@@ -6928,10 +7363,10 @@
                     <button onclick="dismissAlertBanner()" class="text-slate-400 hover:text-white px-1.5 py-0.2 rounded text-[10px] bg-slate-950 border border-slate-800 cursor-pointer shrink-0" title="Dismiss Alert">✕</button>
                 </div>
                 <div class="my-auto py-0.5">
-                    <p class="font-black text-rose-300 text-xs font-mono leading-tight truncate">
+                    <p class="font-black text-rose-300 text-sm font-mono leading-tight truncate">
                         ${mo ? mo.qty.toLocaleString() : 'Trade'} Qty @ ₹${mo ? mo.price.toFixed(2) : '--'}
                     </p>
-                    <span class="text-[9px] text-slate-300 font-mono block truncate">Hitting Bid (≥${parseInt(alertSettings.marketOrderThreshold).toLocaleString()})</span>
+                    <span class="text-[10px] text-slate-300 font-mono block truncate mt-0.5">Hitting Bid (≥${parseInt(alertSettings.marketOrderThreshold).toLocaleString()})</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80 text-[8.5px]">
                     <span class="text-rose-300 font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-rose-500/40 truncate">
@@ -6939,7 +7374,7 @@
                     </span>
                     <span class="text-amber-300/90 font-mono text-[8px] shrink-0">🔊 ${soundProfileLabel}</span>
                 </div>
-            `;
+            `);
         } else {
             renderAlertPlaceholder();
         }

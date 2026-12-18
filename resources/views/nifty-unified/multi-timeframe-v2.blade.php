@@ -10820,7 +10820,7 @@
                         if (!self._chart || !self._series || !self._bars.length) return;
                         const cs = wCandleDisplaySettings;
                         const isCustomCandle = (wFlowChartType !== 'candle');
-                        if (!isCustomCandle && !cs.showIcebergs && !cs.showTopDelta && !cs.showTopVolZones && !cs.showTpSlLines && !cs.showZeroSideFlow) return;
+                        if (!isCustomCandle && !cs.showIcebergs && !cs.showTopDelta && !cs.showTopVolZones && !cs.showTpSlLines && !cs.showZeroSideFlow && !window._v2MicroEnabled) return;
                         const timeScale = self._chart.timeScale();
                         target.useBitmapCoordinateSpace((scope) => {
                             const ctx = scope.context;
@@ -11044,6 +11044,89 @@
                                         ctx.strokeRect(cx - lw / 2, labelY - lh / 2, lw, lh);
                                         ctx.fillStyle = isPosTop ? '#a7f3d0' : '#fecdd3';
                                         ctx.fillText(lbl, cx, labelY);
+                                    }
+                                }
+
+                                // ── 1-MINUTE PEAK-VOLUME MICRO-LINE (YELLOW=BUY, BLUE=SELL) & MICRO-DOTS ──
+                                if (window._v2MicroEnabled && window._v2MicroAnchorsMap) {
+                                    const todayStartTs = window._wTodayFirstTime ? Number(window._wTodayFirstTime) : 0;
+                                    const tsNum = Number(b.time);
+                                    if (!todayStartTs || tsNum >= todayStartTs) {
+                                        const hhmm = b.time_str ? String(b.time_str).slice(0, 5) : new Date(tsNum * 1000).toISOString().slice(11, 16);
+                                        const ma = window._v2MicroAnchorsMap[hhmm];
+                                        if (ma) {
+                                            const isSpot = (typeof wChartBasis !== 'undefined' && wChartBasis !== 'future');
+                                            const off = isSpot ? (Number(b.close) - Number(ma.close || b.close)) : 0;
+                                            const cx = xCoord * hR;
+                                            const halfTick = Math.max(wPx * 0.72, 12 * hR);
+
+                                            if (ma.peak_price !== null) {
+                                                const pyC = self._series.priceToCoordinate(Number(ma.peak_price) + off);
+                                                if (pyC !== null) {
+                                                    const py = pyC * vR;
+                                                    const mClr = ma.peak_side === 'BUY' ? '#facc15' : '#38bdf8';
+                                                    ctx.save();
+                                                    if (ma.peak_broken) ctx.setLineDash([4 * scale, 3 * scale]);
+                                                    ctx.strokeStyle = 'rgba(7, 11, 20, 0.95)';
+                                                    ctx.lineWidth = Math.max(4, 5 * scale);
+                                                    ctx.beginPath();
+                                                    ctx.moveTo(cx - halfTick, py);
+                                                    ctx.lineTo(cx + halfTick, py);
+                                                    ctx.stroke();
+
+                                                    ctx.strokeStyle = mClr;
+                                                    ctx.lineWidth = Math.max(2.5, 3 * scale);
+                                                    ctx.beginPath();
+                                                    ctx.moveTo(cx - halfTick, py);
+                                                    ctx.lineTo(cx + halfTick, py);
+                                                    ctx.stroke();
+
+                                                    ctx.setLineDash([]);
+                                                    ctx.fillStyle = mClr;
+                                                    ctx.beginPath();
+                                                    ctx.arc(cx + halfTick, py, 2.8 * scale, 0, Math.PI * 2);
+                                                    ctx.fill();
+                                                    ctx.restore();
+                                                }
+                                            }
+
+                                            // Micro-Dots: ◎ Absorption, ○ Exhaustion, ◆ 3/3 Triple Agree
+                                            if (ma.absorption) {
+                                                const ay = (ma.absorption === 'TOP' ? yHCoord - 9 : yLCoord + 9) * vR;
+                                                ctx.save();
+                                                ctx.strokeStyle = ma.absorption === 'TOP' ? '#facc15' : '#38bdf8';
+                                                ctx.lineWidth = 2 * scale;
+                                                ctx.beginPath();
+                                                ctx.arc(cx, ay, 4.2 * scale, 0, Math.PI * 2);
+                                                ctx.stroke();
+                                                ctx.restore();
+                                            }
+                                            if (ma.exhaustion) {
+                                                const ey = (ma.exhaustion === 'TOP' ? yHCoord - 15 : yLCoord + 15) * vR;
+                                                ctx.save();
+                                                ctx.strokeStyle = '#fb923c';
+                                                ctx.lineWidth = 1.6 * scale;
+                                                ctx.beginPath();
+                                                ctx.arc(cx, ey, 3.2 * scale, 0, Math.PI * 2);
+                                                ctx.stroke();
+                                                ctx.restore();
+                                            }
+                                            if (ma.triple_agree) {
+                                                const isBull = ma.triple_agree === 'BULL';
+                                                const dy = (isBull ? yLCoord + 11 : yHCoord - 11) * vR;
+                                                const r = 4.8 * scale;
+                                                ctx.save();
+                                                ctx.fillStyle = isBull ? '#facc15' : '#38bdf8';
+                                                ctx.beginPath();
+                                                ctx.moveTo(cx, dy - r);
+                                                ctx.lineTo(cx + r, dy);
+                                                ctx.lineTo(cx, dy + r);
+                                                ctx.lineTo(cx - r, dy);
+                                                ctx.closePath();
+                                                ctx.fill();
+                                                ctx.restore();
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -13734,6 +13817,9 @@
             });
             wFlowPrimitive = new V2FlowChartPrimitive();
             try { wCandleSeries.attachPrimitive(wFlowPrimitive); } catch (e) {}
+            window.wChart = wChart;
+            window.wCandleSeries = wCandleSeries;
+            window.wFlowPrimitive = wFlowPrimitive;
             syncChart1FlowTypeUI();
             wStFillPrimitive = new SuperTrendFillPrimitive();
             try { wCandleSeries.attachPrimitive(wStFillPrimitive); } catch (e) {}
@@ -13965,6 +14051,9 @@
                     const p = wCandleSeries.coordinateToPrice(param.point.y);
                     const t = Number(param.time || 0);
                     if (p !== null && !isNaN(p) && t) renderMeasureOverlay('w', { price: Math.round(p * 100) / 100, time: t });
+                }
+                if (window.V2CandleMicroSystem && typeof window.V2CandleMicroSystem.onHover === 'function') {
+                    window.V2CandleMicroSystem.onHover(param);
                 }
             });
         }
@@ -15444,6 +15533,13 @@
                             ringColor: confSig.ringColor,
                             shape: confSig.shape || 'circle',
                             text: String(Math.round(confSig.pct)),
+                            meta: {
+                                kind: (stkSig.type === 'stk_trap') ? 'DUAL_TRAP' : 'CONFLUENCE',
+                                sPct: Math.round(sPct),
+                                oPct: Math.round(oPct),
+                                dir: isCandleGreen ? 'BULL' : 'BEAR',
+                                timeStr: c.time_str ? String(c.time_str).slice(0, 5) : '',
+                            },
                         });
                         candleHasMarker = true;
                     } else {
@@ -15456,6 +15552,13 @@
                                 color: stkSig.color,
                                 shape: (stkSig.type === 'stk_trap') ? 'square' : 'circle',
                                 text: String(Math.round(stkSig.pct)),
+                                meta: {
+                                    kind: (stkSig.type === 'stk_trap') ? 'STK_TRAP' : 'STOCKS',
+                                    sPct: Math.round(sPct),
+                                    oPct: Math.round(oPct),
+                                    dir: isCandleGreen ? 'BULL' : 'BEAR',
+                                    timeStr: c.time_str ? String(c.time_str).slice(0, 5) : '',
+                                },
                             });
                             pushedStk = true;
                             candleHasMarker = true;
@@ -15470,6 +15573,13 @@
                                     color: optSig.color,
                                     shape: (optSig.type === 'opt_trap') ? 'square' : 'circle',
                                     text: String(Math.round(optSig.pct)),
+                                    meta: {
+                                        kind: (optSig.type === 'opt_trap') ? 'OPT_TRAP' : 'OPTIONS',
+                                        sPct: Math.round(sPct),
+                                        oPct: Math.round(oPct),
+                                        dir: isCandleGreen ? 'BULL' : 'BEAR',
+                                        timeStr: c.time_str ? String(c.time_str).slice(0, 5) : '',
+                                    },
                                 });
                                 candleHasMarker = true;
                             }
@@ -31274,122 +31384,12 @@
 (() => {
     const MICRO_KEY = 'v2_candle_micro_enabled_v1';
     let enabled = localStorage.getItem(MICRO_KEY) !== '0';
+    window._v2MicroEnabled = enabled;
+    window._v2MicroAnchorsMap = {};
     let anchorsMap = {};
     let anchorsByTs = new Map();
     let lastDate = '';
     let boundChartRef = null;
-    let boundSeriesRef = null;
-    let microPrimitive = null;
-
-    class V2MicroAnchorPrimitive {
-        constructor() { this._chart = null; this._series = null; this._requestUpdate = null; }
-        attached(p) { this._chart = p.chart; this._series = p.series; this._requestUpdate = p.requestUpdate; }
-        detached() { this._chart = null; this._series = null; this._requestUpdate = null; }
-        redraw() { if (this._requestUpdate) this._requestUpdate(); }
-        updateAllViews() {}
-        paneViews() {
-            const self = this;
-            return [{
-                zOrder: () => 'top',
-                renderer: () => ({
-                    draw: (target) => {
-                        if (!enabled || !self._chart || !self._series || !anchorsByTs.size) return;
-                        target.useBitmapCoordinateSpace(({ context: ctx, horizontalPixelRatio: hpr, verticalPixelRatio: vpr }) => {
-                            const tsApi = self._chart.timeScale();
-                            anchorsByTs.forEach((a, ts) => {
-                                const xMedia = tsApi.timeToCoordinate(ts);
-                                if (xMedia === null) return;
-                                const x = Math.round(xMedia * hpr);
-
-                                // 1. 1-Minute Peak-Volume Line: Yellow = BUY, Sky Blue = SELL
-                                if (a.plot_peak_price !== null) {
-                                    const yMedia = self._series.priceToCoordinate(a.plot_peak_price);
-                                    if (yMedia !== null) {
-                                        const py = Math.round(yMedia * vpr);
-                                        const clr = a.peak_side === 'BUY' ? '#facc15' : '#38bdf8';
-                                        const halfW = Math.round(13 * hpr);
-                                        ctx.save();
-                                        if (a.peak_broken) ctx.setLineDash([4 * hpr, 3 * hpr]);
-                                        ctx.strokeStyle = 'rgba(7, 11, 20, 0.95)';
-                                        ctx.lineWidth = Math.max(4, 5 * vpr);
-                                        ctx.beginPath();
-                                        ctx.moveTo(x - halfW, py);
-                                        ctx.lineTo(x + halfW, py);
-                                        ctx.stroke();
-
-                                        ctx.strokeStyle = clr;
-                                        ctx.lineWidth = Math.max(2.5, 3 * vpr);
-                                        ctx.beginPath();
-                                        ctx.moveTo(x - halfW, py);
-                                        ctx.lineTo(x + halfW, py);
-                                        ctx.stroke();
-
-                                        ctx.setLineDash([]);
-                                        ctx.fillStyle = clr;
-                                        ctx.beginPath();
-                                        ctx.arc(x + halfW, py, 2.8 * hpr, 0, Math.PI * 2);
-                                        ctx.fill();
-                                        ctx.restore();
-                                    }
-                                }
-
-                                const hyMedia = self._series.priceToCoordinate(a.plot_high);
-                                const lyMedia = self._series.priceToCoordinate(a.plot_low);
-
-                                // 2. Absorption Ring (◎)
-                                if (a.absorption) {
-                                    const yM = a.absorption === 'TOP' ? (hyMedia !== null ? hyMedia - 9 : null) : (lyMedia !== null ? lyMedia + 9 : null);
-                                    if (yM !== null) {
-                                        ctx.save();
-                                        ctx.strokeStyle = a.absorption === 'TOP' ? '#facc15' : '#38bdf8';
-                                        ctx.lineWidth = 2 * hpr;
-                                        ctx.beginPath();
-                                        ctx.arc(x, Math.round(yM * vpr), 4.5 * hpr, 0, Math.PI * 2);
-                                        ctx.stroke();
-                                        ctx.restore();
-                                    }
-                                }
-
-                                // 3. Exhaustion Hollow Dot (○)
-                                if (a.exhaustion) {
-                                    const yM = a.exhaustion === 'TOP' ? (hyMedia !== null ? hyMedia - 15 : null) : (lyMedia !== null ? lyMedia + 15 : null);
-                                    if (yM !== null) {
-                                        ctx.save();
-                                        ctx.strokeStyle = '#fb923c';
-                                        ctx.lineWidth = 1.6 * hpr;
-                                        ctx.beginPath();
-                                        ctx.arc(x, Math.round(yM * vpr), 3.5 * hpr, 0, Math.PI * 2);
-                                        ctx.stroke();
-                                        ctx.restore();
-                                    }
-                                }
-
-                                // 4. 3/3 Triple Agree Diamond (◆)
-                                if (a.triple_agree) {
-                                    const isBull = a.triple_agree === 'BULL';
-                                    const yM = isBull ? (lyMedia !== null ? lyMedia + 11 : null) : (hyMedia !== null ? hyMedia - 11 : null);
-                                    if (yM !== null) {
-                                        const cy = Math.round(yM * vpr);
-                                        const r = 5 * hpr;
-                                        ctx.save();
-                                        ctx.fillStyle = isBull ? '#facc15' : '#38bdf8';
-                                        ctx.beginPath();
-                                        ctx.moveTo(x, cy - r);
-                                        ctx.lineTo(x + r, cy);
-                                        ctx.lineTo(x, cy + r);
-                                        ctx.lineTo(x - r, cy);
-                                        ctx.closePath();
-                                        ctx.fill();
-                                        ctx.restore();
-                                    }
-                                }
-                            });
-                        });
-                    }
-                })
-            }];
-        }
-    }
 
     function syncBtn() {
         const btn = document.getElementById('btn-v2-micro-toggle');
@@ -31408,19 +31408,16 @@
             if (tip) tip.remove();
             tip = document.createElement('div');
             tip.id = 'wchart-micro-tooltip';
-            tip.className = 'hidden rounded-lg border border-slate-700 bg-slate-950/95 px-2.5 py-1.5 text-[10.5px] font-mono text-slate-100 shadow-xl backdrop-blur-xs max-w-[260px]';
-            tip.style.cssText = 'position:absolute;pointer-events:none;z-index:30;';
+            tip.className = 'rounded-lg border border-slate-600 bg-slate-950/95 px-2.5 py-1.5 text-[10.5px] font-mono text-slate-100 shadow-2xl backdrop-blur-xs max-w-[280px]';
+            tip.style.cssText = 'position:absolute;pointer-events:none;z-index:9999;display:none;';
             container.appendChild(tip);
         }
         return { container, tip };
     }
 
     function drawMicroOverlay() {
-        if (typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) return;
-        if (!enabled || !Object.keys(anchorsMap).length) {
-            if (microPrimitive) microPrimitive.redraw();
-            return;
-        }
+        window._v2MicroEnabled = enabled;
+        window._v2MicroAnchorsMap = anchorsMap;
 
         const sourceBars = (Array.isArray(window._v2EnrichedFlowBars) && window._v2EnrichedFlowBars.length)
             ? window._v2EnrichedFlowBars
@@ -31444,63 +31441,116 @@
             });
         });
 
-        if (microPrimitive) microPrimitive.redraw();
+        if (typeof window.wFlowPrimitive !== 'undefined' && window.wFlowPrimitive && window.wFlowPrimitive._requestUpdate) {
+            window.wFlowPrimitive._requestUpdate();
+        }
+    }
+
+    function describeCircleBadge(b) {
+        const pct = b.text || '--';
+        const isBelow = (b.pos === 'belowBar');
+        const m = b.meta || {};
+        const sideLbl = isBelow ? 'Bullish (Low)' : 'Bearish (High)';
+        const detail = (m.sPct !== undefined || m.oPct !== undefined)
+            ? `<div class="text-[9.5px] text-slate-400">Stocks: ${m.sPct ?? '--'}% · Options: ${m.oPct ?? '--'}%</div>`
+            : '';
+
+        if (m.kind === 'DUAL_TRAP' || (b.ringColor && b.shape === 'square')) {
+            return `<div class="text-amber-300 font-bold">⚠️ Dual Trap / Divergence (${pct}%)</div><div class="text-[9.5px] text-slate-300">Stocks & Options breadth opposed candle at ${isBelow ? 'low' : 'high'}</div>${detail}`;
+        }
+        if (m.kind === 'CONFLUENCE' || b.ringColor) {
+            const clr = isBelow ? 'text-emerald-300' : 'text-rose-300';
+            return `<div class="${clr} font-bold">⚡ Confluence ${sideLbl} (${pct}%)</div><div class="text-[9.5px] text-slate-300">Stocks + Options aligned with ${isBelow ? 'buying' : 'selling'}</div>${detail}`;
+        }
+        if (m.kind === 'STK_TRAP' || m.kind === 'OPT_TRAP' || b.shape === 'square' || b.color === '#f59e0b') {
+            const src = m.kind === 'OPT_TRAP' ? 'Options' : (m.kind === 'STK_TRAP' ? 'Stocks' : 'Breadth');
+            return `<div class="text-amber-300 font-bold">⚠️ ${src} Trap / Divergence (${pct}%)</div><div class="text-[9.5px] text-slate-300">${src} flow opposed candle direction</div>${detail}`;
+        }
+        if (m.kind === 'OPTIONS' || b.color === '#a855f7') {
+            return `<div class="text-purple-300 font-bold">🎯 Options Flow ${sideLbl} (${pct}%)</div><div class="text-[9.5px] text-slate-300">Clean options breadth signal at candle ${isBelow ? 'low' : 'high'}</div>${detail}`;
+        }
+        return `<div class="text-sky-300 font-bold">📊 Stocks Flow ${sideLbl} (${pct}%)</div><div class="text-[9.5px] text-slate-300">Weightage stocks breadth aligned at candle ${isBelow ? 'low' : 'high'}</div>${detail}`;
     }
 
     function handleHover(param) {
         const els = ensureOverlayAndTooltip();
         if (!els) return;
         const { container, tip } = els;
-        if (!enabled || !param || !param.time || !param.point) {
-            tip.classList.add('hidden');
+        if (!param || !param.time || !param.point) {
+            tip.style.display = 'none';
             return;
         }
-        const a = anchorsByTs.get(Number(param.time));
-        if (!a || (!a.peak_price && !a.absorption && !a.exhaustion && !a.triple_agree)) {
-            tip.classList.add('hidden');
+        const tsNum = Number(param.time);
+        const todayStartTs = window._wTodayFirstTime ? Number(window._wTodayFirstTime) : 0;
+        const isTodayCandle = !todayStartTs || tsNum >= todayStartTs;
+
+        // 1. Collect Circle / Square Signal Badges at this candle timestamp
+        const cSeries = window.wCandleSeries || (typeof wCandleSeries !== 'undefined' ? wCandleSeries : null);
+        const allBadges = (cSeries && cSeries._circleBadgePrimitive && Array.isArray(cSeries._circleBadgePrimitive._badges))
+            ? cSeries._circleBadgePrimitive._badges
+            : (Array.isArray(window._wCircleBadges) ? window._wCircleBadges : []);
+        const matchedBadges = allBadges.filter(b => Number(b.time) === tsNum);
+
+        // 2. Collect 1m Micro-Anchors (only when enabled & on today's candles)
+        let a = null;
+        if (enabled && isTodayCandle) {
+            a = anchorsByTs.get(tsNum);
+            if (!a && window._v2MicroAnchorsMap) {
+                const hhmm = new Date(tsNum * 1000).toISOString().slice(11, 16);
+                a = window._v2MicroAnchorsMap[hhmm] || null;
+            }
+            if (a && a.peak_price === null && !a.absorption && !a.exhaustion && !a.triple_agree) {
+                a = null;
+            }
+        }
+
+        if (!a && matchedBadges.length === 0) {
+            tip.style.display = 'none';
             return;
         }
 
         const lines = [];
-        if (a.peak_price !== null) {
-            const sideClr = a.peak_side === 'BUY' ? 'text-emerald-300' : 'text-rose-300';
-            const qtyK = a.peak_qty >= 1000 ? `${(a.peak_qty / 1000).toFixed(1)}k` : a.peak_qty;
-            const status = a.peak_broken ? '<span class="text-amber-300">(Broken next bar)</span>' : '<span class="text-slate-400">(Held)</span>';
-            lines.push(`<div class="${sideClr} font-bold">1m Peak (${a.peak_min}): ${a.peak_price} · ${a.peak_side} ${qtyK} ${status}</div>`);
-        }
-        if (a.triple_agree) {
-            const isBull = a.triple_agree === 'BULL';
-            lines.push(`<div class="${isBull ? 'text-emerald-300' : 'text-rose-300'} font-bold">◆ 3/3 Triple Agree (${a.triple_agree}): Absorption + 3x Stack + Delta Flip</div>`);
-        }
-        if (a.absorption) {
-            lines.push(`<div class="text-amber-300">◎ Absorption (${a.absorption}): Heavy volume stalled at ${a.absorption === 'TOP' ? 'high' : 'low'}</div>`);
-        }
-        if (a.exhaustion) {
-            lines.push(`<div class="text-orange-300">○ Exhaustion (${a.exhaustion}): Push volume shrank &lt;65%</div>`);
+        matchedBadges.forEach(b => {
+            lines.push(describeCircleBadge(b));
+        });
+
+        if (a) {
+            if (a.peak_price !== null) {
+                const sideClr = a.peak_side === 'BUY' ? 'text-emerald-300' : 'text-rose-300';
+                const qtyK = a.peak_qty >= 1000 ? `${(a.peak_qty / 1000).toFixed(1)}k` : a.peak_qty;
+                const status = a.peak_broken ? '<span class="text-amber-300">(Broken next bar)</span>' : '<span class="text-slate-400">(Held)</span>';
+                lines.push(`<div class="${sideClr} font-bold">1m Peak (${a.peak_min}): ${a.peak_price} · ${a.peak_side} ${qtyK} ${status}</div>`);
+            }
+            if (a.triple_agree) {
+                const isBull = a.triple_agree === 'BULL';
+                lines.push(`<div class="${isBull ? 'text-emerald-300' : 'text-rose-300'} font-bold">◆ 3/3 Triple Agree (${a.triple_agree}): Absorption + 3x Stack + Delta Flip</div>`);
+            }
+            if (a.absorption) {
+                lines.push(`<div class="text-amber-300">◎ Absorption (${a.absorption}): Heavy volume stalled at ${a.absorption === 'TOP' ? 'high' : 'low'}</div>`);
+            }
+            if (a.exhaustion) {
+                lines.push(`<div class="text-orange-300">○ Exhaustion (${a.exhaustion}): Push volume shrank &lt;65%</div>`);
+            }
         }
 
-        tip.innerHTML = `<div class="text-[9.5px] text-slate-400 border-b border-slate-800 pb-0.5 mb-1">${a.bar_time} · Δ ${a.net_delta >= 0 ? '+' : ''}${a.net_delta}</div>` + lines.join('');
-        tip.classList.remove('hidden');
+        const timeLabel = (a && a.bar_time) ? a.bar_time : new Date(tsNum * 1000).toISOString().slice(11, 16);
+        const deltaText = (a && a.net_delta !== undefined) ? ` · Δ ${a.net_delta >= 0 ? '+' : ''}${a.net_delta}` : '';
+        tip.innerHTML = `<div class="text-[9.5px] text-slate-400 border-b border-slate-800 pb-0.5 mb-1">⏱ ${timeLabel}${deltaText}</div>` + lines.join('');
+        tip.style.display = 'block';
 
-        const left = Math.min(container.clientWidth - 265, Math.max(8, param.point.x + 14));
-        const top = Math.max(8, Math.min(container.clientHeight - 90, param.point.y - 20));
+        const left = Math.min(container.clientWidth - 290, Math.max(8, param.point.x + 14));
+        const top = Math.max(8, Math.min(container.clientHeight - 110, param.point.y - 24));
         tip.style.left = `${left}px`;
         tip.style.top = `${top}px`;
     }
 
     function bindChartEvents() {
-        if (typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) return;
-        if (boundSeriesRef !== wCandleSeries) {
-            boundSeriesRef = wCandleSeries;
-            microPrimitive = new V2MicroAnchorPrimitive();
-            try { wCandleSeries.attachPrimitive(microPrimitive); } catch (_) {}
-        }
-        if (boundChartRef !== wChart) {
-            boundChartRef = wChart;
-            try {
-                wChart.subscribeCrosshairMove(handleHover);
-            } catch (_) {}
-        }
+        const chartRef = window.wChart || (typeof wChart !== 'undefined' ? wChart : null);
+        if (!chartRef || boundChartRef === chartRef) return;
+        boundChartRef = chartRef;
+        try {
+            chartRef.subscribeCrosshairMove(handleHover);
+        } catch (_) {}
         drawMicroOverlay();
     }
 
@@ -31529,6 +31579,7 @@
             drawMicroOverlay();
         },
         refresh() { fetchMicroAnchors(); },
+        onHover: handleHover,
     };
 
     document.addEventListener('DOMContentLoaded', () => {
