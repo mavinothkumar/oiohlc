@@ -29220,6 +29220,9 @@
                             } else {
                                 zcFailedExits.add(pmKey);
                             }
+                            const remQty = res.response?.remaining_qty;
+                            const exQty = res.response?.exited_qty;
+                            const qtyNote = (exQty !== undefined && remQty !== undefined) ? ` (${exQty} qty exited, ${remQty} left)` : '';
                             showZeroClickAlertPopup({
                                 ok: !!res.success,
                                 action: res.already_closed ? `${pm.key} PARTIAL (ALREADY CLOSED)` : `${pm.key} PARTIAL EXIT (1 LOT)`,
@@ -29227,7 +29230,7 @@
                                 instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
                                 statusCode: res.status_code || r.status,
                                 latencyMs: res.latency_ms,
-                                message: res.message || (res.already_closed ? 'Position already closed on 0click.in' : `Booked 1 lot at ${pm.key}`),
+                                message: (res.message || (res.already_closed ? 'Position already closed on 0click.in' : `Booked 1 lot at ${pm.key}`)) + qtyNote,
                             });
                         }).catch(() => {
                             zcFailedExits.add(pmKey);
@@ -29528,6 +29531,10 @@
                     ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
                     : (l.status === 'FAILED' ? 'bg-rose-950 text-rose-300 border-rose-700' : 'bg-amber-950 text-amber-300 border-amber-700');
                 const modeCls = l.mode === 'LIVE' ? 'text-rose-300 bg-rose-950/70 border-rose-700' : 'text-cyan-300 bg-cyan-950/70 border-cyan-700';
+                const lotsVal = l.lots ? `${l.lots}L` : '';
+                const exitReason = l.payload?.exit_reason ? ` · ${l.payload.exit_reason}` : '';
+                const remQtyNote = (l.api_response && l.api_response.remaining_qty !== undefined) ? ` · Rem:${l.api_response.remaining_qty}` : '';
+                const orderIdNote = (l.api_response && (l.api_response.order_id || l.api_response.trade?.order_id)) ? ` · #${l.api_response.order_id || l.api_response.trade?.order_id}` : '';
                 const payloadStr = JSON.stringify(l.payload || {}, null, 2);
                 const respStr = JSON.stringify(l.api_response || {}, null, 2);
                 const rawTs = l.triggered_at ? new Date(l.triggered_at) : null;
@@ -29542,8 +29549,9 @@
                                 <span class="text-gray-400">${ts}</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-black border ${modeCls}">${l.mode || 'SIM'}</span>
                                 <span class="font-black text-white">${l.action || '--'}</span>
+                                ${lotsVal ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-amber-300 border border-slate-700">${lotsVal}</span>` : ''}
                                 <span class="text-sky-300">${l.instrument || ('NIFTY ' + (l.strike || ''))}</span>
-                                <span class="text-gray-400">Spot: ${l.spot_price || '--'} | SL: ${l.sl_price || '--'}</span>
+                                <span class="text-gray-400">Spot: ${l.spot_price || '--'} | SL: ${l.sl_price || '--'}${exitReason}${remQtyNote}${orderIdNote}</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <span class="text-gray-400">${l.latency_ms ? l.latency_ms + 'ms' : ''}</span>

@@ -327,22 +327,38 @@ class ZeroClickBridgeService
             $latencyMs = round((microtime(true) - $startTime) * 1000, 2);
             $statusCode = $resp->status();
             $body = $resp->json() ?: ['raw' => $resp->body()];
-            $ok = $resp->successful();
+            $remoteStatus = strtoupper((string) ($body['status'] ?? ''));
+
+            // Map remote 0click.in outcome accurately even when HTTP 200 is returned
+            $isAlreadyClosed = ($remoteStatus === 'ALREADY_CLOSED');
+            $isDuplicate = ($remoteStatus === 'DUPLICATE_IGNORED');
+            $isIgnoredOrWarn = in_array($remoteStatus, ['IGNORED', 'WARNING', 'ERROR', 'REJECTED', 'UNAUTHORIZED'], true);
+            $ok = $resp->successful() && !$isIgnoredOrWarn;
+
+            $logStatus = match (true) {
+                !$resp->successful() || $remoteStatus === 'ERROR' || $remoteStatus === 'REJECTED' || $remoteStatus === 'UNAUTHORIZED' => 'FAILED',
+                $isAlreadyClosed => 'ALREADY_CLOSED',
+                $isDuplicate     => 'DUPLICATE_IGNORED',
+                $remoteStatus === 'IGNORED' => 'IGNORED',
+                $remoteStatus === 'WARNING' => 'WARNING',
+                default          => 'SENT',
+            };
 
             $log->update([
                 'api_status_code' => $statusCode,
                 'api_response'    => $body,
                 'latency_ms'      => $latencyMs,
                 'dispatched_at'   => Carbon::now('Asia/Kolkata'),
-                'status'          => $ok ? 'SENT' : 'FAILED',
+                'status'          => $logStatus,
             ]);
 
             return [
-                'success'     => $ok,
-                'status_code' => $statusCode,
-                'response'    => $body,
-                'latency_ms'  => $latencyMs,
-                'message'     => $body['message'] ?? ($ok ? 'Dispatched to 0click.in' : "HTTP {$statusCode}"),
+                'success'        => $ok,
+                'already_closed' => $isAlreadyClosed,
+                'status_code'    => $statusCode,
+                'response'       => $body,
+                'latency_ms'     => $latencyMs,
+                'message'        => $body['message'] ?? ($ok ? 'Dispatched to 0click.in' : "HTTP {$statusCode} ({$logStatus})"),
             ];
         } catch (\Throwable $e) {
             $latencyMs = round((microtime(true) - $startTime) * 1000, 2);
