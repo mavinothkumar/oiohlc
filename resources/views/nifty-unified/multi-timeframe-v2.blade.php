@@ -4015,10 +4015,18 @@
                 </select>
             </div>
 
-            <!-- ZeroClick Execution Mode Toggle (OFF / SIM / LIVE) + Logs Button -->
+            <!-- ZeroClick Execution Mode Toggle (OFF / SIM / LIVE) + Quick Turn OFF / Round Off + Logs -->
             <button id="btn-zeroclick-mode-toggle" type="button" onclick="cycleZeroClickMode()" title="0click.in Auto-Execution Bridge: OFF | SIM (Paper) | LIVE (Real Broker)" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-gray-300 rounded text-[9.5px] font-mono font-bold border border-slate-700 flex items-center gap-1 cursor-pointer transition">
                 <span id="zc-mode-icon">🔌</span>
                 <span id="zc-mode-label">0click: OFF</span>
+            </button>
+            <button id="btn-zeroclick-quick-off" type="button" onclick="turnOffZeroClickNow()" title="Immediately turn 0click.in OFF (stops any new entries; keeps existing open trade managed)" class="hidden px-1.5 py-0.5 bg-rose-950/80 hover:bg-rose-900 text-rose-200 rounded text-[9.5px] font-mono font-bold border border-rose-700/80 flex items-center gap-1 cursor-pointer transition">
+                <span>🛑</span>
+                <span>Turn OFF</span>
+            </button>
+            <button id="btn-zeroclick-round-off" type="button" onclick="roundOffAndTurnOffZeroClick()" title="Square off open 0click.in position now AND turn 0click.in OFF for the day" class="hidden px-1.5 py-0.5 bg-amber-950/80 hover:bg-amber-900 text-amber-200 rounded text-[9.5px] font-mono font-bold border border-amber-700/80 flex items-center gap-1 cursor-pointer transition">
+                <span>🏁</span>
+                <span>Round Off</span>
             </button>
             <button id="btn-zeroclick-logs" type="button" onclick="openZeroClickLogsModal()" title="View all 0click.in API requests & responses" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded text-[9.5px] font-mono font-bold border border-cyan-800/60 flex items-center gap-1 cursor-pointer transition">
                 <span>📋</span>
@@ -4402,14 +4410,14 @@
                         <span class="text-gray-400 text-[9.5px]">End Time:</span>
                         <select id="trade-cfg-end-time" onchange="updateTradeConfig('endTime', this.value)" class="w-full bg-[#0a0e18] border border-gray-700 rounded px-1.5 py-0.5 text-white text-xs">
                             <option value="14:15">14:15</option>
-                            <option value="14:30">14:30</option>
-                            <option value="14:45" selected>14:45 (Rec)</option>
+                            <option value="14:30" selected>14:30 (Rec)</option>
+                            <option value="14:45">14:45</option>
                             <option value="15:00">15:00</option>
                             <option value="15:10">15:10</option>
                         </select>
                     </div>
                 </div>
-                <div class="text-[9px] text-gray-400 mt-1">No trades first 15-20m (pre-09:35) or after 14:45 cutoff.</div>
+                <div class="text-[9px] text-gray-400 mt-1">No trades first 15-20m (pre-09:35) or after 14:30 cutoff.</div>
             </div>
 
             <!-- Active Entry Factors Toggles -->
@@ -21568,7 +21576,7 @@
         stagnationAction: 'trail_1to1', // 'trail_1to1' | 'square_off'
         stagnationTrailBuffer: 5,       // Buffer in points for 1:1 trail
         startTime: '09:35',            // Trading scan starts at 09:35 (skips first 15-20 mins)
-        endTime: '14:45',              // No new trade entries after 14:45
+        endTime: '14:30',              // No new trade entries after 14:30 (2:30 PM cutoff)
         timeFilterEnabled: true,       // Master toggle for trading window filter
         vwapMode: 'smart',             // 'smart' (3-zone Mean-Reversion) | 'strict' | 'off'
         vwapReversalMinPts: 60,        // Min |Spot - VWAP| pts to allow counter-VWAP mean-reversion
@@ -24689,7 +24697,7 @@
                         let vetoReason = '';
 
                         const startTime = tradeEngineConfig.startTime || '09:35';
-                        const endTime = tradeEngineConfig.endTime || '14:45';
+                        const endTime = tradeEngineConfig.endTime || '14:30';
                         const timeFilterActive = (tradeEngineConfig.entry_f1_time !== false && tradeEngineConfig.timeFilterEnabled !== false);
                         const isPreOpen = timeFilterActive && (tStr < startTime);
                         const isPostCutoff = timeFilterActive && (tStr > endTime);
@@ -28923,7 +28931,13 @@
         const btn = document.getElementById('btn-zeroclick-mode-toggle');
         const icon = document.getElementById('zc-mode-icon');
         const lbl = document.getElementById('zc-mode-label');
+        const quickOffBtn = document.getElementById('btn-zeroclick-quick-off');
+        const roundOffBtn = document.getElementById('btn-zeroclick-round-off');
         if (!btn || !icon || !lbl) return;
+
+        const isActive = (zeroClickV2Mode === 'LIVE' || zeroClickV2Mode === 'SIMULATION');
+        if (quickOffBtn) quickOffBtn.classList.toggle('hidden', !isActive);
+        if (roundOffBtn) roundOffBtn.classList.toggle('hidden', !isActive);
 
         if (zeroClickV2Mode === 'LIVE') {
             icon.textContent = '⚡';
@@ -28939,6 +28953,79 @@
             btn.className = 'px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-gray-300 rounded text-[9.5px] font-mono font-bold border border-slate-700 flex items-center gap-1 cursor-pointer transition';
         }
     }
+
+    function turnOffZeroClickNow() {
+        zeroClickV2Mode = 'OFF';
+        try { localStorage.setItem('v2_zeroclick_mode', 'OFF'); } catch (e) {}
+        updateZeroClickModeUI();
+        if (typeof showZeroClickAlertPopup === 'function') {
+            showZeroClickAlertPopup({
+                ok: true,
+                action: '0CLICK TURNED OFF',
+                mode: 'OFF',
+                instrument: 'NIFTY V2',
+                statusCode: 200,
+                message: '0click.in auto-execution is now OFF. No new entries will be dispatched.',
+            });
+        }
+    }
+    window.turnOffZeroClickNow = turnOffZeroClickNow;
+
+    async function roundOffAndTurnOffZeroClick() {
+        const prevMode = zeroClickV2Mode;
+        if (prevMode !== 'LIVE' && prevMode !== 'SIMULATION') return;
+        const liveToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const st = getZeroClickSyncState(liveToday);
+
+        if (typeof activeTrade !== 'undefined' && activeTrade && activeTrade.status === 'ACTIVE') {
+            const chosenSide = (activeTrade.action === 'SELL') ? 'SELL' : 'BUY';
+            const engVer = activeTrade.engineVersion || 'V1';
+            const uid = `${liveToday}_${engVer}_${activeTrade.id}_${activeTrade.direction}_${chosenSide}`;
+            if (st.entries[uid] === 'SENT' && st.exits[uid] !== 'CLOSED' && st.exits[uid] !== 'CLOSED_EXTERNALLY') {
+                if (!confirm(`Round Off: Square off ${activeTrade.instrument || ('NIFTY ' + activeTrade.strike + ' ' + activeTrade.optType)} on 0click.in (${prevMode}) and turn OFF?`)) {
+                    return;
+                }
+                try {
+                    const resp = await fetch('/api/v2/zeroclick/exit', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                        body: JSON.stringify({
+                            trade_uid: uid,
+                            mode: prevMode,
+                            direction: activeTrade.direction,
+                            strike: activeTrade.strike,
+                            opt_type: activeTrade.optType,
+                            instrument: activeTrade.instrument,
+                            exit_spot: activeTrade.currentSpot || activeTrade.entrySpot,
+                            candle_time: new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false }).slice(0, 5),
+                            exit_reason: 'MANUAL_ROUND_OFF'
+                        })
+                    });
+                    const res = await resp.json().catch(() => ({}));
+                    if (res.already_closed || res.success) {
+                        st.exits[uid] = res.already_closed ? 'CLOSED_EXTERNALLY' : 'CLOSED';
+                        saveZeroClickSyncState(liveToday, st);
+                    }
+                    if (typeof showZeroClickAlertPopup === 'function') {
+                        showZeroClickAlertPopup({
+                            ok: !!res.success,
+                            action: 'ROUND OFF EXIT',
+                            mode: prevMode,
+                            instrument: activeTrade.instrument || `NIFTY ${activeTrade.strike} ${activeTrade.optType || ''}`,
+                            statusCode: res.status_code || resp.status,
+                            latencyMs: res.latency_ms,
+                            message: res.message || 'Position squared off & 0click.in turned OFF.',
+                        });
+                    }
+                } catch (e) {
+                    alert('Round Off exit error: ' + e.message);
+                }
+            }
+        }
+        turnOffZeroClickNow();
+    }
+    window.roundOffAndTurnOffZeroClick = roundOffAndTurnOffZeroClick;
 
     function openZeroClickLiveConfirmModal() {
         const modal = document.getElementById('zeroclick-live-confirm-modal');
@@ -29117,6 +29204,13 @@
             const uid = `${liveToday}_${engVer}_${activeTr.id}_${activeTr.direction}_${chosenSide}`;
 
             if (st.entries[uid] !== 'SENT' && !zcInFlightEntries.has(uid) && !zcFailedEntries.has(uid)) {
+                // Hard time cutoff guard: never dispatch new entries after endTime (default 14:30 IST)
+                const entryCutoff = (typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.endTime) ? tradeEngineConfig.endTime : '14:30';
+                const timeFilterOn = (typeof tradeEngineConfig === 'undefined' || tradeEngineConfig.timeFilterEnabled !== false);
+                const nowIstHHMM = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false }).slice(0, 5);
+                if (timeFilterOn && ((activeTr.entryTime && activeTr.entryTime > entryCutoff) || nowIstHHMM > entryCutoff)) {
+                    return;
+                }
                 // Settlement guard: wait 15s into a new 5m bar & require signal candle breadth to be complete
                 // so DB VWAP/breadth updates (which finish around :08-:12s) cannot cause premature border-line flickers.
                 const secInto5mBar = Math.floor(Date.now() / 1000) % 300;
