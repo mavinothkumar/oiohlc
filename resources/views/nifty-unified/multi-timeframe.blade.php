@@ -1312,10 +1312,10 @@
 
             <!-- ── ROW 2: FLOW SYNERGY & OI BUILDUP (TABBED COCKPIT) ── -->
             <div class="cockpit-card p-2 flex flex-col border-indigo-900/40 shadow-md">
-                <!-- Header with Tab Switcher & Dynamic Controls (Single Line) -->
-                <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-nowrap select-none text-[9px] relative z-20">
-                    <!-- Left group: Tabs + Style + Metric + Threshold in one single row -->
-                    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <!-- Header with Tab Switcher & Dynamic Controls -->
+                <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-wrap select-none text-[9px] relative z-20">
+                    <!-- Left group: Tabs + Style + Metric + Threshold -->
+                    <div class="flex items-center flex-wrap gap-1 sm:gap-1.5 w-full min-w-0">
                         <!-- Tab Switcher (Flow Synergy vs OI Buildup) -->
                         <div class="flex items-center gap-0.5 bg-[#131722] p-0.5 rounded border border-gray-700/80 shrink-0">
                             <button type="button" id="tab-btn-synergy" onclick="switchBuildupTab('synergy')" 
@@ -1331,22 +1331,22 @@
                         </div>
 
                         <!-- Dynamic Controls for Flow Synergy Tab -->
-                        <div id="synergy-controls" class="flex items-center gap-1 shrink-0">
+                        <div id="synergy-controls" class="flex items-center flex-wrap gap-1 flex-1 min-w-0">
                             <!-- Visual Style Toggle: 📊 Bar | ▦ Matrix -->
-                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8.5px] font-bold" title="Synergy Visual Style">
+                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8.5px] font-bold shrink-0" title="Synergy Visual Style">
                                 <button type="button" id="synergy-style-hist" onclick="setSynergyChartStyle('hist')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-sky-600 text-white" title="Dual Bars around 0 (Default)">📊 Bar</button>
                                 <button type="button" id="synergy-style-matrix" onclick="setSynergyChartStyle('matrix')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Timeline Barcode Matrix">▦ Matrix</button>
                             </div>
 
                             <!-- Metrics Toggle: Both (Weight & Count) | Weight | Count -->
-                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8px] font-bold" title="Stocks Metrics to Display">
+                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8px] font-bold shrink-0" title="Stocks Metrics to Display">
                                 <button type="button" id="synergy-metric-both" onclick="setSynergyMetricMode('both')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-indigo-600 text-white" title="Show Both Weight % and Count %">Wt+Cnt</button>
                                 <button type="button" id="synergy-metric-weight" onclick="setSynergyMetricMode('weight')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Weight % Only">Wt</button>
                                 <button type="button" id="synergy-metric-count" onclick="setSynergyMetricMode('count')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Count % Only">Cnt</button>
                             </div>
 
                             <!-- Custom Alert Threshold Selector Popover (Stk Wt, Stk Cnt & Opt Flow) -->
-                            <div class="relative shrink-0" id="synergy-threshold-dropdown-wrap">
+                            <div class="relative shrink-0 ml-auto" id="synergy-threshold-dropdown-wrap">
                                 <button type="button" id="synergy-threshold-btn" onclick="toggleSynergyThresholdMenu()" 
                                     class="flex items-center bg-[#151922] hover:bg-[#1a202c] border border-amber-500/50 hover:border-amber-400 rounded px-1.5 py-0.5 gap-1.5 transition cursor-pointer text-[9px] shadow-xs" 
                                     title="Click to customize Confluence Alert Criteria for Stk Wt, Stk Cnt & Opt Flow">
@@ -1437,7 +1437,7 @@
                         </div>
 
                         <!-- Dynamic Controls for Buildup Tab (Hidden by Default) -->
-                        <div id="buildup-controls" class="hidden flex items-center gap-1 shrink-0 flex-nowrap">
+                        <div id="buildup-controls" class="hidden flex items-center flex-wrap gap-1 min-w-0">
                             <span id="bld-window-badge" class="text-[9px] bg-slate-800 text-sky-300 font-mono font-bold px-1.5 py-0.5 rounded border border-gray-700 whitespace-nowrap shrink-0">
                                 15:20 - 15:25
                             </span>
@@ -1454,7 +1454,7 @@
                 <!-- ════ TAB 1 CONTENT: FLOW SYNERGY (STOCKS VS OPTIONS TIMELINE) ════ -->
                 <div id="panel-flow-synergy" class="flex flex-col flex-1">
                     <!-- Sub-header Micro-Legend & Live Active Verdict (Verdict on Left for Full Visibility) -->
-                    <div class="flex items-center justify-between text-[9px] py-0.5 px-0.5 text-gray-400 border-b border-gray-800/60 mb-1 flex-nowrap overflow-x-auto scrollbar-none gap-2">
+                    <div class="flex items-center justify-between text-[9px] py-0.5 px-0.5 text-gray-400 border-b border-gray-800/60 mb-1 flex-wrap gap-x-2 gap-y-1">
                         <!-- Active Candle Institutional Confluence Verdict (Left Side, Full Space) -->
                         <div id="synergy-live-verdict" class="flex items-center gap-1 font-mono font-bold text-[9px] text-gray-300 shrink-0" title="Active Candle Institutional Confluence">
                             <span>Syncing Flow...</span>

@@ -560,13 +560,189 @@
                                     <button type="button" id="w-basis-spot-btn" onclick="setChart1CandleBasis('spot')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">SPOT</button>
                                     <button type="button" id="w-basis-fut-btn" onclick="setChart1CandleBasis('future')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">FUT</button>
                                 </div>
-                                <!-- Chart 1 Type Dropdown (Split Intent | Heat | Candle | HA) -->
-                                <select id="w-chart-type-select" onchange="setChart1FlowType(this.value)" title="Chart 1 Type: Split Intent (Default) | Heat | Candle | HA (Heikin Ashi)" class="bg-[#151924] border border-sky-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-sky-300 cursor-pointer focus:outline-none ml-1 shrink-0 shadow-inner">
+                                <!-- Chart 1 Type Dropdown (Split Intent | Heat | Candle | HA | Footprint) -->
+                                <select id="w-chart-type-select" onchange="setChart1FlowType(this.value)" title="Chart 1 Type: Split Intent (Default) | Heat | Candle | HA (Heikin Ashi) | Footprint" class="bg-[#151924] border border-sky-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-sky-300 cursor-pointer focus:outline-none ml-1 shrink-0 shadow-inner">
                                     <option value="split_intent" class="bg-[#131722] text-white" selected>1. Split Intent</option>
                                     <option value="heat" class="bg-[#131722] text-white">2. Heat</option>
                                     <option value="candle" class="bg-[#131722] text-white">3. Candle</option>
                                     <option value="heikin_ashi" class="bg-[#131722] text-white">4. HA (Heikin Ashi)</option>
+                                    <option value="footprint" class="bg-[#131722] text-white">5. Footprint</option>
                                 </select>
+
+                                <!-- Footprint Settings Popover (shown when Footprint active, or toggled anytime) -->
+                                <div class="relative shrink-0 ml-1" id="w-fp-settings-wrap" style="display: none;">
+                                    <button type="button" id="w-fp-settings-btn" onclick="toggleFpSettingsPopover(event)"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border border-emerald-500/50 bg-emerald-950/70 text-emerald-300 hover:bg-emerald-900/80 transition cursor-pointer flex items-center gap-1"
+                                        title="Footprint Chart Display & Step Settings">
+                                        <span>👣 FP</span>
+                                        <span id="w-fp-step-badge" class="px-1 rounded bg-emerald-900/90 text-emerald-200 text-[8.5px]">5p</span>
+                                        <span class="text-[8px] text-gray-400">▾</span>
+                                    </button>
+                                    <div id="w-fp-settings-popover" class="hidden fixed w-64 bg-[#0f172a] border border-emerald-500/40 rounded-lg shadow-2xl p-2.5 z-[95] text-[10px] font-mono text-gray-200">
+                                        <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-700/80">
+                                            <span class="font-bold text-emerald-300">👣 Footprint Settings</span>
+                                            <button type="button" onclick="fetchV2FootprintData(true)" class="px-1.5 py-0.5 rounded bg-sky-900/70 border border-sky-500/40 text-sky-300 hover:text-white cursor-pointer text-[9px]">↻ Sync</button>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <div>
+                                                <div class="text-[9px] text-gray-400 mb-1">Display Style</div>
+                                                <select id="fp-opt-mode" onchange="updateFpSetting('mode', this.value)" class="w-full bg-[#151924] border border-slate-600 rounded px-1.5 py-1 text-[10px] text-white">
+                                                    <option value="auto">Auto (Profile → Bid×Ask on Zoom)</option>
+                                                    <option value="numbers">Bid × Ask Numbers</option>
+                                                    <option value="profile">Bid / Ask Profile Bars</option>
+                                                    <option value="delta">Net Delta Profile</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <div class="text-[9px] text-gray-400 mb-1">Price Step (Points)</div>
+                                                <div class="grid grid-cols-3 gap-1">
+                                                    <button type="button" onclick="updateFpSetting('step', 2.5)" data-fp-step="2.5" class="fp-step-btn px-1.5 py-0.5 rounded border border-slate-600 bg-[#151924] hover:bg-slate-800 cursor-pointer">2.5p</button>
+                                                    <button type="button" onclick="updateFpSetting('step', 5)" data-fp-step="5" class="fp-step-btn px-1.5 py-0.5 rounded border border-emerald-500 bg-emerald-900/60 text-emerald-200 cursor-pointer">5p</button>
+                                                    <button type="button" onclick="updateFpSetting('step', 10)" data-fp-step="10" class="fp-step-btn px-1.5 py-0.5 rounded border border-slate-600 bg-[#151924] hover:bg-slate-800 cursor-pointer">10p</button>
+                                                </div>
+                                            </div>
+                                            <div class="pt-1 border-t border-slate-800 space-y-1">
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>POC Box Highlight</span>
+                                                    <input type="checkbox" id="fp-chk-poc" onchange="updateFpSetting('showPoc', this.checked)" class="accent-amber-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>Diagonal Imbalances</span>
+                                                    <input type="checkbox" id="fp-chk-imb" onchange="updateFpSetting('showImbalance', this.checked)" class="accent-emerald-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>Cell Heat Shading</span>
+                                                    <input type="checkbox" id="fp-chk-heat" onchange="updateFpSetting('showCellHeat', this.checked)" class="accent-sky-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>Bar Delta / Vol Footer</span>
+                                                    <input type="checkbox" id="fp-chk-footer" onchange="updateFpSetting('showBarFooter', this.checked)" class="accent-cyan-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>Candle Body Spine</span>
+                                                    <input type="checkbox" id="fp-chk-spine" onchange="updateFpSetting('showCandleSpine', this.checked)" class="accent-slate-300 cursor-pointer">
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Common Flow Bubbles Overlay (Works across ALL 5 Chart Types) -->
+                                <div class="relative shrink-0 ml-1" id="w-bubbles-wrap">
+                                    <button type="button" id="w-bubbles-btn" onclick="toggleFlowBubblesPopover(event)"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border border-slate-600/70 bg-[#151924] text-gray-300 hover:text-white hover:bg-slate-800 transition cursor-pointer flex items-center gap-1"
+                                        title="Common Order-Flow Bubbles (Big Trades, Absorption, Exhaustion & Smart Filters)">
+                                        <span>🫧 Flow Bubbles:</span>
+                                        <span id="w-bubbles-status-badge" class="px-1 rounded bg-slate-800 text-gray-400 text-[8.5px] font-extrabold">OFF</span>
+                                        <span class="text-[8px] text-gray-400">▾</span>
+                                    </button>
+                                    <div id="w-bubbles-popover" class="hidden fixed w-72 bg-[#0f172a] border border-cyan-500/40 rounded-lg shadow-2xl p-2.5 z-[95] text-[10px] font-mono text-gray-200">
+                                        <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-700/80">
+                                            <span class="font-bold text-cyan-300">🫧 Flow Bubbles (All Charts)</span>
+                                            <label class="flex items-center gap-1 cursor-pointer bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600">
+                                                <span class="text-[9px] text-white font-bold">ON</span>
+                                                <input type="checkbox" id="fb-chk-enabled" onchange="updateFlowBubblesSetting('enabled', this.checked)" class="accent-cyan-400 cursor-pointer">
+                                            </label>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <!-- 1. Big Trade / Whale Bubbles -->
+                                            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/70 space-y-1.5">
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white font-bold text-emerald-300">
+                                                    <span>1. Big Trade Bubbles</span>
+                                                    <input type="checkbox" id="fb-chk-big" onchange="updateFlowBubblesSetting('showBigTrades', this.checked)" class="accent-emerald-400 cursor-pointer">
+                                                </label>
+                                                <div class="flex items-center justify-between text-[9px] text-gray-400">
+                                                    <span>Top Prints / Day</span>
+                                                    <select id="fb-opt-topk" onchange="updateFlowBubblesSetting('topK', Number(this.value))" class="bg-[#151924] border border-slate-600 rounded px-1.5 py-0.5 text-[9.5px] text-white">
+                                                        <option value="3">Top 3</option>
+                                                        <option value="5">Top 5</option>
+                                                        <option value="8">Top 8</option>
+                                                        <option value="99">All Prints</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <!-- 2. Absorption Bubbles -->
+                                            <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/70 cursor-pointer hover:text-white">
+                                                <div>
+                                                    <div class="font-bold text-teal-300">2. Absorption Bubbles</div>
+                                                    <div class="text-[8.5px] text-gray-400">Trapped aggression at Low / High</div>
+                                                </div>
+                                                <input type="checkbox" id="fb-chk-abs" onchange="updateFlowBubblesSetting('showAbsorption', this.checked)" class="accent-teal-400 cursor-pointer">
+                                            </label>
+
+                                            <!-- 3. Exhaustion Bubbles -->
+                                            <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/70 cursor-pointer hover:text-white">
+                                                <div>
+                                                    <div class="font-bold text-amber-300">3. Exhaustion Bubbles</div>
+                                                    <div class="text-[8.5px] text-gray-400">Momentum drying up at extremes</div>
+                                                </div>
+                                                <input type="checkbox" id="fb-chk-exh" onchange="updateFlowBubblesSetting('showExhaustion', this.checked)" class="accent-amber-400 cursor-pointer">
+                                            </label>
+
+                                            <!-- 4. Smart Filters -->
+                                            <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/70 space-y-1.5">
+                                                <div class="text-[9px] font-bold text-sky-300 uppercase tracking-wider">4. Smart Filters (2–5 Calls/Day)</div>
+                                                <div class="flex items-center justify-between text-[9px] text-gray-300">
+                                                    <span>Session Time</span>
+                                                    <select id="fb-opt-time" onchange="updateFlowBubblesSetting('minTime', this.value)" class="bg-[#151924] border border-slate-600 rounded px-1.5 py-0.5 text-[9.5px] text-white">
+                                                        <option value="09:15">All Day (09:15+)</option>
+                                                        <option value="09:30">After 09:30</option>
+                                                        <option value="09:45">After 09:45</option>
+                                                    </select>
+                                                </div>
+                                                <div class="flex items-center justify-between text-[9px] text-gray-300">
+                                                    <span>Min Strength</span>
+                                                    <select id="fb-opt-strength" onchange="updateFlowBubblesSetting('minStrength', this.value)" class="bg-[#151924] border border-slate-600 rounded px-1.5 py-0.5 text-[9.5px] text-white">
+                                                        <option value="ALL">All (Normal+)</option>
+                                                        <option value="STRONG">Strong+ (2x / Level)</option>
+                                                        <option value="VERY_STRONG">Very Strong (A+ Hold)</option>
+                                                    </select>
+                                                </div>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white text-[9.5px]">
+                                                    <span>Show Strength Tags (2.5x / ★)</span>
+                                                    <input type="checkbox" id="fb-chk-tags" onchange="updateFlowBubblesSetting('showStrengthTags', this.checked)" class="accent-amber-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white text-[9.5px]">
+                                                    <span>Near Key Levels Only (VWAP / S-R)</span>
+                                                    <input type="checkbox" id="fb-chk-levels" onchange="updateFlowBubblesSetting('nearKeyLevels', this.checked)" class="accent-sky-400 cursor-pointer">
+                                                </label>
+                                            </div>
+
+                                            <!-- 5. Cycle Top (Month Top 10 / Week Top 5) -->
+                                            <div class="p-1.5 rounded bg-slate-900/80 border border-amber-500/40 space-y-1.5">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-[9px] font-bold text-amber-300 uppercase tracking-wider">5. Cycle Top (M10 / W5)</span>
+                                                    <button type="button" onclick="fetchV2CycleTopVolumes(true)" class="px-1.5 py-0.5 rounded bg-amber-900/60 border border-amber-500/40 text-amber-200 hover:text-white cursor-pointer text-[8.5px]">↻ Sync</button>
+                                                </div>
+                                                <div id="fb-cycle-window-lbl" class="text-[8px] text-gray-400">Monthly &amp; Weekly expiry cycles</div>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white text-[9.5px]">
+                                                    <span>Candle Crowns (👑 M# / ⚡ W#)</span>
+                                                    <input type="checkbox" id="fb-chk-cycle-crowns" onchange="updateFlowBubblesSetting('showCycleCrowns', this.checked)" class="accent-amber-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white text-[9.5px]">
+                                                    <span>Horizontal Cycle Lines</span>
+                                                    <input type="checkbox" id="fb-chk-cycle-lines" onchange="updateFlowBubblesSetting('showCycleLines', this.checked)" class="accent-cyan-400 cursor-pointer">
+                                                </label>
+                                                <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                                                    <select id="fb-opt-cycle-mode" onchange="updateFlowBubblesSetting('cycleMode', this.value)" class="bg-[#151924] border border-slate-600 rounded px-1 py-0.5 text-[9px] text-white" title="Cycle Ranking Basis">
+                                                        <option value="accum">Accum (5p)</option>
+                                                        <option value="burst">1m Burst</option>
+                                                        <option value="both">Both</option>
+                                                    </select>
+                                                    <select id="fb-opt-cycle-scope" onchange="updateFlowBubblesSetting('cycleScope', this.value)" class="bg-[#151924] border border-slate-600 rounded px-1 py-0.5 text-[9px] text-white" title="Cycle Scope">
+                                                        <option value="both">M10 + W5</option>
+                                                        <option value="month">Month 10</option>
+                                                        <option value="week">Week 5</option>
+                                                        <option value="top5">Top 5 Only</option>
+                                                        <option value="top3">Top 3 Only</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="w-fb-tooltip" class="hidden fixed z-[98] pointer-events-none bg-[#0b1120]/95 border border-amber-400/60 rounded-lg shadow-2xl px-2.5 py-2 text-[10px] font-mono text-gray-200 max-w-[240px]"></div>
+                                </div>
 
                                 <button type="button" id="w-of-menu-btn" onclick="toggleHistOfDropdown('w', this)" 
                                     class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold border transition flex items-center gap-1 bg-teal-950/80 border-teal-500/50 text-teal-300 hover:bg-teal-900 cursor-pointer select-none"
@@ -1706,10 +1882,10 @@
 
             <!-- ── ROW 2: FLOW SYNERGY & OI BUILDUP (TABBED COCKPIT) ── -->
             <div class="cockpit-card p-2 flex flex-col border-indigo-900/40 shadow-md">
-                <!-- Header with Tab Switcher & Dynamic Controls (Single Line) -->
-                <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-nowrap select-none text-[9px] relative z-20">
-                    <!-- Left group: Tabs + Style + Metric + Threshold in one single row -->
-                    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <!-- Header with Tab Switcher & Dynamic Controls -->
+                <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-wrap select-none text-[9px] relative z-20">
+                    <!-- Left group: Tabs + Style + Metric + Threshold -->
+                    <div class="flex items-center flex-wrap gap-1 sm:gap-1.5 w-full min-w-0">
                         <!-- Tab Switcher (Flow Synergy vs OI Buildup) -->
                         <div class="flex items-center gap-0.5 bg-[#131722] p-0.5 rounded border border-gray-700/80 shrink-0">
                             <button type="button" id="tab-btn-synergy" onclick="switchBuildupTab('synergy')" 
@@ -1725,22 +1901,22 @@
                         </div>
 
                         <!-- Dynamic Controls for Flow Synergy Tab -->
-                        <div id="synergy-controls" class="flex items-center gap-1 shrink-0">
+                        <div id="synergy-controls" class="flex items-center flex-wrap gap-1 flex-1 min-w-0">
                             <!-- Visual Style Toggle: 📊 Bar | ▦ Matrix -->
-                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8.5px] font-bold" title="Synergy Visual Style">
+                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8.5px] font-bold shrink-0" title="Synergy Visual Style">
                                 <button type="button" id="synergy-style-hist" onclick="setSynergyChartStyle('hist')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-sky-600 text-white" title="Dual Bars around 0 (Default)">📊 Bar</button>
                                 <button type="button" id="synergy-style-matrix" onclick="setSynergyChartStyle('matrix')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Timeline Barcode Matrix">▦ Matrix</button>
                             </div>
 
                             <!-- Metrics Toggle: Both (Weight & Count) | Weight | Count -->
-                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8px] font-bold" title="Stocks Metrics to Display">
+                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8px] font-bold shrink-0" title="Stocks Metrics to Display">
                                 <button type="button" id="synergy-metric-both" onclick="setSynergyMetricMode('both')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-indigo-600 text-white" title="Show Both Weight % and Count %">Wt+Cnt</button>
                                 <button type="button" id="synergy-metric-weight" onclick="setSynergyMetricMode('weight')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Weight % Only">Wt</button>
                                 <button type="button" id="synergy-metric-count" onclick="setSynergyMetricMode('count')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Count % Only">Cnt</button>
                             </div>
 
                             <!-- Custom Alert Threshold Selector Popover (Stk Wt, Stk Cnt & Opt Flow) -->
-                            <div class="relative shrink-0" id="synergy-threshold-dropdown-wrap">
+                            <div class="relative shrink-0 ml-auto" id="synergy-threshold-dropdown-wrap">
                                 <button type="button" id="synergy-threshold-btn" onclick="toggleSynergyThresholdMenu()" 
                                     class="flex items-center bg-[#151922] hover:bg-[#1a202c] border border-amber-500/50 hover:border-amber-400 rounded px-1.5 py-0.5 gap-1.5 transition cursor-pointer text-[9px] shadow-xs" 
                                     title="Click to customize Confluence Alert Criteria for Stk Wt, Stk Cnt & Opt Flow">
@@ -1831,7 +2007,7 @@
                         </div>
 
                         <!-- Dynamic Controls for Buildup Tab (Hidden by Default) -->
-                        <div id="buildup-controls" class="hidden flex items-center gap-1 shrink-0 flex-nowrap">
+                        <div id="buildup-controls" class="hidden flex items-center flex-wrap gap-1 min-w-0">
                             <span id="bld-window-badge" class="text-[9px] bg-slate-800 text-sky-300 font-mono font-bold px-1.5 py-0.5 rounded border border-gray-700 whitespace-nowrap shrink-0">
                                 15:20 - 15:25
                             </span>
@@ -1848,7 +2024,7 @@
                 <!-- ════ TAB 1 CONTENT: FLOW SYNERGY (STOCKS VS OPTIONS TIMELINE) ════ -->
                 <div id="panel-flow-synergy" class="flex flex-col flex-1">
                     <!-- Sub-header Micro-Legend & Live Active Verdict (Verdict on Left for Full Visibility) -->
-                    <div class="flex items-center justify-between text-[9px] py-0.5 px-0.5 text-gray-400 border-b border-gray-800/60 mb-1 flex-nowrap overflow-x-auto scrollbar-none gap-2">
+                    <div class="flex items-center justify-between text-[9px] py-0.5 px-0.5 text-gray-400 border-b border-gray-800/60 mb-1 flex-wrap gap-x-2 gap-y-1">
                         <!-- Active Candle Institutional Confluence Verdict (Left Side, Full Space) -->
                         <div id="synergy-live-verdict" class="flex items-center gap-1 font-mono font-bold text-[9px] text-gray-300 shrink-0" title="Active Candle Institutional Confluence">
                             <span>Syncing Flow...</span>
@@ -6072,15 +6248,65 @@
     let orderFlowTopVolData = null;
     let activeBuildupTf = '5m';
 
-    // Chart 1 Flow Chart Type: 'split_intent' (default) | 'heat' | 'candle'
+    // Chart 1 Flow Chart Type: 'split_intent' (default) | 'heat' | 'candle' | 'footprint'
     let wFlowChartType = (() => {
         try {
             const saved = localStorage.getItem('nifty_v2_w_flow_chart_type');
-            if (saved === 'split_intent' || saved === 'heat' || saved === 'candle') return saved;
+            if (saved === 'split_intent' || saved === 'heat' || saved === 'candle' || saved === 'footprint') return saved;
         } catch (e) {}
         return 'split_intent';
     })();
     let wFlowPrimitive = null;
+
+    // Footprint Chart Settings & Cache
+    const DEFAULT_V2_FP_SETTINGS = {
+        mode: 'auto',
+        step: 5,
+        showPoc: true,
+        showImbalance: true,
+        showCellHeat: true,
+        showBarFooter: true,
+        showCandleSpine: true,
+    };
+    let v2FpSettings = (() => {
+        try {
+            const saved = localStorage.getItem('nifty_v2_fp_settings');
+            if (saved) return { ...DEFAULT_V2_FP_SETTINGS, ...JSON.parse(saved) };
+        } catch (e) {}
+        return { ...DEFAULT_V2_FP_SETTINGS };
+    })();
+    let v2FootprintBarsMap = {};
+    let v2FootprintMeta = { date: '', tf: '', step: 5, loading: false };
+
+    // Common Flow Bubbles Settings (Works across ALL 5 Chart Types)
+    const DEFAULT_V2_FB_SETTINGS = {
+        enabled: false,
+        showBigTrades: true,
+        topK: 5,
+        showAbsorption: true,
+        showExhaustion: true,
+        minTime: '09:30',
+        minStrength: 'ALL',
+        showStrengthTags: true,
+        nearKeyLevels: false,
+        showCycleCrowns: false,
+        showCycleLines: false,
+        cycleMode: 'accum',
+        cycleScope: 'both',
+    };
+    let v2CycleTopData = {
+        date: '', loading: false,
+        weekStart: '', monthStart: '',
+        monthlyAccum: [], weeklyAccum: [],
+        monthlyBurst: [], weeklyBurst: [],
+    };
+    let v2FlowBubblesSettings = (() => {
+        try {
+            const saved = localStorage.getItem('nifty_v2_fb_settings');
+            if (saved) return { ...DEFAULT_V2_FB_SETTINGS, ...JSON.parse(saved) };
+        } catch (e) {}
+        return { ...DEFAULT_V2_FB_SETTINGS };
+    })();
 
     const DEFAULT_W_CANDLE_SETTINGS = {
         showIcebergs: true,
@@ -10797,6 +11023,673 @@
         }
     }
 
+    function v2FmtFpQty(val) {
+        const n = Math.abs(Math.round(Number(val || 0)));
+        if (n >= 10000) return `${(n / 1000).toFixed(0)}k`;
+        if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+        return String(n);
+    }
+
+    function v2GetFootprintBasisOffset(bar) {
+        if (typeof chart1Basis === 'undefined' || chart1Basis !== 'spot') return 0;
+        if (typeof window._v2SpotFutBasis === 'number' && Number.isFinite(window._v2SpotFutBasis)) {
+            return window._v2SpotFutBasis;
+        }
+        const fp = v2FootprintBarsMap[bar.timeStr];
+        if (fp && typeof fp.poc === 'number' && Number.isFinite(bar.close)) {
+            return fp.poc - ((bar.high + bar.low) / 2);
+        }
+        return 0;
+    }
+
+    function drawV2Footprint(ctx, series, b, cx, fpW, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale) {
+        const cfg = v2FpSettings || DEFAULT_V2_FP_SETTINGS;
+        const fp = b.isToday ? v2FootprintBarsMap[b.timeStr] : null;
+        const step = Number(v2FootprintMeta.step || cfg.step || 5);
+
+        // Determine display mode (auto switches to numbers when zoomed in wide enough)
+        const pxW = fpW / Math.max(0.5, hR);
+        let mode = cfg.mode || 'auto';
+        if (mode === 'auto') {
+            mode = (pxW >= 44) ? 'numbers' : 'profile';
+        }
+
+        // Draw candle body spine (left edge in numbers mode so text stays unobstructed, center otherwise)
+        if (cfg.showCandleSpine || !fp || !Array.isArray(fp.levels) || !fp.levels.length) {
+            const spineX = (mode === 'numbers' && fp && fp.levels && fp.levels.length)
+                ? (cx - fpW / 2 - 2.5 * hR)
+                : cx;
+            const spineW = Math.max(2 * hR, Math.min(5 * hR, fpW * 0.14));
+            ctx.strokeStyle = b.isPriceUp ? 'rgba(52, 211, 153, 0.75)' : 'rgba(251, 113, 133, 0.75)';
+            ctx.lineWidth = Math.max(1, 1.3 * scale);
+            ctx.beginPath();
+            ctx.moveTo(spineX, topY);
+            ctx.lineTo(spineX, botY);
+            ctx.stroke();
+
+            ctx.fillStyle = b.isPriceUp ? 'rgba(16, 185, 129, 0.72)' : 'rgba(239, 68, 68, 0.72)';
+            ctx.fillRect(spineX - spineW / 2, bodyTop, spineW, Math.max(2 * vR, bodyH));
+        }
+
+        if (!fp || !Array.isArray(fp.levels) || !fp.levels.length) return;
+
+        const basisOffset = v2GetFootprintBasisOffset(b);
+        const maxVol = Math.max(1, Number(fp.max_vol || 1));
+        const halfW = fpW / 2;
+        const leftX = cx - halfW;
+
+        for (let i = 0; i < fp.levels.length; i++) {
+            const lvl = fp.levels[i];
+            const pDisp = Number(lvl.p) - basisOffset;
+            const yTopRaw = series.priceToCoordinate(pDisp + step * 0.5);
+            const yBotRaw = series.priceToCoordinate(pDisp - step * 0.5);
+            if (yTopRaw === null || yBotRaw === null) continue;
+
+            const yTop = yTopRaw * vR;
+            const yBot = yBotRaw * vR;
+            const cellTop = Math.min(yTop, yBot) + 0.5 * vR;
+            const cellH = Math.max(2 * vR, Math.abs(yBot - yTop) - 1 * vR);
+            const cellMidY = cellTop + cellH / 2;
+            const tot = (lvl.a || 0) + (lvl.b || 0);
+            const intensity = v2FlowClamp(tot / maxVol, 0.08, 1.0);
+
+            if (cfg.showCellHeat) {
+                const isBuyDom = (lvl.d || 0) >= 0;
+                ctx.fillStyle = isBuyDom
+                    ? `rgba(16, 185, 129, ${(0.09 + intensity * 0.34).toFixed(3)})`
+                    : `rgba(244, 63, 94, ${(0.09 + intensity * 0.34).toFixed(3)})`;
+                ctx.fillRect(leftX, cellTop, fpW, cellH);
+            }
+
+            if (mode === 'numbers') {
+                // Left = Bid (Sell), Right = Ask (Buy)
+                if (cfg.showImbalance && lvl.is) {
+                    ctx.fillStyle = 'rgba(225, 29, 72, 0.45)';
+                    ctx.fillRect(leftX, cellTop, halfW - 0.5 * hR, cellH);
+                }
+                if (cfg.showImbalance && lvl.ib) {
+                    ctx.fillStyle = 'rgba(5, 150, 105, 0.45)';
+                    ctx.fillRect(cx + 0.5 * hR, cellTop, halfW - 0.5 * hR, cellH);
+                }
+
+                // Subtle center divider
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.20)';
+                ctx.fillRect(cx - 0.4 * hR, cellTop, 0.8 * hR, cellH);
+
+                if (cellH >= 9 * vR) {
+                    const fontSize = Math.max(7.5, Math.min(10.5, (cellH / vR) * 0.68)) * scale;
+                    ctx.font = `${(lvl.is || lvl.ib) ? '800' : '600'} ${Math.round(fontSize)}px ui-monospace, monospace`;
+
+                    ctx.fillStyle = (cfg.showImbalance && lvl.is) ? '#fecdd3' : '#cbd5e1';
+                    ctx.fillText(v2FmtFpQty(lvl.b), cx - halfW * 0.5, cellMidY);
+
+                    ctx.fillStyle = (cfg.showImbalance && lvl.ib) ? '#a7f3d0' : '#e2e8f0';
+                    ctx.fillText(v2FmtFpQty(lvl.a), cx + halfW * 0.5, cellMidY);
+                }
+            } else if (mode === 'delta') {
+                const dAbs = Math.abs(lvl.d || 0);
+                const barW = v2FlowClamp((dAbs / maxVol) * halfW, 1.5 * hR, halfW);
+                ctx.fillStyle = (lvl.d || 0) >= 0 ? 'rgba(52, 211, 153, 0.82)' : 'rgba(251, 113, 133, 0.82)';
+                if ((lvl.d || 0) >= 0) {
+                    ctx.fillRect(cx, cellTop, barW, cellH);
+                } else {
+                    ctx.fillRect(cx - barW, cellTop, barW, cellH);
+                }
+            } else {
+                // Profile Bars (Bid left, Ask right)
+                const bidW = lvl.b > 0 ? v2FlowClamp((lvl.b / maxVol) * halfW, 1.5 * hR, halfW) : 0;
+                const askW = lvl.a > 0 ? v2FlowClamp((lvl.a / maxVol) * halfW, 1.5 * hR, halfW) : 0;
+                if (bidW > 0) {
+                    ctx.fillStyle = (cfg.showImbalance && lvl.is) ? '#fb7185' : 'rgba(244, 63, 94, 0.72)';
+                    ctx.fillRect(cx - bidW, cellTop, bidW, cellH);
+                }
+                if (askW > 0) {
+                    ctx.fillStyle = (cfg.showImbalance && lvl.ib) ? '#34d399' : 'rgba(16, 185, 129, 0.72)';
+                    ctx.fillRect(cx, cellTop, askW, cellH);
+                }
+            }
+
+            if (cfg.showPoc && fp.poc !== null && Number(lvl.p) === Number(fp.poc)) {
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+                ctx.strokeRect(leftX, cellTop, fpW, cellH);
+            }
+        }
+
+        // Bar Delta / Volume Footer
+        if (cfg.showBarFooter && pxW >= 26) {
+            const dVal = Number(fp.delta || 0);
+            const totVal = Number(fp.total_ask || 0) + Number(fp.total_bid || 0);
+            const fLbl = `${dVal >= 0 ? '+' : '-'}${v2FmtFpQty(dVal)} | ${v2FmtFpQty(totVal)}`;
+            const footerY = botY + 11 * vR;
+            ctx.font = `700 ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
+            const fw = ctx.measureText(fLbl).width + 5 * hR;
+            const fh = 11 * vR;
+            ctx.fillStyle = dVal >= 0 ? 'rgba(6, 78, 59, 0.90)' : 'rgba(136, 19, 55, 0.90)';
+            ctx.strokeStyle = dVal >= 0 ? '#34d399' : '#fb7185';
+            ctx.lineWidth = 0.9 * scale;
+            ctx.fillRect(cx - fw / 2, footerY - fh / 2, fw, fh);
+            ctx.strokeRect(cx - fw / 2, footerY - fh / 2, fw, fh);
+            ctx.fillStyle = dVal >= 0 ? '#a7f3d0' : '#fecdd3';
+            ctx.fillText(fLbl, cx, footerY);
+        }
+    }
+
+    function v2IsNearKeyLevel(price, orHigh, orLow, pdHigh, pdLow) {
+        if (!Number.isFinite(price)) return false;
+        const tol = 18;
+        if (orHigh !== null && Math.abs(price - orHigh) <= tol) return true;
+        if (orLow !== null && Math.abs(price - orLow) <= tol) return true;
+        if (pdHigh !== null && Math.abs(price - pdHigh) <= tol) return true;
+        if (pdLow !== null && Math.abs(price - pdLow) <= tol) return true;
+        const nearest100 = Math.round(price / 100) * 100;
+        if (Math.abs(price - nearest100) <= 10) return true;
+        return false;
+    }
+
+    function v2MeetsMinStrength(grade, minStrength) {
+        if (minStrength === 'VERY_STRONG') return grade === 'VERY_STRONG';
+        if (minStrength === 'STRONG') return grade === 'STRONG' || grade === 'VERY_STRONG';
+        return true;
+    }
+
+    function drawV2FlowBubbles(ctx, series, bars, timeScale, hR, vR, scale) {
+        window._v2FlowBubbleHits = [];
+        const fb = v2FlowBubblesSettings;
+        if (!fb || !fb.enabled || (!fb.showBigTrades && !fb.showAbsorption && !fb.showExhaustion && !fb.showCycleCrowns)) return;
+        if (!Array.isArray(bars) || !bars.length) return;
+
+        const minTime = String(fb.minTime || '09:15');
+        const minStrength = String(fb.minStrength || 'ALL');
+        const showTags = fb.showStrengthTags !== false;
+
+        let orHigh = null, orLow = null, pdHigh = null, pdLow = null;
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            if (!b.isToday) {
+                pdHigh = pdHigh === null ? b.high : Math.max(pdHigh, b.high);
+                pdLow = pdLow === null ? b.low : Math.min(pdLow, b.low);
+            } else if (b.timeStr >= '09:15' && b.timeStr <= '09:45') {
+                orHigh = orHigh === null ? b.high : Math.max(orHigh, b.high);
+                orLow = orLow === null ? b.low : Math.min(orLow, b.low);
+            }
+        }
+
+        const bigCandidates = [];
+        if (fb.showBigTrades) {
+            for (let i = 0; i < bars.length; i++) {
+                const b = bars[i];
+                if (!b.isToday || b.timeStr < minTime) continue;
+                const ma = (window._v2MicroAnchorsMap && window._v2MicroAnchorsMap[b.timeStr]) ? window._v2MicroAnchorsMap[b.timeStr] : null;
+                if (Array.isArray(b.topVolZones) && b.topVolZones.length > 0) {
+                    for (let z = 0; z < b.topVolZones.length; z++) {
+                        const zv = b.topVolZones[z];
+                        const p = Number(zv.price);
+                        const q = Number(zv.qty || 0);
+                        if (q <= 0 || !Number.isFinite(p)) continue;
+                        const nearLvl = v2IsNearKeyLevel(p, orHigh, orLow, pdHigh, pdLow);
+                        if (fb.nearKeyLevels && !nearLvl) continue;
+                        bigCandidates.push({
+                            bar: b,
+                            time: b.time,
+                            price: p,
+                            qty: q,
+                            isBuy: String(zv.side || '').toUpperCase() !== 'BID',
+                            nearLvl,
+                        });
+                    }
+                } else if (ma && ma.peak_price !== null && Number(ma.peak_qty || 0) > 0) {
+                    const isSpot = (typeof chart1Basis !== 'undefined' && chart1Basis === 'spot');
+                    const off = isSpot ? (Number(b.close) - Number(ma.close || b.close)) : 0;
+                    const p = Number(ma.peak_price) + off;
+                    const nearLvl = v2IsNearKeyLevel(p, orHigh, orLow, pdHigh, pdLow);
+                    if (fb.nearKeyLevels && !nearLvl) continue;
+                    bigCandidates.push({
+                        bar: b,
+                        time: b.time,
+                        price: p,
+                        qty: Number(ma.peak_qty),
+                        isBuy: String(ma.peak_side || '').toUpperCase() === 'BUY',
+                        nearLvl,
+                    });
+                }
+            }
+            bigCandidates.sort((a, b) => b.qty - a.qty);
+        }
+
+        const sortedAsc = bigCandidates.map(x => x.qty).sort((a, b) => a - b);
+        const medianQty = sortedAsc.length ? Math.max(150, sortedAsc[Math.floor(sortedAsc.length / 2)]) : 300;
+        const topK = Number(fb.topK || 5);
+        const topBig = bigCandidates.slice(0, topK >= 99 ? bigCandidates.length : topK);
+        const maxBigQty = topBig.length ? Math.max(1, topBig[0].qty) : 1;
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < topBig.length; i++) {
+            const item = topBig[i];
+            const mult = item.qty / medianQty;
+            const confOk = Number(item.bar.pctScore || 0) >= 85;
+            const grade = (mult >= 3.0 || (mult >= 2.0 && (item.nearLvl || confOk)))
+                ? 'VERY_STRONG'
+                : ((mult >= 1.8 || item.nearLvl || confOk) ? 'STRONG' : 'NORMAL');
+            if (!v2MeetsMinStrength(grade, minStrength)) continue;
+
+            const xCoord = timeScale.timeToCoordinate(item.time);
+            const yCoord = series.priceToCoordinate(item.price);
+            if (xCoord === null || yCoord === null) continue;
+            const cx = xCoord * hR;
+            const cy = yCoord * vR;
+            const ratio = v2FlowClamp(item.qty / maxBigQty, 0.25, 1.0);
+            const r = (grade === 'VERY_STRONG' ? 10.5 : (grade === 'STRONG' ? 9.5 : 8.5)) * scale + ratio * 4.5 * scale;
+
+            if (grade === 'VERY_STRONG') {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.90)';
+                ctx.lineWidth = 2.4 * scale;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r + 3.2 * scale, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (grade === 'STRONG') {
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+                ctx.lineWidth = 1.6 * scale;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r + 2.2 * scale, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = item.isBuy ? 'rgba(16, 185, 129, 0.36)' : 'rgba(244, 63, 94, 0.36)';
+            ctx.strokeStyle = item.isBuy ? '#34d399' : '#fb7185';
+            ctx.lineWidth = (grade === 'NORMAL' ? 1.4 : 2.0) * scale;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            const qtyLbl = `${item.isBuy ? '▲' : '▼'}${v2FmtFpQty(item.qty)}`;
+            ctx.font = `900 ${Math.round(9.5 * scale)}px ui-monospace, monospace`;
+            ctx.fillStyle = item.isBuy ? '#a7f3d0' : '#fecdd3';
+            ctx.fillText(qtyLbl, cx, cy);
+
+            if (showTags) {
+                const dirStr = item.isBuy ? 'BULL' : 'BEAR';
+                const tag = grade === 'VERY_STRONG' ? `★${mult.toFixed(1)}x ${dirStr}` : (grade === 'STRONG' ? `${mult.toFixed(1)}x ${dirStr}` : dirStr);
+                ctx.font = `900 ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
+                ctx.fillStyle = grade === 'VERY_STRONG' ? '#fde68a' : (item.isBuy ? '#6ee7b7' : '#fda4af');
+                ctx.fillText(tag, cx, cy - r - 6 * vR);
+            }
+
+            window._v2FlowBubbleHits.push({
+                x: xCoord,
+                y: yCoord,
+                r: (r / scale) + 4,
+                title: `${item.isBuy ? '📈 BULL CALL · BIG BUY' : '📉 BEAR CALL · BIG SELL'} (${item.bar.timeStr})`,
+                grade,
+                lines: [
+                    `Qty: ${item.qty.toLocaleString()} (${mult.toFixed(1)}x median)`,
+                    `Price: ${item.price.toFixed(1)}${item.nearLvl ? ' · Near Key Level' : ''}`,
+                    `Confluence: ${Math.round(item.bar.pctScore || 0)}%`,
+                ],
+            });
+        }
+
+        if (fb.showAbsorption || fb.showExhaustion) {
+            for (let i = 0; i < bars.length; i++) {
+                const b = bars[i];
+                if (!b.isToday || b.timeStr < minTime) continue;
+                const xCoord = timeScale.timeToCoordinate(b.time);
+                const yHCoord = series.priceToCoordinate(b.high);
+                const yLCoord = series.priceToCoordinate(b.low);
+                if (xCoord === null || yHCoord === null || yLCoord === null) continue;
+
+                const cx = xCoord * hR;
+                const topY = Math.min(yHCoord, yLCoord) * vR;
+                const botY = Math.max(yHCoord, yLCoord) * vR;
+                const ma = (window._v2MicroAnchorsMap && window._v2MicroAnchorsMap[b.timeStr]) ? window._v2MicroAnchorsMap[b.timeStr] : null;
+
+                if (fb.showAbsorption) {
+                    let absType = ma && ma.absorption ? String(ma.absorption).toUpperCase() : null;
+                    if (!absType && b.situation) {
+                        if (b.situation.includes('BULL_ABSORPTION')) absType = 'BULL';
+                        else if (b.situation.includes('BEAR_ABSORPTION')) absType = 'BEAR';
+                    }
+                    if (absType === 'BULL' || absType === 'BEAR') {
+                        const isBull = (absType === 'BULL');
+                        const refPrice = isBull ? b.low : b.high;
+                        const nearLvl = v2IsNearKeyLevel(refPrice, orHigh, orLow, pdHigh, pdLow);
+                        if (!fb.nearKeyLevels || nearLvl) {
+                            const absDelta = Math.abs(Number(ma?.net_delta ?? b.netDelta ?? 0));
+                            const wickPct = ((isBull ? b.lowerWick : b.upperWick) / Math.max(0.05, b.span)) * 100;
+                            const isTriple = !!(ma && ma.triple_agree);
+                            const confOk = Number(b.pctScore || 0) >= 85;
+                            const grade = ((absDelta >= 2000 && wickPct >= 35) || isTriple || (wickPct >= 35 && nearLvl && confOk))
+                                ? 'VERY_STRONG'
+                                : ((absDelta >= 1200 || wickPct >= 35 || nearLvl) ? 'STRONG' : 'NORMAL');
+
+                            if (v2MeetsMinStrength(grade, minStrength)) {
+                                const ayCss = isBull ? (Math.max(yHCoord, yLCoord) + 12) : (Math.min(yHCoord, yLCoord) - 12);
+                                const ay = ayCss * vR;
+                                const r = (grade === 'VERY_STRONG' ? 12.5 : (grade === 'STRONG' ? 11.5 : 10.5)) * scale;
+
+                                if (grade === 'VERY_STRONG') {
+                                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+                                    ctx.lineWidth = 2.4 * scale;
+                                    ctx.beginPath();
+                                    ctx.arc(cx, ay, r + 3.2 * scale, 0, Math.PI * 2);
+                                    ctx.stroke();
+                                } else if (grade === 'STRONG') {
+                                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+                                    ctx.lineWidth = 1.6 * scale;
+                                    ctx.beginPath();
+                                    ctx.arc(cx, ay, r + 2.2 * scale, 0, Math.PI * 2);
+                                    ctx.stroke();
+                                }
+
+                                ctx.strokeStyle = isBull ? '#34d399' : '#fb7185';
+                                ctx.fillStyle = isBull ? 'rgba(6, 78, 59, 0.86)' : 'rgba(136, 19, 55, 0.86)';
+                                ctx.lineWidth = (grade === 'NORMAL' ? 1.8 : 2.4) * scale;
+                                ctx.beginPath();
+                                ctx.arc(cx, ay, r, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.stroke();
+
+                                const lbl = isBull ? 'BULL' : 'BEAR';
+                                ctx.font = `900 ${Math.round(9 * scale)}px ui-monospace, monospace`;
+                                ctx.fillStyle = isBull ? '#a7f3d0' : '#fecdd3';
+                                ctx.fillText(lbl, cx, ay);
+
+                                if (showTags && grade === 'VERY_STRONG') {
+                                    ctx.font = `900 ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
+                                    ctx.fillStyle = '#fde68a';
+                                    ctx.fillText('★ A+', cx, isBull ? (ay + r + 7 * vR) : (ay - r - 7 * vR));
+                                }
+
+                                window._v2FlowBubbleHits.push({
+                                    x: xCoord,
+                                    y: ayCss,
+                                    r: (r / scale) + 4,
+                                    title: `${isBull ? '📈 BULL CALL · ABSORPTION' : '📉 BEAR CALL · ABSORPTION'} (${b.timeStr})`,
+                                    grade,
+                                    lines: [
+                                        `Absorbed Δ: ${absDelta.toLocaleString()} · Wick: ${Math.round(wickPct)}%`,
+                                        `Level: ${refPrice.toFixed(1)}${nearLvl ? ' · Near Key Level' : ''}`,
+                                        `Confluence: ${Math.round(b.pctScore || 0)}%${isTriple ? ' · 3/3 Triple' : ''}`,
+                                    ],
+                                });
+                            }
+                        }
+                    }
+                }
+
+                if (fb.showExhaustion && ma && ma.exhaustion) {
+                    const exType = String(ma.exhaustion).toUpperCase();
+                    if (exType === 'TOP' || exType === 'BOT') {
+                        const isTop = (exType === 'TOP');
+                        const refPrice = isTop ? b.high : b.low;
+                        const nearLvl = v2IsNearKeyLevel(refPrice, orHigh, orLow, pdHigh, pdLow);
+                        if (!fb.nearKeyLevels || nearLvl) {
+                            const confDiverge = (isTop && !b.optBull) || (!isTop && b.optBull);
+                            const grade = (nearLvl && confDiverge)
+                                ? 'VERY_STRONG'
+                                : ((nearLvl || confDiverge) ? 'STRONG' : 'NORMAL');
+
+                            if (v2MeetsMinStrength(grade, minStrength)) {
+                                const eyCss = isTop ? (Math.min(yHCoord, yLCoord) - 9) : (Math.max(yHCoord, yLCoord) + 9);
+                                const ey = eyCss * vR;
+                                const r = (grade === 'VERY_STRONG' ? 7 : (grade === 'STRONG' ? 6 : 5)) * scale;
+
+                                if (grade === 'VERY_STRONG') {
+                                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.90)';
+                                    ctx.lineWidth = 2 * scale;
+                                    ctx.beginPath();
+                                    ctx.arc(cx, ey, r + 3 * scale, 0, Math.PI * 2);
+                                    ctx.stroke();
+                                }
+
+                                ctx.strokeStyle = isTop ? '#fbbf24' : '#38bdf8';
+                                ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+                                ctx.lineWidth = (grade === 'NORMAL' ? 1.5 : 2.1) * scale;
+                                ctx.beginPath();
+                                ctx.moveTo(cx, ey - r);
+                                ctx.lineTo(cx + r, ey);
+                                ctx.lineTo(cx, ey + r);
+                                ctx.lineTo(cx - r, ey);
+                                ctx.closePath();
+                                ctx.fill();
+                                ctx.stroke();
+
+                                if (showTags) {
+                                    ctx.font = `900 ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
+                                    ctx.fillStyle = isTop ? '#fda4af' : '#6ee7b7';
+                                    ctx.fillText(isTop ? 'BEAR' : 'BULL', cx, isTop ? (ey - r - 6 * vR) : (ey + r + 6 * vR));
+                                }
+
+                                window._v2FlowBubbleHits.push({
+                                    x: xCoord,
+                                    y: eyCss,
+                                    r: (r / scale) + 5,
+                                    title: `${isTop ? '📉 BEAR CALL · TOP EXHAUSTION' : '📈 BULL CALL · BOT EXHAUSTION'} (${b.timeStr})`,
+                                    grade,
+                                    lines: [
+                                        `Extreme: ${refPrice.toFixed(1)}${nearLvl ? ' · Near Key Level' : ''}`,
+                                        `Flow Divergence: ${confDiverge ? 'Yes (Options/Stocks)' : 'No'}`,
+                                    ],
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Cycle Top Crowns on Today's Candles (Monthly Top 10 / Weekly Top 5)
+        if (fb.showCycleCrowns && (v2CycleTopData.monthlyAccum.length || v2CycleTopData.weeklyAccum.length || v2CycleTopData.monthlyBurst.length || v2CycleTopData.weeklyBurst.length)) {
+            const cMode = fb.cycleMode || 'accum';
+            const cScope = fb.cycleScope || 'both';
+            const wantM = (cScope === 'both' || cScope === 'month' || cScope === 'top5' || cScope === 'top3');
+            const wantW = (cScope === 'both' || cScope === 'week' || cScope === 'top5' || cScope === 'top3');
+            const maxRank = (cScope === 'top3') ? 3 : ((cScope === 'top5') ? 5 : 10);
+
+            const todayBars = [];
+            for (let i = 0; i < bars.length; i++) {
+                if (bars[i].isToday && bars[i].timeStr >= minTime) todayBars.push(bars[i]);
+            }
+            const firstToday = todayBars.length ? todayBars[0] : null;
+            const basisOffset = firstToday ? v2GetFootprintBasisOffset(firstToday) : 0;
+
+            const drawCrown = (bar, priceDisp, tag, isMonthly, rank, detailLines) => {
+                const xCoord = timeScale.timeToCoordinate(bar.time);
+                const yCoord = series.priceToCoordinate(priceDisp);
+                if (xCoord === null || yCoord === null) return;
+                const cx = xCoord * hR;
+                const cy = yCoord * vR;
+                const isTop3 = rank <= 3;
+                const borderCol = isMonthly ? (isTop3 ? '#fbbf24' : '#f59e0b') : (isTop3 ? '#22d3ee' : '#38bdf8');
+                const bgCol = isMonthly ? 'rgba(69, 26, 3, 0.94)' : 'rgba(8, 51, 68, 0.94)';
+                const txtCol = isMonthly ? '#fde68a' : '#a5f3fc';
+
+                ctx.font = `900 ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
+                const tw = ctx.measureText(tag).width + 8 * hR;
+                const th = 13 * vR;
+                ctx.fillStyle = bgCol;
+                ctx.strokeStyle = borderCol;
+                ctx.lineWidth = (isTop3 ? 1.8 : 1.2) * scale;
+                ctx.fillRect(cx - tw / 2, cy - th / 2, tw, th);
+                ctx.strokeRect(cx - tw / 2, cy - th / 2, tw, th);
+                ctx.fillStyle = txtCol;
+                ctx.fillText(tag, cx, cy);
+
+                window._v2FlowBubbleHits.push({
+                    x: xCoord,
+                    y: yCoord,
+                    r: Math.max(10, (tw / hR) * 0.5),
+                    title: `${isMonthly ? '👑 MONTHLY' : '⚡ WEEKLY'} #${rank} (${bar.timeStr})`,
+                    grade: isTop3 ? 'VERY_STRONG' : 'STRONG',
+                    lines: detailLines,
+                });
+            };
+
+            const matchBurstBar = (hhmm) => {
+                let best = null;
+                for (let i = 0; i < todayBars.length; i++) {
+                    if (todayBars[i].timeStr <= hhmm) best = todayBars[i];
+                }
+                return best;
+            };
+
+            if ((cMode === 'burst' || cMode === 'both') && todayBars.length) {
+                const plotBursts = (list, isMonthly) => {
+                    for (let i = 0; i < list.length; i++) {
+                        const it = list[i];
+                        if (!it.is_today || it.rank > maxRank) continue;
+                        const bar = matchBurstBar(it.time_str);
+                        if (!bar) continue;
+                        const pDisp = Number(it.price) - basisOffset;
+                        const tag = `${isMonthly ? (it.rank <= 3 ? '👑M' : 'M') : '⚡W'}#${it.rank}${cMode === 'both' ? '·1m' : ''}`;
+                        drawCrown(bar, pDisp, tag, isMonthly, it.rank, [
+                            `1m Burst Qty: ${Number(it.qty).toLocaleString()} (${it.side})`,
+                            `Time: ${v2FmtCycleDateTime(it.trade_date, it.time_str)}`,
+                            `Fut Price: ${Number(it.price).toFixed(1)} · Δ ${Number(it.net_delta || 0).toLocaleString()}`,
+                        ]);
+                    }
+                };
+                if (wantW) plotBursts(v2CycleTopData.weeklyBurst, false);
+                if (wantM) plotBursts(v2CycleTopData.monthlyBurst, true);
+            }
+
+            if ((cMode === 'accum' || cMode === 'both') && todayBars.length) {
+                const plotAccum = (list, isMonthly) => {
+                    for (let i = 0; i < list.length; i++) {
+                        const it = list[i];
+                        if (!it.is_today_active || it.rank > maxRank) continue;
+                        const pDisp = Number(it.price) - basisOffset;
+                        let bestBar = null;
+                        let bestVol = -1;
+                        for (let j = 0; j < todayBars.length; j++) {
+                            const b = todayBars[j];
+                            if (b.low <= pDisp + 3 && b.high >= pDisp - 3) {
+                                const v = Number(b.totalQty || 0);
+                                if (v >= bestVol) {
+                                    bestVol = v;
+                                    bestBar = b;
+                                }
+                            }
+                        }
+                        if (!bestBar) continue;
+                        const tag = `${isMonthly ? (it.rank <= 3 ? '👑M' : 'M') : '⚡W'}#${it.rank}${cMode === 'both' ? '·A' : ''}`;
+                        drawCrown(bestBar, pDisp, tag, isMonthly, it.rank, [
+                            `Cycle Total: ${Number(it.total_qty).toLocaleString()} (Today: ${Number(it.today_qty).toLocaleString()})`,
+                            `Peak Surge: ${v2FmtCycleDateTime(it.peak_date, it.peak_time)}`,
+                            `Fut Level: ${Number(it.price).toFixed(1)} · Net Δ: ${Number(it.net_delta || 0).toLocaleString()}`,
+                        ]);
+                    }
+                };
+                if (wantW) plotAccum(v2CycleTopData.weeklyAccum, false);
+                if (wantM) plotAccum(v2CycleTopData.monthlyAccum, true);
+            }
+        }
+        ctx.restore();
+    }
+
+    function v2FmtCycleDateTime(dStr, tStr) {
+        if (!dStr) return tStr || '';
+        const parts = String(dStr).split('-');
+        if (parts.length !== 3) return `${dStr} ${tStr || ''}`.trim();
+        const mNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        const mon = mNames[mIdx] || parts[1];
+        return `${parts[2]}-${mon} ${tStr || ''}`.trim();
+    }
+
+    function drawV2CycleLines(ctx, series, bars, bitmapWidth, hR, vR, scale) {
+        const fb = v2FlowBubblesSettings;
+        if (!fb || !fb.enabled || !fb.showCycleLines) return;
+        const cMode = fb.cycleMode || 'accum';
+        const cScope = fb.cycleScope || 'both';
+        const wantM = (cScope === 'both' || cScope === 'month' || cScope === 'top5' || cScope === 'top3');
+        const wantW = (cScope === 'both' || cScope === 'week' || cScope === 'top5' || cScope === 'top3');
+        const maxRank = (cScope === 'top3') ? 3 : ((cScope === 'top5') ? 5 : 10);
+
+        let basisOffset = 0;
+        if (Array.isArray(bars)) {
+            for (let i = bars.length - 1; i >= 0; i--) {
+                if (bars[i].isToday) {
+                    basisOffset = v2GetFootprintBasisOffset(bars[i]);
+                    break;
+                }
+            }
+        }
+
+        const linesToDraw = [];
+        const addItems = (list, isMonthly, kind) => {
+            for (let i = 0; i < list.length; i++) {
+                const it = list[i];
+                if (it.rank > maxRank) continue;
+                const dStr = kind === 'B' ? it.trade_date : it.peak_date;
+                const tStr = kind === 'B' ? it.time_str : it.peak_time;
+                linesToDraw.push({
+                    pDisp: Number(it.price) - basisOffset,
+                    futPrice: Number(it.price),
+                    rank: it.rank,
+                    qty: Number(it.total_qty ?? it.qty ?? 0),
+                    dtLbl: v2FmtCycleDateTime(dStr, tStr),
+                    isMonthly,
+                    kind,
+                });
+            }
+        };
+
+        if (cMode === 'accum' || cMode === 'both') {
+            if (wantW) addItems(v2CycleTopData.weeklyAccum, false, 'A');
+            if (wantM) addItems(v2CycleTopData.monthlyAccum, true, 'A');
+        }
+        if (cMode === 'burst' || cMode === 'both') {
+            if (wantW) addItems(v2CycleTopData.weeklyBurst, false, 'B');
+            if (wantM) addItems(v2CycleTopData.monthlyBurst, true, 'B');
+        }
+        if (!linesToDraw.length) return;
+
+        ctx.save();
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const rightX = bitmapWidth - 6 * hR;
+
+        for (let i = 0; i < linesToDraw.length; i++) {
+            const ln = linesToDraw[i];
+            const yCoord = series.priceToCoordinate(ln.pDisp);
+            if (yCoord === null) continue;
+            const py = yCoord * vR;
+            const isTop3 = ln.rank <= 3;
+            const color = ln.isMonthly
+                ? (isTop3 ? 'rgba(251, 191, 36, 0.78)' : 'rgba(245, 158, 11, 0.42)')
+                : (isTop3 ? 'rgba(34, 211, 238, 0.72)' : 'rgba(56, 189, 248, 0.38)');
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = (isTop3 ? 1.5 : 1.0) * scale;
+            ctx.setLineDash(ln.isMonthly ? [6 * scale, 4 * scale] : [3 * scale, 3 * scale]);
+            ctx.beginPath();
+            ctx.moveTo(0, py);
+            ctx.lineTo(rightX, py);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const kindTag = (cMode === 'both') ? (ln.kind === 'B' ? '·1m' : '·A') : '';
+            const dtPart = ln.dtLbl ? ` · ${ln.dtLbl}` : '';
+            const lbl = `${ln.isMonthly ? 'M' : 'W'}#${ln.rank}${kindTag} ${Math.round(ln.futPrice)} (${v2FmtFpQty(ln.qty)})${dtPart}`;
+            ctx.font = `800 ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
+            const tw = ctx.measureText(lbl).width + 7 * hR;
+            const th = 12 * vR;
+            ctx.fillStyle = ln.isMonthly ? 'rgba(69, 26, 3, 0.90)' : 'rgba(8, 51, 68, 0.90)';
+            ctx.fillRect(rightX - tw, py - th / 2, tw, th);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 0.9 * scale;
+            ctx.strokeRect(rightX - tw, py - th / 2, tw, th);
+            ctx.fillStyle = ln.isMonthly ? '#fde68a' : '#a5f3fc';
+            ctx.fillText(lbl, rightX - 3.5 * hR, py);
+        }
+        ctx.restore();
+    }
+
     class V2FlowChartPrimitive {
         constructor() {
             this._chart = null;
@@ -10828,7 +11721,8 @@
                         if (!self._chart || !self._series || !self._bars.length) return;
                         const cs = wCandleDisplaySettings;
                         const isCustomCandle = (wFlowChartType !== 'candle');
-                        if (!isCustomCandle && !cs.showIcebergs && !cs.showTopDelta && !cs.showTopVolZones && !cs.showTpSlLines && !cs.showZeroSideFlow && !window._v2MicroEnabled) return;
+                        const hasBubbles = !!(v2FlowBubblesSettings && v2FlowBubblesSettings.enabled);
+                        if (!isCustomCandle && !hasBubbles && !cs.showIcebergs && !cs.showTopDelta && !cs.showTopVolZones && !cs.showTpSlLines && !cs.showZeroSideFlow && !window._v2MicroEnabled) return;
                         const timeScale = self._chart.timeScale();
                         target.useBitmapCoordinateSpace((scope) => {
                             const ctx = scope.context;
@@ -10899,6 +11793,7 @@
                                 }
                             }
                             const baseBarPx = Math.max(4, Math.min(24, barSpacingPx * 0.70));
+                            const fpBarPx = Math.max(6, Math.min(130, barSpacingPx * 0.86));
                             const topN = Number(cs.topDeltaN || 5);
 
                             ctx.save();
@@ -10949,6 +11844,8 @@
                                         ctx.lineWidth = Math.max(1.2, 1.8 * scale);
                                         ctx.beginPath(); ctx.moveTo(cx, yC); ctx.lineTo(cx + tickW, yC); ctx.stroke();
                                     }
+                                } else if (wFlowChartType === 'footprint') {
+                                    drawV2Footprint(ctx, self._series, b, cx, fpBarPx * hR, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale);
                                 }
 
                                 // Top-10 Accumulation Volume Zones
@@ -11139,6 +12036,8 @@
                                 }
                             }
                             ctx.restore();
+                            drawV2CycleLines(ctx, self._series, self._bars, scope.bitmapSize.width, hR, vR, scale);
+                            drawV2FlowBubbles(ctx, self._series, self._bars, timeScale, hR, vR, scale);
                         });
                     }
                 })
@@ -11170,6 +12069,12 @@
 
     function updateWFlowChartVisuals(displayCandles) {
         applyWFlowSeriesStyle();
+        if (wFlowChartType === 'footprint') {
+            fetchV2FootprintData(false);
+        }
+        if (v2FlowBubblesSettings && v2FlowBubblesSettings.enabled && (v2FlowBubblesSettings.showCycleCrowns || v2FlowBubblesSettings.showCycleLines)) {
+            fetchV2CycleTopVolumes(false);
+        }
         const enriched = enrichV2FlowBars(displayCandles || []);
         window._v2EnrichedFlowBars = enriched;
         if (wFlowPrimitive) wFlowPrimitive.setBars(enriched);
@@ -11179,11 +12084,284 @@
         renderCol2ConfidenceAndTopNDelta(enriched, curTimeStr, true);
     }
 
+    async function fetchV2CycleTopVolumes(force = false) {
+        const dStr = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '{{ $selectedDate }}';
+        if (!force && v2CycleTopData.loading) return;
+        if (!force && v2CycleTopData.date === dStr && (v2CycleTopData.monthlyAccum.length > 0 || v2CycleTopData.weeklyAccum.length > 0)) {
+            return;
+        }
+        v2CycleTopData.loading = true;
+        try {
+            const url = `/api/multi-timeframe-v2/cycle-top-volumes?date=${encodeURIComponent(dStr)}&symbol=NIFTY&step=5`;
+            const res = await fetch(url).then(r => r.json());
+            if (res && res.success) {
+                v2CycleTopData = {
+                    date: dStr,
+                    loading: false,
+                    weekStart: res.week_start || '',
+                    monthStart: res.month_start || '',
+                    monthlyAccum: res.monthly_accum_top10 || [],
+                    weeklyAccum: res.weekly_accum_top5 || [],
+                    monthlyBurst: res.monthly_burst_top10 || [],
+                    weeklyBurst: res.weekly_burst_top5 || [],
+                };
+                const lbl = document.getElementById('fb-cycle-window-lbl');
+                if (lbl && res.month_start && res.week_start) {
+                    lbl.textContent = `M: ${res.month_start.slice(5)} · W: ${res.week_start.slice(5)} → ${dStr.slice(5)}`;
+                }
+                if (wFlowPrimitive && wFlowPrimitive._requestUpdate) {
+                    wFlowPrimitive._requestUpdate();
+                }
+            } else {
+                v2CycleTopData.loading = false;
+            }
+        } catch (e) {
+            v2CycleTopData.loading = false;
+        }
+    }
+    window.fetchV2CycleTopVolumes = fetchV2CycleTopVolumes;
+
+    function syncFlowBubblesUI() {
+        const fb = v2FlowBubblesSettings;
+        const badge = document.getElementById('w-bubbles-status-badge');
+        const btn = document.getElementById('w-bubbles-btn');
+        const parts = [];
+        if (fb.showBigTrades) parts.push('BIG');
+        if (fb.showAbsorption) parts.push('ABS');
+        if (fb.showExhaustion) parts.push('EXH');
+        if (fb.showCycleCrowns || fb.showCycleLines) parts.push('CYC');
+        const active = fb.enabled && parts.length > 0;
+        if (badge) {
+            if (!active) {
+                badge.textContent = 'OFF';
+                badge.className = 'px-1 rounded bg-slate-800 text-gray-400 text-[8.5px] font-extrabold';
+            } else {
+                badge.textContent = parts.join('+');
+                badge.className = 'px-1 rounded bg-cyan-400 text-black text-[8.5px] font-extrabold';
+            }
+        }
+        if (btn) {
+            btn.className = active
+                ? 'px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border border-cyan-500/60 bg-cyan-950/60 text-cyan-200 hover:bg-cyan-900/70 transition cursor-pointer flex items-center gap-1'
+                : 'px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border border-slate-600/70 bg-[#151924] text-gray-300 hover:text-white hover:bg-slate-800 transition cursor-pointer flex items-center gap-1';
+        }
+        const chkEn = document.getElementById('fb-chk-enabled');
+        if (chkEn) chkEn.checked = !!fb.enabled;
+        const chkBig = document.getElementById('fb-chk-big');
+        if (chkBig) chkBig.checked = !!fb.showBigTrades;
+        const selTopK = document.getElementById('fb-opt-topk');
+        if (selTopK) selTopK.value = String(fb.topK || 5);
+        const chkAbs = document.getElementById('fb-chk-abs');
+        if (chkAbs) chkAbs.checked = !!fb.showAbsorption;
+        const chkExh = document.getElementById('fb-chk-exh');
+        if (chkExh) chkExh.checked = !!fb.showExhaustion;
+        const selTime = document.getElementById('fb-opt-time');
+        if (selTime) selTime.value = fb.minTime || '09:30';
+        const selStr = document.getElementById('fb-opt-strength');
+        if (selStr) selStr.value = fb.minStrength || 'ALL';
+        const chkTags = document.getElementById('fb-chk-tags');
+        if (chkTags) chkTags.checked = fb.showStrengthTags !== false;
+        const chkLevels = document.getElementById('fb-chk-levels');
+        if (chkLevels) chkLevels.checked = !!fb.nearKeyLevels;
+        const chkCycCrowns = document.getElementById('fb-chk-cycle-crowns');
+        if (chkCycCrowns) chkCycCrowns.checked = !!fb.showCycleCrowns;
+        const chkCycLines = document.getElementById('fb-chk-cycle-lines');
+        if (chkCycLines) chkCycLines.checked = !!fb.showCycleLines;
+        const selCycMode = document.getElementById('fb-opt-cycle-mode');
+        if (selCycMode) selCycMode.value = fb.cycleMode || 'accum';
+        const selCycScope = document.getElementById('fb-opt-cycle-scope');
+        if (selCycScope) selCycScope.value = fb.cycleScope || 'both';
+        bindV2FlowBubbleHover();
+    }
+
+    function bindV2FlowBubbleHover() {
+        if (window._v2FbHoverBound || typeof wChart === 'undefined' || !wChart) return;
+        window._v2FbHoverBound = true;
+        wChart.subscribeCrosshairMove((param) => {
+            const tip = document.getElementById('w-fb-tooltip');
+            if (!tip) return;
+            const hits = window._v2FlowBubbleHits || [];
+            if (!v2FlowBubblesSettings.enabled || !param || !param.point || !hits.length) {
+                tip.classList.add('hidden');
+                return;
+            }
+            const px = param.point.x;
+            const py = param.point.y;
+            let best = null;
+            let bestDist = Infinity;
+            for (let i = 0; i < hits.length; i++) {
+                const h = hits[i];
+                const d = Math.hypot(px - h.x, py - h.y);
+                if (d <= h.r && d < bestDist) {
+                    best = h;
+                    bestDist = d;
+                }
+            }
+            if (!best) {
+                tip.classList.add('hidden');
+                return;
+            }
+            const gColor = best.grade === 'VERY_STRONG' ? 'text-amber-300' : (best.grade === 'STRONG' ? 'text-sky-300' : 'text-gray-300');
+            const gLabel = best.grade === 'VERY_STRONG' ? '👑 VERY STRONG (A+ Hold)' : (best.grade === 'STRONG' ? '⚡ STRONG' : '⚪ NORMAL');
+            tip.innerHTML = `<div class="font-bold text-white mb-0.5">${best.title}</div>`
+                + `<div class="font-extrabold ${gColor} mb-1">${gLabel}</div>`
+                + best.lines.map(l => `<div class="text-[9px] text-gray-300">${l}</div>`).join('');
+            const cEl = document.getElementById('w-chart-container') || wChart.chartElement?.();
+            const rect = cEl ? cEl.getBoundingClientRect() : { left: 0, top: 0 };
+            tip.style.left = `${Math.min(window.innerWidth - 250, Math.round(rect.left + px + 14))}px`;
+            tip.style.top = `${Math.max(8, Math.round(rect.top + py - 18))}px`;
+            tip.classList.remove('hidden');
+        });
+    }
+
+    function toggleFlowBubblesPopover(e) {
+        if (e) e.stopPropagation();
+        const pop = document.getElementById('w-bubbles-popover');
+        const btn = document.getElementById('w-bubbles-btn');
+        if (!pop) return;
+        syncFlowBubblesUI();
+        const willShow = pop.classList.contains('hidden');
+        if (willShow && btn) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 288;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+            pop.style.top = `${Math.round(rect.bottom + 4)}px`;
+            pop.style.left = `${Math.round(left)}px`;
+        }
+        pop.classList.toggle('hidden');
+    }
+    window.toggleFlowBubblesPopover = toggleFlowBubblesPopover;
+
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('w-bubbles-wrap');
+        const pop = document.getElementById('w-bubbles-popover');
+        if (wrap && pop && !pop.classList.contains('hidden') && !wrap.contains(e.target)) {
+            pop.classList.add('hidden');
+        }
+    });
+
+    function updateFlowBubblesSetting(key, val) {
+        v2FlowBubblesSettings[key] = val;
+        if ((key === 'showBigTrades' || key === 'showAbsorption' || key === 'showExhaustion' || key === 'showCycleCrowns' || key === 'showCycleLines') && val === true && !v2FlowBubblesSettings.enabled) {
+            v2FlowBubblesSettings.enabled = true;
+        }
+        try {
+            localStorage.setItem('nifty_v2_fb_settings', JSON.stringify(v2FlowBubblesSettings));
+        } catch (e) {}
+        syncFlowBubblesUI();
+        if (v2FlowBubblesSettings.enabled && (v2FlowBubblesSettings.showCycleCrowns || v2FlowBubblesSettings.showCycleLines)) {
+            fetchV2CycleTopVolumes(false);
+        }
+        if (wFlowPrimitive && wFlowPrimitive._requestUpdate) {
+            wFlowPrimitive._requestUpdate();
+        }
+    }
+    window.updateFlowBubblesSetting = updateFlowBubblesSetting;
+
+    function syncFpSettingsUI() {
+        const wrap = document.getElementById('w-fp-settings-wrap');
+        if (wrap) {
+            wrap.style.display = (wFlowChartType === 'footprint') ? 'inline-block' : 'none';
+        }
+        const badge = document.getElementById('w-fp-step-badge');
+        if (badge) badge.textContent = `${v2FpSettings.step}p`;
+        const modeSel = document.getElementById('fp-opt-mode');
+        if (modeSel) modeSel.value = v2FpSettings.mode || 'auto';
+        document.querySelectorAll('.fp-step-btn').forEach(btn => {
+            const val = Number(btn.getAttribute('data-fp-step'));
+            if (val === Number(v2FpSettings.step)) {
+                btn.className = 'fp-step-btn px-1.5 py-0.5 rounded border border-emerald-500 bg-emerald-900/60 text-emerald-200 cursor-pointer';
+            } else {
+                btn.className = 'fp-step-btn px-1.5 py-0.5 rounded border border-slate-600 bg-[#151924] hover:bg-slate-800 cursor-pointer';
+            }
+        });
+        const map = {
+            'fp-chk-poc': 'showPoc',
+            'fp-chk-imb': 'showImbalance',
+            'fp-chk-heat': 'showCellHeat',
+            'fp-chk-footer': 'showBarFooter',
+            'fp-chk-spine': 'showCandleSpine',
+        };
+        Object.entries(map).forEach(([id, key]) => {
+            const el = document.getElementById(id);
+            if (el) el.checked = !!v2FpSettings[key];
+        });
+    }
+
+    function toggleFpSettingsPopover(e) {
+        if (e) e.stopPropagation();
+        const pop = document.getElementById('w-fp-settings-popover');
+        const btn = document.getElementById('w-fp-settings-btn');
+        if (!pop) return;
+        syncFpSettingsUI();
+        const willShow = pop.classList.contains('hidden');
+        if (willShow && btn) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 256;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+            pop.style.top = `${Math.round(rect.bottom + 4)}px`;
+            pop.style.left = `${Math.round(left)}px`;
+        }
+        pop.classList.toggle('hidden');
+    }
+    window.toggleFpSettingsPopover = toggleFpSettingsPopover;
+
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('w-fp-settings-wrap');
+        const pop = document.getElementById('w-fp-settings-popover');
+        if (wrap && pop && !pop.classList.contains('hidden') && !wrap.contains(e.target)) {
+            pop.classList.add('hidden');
+        }
+    });
+
+    function updateFpSetting(key, val) {
+        v2FpSettings[key] = val;
+        try {
+            localStorage.setItem('nifty_v2_fp_settings', JSON.stringify(v2FpSettings));
+        } catch (e) {}
+        syncFpSettingsUI();
+        if (key === 'step') {
+            fetchV2FootprintData(true);
+        } else if (wFlowPrimitive && wFlowPrimitive._requestUpdate) {
+            wFlowPrimitive._requestUpdate();
+        }
+    }
+    window.updateFpSetting = updateFpSetting;
+
+    async function fetchV2FootprintData(force = false) {
+        const dStr = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '{{ $selectedDate }}';
+        const tfStr = (typeof wTimeframe !== 'undefined' && wTimeframe) ? String(wTimeframe) : '5m';
+        const stepVal = Number(v2FpSettings.step || 5);
+        if (!force && v2FootprintMeta.loading) return;
+        if (!force && v2FootprintMeta.date === dStr && v2FootprintMeta.tf === tfStr && Number(v2FootprintMeta.step) === stepVal && Object.keys(v2FootprintBarsMap).length > 0) {
+            return;
+        }
+        v2FootprintMeta.loading = true;
+        try {
+            const url = `/api/multi-timeframe-v2/footprint?date=${encodeURIComponent(dStr)}&symbol=NIFTY&tf=${encodeURIComponent(tfStr)}&step=${encodeURIComponent(stepVal)}`;
+            const res = await fetch(url).then(r => r.json());
+            if (res && res.success && res.bars) {
+                v2FootprintBarsMap = res.bars;
+                v2FootprintMeta = { date: dStr, tf: tfStr, step: Number(res.step || stepVal), loading: false };
+                if (wFlowPrimitive && wFlowPrimitive._requestUpdate) {
+                    wFlowPrimitive._requestUpdate();
+                }
+            } else {
+                v2FootprintMeta.loading = false;
+            }
+        } catch (e) {
+            v2FootprintMeta.loading = false;
+        }
+    }
+    window.fetchV2FootprintData = fetchV2FootprintData;
+
     function syncChart1FlowTypeUI() {
         const sel = document.getElementById('w-chart-type-select');
-        if (!sel) return;
-        const activeVal = (wCandleStyle === 'heikin_ashi' && wFlowChartType === 'candle') ? 'heikin_ashi' : wFlowChartType;
-        sel.value = activeVal;
+        if (sel) {
+            const activeVal = (wCandleStyle === 'heikin_ashi' && wFlowChartType === 'candle') ? 'heikin_ashi' : wFlowChartType;
+            sel.value = activeVal;
+        }
+        syncFpSettingsUI();
     }
 
     function setChart1FlowType(type) {
@@ -11200,7 +12378,7 @@
             if (typeof renderWeightageSuperTrend === 'function') renderWeightageSuperTrend();
             return;
         }
-        if (type !== 'split_intent' && type !== 'heat' && type !== 'candle') type = 'split_intent';
+        if (type !== 'split_intent' && type !== 'heat' && type !== 'candle' && type !== 'footprint') type = 'split_intent';
         const wasHa = (wCandleStyle === 'heikin_ashi');
         wFlowChartType = type;
         wCandleStyle = 'candle';
@@ -11209,6 +12387,9 @@
             localStorage.setItem('nifty_unified_w_candle_style', wCandleStyle);
         } catch (e) {}
         syncChart1FlowTypeUI();
+        if (type === 'footprint') {
+            fetchV2FootprintData(true);
+        }
         if (wasHa) {
             if (typeof updateCandleStyleUI === 'function') updateCandleStyleUI();
             if (typeof renderWeightageColumn === 'function') renderWeightageColumn();
@@ -11266,20 +12447,6 @@
                                         }
                                         ctx.save();
                                         if (run.length >= 2) {
-                                            ctx.beginPath();
-                                            ctx.moveTo(run[0].x, run[0].yMid);
-                                            for (let k = 1; k < run.length; k++) {
-                                                ctx.lineTo(run[k].x, run[k].yMid);
-                                            }
-                                            for (let k = run.length - 1; k >= 0; k--) {
-                                                ctx.lineTo(run[k].x, run[k].ySt);
-                                            }
-                                            ctx.closePath();
-                                            ctx.fillStyle = runTrend === 1
-                                                ? 'rgba(16, 185, 129, 0.14)'
-                                                : 'rgba(239, 68, 68, 0.14)';
-                                            ctx.fill();
-
                                             ctx.beginPath();
                                             ctx.moveTo(run[0].x, run[0].ySt);
                                             for (let k = 1; k < run.length; k++) {
@@ -13764,8 +14931,8 @@
                 fontSize: 10,
             },
             grid: {
-                vertLines: { color: 'rgba(31, 41, 55, 0.5)' },
-                horzLines: { color: 'rgba(31, 41, 55, 0.5)' },
+                vertLines: { visible: false },
+                horzLines: { visible: false },
             },
             crosshair: {
                 mode: LightweightCharts.CrosshairMode.Normal,
@@ -13823,6 +14990,7 @@
                 wickUpColor: 'rgba(0,0,0,0)',
                 wickDownColor: 'rgba(0,0,0,0)',
             });
+            syncFlowBubblesUI();
             wFlowPrimitive = new V2FlowChartPrimitive();
             try { wCandleSeries.attachPrimitive(wFlowPrimitive); } catch (e) {}
             window.wChart = wChart;

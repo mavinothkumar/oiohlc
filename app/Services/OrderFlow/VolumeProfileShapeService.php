@@ -61,24 +61,43 @@ class VolumeProfileShapeService
                 $storedMap = $stored->keyBy('bar_time');
                 $latestCandleTime = end($candles5m)['time_str'] ?? '';
 
-                // Determine if any candle bar is missing from DB (or if today's latest bar needs refresh)
+                // Determine if any completed candle bar is missing from DB (skip unclosed forming live bar)
                 $missingBars = [];
                 foreach ($candles5m as $c) {
                     $bt = $c['time_str'] ?? '';
                     if ($bt === '') {
                         continue;
                     }
-                    if (! $storedMap->has($bt) || ($isToday && $bt === $latestCandleTime && $curTimeStr <= '15:35')) {
+                    if ($isToday && $curTimeStr <= '15:35') {
+                        $barCloseStr = date('H:i', strtotime("1970-01-01 {$bt}:00") + 300);
+                        if ($curTimeStr < $barCloseStr) {
+                            continue;
+                        }
+                    }
+                    if (! $storedMap->has($bt)) {
                         $missingBars[] = $bt;
                     }
                 }
 
                 if (! empty($missingBars)) {
-                    $this->buildAndPersistDate($symbol, $date, $candles5m, $storedMap, $isToday ? $latestCandleTime : null);
-                    $stored = VolumeProfileShapeSnapshot::where('symbol', $symbol)
-                        ->where('trade_date', $date)
-                        ->orderBy('bar_time')
-                        ->get();
+                    $completedCandles = ($isToday && $curTimeStr <= '15:35')
+                        ? array_values(array_filter($candles5m, function ($c) use ($curTimeStr) {
+                            $bt = $c['time_str'] ?? '';
+                            if ($bt === '') {
+                                return false;
+                            }
+                            $barCloseStr = date('H:i', strtotime("1970-01-01 {$bt}:00") + 300);
+                            return $curTimeStr >= $barCloseStr;
+                        }))
+                        : $candles5m;
+
+                    if (! empty($completedCandles)) {
+                        $this->buildAndPersistDate($symbol, $date, $completedCandles, $storedMap, null);
+                        $stored = VolumeProfileShapeSnapshot::where('symbol', $symbol)
+                            ->where('trade_date', $date)
+                            ->orderBy('bar_time')
+                            ->get();
+                    }
                 }
             }
         }
@@ -582,8 +601,16 @@ class VolumeProfileShapeService
         $t1 = null;
         $t2 = null;
 
+        $barTime = (string) ($bar['time_str'] ?? '09:15');
+        $minDelta = 5000;
+
+        // Require at least 30m Initial Balance (>= 09:45) before firing any shape alert
+        if ($barTime < '09:45') {
+            return $none;
+        }
+
         if ($shape === self::SHAPE_D) {
-            // D-Shape: Fade VAH or VAL toward POC; never enter in the middle
+            // D-Shape: Fade VAH or VAL toward POC; never enter in the middle or invert target
             $vah = (float) ($profile['vah'] ?? $high);
             $val = (float) ($profile['val'] ?? $low);
             $pocPrice = (float) ($profile['poc'] ?? $poc ?? $close);
@@ -591,38 +618,37 @@ class VolumeProfileShapeService
 
             $vaHalf = max(15.0, ($vah - $val) * 0.25);
             if ($midDist >= $vaHalf) {
-                if ($high >= ($vah - 5) && $close < $vah && $close <= $open && $netDelta < 0) {
+                if ($high >= ($vah - 5) && $close < $vah && $close <= $open && $netDelta <= -$minDelta && $pocPrice <= ($close - 10)) {
                     $dir = 'BUY_PE';
                     $score = min(92, $classified['confidence'] + 8);
-                    $reason = "D-Shape VAH rejection ({$vah}) with negative delta ({$netDelta}) → targeting middle POC {$pocPrice}";
+                    $reason = "D-Shape VAH rejection ({$vah}) with {$netDelta} delta → targeting middle POC {$pocPrice}";
                     $sl = round($high + 15, 2);
                     $t1 = round($pocPrice, 2);
-                    $t2 = round($val + 10, 2);
-                } elseif ($low <= ($val + 5) && $close > $val && $close >= $open && $netDelta > 0) {
+                    $t2 = round(min($pocPrice - 15, $val + 10), 2);
+                } elseif ($low <= ($val + 5) && $close > $val && $close >= $open && $netDelta >= $minDelta && $pocPrice >= ($close + 10)) {
                     $dir = 'BUY_CE';
                     $score = min(92, $classified['confidence'] + 8);
-                    $reason = "D-Shape VAL bounce ({$val}) with positive delta (+{$netDelta}) → targeting middle POC {$pocPrice}";
+                    $reason = "D-Shape VAL bounce ({$val}) with +{$netDelta} delta → targeting middle POC {$pocPrice}";
                     $sl = round($low - 15, 2);
                     $t1 = round($pocPrice, 2);
-                    $t2 = round($vah - 10, 2);
+                    $t2 = round(max($pocPrice + 15, $vah - 10), 2);
                 }
             }
         } elseif ($shape === self::SHAPE_P) {
             // P-Shape: Buy pullbacks into upper head while above thin stem, OR Low Base (-Delta absorbed at low before 15:00)
             $thinStem = (float) $classified['thin_stem_level'];
             $upperTarget = (float) ($classified['target_level'] ?? $high);
-            $barTime = (string) ($bar['time_str'] ?? '09:15');
             $isLowBase = (bool) ($classified['meta']['p_low_base'] ?? false);
             $botDelta = (int) ($classified['meta']['bot_delta'] ?? 0);
 
-            if ($barTime <= '15:00' && $isLowBase) {
+            if ($barTime <= '15:00' && $isLowBase && $botDelta <= -$minDelta) {
                 $dir = 'BUY_CE';
                 $score = min(96, $classified['confidence'] + 12);
                 $reason = "P-Shape New Base: selling ({$botDelta} Δ) absorbed at head low above thin stem ({$thinStem})";
                 $sl = round($thinStem - 15, 2);
                 $t1 = round($close + 25, 2);
                 $t2 = round($close + 50, 2);
-            } elseif ($barTime <= '15:00' && $close >= $thinStem && $low <= ($upperTarget + 5) && $low >= ($thinStem - 5) && $close >= $open && $netDelta > 0) {
+            } elseif ($barTime <= '15:00' && $close >= $thinStem && $low <= ($upperTarget + 5) && $low >= ($thinStem - 5) && $close >= $open && $netDelta >= $minDelta) {
                 $dir = 'BUY_CE';
                 $score = min(95, $classified['confidence'] + 10);
                 $reason = "P-Shape pullback holding upper head above thin stem ({$thinStem}) with +{$netDelta} delta";
@@ -634,7 +660,7 @@ class VolumeProfileShapeService
             // b-Shape: Sell rallies into lower belly while below thin stem
             $thinStem = (float) $classified['thin_stem_level'];
             $lowerTarget = (float) ($classified['target_level'] ?? $low);
-            if ($close <= $thinStem && $high >= ($lowerTarget - 5) && $high <= ($thinStem + 5) && $close <= $open && $netDelta < 0) {
+            if ($close <= $thinStem && $high >= ($lowerTarget - 5) && $high <= ($thinStem + 5) && $close <= $open && $netDelta <= -$minDelta) {
                 $dir = 'BUY_PE';
                 $score = min(95, $classified['confidence'] + 10);
                 $reason = "b-Shape rally rejected in lower belly below thin stem ({$thinStem}) with {$netDelta} delta";
@@ -648,14 +674,14 @@ class VolumeProfileShapeService
             $gapHigh = (float) $classified['lvn_gap_high'];
             $target = (float) $classified['target_level'];
 
-            if ($prevClose >= ($gapHigh - 5) && $close < $gapHigh && $close > $gapLow && $close < $open && $netDelta < 0) {
+            if ($prevClose >= ($gapHigh - 5) && $close < $gapHigh && $close > $gapLow && $close < $open && $netDelta <= -$minDelta) {
                 $dir = 'BUY_PE';
                 $score = min(93, $classified['confidence'] + 8);
                 $reason = "Double Dist breakdown into LVN gap ({$gapLow}-{$gapHigh}) with {$netDelta} delta → targeting far lower HVN {$target}";
                 $sl = round($gapHigh + 12, 2);
                 $t1 = round(($gapLow + $gapHigh) / 2, 2);
                 $t2 = round($target, 2);
-            } elseif ($prevClose <= ($gapLow + 5) && $close > $gapLow && $close < $gapHigh && $close > $open && $netDelta > 0) {
+            } elseif ($prevClose <= ($gapLow + 5) && $close > $gapLow && $close < $gapHigh && $close > $open && $netDelta >= $minDelta) {
                 $dir = 'BUY_CE';
                 $score = min(93, $classified['confidence'] + 8);
                 $reason = "Double Dist breakout into LVN gap ({$gapLow}-{$gapHigh}) with +{$netDelta} delta → targeting far upper HVN {$target}";
@@ -666,14 +692,14 @@ class VolumeProfileShapeService
         } elseif ($shape === self::SHAPE_THIN) {
             // Thin Profile: Never fade; join pullbacks in trend direction
             $isBull = $close >= $sessionOpen;
-            if ($isBull && $prevBar && $low <= ($prevBar['high'] - 5) && $close > $open && $netDelta > 0 && $close >= $vwap) {
+            if ($isBull && $prevBar && $low <= ($prevBar['high'] - 5) && $close > $open && $netDelta >= $minDelta && $close >= $vwap) {
                 $dir = 'BUY_CE';
                 $score = min(94, $classified['confidence'] + 8);
                 $reason = "Thin Bull Trend pullback continuation above VWAP ({$vwap}) with +{$netDelta} delta";
                 $sl = round($low - 15, 2);
                 $t1 = round($close + 25, 2);
                 $t2 = round($close + 50, 2);
-            } elseif (! $isBull && $prevBar && $high >= ($prevBar['low'] + 5) && $close < $open && $netDelta < 0 && $close <= $vwap) {
+            } elseif (! $isBull && $prevBar && $high >= ($prevBar['low'] + 5) && $close < $open && $netDelta <= -$minDelta && $close <= $vwap) {
                 $dir = 'BUY_PE';
                 $score = min(94, $classified['confidence'] + 8);
                 $reason = "Thin Bear Trend rally continuation below VWAP ({$vwap}) with {$netDelta} delta";
@@ -695,9 +721,12 @@ class VolumeProfileShapeService
         $vwapAligned = ($dir === 'BUY_CE') ? ($close >= $vwap) : ($close <= $vwap);
         $deltaAligned = ($dir === 'BUY_CE') ? ($netDelta > 0) : ($netDelta < 0);
 
-        if ($vwapAligned) {
-            $score = min(98, $score + 3);
+        // Block counter-VWAP shape alerts (prevents counter-trend VAH fades from firing against strong momentum)
+        if (! $vwapAligned) {
+            return $none;
         }
+
+        $score = min(98, $score + 3);
 
         return [
             'alert_triggered' => true,

@@ -1566,4 +1566,549 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             'anchors' => $anchors,
         ]);
     }
+
+    /**
+     * Per-bar Footprint (Bid x Ask volume ladder, POC, Delta, Diagonal Imbalances)
+     * aggregated from OrderFlowTradedVolume ticks for the requested timeframe and price step.
+     */
+    public function getFootprintData(Request $request): JsonResponse
+    {
+        $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        $tfRaw = strtolower((string) $request->input('tf', '5m'));
+        $tfMin = (int) preg_replace('/[^0-9]/', '', $tfRaw);
+        if (! in_array($tfMin, [1, 3, 5, 15, 30, 60], true)) {
+            $tfMin = 5;
+        }
+        $step = (float) $request->input('step', 5);
+        if ($step <= 0 || $step > 50) {
+            $step = 5.0;
+        }
+        $maxQty = max(100, (int) $request->input('max_qty', 3000));
+
+        $ticks = \App\Models\OrderFlowTradedVolume::where('trade_date', $date)
+            ->where('symbol', $symbol)
+            ->where('quantity', '<=', $maxQty)
+            ->orderBy('trade_time')
+            ->get(['trade_time', 'side', 'price', 'quantity']);
+
+        $rawBars = [];
+        $openMins = 9 * 60 + 15; // 09:15 IST market open
+
+        foreach ($ticks as $t) {
+            $tt = substr((string) $t->trade_time, 0, 5);
+            $parts = explode(':', $tt);
+            if (count($parts) < 2) {
+                continue;
+            }
+            $mins = ((int) $parts[0] * 60) + (int) $parts[1];
+            if ($mins >= $openMins && $tfMin > 1) {
+                $bMins = $openMins + (int) (floor(($mins - $openMins) / $tfMin) * $tfMin);
+            } else {
+                $bMins = (int) (floor($mins / $tfMin) * $tfMin);
+            }
+            $bStr = sprintf('%02d:%02d', intdiv($bMins, 60), $bMins % 60);
+
+            $pVal = round(((float) $t->price) / $step) * $step;
+            $pKey = number_format($pVal, ($step == floor($step)) ? 0 : 1, '.', '');
+            $qty = (int) $t->quantity;
+            $isAsk = strtoupper((string) $t->side) === 'ASK';
+
+            if (! isset($rawBars[$bStr][$pKey])) {
+                $rawBars[$bStr][$pKey] = ['p' => $pVal, 'b' => 0, 'a' => 0];
+            }
+            if ($isAsk) {
+                $rawBars[$bStr][$pKey]['a'] += $qty;
+            } else {
+                $rawBars[$bStr][$pKey]['b'] += $qty;
+            }
+        }
+
+        $bars = [];
+        foreach ($rawBars as $bStr => $levelsMap) {
+            // Sort levels ascending by price so diagonal comparison is clean
+            usort($levelsMap, fn ($x, $y) => $x['p'] <=> $y['p']);
+
+            $totalAsk = 0;
+            $totalBid = 0;
+            $maxVol = 0;
+            $poc = null;
+            $maxStepGap = $step * 1.5;
+
+            $count = count($levelsMap);
+            $levels = [];
+            for ($i = 0; $i < $count; $i++) {
+                $lvl = $levelsMap[$i];
+                $a = $lvl['a'];
+                $b = $lvl['b'];
+                $tot = $a + $b;
+                $totalAsk += $a;
+                $totalBid += $b;
+
+                if ($tot > $maxVol) {
+                    $maxVol = $tot;
+                    $poc = $lvl['p'];
+                }
+
+                // Diagonal imbalance: Ask(P) vs Bid(P - step) and Bid(P) vs Ask(P + step)
+                $imbBuy = false;
+                if ($i > 0 && ($lvl['p'] - $levelsMap[$i - 1]['p']) <= $maxStepGap) {
+                    $bidBelow = $levelsMap[$i - 1]['b'];
+                    if ($a >= 100 && $a >= max(50, $bidBelow * 2.5)) {
+                        $imbBuy = true;
+                    }
+                }
+                $imbSell = false;
+                if ($i + 1 < $count && ($levelsMap[$i + 1]['p'] - $lvl['p']) <= $maxStepGap) {
+                    $askAbove = $levelsMap[$i + 1]['a'];
+                    if ($b >= 100 && $b >= max(50, $askAbove * 2.5)) {
+                        $imbSell = true;
+                    }
+                }
+
+                $levels[] = [
+                    'p'  => $lvl['p'],
+                    'b'  => $b,
+                    'a'  => $a,
+                    'd'  => $a - $b,
+                    'ib' => $imbBuy,
+                    'is' => $imbSell,
+                ];
+            }
+
+            $bars[$bStr] = [
+                'poc'       => $poc,
+                'max_vol'   => $maxVol,
+                'total_ask' => $totalAsk,
+                'total_bid' => $totalBid,
+                'delta'     => $totalAsk - $totalBid,
+                'levels'    => $levels,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'date'    => $date,
+            'symbol'  => $symbol,
+            'tf_min'  => $tfMin,
+            'step'    => $step,
+            'bars'    => $bars,
+        ]);
+    }
+
+    /**
+     * Combined Heat Map Data for Chart 1 Background Overlay:
+     * - Option A (dom): Resting 30-Depth Bid/Ask Liquidity Walls from OrderFlowDomSnapshot1m
+     * - Option B (vol): Traded Volume & Net Delta intensity from OrderFlowTradedVolume
+     */
+    public function getHeatMapData(Request $request): JsonResponse
+    {
+        $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        $tfRaw = strtolower((string) $request->input('tf', '5m'));
+        $tfMin = (int) preg_replace('/[^0-9]/', '', $tfRaw);
+        if (! in_array($tfMin, [1, 3, 5, 15, 30, 60], true)) {
+            $tfMin = 5;
+        }
+        $step = (float) $request->input('step', 5);
+        if ($step <= 0 || $step > 50) {
+            $step = 5.0;
+        }
+        $openMins = 9 * 60 + 15;
+
+        $bucketTime = function (string $timeStr) use ($tfMin, $openMins): ?string {
+            $tt = substr($timeStr, 0, 5);
+            $parts = explode(':', $tt);
+            if (count($parts) < 2) {
+                return null;
+            }
+            $mins = ((int) $parts[0] * 60) + (int) $parts[1];
+            if ($mins >= $openMins && $tfMin > 1) {
+                $bMins = $openMins + (int) (floor(($mins - $openMins) / $tfMin) * $tfMin);
+            } else {
+                $bMins = (int) (floor($mins / $tfMin) * $tfMin);
+            }
+            return sprintf('%02d:%02d', intdiv($bMins, 60), $bMins % 60);
+        };
+
+        // Option A: DOM Liquidity Walls (OrderFlowDomSnapshot1m)
+        $domSnaps = \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
+            ->where('trade_date', $date)
+            ->orderBy('minute_time')
+            ->get(['minute_time', 'obi_ratio', 'top_bid_walls_json', 'top_ask_walls_json', 'iceberg_count', 'spoof_count']);
+
+        $domRaw = [];
+        $domBarMeta = [];
+        foreach ($domSnaps as $snap) {
+            $bStr = $bucketTime((string) $snap->minute_time);
+            if (! $bStr) {
+                continue;
+            }
+            if (! isset($domBarMeta[$bStr])) {
+                $domBarMeta[$bStr] = ['obi_sum' => 0.0, 'n' => 0, 'ice' => 0, 'spoof' => 0];
+            }
+            $domBarMeta[$bStr]['obi_sum'] += (float) ($snap->obi_ratio ?? 1.0);
+            $domBarMeta[$bStr]['n']++;
+            $domBarMeta[$bStr]['ice'] += (int) ($snap->iceberg_count ?? 0);
+            $domBarMeta[$bStr]['spoof'] += (int) ($snap->spoof_count ?? 0);
+
+            $ingestWalls = function ($walls, string $side) use (&$domRaw, $bStr, $step) {
+                if (! is_array($walls)) {
+                    return;
+                }
+                foreach ($walls as $w) {
+                    if (! is_array($w)) {
+                        continue;
+                    }
+                    $price = (float) ($w['price'] ?? $w['p'] ?? 0);
+                    $qty = (int) ($w['qty'] ?? $w['quantity'] ?? $w['q'] ?? $w['volume'] ?? $w['vol'] ?? 0);
+                    if ($price <= 0 || $qty <= 0) {
+                        continue;
+                    }
+                    $pVal = round($price / $step) * $step;
+                    $pKey = number_format($pVal, ($step == floor($step)) ? 0 : 1, '.', '');
+                    if (! isset($domRaw[$bStr][$pKey])) {
+                        $domRaw[$bStr][$pKey] = ['p' => $pVal, 'bw' => 0, 'aw' => 0];
+                    }
+                    if ($side === 'BID') {
+                        $domRaw[$bStr][$pKey]['bw'] = max($domRaw[$bStr][$pKey]['bw'], $qty);
+                    } else {
+                        $domRaw[$bStr][$pKey]['aw'] = max($domRaw[$bStr][$pKey]['aw'], $qty);
+                    }
+                }
+            };
+
+            $ingestWalls($snap->top_bid_walls_json, 'BID');
+            $ingestWalls($snap->top_ask_walls_json, 'ASK');
+        }
+
+        $domBars = [];
+        $globalMaxWall = 1;
+        $wallSamples = [];
+        foreach ($domRaw as $bStr => $levelsMap) {
+            $levels = array_values($levelsMap);
+            $barMaxWall = 0;
+            foreach ($levels as $lv) {
+                $m = max($lv['bw'], $lv['aw']);
+                if ($m > 0) {
+                    $wallSamples[] = $m;
+                }
+                if ($m > $barMaxWall) {
+                    $barMaxWall = $m;
+                }
+                if ($m > $globalMaxWall) {
+                    $globalMaxWall = $m;
+                }
+            }
+            $meta = $domBarMeta[$bStr] ?? ['obi_sum' => 1.0, 'n' => 1, 'ice' => 0, 'spoof' => 0];
+            $domBars[$bStr] = [
+                'max_wall' => $barMaxWall,
+                'obi'      => round($meta['obi_sum'] / max(1, $meta['n']), 2),
+                'ice'      => $meta['ice'],
+                'spoof'    => $meta['spoof'],
+                'levels'   => $levels,
+            ];
+        }
+        $p95Wall = $globalMaxWall;
+        if (count($wallSamples) >= 5) {
+            sort($wallSamples);
+            $p95Wall = max(1, $wallSamples[(int) floor(count($wallSamples) * 0.95)]);
+        }
+
+        // Option B: Traded Volume / Delta Heatmap (OrderFlowTradedVolume)
+        $ticks = \App\Models\OrderFlowTradedVolume::where('trade_date', $date)
+            ->where('symbol', $symbol)
+            ->where('quantity', '<=', 3000)
+            ->orderBy('trade_time')
+            ->get(['trade_time', 'side', 'price', 'quantity']);
+
+        $volRaw = [];
+        foreach ($ticks as $t) {
+            $bStr = $bucketTime((string) $t->trade_time);
+            if (! $bStr) {
+                continue;
+            }
+            $pVal = round(((float) $t->price) / $step) * $step;
+            $pKey = number_format($pVal, ($step == floor($step)) ? 0 : 1, '.', '');
+            $qty = (int) $t->quantity;
+            $isAsk = strtoupper((string) $t->side) === 'ASK';
+
+            if (! isset($volRaw[$bStr][$pKey])) {
+                $volRaw[$bStr][$pKey] = ['p' => $pVal, 'tot' => 0, 'd' => 0];
+            }
+            $volRaw[$bStr][$pKey]['tot'] += $qty;
+            $volRaw[$bStr][$pKey]['d'] += ($isAsk ? $qty : -$qty);
+        }
+
+        $volBars = [];
+        $globalMaxVol = 1;
+        $globalMaxAbsDelta = 1;
+        $volSamples = [];
+        $deltaSamples = [];
+        foreach ($volRaw as $bStr => $levelsMap) {
+            $levels = array_values($levelsMap);
+            $barDelta = 0;
+            foreach ($levels as $lv) {
+                $barDelta += $lv['d'];
+                if ($lv['tot'] > 0) {
+                    $volSamples[] = $lv['tot'];
+                }
+                if ($lv['tot'] > $globalMaxVol) {
+                    $globalMaxVol = $lv['tot'];
+                }
+                $absD = abs($lv['d']);
+                if ($absD > 0) {
+                    $deltaSamples[] = $absD;
+                }
+                if ($absD > $globalMaxAbsDelta) {
+                    $globalMaxAbsDelta = $absD;
+                }
+            }
+            $volBars[$bStr] = [
+                'delta'  => $barDelta,
+                'levels' => $levels,
+            ];
+        }
+        $p95Vol = $globalMaxVol;
+        if (count($volSamples) >= 5) {
+            sort($volSamples);
+            $p95Vol = max(1, $volSamples[(int) floor(count($volSamples) * 0.95)]);
+        }
+        $p95AbsDelta = $globalMaxAbsDelta;
+        if (count($deltaSamples) >= 5) {
+            sort($deltaSamples);
+            $p95AbsDelta = max(1, $deltaSamples[(int) floor(count($deltaSamples) * 0.95)]);
+        }
+
+        return response()->json([
+            'success'              => true,
+            'date'                 => $date,
+            'symbol'               => $symbol,
+            'tf_min'               => $tfMin,
+            'step'                 => $step,
+            'global_max_wall'      => $globalMaxWall,
+            'global_max_vol'       => $globalMaxVol,
+            'global_max_abs_delta' => $globalMaxAbsDelta,
+            'p95_wall'             => $p95Wall,
+            'p95_vol'              => $p95Vol,
+            'p95_abs_delta'        => $p95AbsDelta,
+            'dom_bars'             => $domBars,
+            'vol_bars'             => $volBars,
+        ]);
+    }
+
+    /**
+     * Monthly Expiry Cycle (Top 10) & Weekly Expiry Cycle (Top 5) Futures Volume Tracker.
+     * Supports both:
+     * - Accumulated 5-pt price-level volume across the cycle
+     * - Single 1-minute burst/cluster prints across the cycle
+     * Historical days (< $date) are cached so live intraday refreshes only scan today's ticks.
+     */
+    public function getCycleTopVolumes(Request $request): JsonResponse
+    {
+        $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        $step = (float) $request->input('step', 5);
+        if ($step <= 0 || $step > 50) {
+            $step = 5.0;
+        }
+
+        // 1. Resolve Weekly & Monthly Expiry Cycle Boundaries
+        $allExpiries = [];
+        if (Schema::hasTable('nse_expiries')) {
+            $allExpiries = DB::table('nse_expiries')
+                ->where('trading_symbol', $symbol)
+                ->where('instrument_type', 'OPT')
+                ->orderBy('expiry_date')
+                ->pluck('expiry_date')
+                ->toArray();
+        }
+        if (empty($allExpiries) && Schema::hasTable('expired_expiries')) {
+            $allExpiries = DB::table('expired_expiries')
+                ->where('underlying_symbol', $symbol)
+                ->where('instrument_type', 'OPT')
+                ->orderBy('expiry_date')
+                ->pluck('expiry_date')
+                ->toArray();
+        }
+        if (empty($allExpiries) && Schema::hasTable('option_chains')) {
+            $allExpiries = DB::table('option_chains')
+                ->where('underlying_key', 'like', '%Nifty%')
+                ->select('expiry')
+                ->distinct()
+                ->orderBy('expiry')
+                ->pluck('expiry')
+                ->toArray();
+        }
+
+        $prevWeeklyExp = null;
+        $currWeeklyExp = null;
+        $monthlyByYm = [];
+        foreach ($allExpiries as $exp) {
+            $expStr = substr((string) $exp, 0, 10);
+            if ($expStr < $date) {
+                $prevWeeklyExp = $expStr;
+            } elseif ($currWeeklyExp === null && $expStr >= $date) {
+                $currWeeklyExp = $expStr;
+            }
+            $ym = substr($expStr, 0, 7);
+            if (! isset($monthlyByYm[$ym]) || $expStr > $monthlyByYm[$ym]) {
+                $monthlyByYm[$ym] = $expStr;
+            }
+        }
+
+        $prevMonthlyExp = null;
+        $currMonthlyExp = null;
+        foreach ($monthlyByYm as $mExp) {
+            if ($mExp < $date) {
+                $prevMonthlyExp = $mExp;
+            } elseif ($currMonthlyExp === null && $mExp >= $date) {
+                $currMonthlyExp = $mExp;
+            }
+        }
+
+        $weekStart = $prevWeeklyExp
+            ? Carbon::parse($prevWeeklyExp)->addDay()->toDateString()
+            : Carbon::parse($date)->startOfWeek()->toDateString();
+        $monthStart = $prevMonthlyExp
+            ? Carbon::parse($prevMonthlyExp)->addDay()->toDateString()
+            : Carbon::parse($date)->startOfMonth()->toDateString();
+
+        // Helper to aggregate ticks for a date range (< $date cached, == $date live)
+        $aggregateRange = function (string $startDate, string $endDate) use ($symbol, $step) {
+            if ($startDate > $endDate) {
+                return ['accum' => [], 'bursts' => []];
+            }
+            $ticks = \App\Models\OrderFlowTradedVolume::where('symbol', $symbol)
+                ->whereBetween('trade_date', [$startDate, $endDate])
+                ->where('quantity', '<=', 3000)
+                ->get(['trade_date', 'trade_time', 'side', 'price', 'quantity']);
+
+            $accum = [];
+            $bursts = [];
+            foreach ($ticks as $t) {
+                $td = substr((string) $t->trade_date, 0, 10);
+                $tt = substr((string) $t->trade_time, 0, 5);
+                $pVal = round(((float) $t->price) / $step) * $step;
+                $pKey = number_format($pVal, ($step == floor($step)) ? 0 : 1, '.', '');
+                $qty = (int) $t->quantity;
+                $isAsk = strtoupper((string) $t->side) === 'ASK';
+
+                if (! isset($accum[$pKey])) {
+                    $accum[$pKey] = ['p' => $pVal, 'tot' => 0, 'ask' => 0, 'bid' => 0];
+                }
+                $accum[$pKey]['tot'] += $qty;
+                if ($isAsk) {
+                    $accum[$pKey]['ask'] += $qty;
+                } else {
+                    $accum[$pKey]['bid'] += $qty;
+                }
+
+                $bKey = "{$td}|{$tt}|{$pKey}";
+                if (! isset($bursts[$bKey])) {
+                    $bursts[$bKey] = ['d' => $td, 't' => $tt, 'p' => $pVal, 'tot' => 0, 'ask' => 0, 'bid' => 0];
+                }
+                $bursts[$bKey]['tot'] += $qty;
+                if ($isAsk) {
+                    $bursts[$bKey]['ask'] += $qty;
+                } else {
+                    $bursts[$bKey]['bid'] += $qty;
+                }
+            }
+
+            return ['accum' => $accum, 'bursts' => array_values($bursts)];
+        };
+
+        $yesterday = Carbon::parse($date)->subDay()->toDateString();
+
+        $histMonth = ($monthStart <= $yesterday)
+            ? \Illuminate\Support\Facades\Cache::remember("v2_cycle_hist_v2_{$symbol}_{$monthStart}_{$yesterday}_{$step}", 43200, fn () => $aggregateRange($monthStart, $yesterday))
+            : ['accum' => [], 'bursts' => []];
+
+        $histWeek = ($weekStart <= $yesterday)
+            ? \Illuminate\Support\Facades\Cache::remember("v2_cycle_hist_v2_{$symbol}_{$weekStart}_{$yesterday}_{$step}", 43200, fn () => $aggregateRange($weekStart, $yesterday))
+            : ['accum' => [], 'bursts' => []];
+
+        $todayData = $aggregateRange($date, $date);
+
+        $buildRankings = function (array $hist, array $today, int $limit) use ($step, $date) {
+            $accum = $hist['accum'];
+            $todayMap = [];
+            foreach ($today['accum'] as $k => $tv) {
+                $todayMap[$k] = $tv['tot'];
+                if (! isset($accum[$k])) {
+                    $accum[$k] = $tv;
+                } else {
+                    $accum[$k]['tot'] += $tv['tot'];
+                    $accum[$k]['ask'] += $tv['ask'];
+                    $accum[$k]['bid'] += $tv['bid'];
+                }
+            }
+            $allBursts = array_merge($hist['bursts'], $today['bursts']);
+            // Map each price bin to its biggest 1m burst date+time
+            $peakByPrice = [];
+            foreach ($allBursts as $b) {
+                $pk = number_format($b['p'], ($step == floor($step)) ? 0 : 1, '.', '');
+                if (! isset($peakByPrice[$pk]) || $b['tot'] > $peakByPrice[$pk]['tot']) {
+                    $peakByPrice[$pk] = $b;
+                }
+            }
+
+            $accumList = array_values($accum);
+            usort($accumList, fn ($a, $b) => $b['tot'] <=> $a['tot']);
+            $accumTop = [];
+            foreach (array_slice($accumList, 0, $limit) as $idx => $lv) {
+                $pKey = number_format($lv['p'], ($step == floor($step)) ? 0 : 1, '.', '');
+                $tQty = $todayMap[$pKey] ?? 0;
+                $pkInfo = $peakByPrice[$pKey] ?? null;
+                $accumTop[] = [
+                    'rank'            => $idx + 1,
+                    'price'           => $lv['p'],
+                    'total_qty'       => $lv['tot'],
+                    'ask_qty'         => $lv['ask'],
+                    'bid_qty'         => $lv['bid'],
+                    'net_delta'       => $lv['ask'] - $lv['bid'],
+                    'today_qty'       => $tQty,
+                    'is_today_active' => $tQty > 0,
+                    'peak_date'       => $pkInfo ? $pkInfo['d'] : null,
+                    'peak_time'       => $pkInfo ? $pkInfo['t'] : null,
+                ];
+            }
+
+            usort($allBursts, fn ($a, $b) => $b['tot'] <=> $a['tot']);
+            $burstTop = [];
+            foreach (array_slice($allBursts, 0, $limit) as $idx => $b) {
+                $burstTop[] = [
+                    'rank'       => $idx + 1,
+                    'trade_date' => $b['d'],
+                    'time_str'   => $b['t'],
+                    'price'      => $b['p'],
+                    'qty'        => $b['tot'],
+                    'side'       => $b['ask'] >= $b['bid'] ? 'BUY' : 'SELL',
+                    'net_delta'  => $b['ask'] - $b['bid'],
+                    'is_today'   => ($b['d'] === $date),
+                ];
+            }
+
+            return ['accum' => $accumTop, 'burst' => $burstTop];
+        };
+
+        $monthRanked = $buildRankings($histMonth, $todayData, 10);
+        $weekRanked = $buildRankings($histWeek, $todayData, 5);
+
+        return response()->json([
+            'success'             => true,
+            'date'                => $date,
+            'symbol'              => $symbol,
+            'step'                => $step,
+            'week_start'          => $weekStart,
+            'month_start'         => $monthStart,
+            'curr_weekly_exp'     => $currWeeklyExp,
+            'curr_monthly_exp'    => $currMonthlyExp,
+            'monthly_accum_top10' => $monthRanked['accum'],
+            'weekly_accum_top5'   => $weekRanked['accum'],
+            'monthly_burst_top10' => $monthRanked['burst'],
+            'weekly_burst_top5'   => $weekRanked['burst'],
+        ]);
+    }
 }

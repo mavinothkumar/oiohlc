@@ -395,6 +395,9 @@ Route::get('/api/multi-timeframe-v2/oai-v2-signal', [\App\Http\Controllers\Nifty
 Route::get('/api/multi-timeframe-v2/midpoint-cross-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getMidpointCrossSignal'])->name('api.multi-timeframe-v2.midpoint-cross-signal');
 Route::get('/api/multi-timeframe-v2/vp-shape-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getVpShapeSignal'])->name('api.multi-timeframe-v2.vp-shape-signal');
 Route::get('/api/multi-timeframe-v2/candle-micro-anchors', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getCandleMicroAnchors'])->name('api.multi-timeframe-v2.candle-micro-anchors');
+Route::get('/api/multi-timeframe-v2/footprint', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getFootprintData'])->name('api.multi-timeframe-v2.footprint');
+Route::get('/api/multi-timeframe-v2/heatmap', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getHeatMapData'])->name('api.multi-timeframe-v2.heatmap');
+Route::get('/api/multi-timeframe-v2/cycle-top-volumes', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getCycleTopVolumes'])->name('api.multi-timeframe-v2.cycle-top-volumes');
 Route::get('/multi-timeframe-v2/candle-audit', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'candleAudit'])->name('nifty.v2.candle-audit');
 Route::get('/oi-2candle-research', [\App\Http\Controllers\Oi2CandleResearchController::class, 'index'])->name('oi.2candle.research');
 
