@@ -29185,40 +29185,93 @@
                 } finally {
                     zcInFlightEntries.delete(uid);
                 }
-            } else if (st.entries[uid] === 'SENT' && Number(activeTr.currentSl) !== Number(st.sls[uid]) && !zcInFlightSls.has(`${uid}_${Number(activeTr.currentSl)}`)) {
-                const slKey = `${uid}_${Number(activeTr.currentSl)}`;
-                zcInFlightSls.add(slKey);
-                // Trailing SL moved (Cost / T1 / Stagnation 1:1) -> sync to 0click.in
-                st.sls[uid] = Number(activeTr.currentSl);
-                saveZeroClickSyncState(liveToday, st);
-                fetch('/api/v2/zeroclick/sync-sl', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
-                    body: JSON.stringify({
-                        trade_uid: uid,
-                        mode: zeroClickV2Mode,
-                        direction: activeTr.direction,
-                        strike: activeTr.strike,
-                        opt_type: activeTr.optType,
-                        instrument: activeTr.instrument,
-                        current_spot: activeTr.currentSpot,
-                        sl_spot: activeTr.currentSl,
-                        peak_spot: activeTr.peakSpot || activeTr.currentSpot,
-                        candle_time: activeTr.entryTime,
-                        sl_reason: `${activeTr.slType || 'TRAILING_SL'} shifted to ${activeTr.currentSl}`
-                    })
-                }).then(async r => {
-                    const res = await r.json().catch(() => ({}));
-                    showZeroClickAlertPopup({
-                        ok: !!res.success,
-                        action: 'UPDATE SL',
-                        mode: zeroClickV2Mode,
-                        instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
-                        statusCode: res.status_code || r.status,
-                        latencyMs: res.latency_ms,
-                        message: res.message || `Trailing SL synced to ${activeTr.currentSl}`,
-                    });
-                }).catch(() => {});
+            } else if (st.entries[uid] === 'SENT') {
+                // 1a. Partial Exit Sync for T1 & T2 (1 lot each, matching V2 multi-lot scale-out)
+                st.partialExits = st.partialExits || {};
+                const partialMilestones = [
+                    { key: 'T1', hit: Boolean(activeTr.t1Hit && activeTr.entryLots > 1), reason: 'T1_PARTIAL', spot: activeTr.t1 || activeTr.currentSpot },
+                    { key: 'T2', hit: Boolean(activeTr.t2Hit && activeTr.entryLots > 2), reason: 'T2_PARTIAL', spot: activeTr.t2 || activeTr.currentSpot },
+                ];
+                for (const pm of partialMilestones) {
+                    const pmKey = `${uid}_${pm.key}`;
+                    if (pm.hit && st.partialExits[pmKey] !== 'SENT' && st.partialExits[pmKey] !== 'CLOSED_EXTERNALLY' && !zcInFlightExits.has(pmKey) && !zcFailedExits.has(pmKey)) {
+                        zcInFlightExits.add(pmKey);
+                        fetch('/api/v2/zeroclick/exit', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({
+                                trade_uid: uid,
+                                milestone_key: pmKey,
+                                mode: zeroClickV2Mode,
+                                direction: activeTr.direction,
+                                strike: activeTr.strike,
+                                opt_type: activeTr.optType,
+                                instrument: activeTr.instrument,
+                                lots: 1,
+                                exit_spot: activeTr.currentSpot || pm.spot,
+                                candle_time: activeTr.entryTime,
+                                exit_reason: pm.reason
+                            })
+                        }).then(async r => {
+                            const res = await r.json().catch(() => ({}));
+                            if (res.already_closed || res.success) {
+                                st.partialExits[pmKey] = res.already_closed ? 'CLOSED_EXTERNALLY' : 'SENT';
+                                saveZeroClickSyncState(liveToday, st);
+                            } else {
+                                zcFailedExits.add(pmKey);
+                            }
+                            showZeroClickAlertPopup({
+                                ok: !!res.success,
+                                action: res.already_closed ? `${pm.key} PARTIAL (ALREADY CLOSED)` : `${pm.key} PARTIAL EXIT (1 LOT)`,
+                                mode: zeroClickV2Mode,
+                                instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
+                                statusCode: res.status_code || r.status,
+                                latencyMs: res.latency_ms,
+                                message: res.message || (res.already_closed ? 'Position already closed on 0click.in' : `Booked 1 lot at ${pm.key}`),
+                            });
+                        }).catch(() => {
+                            zcFailedExits.add(pmKey);
+                        }).finally(() => {
+                            zcInFlightExits.delete(pmKey);
+                        });
+                    }
+                }
+
+                // 1b. Trailing SL Sync (Cost / T1 / T2 / T3 / Stagnation 1:1)
+                if (Number(activeTr.currentSl) !== Number(st.sls[uid]) && !zcInFlightSls.has(`${uid}_${Number(activeTr.currentSl)}`)) {
+                    const slKey = `${uid}_${Number(activeTr.currentSl)}`;
+                    zcInFlightSls.add(slKey);
+                    st.sls[uid] = Number(activeTr.currentSl);
+                    saveZeroClickSyncState(liveToday, st);
+                    fetch('/api/v2/zeroclick/sync-sl', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                        body: JSON.stringify({
+                            trade_uid: uid,
+                            mode: zeroClickV2Mode,
+                            direction: activeTr.direction,
+                            strike: activeTr.strike,
+                            opt_type: activeTr.optType,
+                            instrument: activeTr.instrument,
+                            current_spot: activeTr.currentSpot,
+                            sl_spot: activeTr.currentSl,
+                            peak_spot: activeTr.peakSpot || activeTr.currentSpot,
+                            candle_time: activeTr.entryTime,
+                            sl_reason: `${activeTr.slType || 'TRAILING_SL'} shifted to ${activeTr.currentSl}`
+                        })
+                    }).then(async r => {
+                        const res = await r.json().catch(() => ({}));
+                        showZeroClickAlertPopup({
+                            ok: !!res.success,
+                            action: 'UPDATE SL',
+                            mode: zeroClickV2Mode,
+                            instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
+                            statusCode: res.status_code || r.status,
+                            latencyMs: res.latency_ms,
+                            message: res.message || `Trailing SL synced to ${activeTr.currentSl}`,
+                        });
+                    }).catch(() => {});
+                }
             }
         }
 
@@ -29227,7 +29280,8 @@
             for (const tr of completedTrades) {
                 if (!tr || !tr.exitTime) continue;
                 const chosenSide = (tr.action === 'SELL') ? 'SELL' : 'BUY';
-                const uid = `${liveToday}_${tr.id}_${tr.direction}_${chosenSide}`;
+                const engVer = tr.engineVersion || 'V1';
+                const uid = `${liveToday}_${engVer}_${tr.id}_${tr.direction}_${chosenSide}`;
                 if (st.entries[uid] === 'SENT' && st.exits[uid] !== 'CLOSED' && st.exits[uid] !== 'CLOSED_EXTERNALLY' && !zcInFlightExits.has(uid) && !zcFailedExits.has(uid)) {
                     zcInFlightExits.add(uid);
                     try {

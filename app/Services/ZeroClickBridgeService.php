@@ -164,6 +164,9 @@ class ZeroClickBridgeService
             ];
         }
 
+        $lotsToExit = (int) ($data['lots'] ?? $data['exit_lots'] ?? 0);
+        $milestoneKey = trim((string) ($data['milestone_key'] ?? ''));
+
         $payload = [
             'action'           => 'CLOSE',
             'symbol'           => 'NIFTY',
@@ -175,8 +178,15 @@ class ZeroClickBridgeService
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'exit_reason'      => $exitReason,
         ];
+        if ($lotsToExit > 0) {
+            $payload['lots'] = $lotsToExit;
+        }
+        if ($milestoneKey !== '') {
+            $payload['milestone_key'] = $milestoneKey;
+        }
 
-        $log = $this->createLog('EXIT_CLOSE', $data, $payload, $mode);
+        $logType = $lotsToExit > 0 ? 'PARTIAL_EXIT' : 'EXIT_CLOSE';
+        $log = $this->createLog($logType, $data, $payload, $mode);
         return $this->postToZeroClick($log, $payload);
     }
 
