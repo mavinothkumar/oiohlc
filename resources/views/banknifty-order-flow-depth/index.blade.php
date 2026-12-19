@@ -165,9 +165,9 @@
                 </a>
 
                 {{-- Dual Nifty ↔ Bank Nifty Confluence Link --}}
-                <a href="{{ route('order-flow-depth.confluence', ['date' => $workingDate]) }}" target="_blank" title="Compare Nifty 50 & Bank Nifty 30-DOM Alignment" class="px-2.5 py-0.5 rounded-lg bg-indigo-950/70 border border-indigo-500/50 hover:border-indigo-400 text-indigo-200 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-md">
-                    <span class="text-xs">⚖️</span>
-                    <span class="hidden sm:inline">Nifty vs BNF</span>
+                <a href="{{ route('order-flow-depth.confluence-lab', ['date' => $workingDate]) }}" target="_blank" title="Open Dual 30-DOM Confluence Lab (NIFTY + BNF)" class="px-2.5 py-0.5 rounded-lg bg-indigo-950/70 border border-indigo-500/50 hover:border-indigo-400 text-indigo-200 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-md">
+                    <span class="text-xs">🧪</span>
+                    <span class="hidden sm:inline">Confluence Lab</span>
                 </a>
 
                 {{-- Cumulative EOD Institutional Report Button --}}

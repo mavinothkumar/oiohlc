@@ -20,6 +20,7 @@
             <div class="flex items-center flex-wrap gap-2.5">
                 <a href="{{ route('order-flow-depth.index') }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-emerald-500 text-slate-300 text-xs font-bold">← Nifty DOM</a>
                 <a href="{{ route('banknifty-order-flow-depth.index') }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-indigo-500/50 hover:border-indigo-400 text-indigo-300 text-xs font-bold">🏦 BNF DOM</a>
+                <a href="{{ route('order-flow-depth.confluence-lab', ['date' => $selectedDate]) }}" class="px-2.5 py-1 rounded-lg bg-amber-950/70 border border-amber-500/60 hover:border-amber-400 text-amber-200 text-xs font-bold">🧪 Lab</a>
                 <div>
                     <h1 class="text-base font-black bg-gradient-to-r from-emerald-300 via-amber-300 to-indigo-300 bg-clip-text text-transparent">
                         ⚖️ NIFTY 50 ↔ BANK NIFTY DUAL 30-DOM CONFLUENCE

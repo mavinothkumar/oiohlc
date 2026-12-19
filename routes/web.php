@@ -40,10 +40,19 @@ Route::get( '/order-flow-depth', [ \App\Http\Controllers\OrderFlowStrategyContro
 Route::get( '/order-flow-depth/report', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'dailyReport' ] )->name( 'order-flow-depth.report' );
 Route::get( '/order-flow-depth/dom-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'domSnapshots1mPage' ] )->name( 'order-flow-depth.dom-1m' );
 Route::get( '/order-flow-depth/confluence', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'confluence' ] )->name( 'order-flow-depth.confluence' );
+Route::get( '/order-flow-depth/confluence-lab', [ \App\Http\Controllers\DualDomConfluenceLabController::class, 'index' ] )->name( 'order-flow-depth.confluence-lab' );
+Route::get( '/api/order-flow/confluence-lab/data', [ \App\Http\Controllers\DualDomConfluenceLabController::class, 'data' ] )->name( 'api.order-flow.confluence-lab.data' );
 
 // Dedicated Isolated BANKNIFTY 30-DOM Order Flow Pages
 Route::get( '/banknifty-order-flow-depth', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'index' ] )->name( 'banknifty-order-flow-depth.index' );
 Route::get( '/banknifty-order-flow-depth/dom-1m', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'domSnapshots1mPage' ] )->name( 'banknifty-order-flow-depth.dom-1m' );
+Route::get( '/banknifty-multi-timeframe-v2', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'index' ] )->name( 'banknifty.multi.timeframe.v2' );
+Route::get( '/api/banknifty-mtf-v2/chart-data', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'chartData' ] )->name( 'api.banknifty.mtf-v2.chart-data' );
+Route::get( '/api/banknifty-mtf-v2/ui-settings', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'getUiSettings' ] )->name( 'api.banknifty.mtf-v2.ui-settings.get' );
+Route::post( '/api/banknifty-mtf-v2/ui-settings', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'saveUiSettings' ] )->name( 'api.banknifty.mtf-v2.ui-settings.save' );
+Route::get( '/banknifty-alarm-settings', [ \App\Http\Controllers\BankNiftyAlarmSettingsController::class, 'index' ] )->name( 'banknifty.alarm-settings' );
+Route::get( '/api/banknifty-alarm-settings', [ \App\Http\Controllers\BankNiftyAlarmSettingsController::class, 'get' ] )->name( 'api.banknifty.alarm-settings.get' );
+Route::post( '/api/banknifty-alarm-settings', [ \App\Http\Controllers\BankNiftyAlarmSettingsController::class, 'save' ] )->name( 'api.banknifty.alarm-settings.save' );
 Route::get( '/api/order-flow/ws-url', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getWsUrl' ] )->name( 'api.order-flow.ws-url' );
 Route::get( '/api/order-flow/strategy-signals', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getStrategySignals' ] )->name( 'api.order-flow.strategy-signals' );
 Route::get( '/api/order-flow/contracts', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getContracts' ] )->name( 'api.order-flow.contracts' );

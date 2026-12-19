@@ -4,6 +4,18 @@
     $currentRoute = request()->route()?->getName() ?? '';
 
     // Route group active helpers
+    $isNiftyMenuActive = request()->routeIs([
+        'nifty.multi.timeframe.monitor.v2', 'order-flow-depth.*'
+    ]);
+    $isBankNiftyMenuActive = request()->routeIs([
+        'banknifty-order-flow-depth.*', 'banknifty.multi.timeframe.*'
+    ]);
+    $isLabsMenuActive = request()->routeIs([
+        'order-flow-lab.*', 'nifty.future.flow.chart'
+    ]);
+    $isPreMarketMenuActive = request()->routeIs([
+        'market-pulse.*', 'pre-market-outlook.*', 'open-high-low.*'
+    ]);
     $isMonitorsActive = request()->routeIs([
         'nifty.unified.*', 'nifty.weightage.*', 'options.breadth.*',
         'trending-oi.*', 'live.strike.chart', 'delta.neutral', 'order-flow-depth.*', 'order-flow-lab.*', 'gamma-blast.*', 'open-high-low.*'
@@ -162,6 +174,14 @@
                                     <a href="{{ route('order-flow-depth.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-amber-600 hover:bg-white/80 transition">
                                         <span class="font-medium">30-Depth Radar</span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-1 py-0.2 rounded">Live Flow</span>
+                                    </a>
+                                    <a href="{{ route('banknifty-order-flow-depth.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-white/80 transition">
+                                        <span class="font-bold text-indigo-700">🏦 BNF 30-Depth Radar</span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-1 py-0.2 rounded">BankNifty</span>
+                                    </a>
+                                    <a href="{{ route('order-flow-depth.confluence-lab') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-emerald-600 hover:bg-white/80 transition">
+                                        <span class="font-bold text-emerald-700">🧪 Dual DOM Confluence Lab</span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded">NIFTY+BNF</span>
                                     </a>
                                     <a href="{{ route('order-flow-lab.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-cyan-600 hover:bg-white/80 transition">
                                         <span class="font-bold text-cyan-700">Order Flow Lab</span>
@@ -460,43 +480,122 @@
             ════════════════════════════════════════════════════════════════════ -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
-                <!-- 1. V2 (Nifty Multi-Timeframe Monitor V2) -->
-                <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shadow-xs {{ request()->routeIs('nifty.multi.timeframe.monitor.v2') ? 'bg-sky-600 text-white ring-2 ring-sky-300 ring-offset-1' : 'bg-slate-900 hover:bg-slate-800 text-cyan-300' }}"
-                   title="NIFTY 50 Multi-Timeframe Cockpit V2">
-                    <span class="text-xs">🚀</span>
-                    <span class="whitespace-nowrap">V2</span>
-                </a>
+                <!-- 1. Nifty Dropdown -->
+                <div class="relative group shrink-0">
+                    <button type="button"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shadow-xs {{ $isNiftyMenuActive ? 'bg-sky-600 text-white ring-2 ring-sky-300 ring-offset-1' : 'bg-slate-900 hover:bg-slate-800 text-cyan-300' }}">
+                        <span class="text-xs">🚀</span>
+                        <span>Nifty</span>
+                        <svg class="w-3 h-3 opacity-80 transition-transform group-hover:rotate-180" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div class="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-150 absolute left-0 top-full pt-1.5 z-50 w-60">
+                        <div class="bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 text-xs">
+                            <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('nifty.multi.timeframe.monitor.v2') ? 'bg-sky-50 text-sky-700' : 'text-slate-700 hover:bg-slate-50 hover:text-sky-700' }}">
+                                <span>🚀</span><span>Multi-TF V2</span>
+                            </a>
+                            <a href="{{ route('order-flow-depth.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('order-flow-depth.index') ? 'bg-amber-50 text-amber-700' : 'text-slate-700 hover:bg-slate-50 hover:text-amber-700' }}">
+                                <span>🎯</span><span>30-Depth Order Flow</span>
+                            </a>
+                            <a href="{{ route('order-flow-depth.dom-1m') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-medium {{ request()->routeIs('order-flow-depth.dom-1m') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-700 hover:bg-slate-50 hover:text-cyan-700' }}">
+                                <span>🗂️</span><span>1m DOM Snapshot Data</span>
+                            </a>
+                            <a href="{{ route('order-flow-depth.confluence') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-medium {{ request()->routeIs('order-flow-depth.confluence') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700' }}">
+                                <span>⚖️</span><span>Nifty ↔ BNF Confluence</span>
+                            </a>
+                            <a href="{{ route('order-flow-depth.confluence-lab') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold {{ request()->routeIs('order-flow-depth.confluence-lab') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
+                                <span>🧪</span><span>Dual DOM Confluence Lab</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
 
-                <!-- 3. 30-Depth Order Flow Confluence Radar -->
-                <a href="{{ route('order-flow-depth.index') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('order-flow-depth.*') ? 'bg-amber-500 text-white border-amber-500 ring-1 ring-amber-300 shadow-xs' : 'bg-white hover:bg-amber-50 text-slate-700 border-slate-200 hover:border-amber-300' }}"
-                   title="30-Depth Institutional Order Flow &amp; Resting Limits Radar">
-                    <svg class="w-3.5 h-3.5 {{ request()->routeIs('order-flow-depth.*') ? 'text-white' : 'text-amber-600' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"/>
-                        <circle cx="12" cy="12" r="6"/>
-                        <circle cx="12" cy="12" r="2"/>
-                    </svg>
-                    <span class="whitespace-nowrap">30-Depth</span>
-                </a>
+                <!-- 2. Bank Nifty Dropdown -->
+                <div class="relative group shrink-0">
+                    <button type="button"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition border {{ $isBankNiftyMenuActive ? 'bg-indigo-600 text-white border-indigo-600 ring-1 ring-indigo-300 shadow-xs' : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300' }}">
+                        <span class="text-xs">🏦</span>
+                        <span>Bank Nifty</span>
+                        <svg class="w-3 h-3 opacity-70 transition-transform group-hover:rotate-180" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div class="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-150 absolute left-0 top-full pt-1.5 z-50 w-60">
+                        <div class="bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 text-xs">
+                            <a href="{{ route('banknifty.multi.timeframe.v2') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold {{ request()->routeIs('banknifty.multi.timeframe.v2') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700' }}">
+                                <span>🚀</span><span>Bank Nifty MTF V2</span>
+                            </a>
+                            <a href="{{ route('banknifty-order-flow-depth.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('banknifty-order-flow-depth.index') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700' }}">
+                                <span>🏦</span><span>Bank Nifty 30-Depth</span>
+                            </a>
+                            <a href="{{ route('banknifty-order-flow-depth.dom-1m') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-medium {{ request()->routeIs('banknifty-order-flow-depth.dom-1m') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-700 hover:bg-slate-50 hover:text-cyan-700' }}">
+                                <span>🗂️</span><span>BNF 1m DOM Data</span>
+                            </a>
+                            <a href="{{ route('banknifty.multi.timeframe.monitor') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-medium {{ request()->routeIs('banknifty.multi.timeframe.monitor') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
+                                <span>📊</span><span>Bank Nifty Multi-TF</span>
+                            </a>
+                            <a href="{{ route('order-flow-depth.confluence') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-700">
+                                <span>⚖️</span><span>Nifty ↔ BNF Confluence</span>
+                            </a>
+                            <a href="{{ route('order-flow-depth.confluence-lab') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-slate-50 hover:text-emerald-700">
+                                <span>🧪</span><span>Dual DOM Confluence Lab</span>
+                            </a>
+                            <a href="{{ route('banknifty.alarm-settings') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('banknifty.alarm-settings') ? 'bg-amber-50 text-amber-700' : 'text-slate-700 hover:bg-slate-50 hover:text-amber-700' }}">
+                                <span>🔔</span><span>Alarm Settings</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
 
-                <!-- 3b. Order Flow & FII/DII Pattern Lab -->
-                <a href="{{ route('order-flow-lab.index') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('order-flow-lab.*') ? 'bg-cyan-600 text-white border-cyan-600 ring-1 ring-cyan-300 shadow-xs' : 'bg-white hover:bg-cyan-50 text-slate-700 border-slate-200 hover:border-cyan-300' }}"
-                   title="Order Flow &amp; FII/DII Institutional Pattern Lab">
-                    <span class="w-2 h-2 rounded-full {{ request()->routeIs('order-flow-lab.*') ? 'bg-white' : 'bg-cyan-500' }}"></span>
-                    <span class="whitespace-nowrap">Flow Lab</span>
-                </a>
+                <!-- 3. Labs Dropdown (Flow Lab + Future Lab) -->
+                <div class="relative group shrink-0">
+                    <button type="button"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ $isLabsMenuActive ? 'bg-cyan-600 text-white border-cyan-600 ring-1 ring-cyan-300 shadow-xs' : 'bg-white hover:bg-cyan-50 text-slate-700 border-slate-200 hover:border-cyan-300' }}">
+                        <span class="w-2 h-2 rounded-full {{ $isLabsMenuActive ? 'bg-white' : 'bg-cyan-500' }}"></span>
+                        <span>Labs</span>
+                        <svg class="w-3 h-3 opacity-70 transition-transform group-hover:rotate-180" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div class="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-150 absolute left-0 top-full pt-1.5 z-50 w-56">
+                        <div class="bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 text-xs">
+                            <a href="{{ route('order-flow-lab.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('order-flow-lab.*') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-700 hover:bg-slate-50 hover:text-cyan-700' }}">
+                                <span>🧪</span><span>Flow Lab (FII/DII)</span>
+                            </a>
+                            <a href="{{ route('nifty.future.flow.chart') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('nifty.future.flow.chart') ? 'bg-sky-50 text-sky-700' : 'text-slate-700 hover:bg-slate-50 hover:text-sky-700' }}">
+                                <span>🕯️</span><span>Future Lab (5 Concepts)</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
 
-                <!-- 3c. Future Flow Candle Lab -->
-                <a href="{{ route('nifty.future.flow.chart') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('nifty.future.flow.chart') ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-sky-300 shadow-xs' : 'bg-white hover:bg-sky-50 text-slate-700 border-slate-200 hover:border-sky-300' }}"
-                   title="NIFTY Future Flow Candle Lab (5 Concepts, Top-N Delta &amp; Iceberg)">
-                    <span class="w-2 h-2 rounded-full {{ request()->routeIs('nifty.future.flow.chart') ? 'bg-white' : 'bg-sky-500' }}"></span>
-                    <span class="whitespace-nowrap">Future Lab</span>
-                </a>
+                <!-- 4. Pre-Market Dropdown (News & Events, 09:15 Outlook, OH) -->
+                <div class="relative group shrink-0">
+                    <button type="button"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ $isPreMarketMenuActive ? 'bg-emerald-600 text-white border-emerald-600 ring-1 ring-emerald-300 shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-200 hover:border-emerald-300' }}">
+                        <span class="text-xs">🌅</span>
+                        <span>Pre-Market</span>
+                        <svg class="w-3 h-3 opacity-70 transition-transform group-hover:rotate-180" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div class="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-150 absolute right-0 top-full pt-1.5 z-50 w-56">
+                        <div class="bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 text-xs">
+                            <a href="{{ route('market-pulse.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('market-pulse.*') ? 'bg-amber-50 text-amber-700' : 'text-slate-700 hover:bg-slate-50 hover:text-amber-700' }}">
+                                <span>🌐</span><span>News &amp; Events</span>
+                            </a>
+                            <a href="{{ route('pre-market-outlook.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('pre-market-outlook.*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
+                                <span>🌅</span><span>09:15 Outlook</span>
+                            </a>
+                            <a href="{{ route('open-high-low.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('open-high-low.*') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-700 hover:bg-slate-50 hover:text-cyan-700' }}">
+                                <span>💎</span><span>OH (Open = High / Low)</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
 
-                <!-- 4. Live Trade Execution & Journal -->
+                <!-- 5. Live Trade Execution & Journal -->
                 <a href="{{ route('trading-journal.index') }}"
                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('trading-journal.*') ? 'bg-indigo-600 text-white border-indigo-600 ring-1 ring-indigo-300 shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300' }}"
                    title="Strategy Live Trade Execution &amp; Journal">
@@ -504,30 +603,6 @@
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                     </svg>
                     <span class="whitespace-nowrap">Live Trade</span>
-                </a>
-
-                <!-- 5. News & Events (Market Pulse) -->
-                <a href="{{ route('market-pulse.index') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('market-pulse.*') ? 'bg-amber-600 text-white border-amber-600 ring-1 ring-amber-300 shadow-xs' : 'bg-white hover:bg-amber-50 text-slate-700 border-slate-200 hover:border-amber-300' }}"
-                   title="Global &amp; India News and Economic Events">
-                    <span class="text-xs">🌐</span>
-                    <span class="whitespace-nowrap">News &amp; Events</span>
-                </a>
-
-                <!-- 6. 09:15 Pre-Market Outlook -->
-                <a href="{{ route('pre-market-outlook.index') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ request()->routeIs('pre-market-outlook.*') ? 'bg-emerald-600 text-white border-emerald-600 ring-1 ring-emerald-300 shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-200 hover:border-emerald-300' }}"
-                   title="09:15 IST Pre-Market Bias &amp; First-Candles Playbook">
-                    <span class="text-xs">🌅</span>
-                    <span class="whitespace-nowrap">09:15 Outlook</span>
-                </a>
-
-                <!-- 7. OH (09:15 Open = High / Low Monitor) -->
-                <a href="{{ route('open-high-low.index') }}"
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition border {{ request()->routeIs('open-high-low.*') ? 'bg-cyan-600 text-white border-cyan-600 ring-1 ring-cyan-300 shadow-xs' : 'bg-white hover:bg-cyan-50 text-slate-700 border-slate-200 hover:border-cyan-300' }}"
-                   title="NIFTY 09:15 Open = High / Low Monitor">
-                    <span class="text-xs">💎</span>
-                    <span class="whitespace-nowrap">OH</span>
                 </a>
 
                 <div class="hidden xl:block h-4 w-px bg-slate-200"></div>
@@ -578,15 +653,14 @@
             
             <!-- Cherry-Picked Quick Trading Pills in Mobile -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-2 border-b border-slate-100">
-                <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold shadow-xs">
-                    <span>🚀</span>
-                    <span>V2</span>
+                <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-900 text-cyan-300 text-xs font-bold shadow-xs">
+                    <span>🚀 Nifty V2</span>
                 </a>
-                <a href="{{ route('order-flow-depth.index') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-semibold shadow-xs">
-                    <span>30-Depth</span>
+                <a href="{{ route('banknifty-order-flow-depth.index') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold shadow-xs">
+                    <span>🏦 BNF 30D</span>
                 </a>
-                <a href="{{ route('order-flow-lab.index') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 text-white text-xs font-semibold shadow-xs">
-                    <span>Flow Lab</span>
+                <a href="{{ route('order-flow-depth.confluence-lab') }}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow-xs">
+                    <span>🧪 Lab</span>
                 </a>
                 <a href="{{ route('trading-journal.index') }}" class="flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold shadow-xs">
                     <span>Live Trade</span>
