@@ -115,6 +115,28 @@ const state = {
     radarCooldowns: new Map(),  // `${type}_${side}_${priceStr}` -> lastAlertTs
     lastSnapshotAt: 0,
     lastLoggedBias: null,
+
+    // 1-Minute DOM Consolidation Bucket for Backtesting
+    dom1m: {
+        minuteKey: null,
+        open: null,
+        high: null,
+        low: null,
+        close: null,
+        buyQty: 0,
+        sellQty: 0,
+        buyTrades: 0,
+        sellTrades: 0,
+        bigBuyQty: 0,
+        bigSellQty: 0,
+        bigBuyCount: 0,
+        bigSellCount: 0,
+        whaleBuyQty: 0,
+        whaleSellQty: 0,
+        icebergCount: 0,
+        spoofCount: 0,
+        lastFlushedMinute: null,
+    },
 };
 
 // Utility Helpers
@@ -482,6 +504,9 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
     // Headless Spoof Wall Pulled detection (persisted to order_flow_liquidity_alerts)
     evaluateDaemonSpoofWalls(bids, asks, ltp);
 
+    // Record 1-minute DOM OHLC tick
+    recordDom1mTick(ltp);
+
     // Refresh Flow Intelligence state
     computeFlowIntelligence();
 }
@@ -512,6 +537,9 @@ function recordTradePrint(side, price, qty) {
     state.recentTrades.unshift({ time: timeStr, price: roundP, qty: qty, side: side });
     if (state.recentTrades.length > 100) state.recentTrades.pop();
 
+    // Record 1-minute DOM trade/bubble/whale metrics
+    recordDom1mTrade(side, roundP, qty);
+
     // Check Whale alert (>= 8000 qty)
     if (qty >= CONFIG.minWhaleQty) {
         handleWhaleAlert(side, roundP, qty, timeStr);
@@ -528,6 +556,12 @@ async function persistDaemonLiquidityAlert(type, side, price, title, detail) {
         const now = Date.now();
         if (state.radarCooldowns.has(key) && (now - state.radarCooldowns.get(key)) < 45000) return;
         state.radarCooldowns.set(key, now);
+
+        if (state.dom1m) {
+            ensureDom1mBucket(getMinuteStr());
+            if (type === 'ICEBERG') state.dom1m.icebergCount++;
+            else if (type === 'SPOOF') state.dom1m.spoofCount++;
+        }
 
         const today = getTodayDateStr();
         const alertTime = getTimeStr(); // HH:MM:SS
@@ -904,6 +938,245 @@ async function flushTradeBatch() {
         console.warn('Error flushing trade batch:', e.message);
     }
 }
+
+function getMinuteStr(d = new Date()) {
+    const parts = getTimeStr(d).split(':');
+    return `${parts[0]}:${parts[1]}`; // HH:MM
+}
+
+function ensureDom1mBucket(minKey) {
+    const b = state.dom1m;
+    if (b.minuteKey !== minKey) {
+        b.minuteKey = minKey;
+        b.open = null;
+        b.high = null;
+        b.low = null;
+        b.close = null;
+        b.buyQty = 0;
+        b.sellQty = 0;
+        b.buyTrades = 0;
+        b.sellTrades = 0;
+        b.bigBuyQty = 0;
+        b.bigSellQty = 0;
+        b.bigBuyCount = 0;
+        b.bigSellCount = 0;
+        b.whaleBuyQty = 0;
+        b.whaleSellQty = 0;
+        b.icebergCount = 0;
+        b.spoofCount = 0;
+    }
+}
+
+function recordDom1mTick(ltp) {
+    const p = Number(ltp || 0);
+    if (!p || p <= 0) return;
+    ensureDom1mBucket(getMinuteStr());
+    const b = state.dom1m;
+    if (b.open === null) b.open = p;
+    if (b.high === null || p > b.high) b.high = p;
+    if (b.low === null || p < b.low) b.low = p;
+    b.close = p;
+}
+
+function recordDom1mTrade(side, price, qty) {
+    const q = parseInt(qty || 0, 10);
+    if (!q || q <= 0) return;
+    ensureDom1mBucket(getMinuteStr());
+    recordDom1mTick(price);
+    const b = state.dom1m;
+    if (side === 'ASK') {
+        b.buyQty += q;
+        b.buyTrades += 1;
+        if (q >= CONFIG.minFomoQty) { b.bigBuyQty += q; b.bigBuyCount += 1; }
+        if (q >= CONFIG.minWhaleQty) { b.whaleBuyQty += q; }
+    } else {
+        b.sellQty += q;
+        b.sellTrades += 1;
+        if (q >= CONFIG.minFomoQty) { b.bigSellQty += q; b.bigSellCount += 1; }
+        if (q >= CONFIG.minWhaleQty) { b.whaleSellQty += q; }
+    }
+}
+
+function calcDaemonObiRatio(bids, asks, n) {
+    const bSum = (bids || []).slice(0, n).reduce((s, lv) => s + (parseInt(lv?.qty || 0, 10)), 0);
+    const aSum = (asks || []).slice(0, n).reduce((s, lv) => s + (parseInt(lv?.qty || 0, 10)), 0);
+    if (aSum <= 0) return bSum > 0 ? 99.0 : 1.0;
+    return parseFloat((bSum / aSum).toFixed(3));
+}
+
+// 14b. Persist 1-minute consolidated 30-DOM Snapshot to MySQL
+async function persistDomSnapshot1m() {
+    if (!state.ltp || state.ltp <= 0) return;
+    const today = getTodayDateStr();
+    const minuteTime = getMinuteStr();
+    ensureDom1mBucket(minuteTime);
+    const b = state.dom1m;
+
+    const cleanBids = (state.bids || []).slice(0, 30)
+        .filter(lv => lv && lv.price > 0)
+        .map(lv => ({ price: parseFloat(lv.price.toFixed(2)), qty: parseInt(lv.qty || 0, 10), orders: parseInt(lv.orders || 1, 10) }));
+    const cleanAsks = (state.asks || []).slice(0, 30)
+        .filter(lv => lv && lv.price > 0)
+        .map(lv => ({ price: parseFloat(lv.price.toFixed(2)), qty: parseInt(lv.qty || 0, 10), orders: parseInt(lv.orders || 1, 10) }));
+
+    const totalBidDepth = cleanBids.reduce((s, lv) => s + lv.qty, 0);
+    const totalAskDepth = cleanAsks.reduce((s, lv) => s + lv.qty, 0);
+    const bestBid = cleanBids.length > 0 ? cleanBids[0].price : state.bestBid;
+    const bestAsk = cleanAsks.length > 0 ? cleanAsks[0].price : state.bestAsk;
+    const spread = (bestBid && bestAsk) ? parseFloat(Math.max(0, bestAsk - bestBid).toFixed(2)) : 0;
+    const midPrice = (bestBid && bestAsk) ? parseFloat(((bestBid + bestAsk) / 2).toFixed(2)) : state.ltp;
+    const obiRatio = totalAskDepth > 0 ? parseFloat((totalBidDepth / totalAskDepth).toFixed(3)) : (totalBidDepth > 0 ? 99.0 : 1.0);
+
+    const topBidWalls = [...cleanBids].sort((a, c) => c.qty - a.qty).slice(0, 5);
+    const topAskWalls = [...cleanAsks].sort((a, c) => c.qty - a.qty).slice(0, 5);
+
+    const cumBuy = Array.from(state.allAskClusters.values()).reduce((a, c) => a + c, 0);
+    const cumSell = Array.from(state.allBidClusters.values()).reduce((a, c) => a + c, 0);
+    const hasDepth = cleanBids.length > 0 && cleanAsks.length > 0;
+
+    try {
+        await pool.execute(
+            `INSERT INTO order_flow_dom_snapshots_1m
+             (symbol, source, instrument, trade_date, minute_time, ltp, index_ltp, atp, vtt, tbq, tsq,
+              best_bid, best_ask, spread, micro_price, mid_price, open_price, high_price, low_price, close_price,
+              cum_buy_qty, cum_sell_qty, cum_net_delta, min_buy_qty, min_sell_qty, min_net_delta,
+              min_buy_trades, min_sell_trades, min_big_buy_qty, min_big_sell_qty, min_big_buy_count, min_big_sell_count,
+              min_whale_buy_qty, min_whale_sell_qty, cvd, total_bid_depth, total_ask_depth, obi_ratio,
+              obi_5, obi_10, obi_20, obi_30, bid_levels_count, ask_levels_count,
+              top_bid_walls_json, top_ask_walls_json, bids_30_json, asks_30_json,
+              iceberg_count, spoof_count, meta_json, created_at, updated_at)
+             VALUES (?, 'HEADLESS_DAEMON', ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?,
+                     ?, ?, ?, NOW(), NOW())
+             ON DUPLICATE KEY UPDATE
+              source = VALUES(source),
+              instrument = COALESCE(VALUES(instrument), instrument),
+              ltp = VALUES(ltp),
+              index_ltp = COALESCE(VALUES(index_ltp), index_ltp),
+              atp = COALESCE(VALUES(atp), atp),
+              vtt = GREATEST(vtt, VALUES(vtt)),
+              tbq = IF(VALUES(tbq) > 0, VALUES(tbq), tbq),
+              tsq = IF(VALUES(tsq) > 0, VALUES(tsq), tsq),
+              best_bid = IF(?, VALUES(best_bid), best_bid),
+              best_ask = IF(?, VALUES(best_ask), best_ask),
+              spread = IF(?, VALUES(spread), spread),
+              micro_price = IF(?, VALUES(micro_price), micro_price),
+              mid_price = IF(?, VALUES(mid_price), mid_price),
+              high_price = GREATEST(COALESCE(high_price, 0), VALUES(high_price)),
+              low_price = LEAST(COALESCE(low_price, VALUES(low_price)), VALUES(low_price)),
+              close_price = VALUES(close_price),
+              cum_buy_qty = GREATEST(cum_buy_qty, VALUES(cum_buy_qty)),
+              cum_sell_qty = GREATEST(cum_sell_qty, VALUES(cum_sell_qty)),
+              cum_net_delta = VALUES(cum_net_delta),
+              min_buy_qty = GREATEST(min_buy_qty, VALUES(min_buy_qty)),
+              min_sell_qty = GREATEST(min_sell_qty, VALUES(min_sell_qty)),
+              min_net_delta = VALUES(min_net_delta),
+              min_buy_trades = GREATEST(min_buy_trades, VALUES(min_buy_trades)),
+              min_sell_trades = GREATEST(min_sell_trades, VALUES(min_sell_trades)),
+              min_big_buy_qty = GREATEST(min_big_buy_qty, VALUES(min_big_buy_qty)),
+              min_big_sell_qty = GREATEST(min_big_sell_qty, VALUES(min_big_sell_qty)),
+              min_big_buy_count = GREATEST(min_big_buy_count, VALUES(min_big_buy_count)),
+              min_big_sell_count = GREATEST(min_big_sell_count, VALUES(min_big_sell_count)),
+              min_whale_buy_qty = GREATEST(min_whale_buy_qty, VALUES(min_whale_buy_qty)),
+              min_whale_sell_qty = GREATEST(min_whale_sell_qty, VALUES(min_whale_sell_qty)),
+              cvd = VALUES(cvd),
+              total_bid_depth = IF(?, VALUES(total_bid_depth), total_bid_depth),
+              total_ask_depth = IF(?, VALUES(total_ask_depth), total_ask_depth),
+              obi_ratio = IF(?, VALUES(obi_ratio), obi_ratio),
+              obi_5 = IF(?, VALUES(obi_5), obi_5),
+              obi_10 = IF(?, VALUES(obi_10), obi_10),
+              obi_20 = IF(?, VALUES(obi_20), obi_20),
+              obi_30 = IF(?, VALUES(obi_30), obi_30),
+              bid_levels_count = IF(?, VALUES(bid_levels_count), bid_levels_count),
+              ask_levels_count = IF(?, VALUES(ask_levels_count), ask_levels_count),
+              top_bid_walls_json = IF(?, VALUES(top_bid_walls_json), top_bid_walls_json),
+              top_ask_walls_json = IF(?, VALUES(top_ask_walls_json), top_ask_walls_json),
+              bids_30_json = IF(?, VALUES(bids_30_json), bids_30_json),
+              asks_30_json = IF(?, VALUES(asks_30_json), asks_30_json),
+              iceberg_count = GREATEST(iceberg_count, VALUES(iceberg_count)),
+              spoof_count = GREATEST(spoof_count, VALUES(spoof_count)),
+              meta_json = VALUES(meta_json),
+              updated_at = NOW()`,
+            [
+                CONFIG.symbol,
+                state.activeTradingSymbol,
+                today,
+                minuteTime,
+                state.ltp,
+                state.indexLtp,
+                state.atp || null,
+                state.vtt || 0,
+                Math.round(state.tbq || 0),
+                Math.round(state.tsq || 0),
+                bestBid,
+                bestAsk,
+                spread,
+                state.microPrice ? parseFloat(state.microPrice.toFixed(2)) : midPrice,
+                midPrice,
+                b.open ?? state.ltp,
+                b.high ?? state.ltp,
+                b.low ?? state.ltp,
+                b.close ?? state.ltp,
+                cumBuy,
+                cumSell,
+                cumBuy - cumSell,
+                b.buyQty,
+                b.sellQty,
+                b.buyQty - b.sellQty,
+                b.buyTrades,
+                b.sellTrades,
+                b.bigBuyQty,
+                b.bigSellQty,
+                b.bigBuyCount,
+                b.bigSellCount,
+                b.whaleBuyQty,
+                b.whaleSellQty,
+                state.cvd,
+                totalBidDepth,
+                totalAskDepth,
+                obiRatio,
+                calcDaemonObiRatio(cleanBids, cleanAsks, 5),
+                calcDaemonObiRatio(cleanBids, cleanAsks, 10),
+                calcDaemonObiRatio(cleanBids, cleanAsks, 20),
+                calcDaemonObiRatio(cleanBids, cleanAsks, 30),
+                cleanBids.length,
+                cleanAsks.length,
+                JSON.stringify(topBidWalls),
+                JSON.stringify(topAskWalls),
+                JSON.stringify(cleanBids),
+                JSON.stringify(cleanAsks),
+                b.icebergCount,
+                b.spoofCount,
+                JSON.stringify({
+                    bias: state.bias,
+                    regime: state.regime,
+                    conviction_score: state.convictionScore,
+                    dominance_ratio: state.dominanceRatio,
+                    td_sup: state.tdSup,
+                    td_res: state.tdRes,
+                }),
+                // 18 boolean flags for IF(?, ...)
+                hasDepth ? 1 : 0, hasDepth ? 1 : 0, hasDepth ? 1 : 0, hasDepth ? 1 : 0, hasDepth ? 1 : 0,
+                hasDepth ? 1 : 0, hasDepth ? 1 : 0, hasDepth ? 1 : 0,
+                hasDepth ? 1 : 0, hasDepth ? 1 : 0, hasDepth ? 1 : 0, hasDepth ? 1 : 0,
+                hasDepth ? 1 : 0, hasDepth ? 1 : 0,
+                hasDepth ? 1 : 0, hasDepth ? 1 : 0,
+                hasDepth ? 1 : 0, hasDepth ? 1 : 0,
+            ]
+        );
+        b.lastFlushedMinute = minuteTime;
+    } catch (e) {
+        console.warn('Error saving 1m DOM snapshot:', e.message);
+    }
+}
+
+// Timer for 1m DOM snapshot consolidation
+setInterval(persistDomSnapshot1m, 60000);
 
 // Timer for batch flush
 setInterval(flushTradeBatch, CONFIG.tradeBatchFlushMs);

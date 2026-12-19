@@ -158,6 +158,12 @@
                     <span id="feed-status-text">Connecting...</span>
                 </div>
 
+                {{-- 1-Minute 30-DOM Snapshot Explorer Link --}}
+                <a href="{{ route('order-flow-depth.dom-1m', ['date' => $workingDate]) }}" target="_blank" title="Open 1-Minute 30-DOM Data Table & Previous Days Filter" class="px-2.5 py-0.5 rounded-lg bg-slate-950 border border-cyan-500/50 hover:border-cyan-400 text-cyan-300 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-md">
+                    <span class="text-xs">🗂️</span>
+                    <span class="hidden sm:inline">1m DOM</span>
+                </a>
+
                 {{-- Cumulative EOD Institutional Report Button --}}
                 <button id="btn-open-eod-report" onclick="openCumulativeReportModal()" title="View Institutional End-of-Day Cumulative Report & Tomorrow's S/R Levels" class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-indigo-950 via-slate-900 to-amber-950 border border-amber-500/50 hover:border-amber-400 text-amber-300 hover:text-white transition text-[11px] flex items-center gap-1.5 font-bold shadow-md cursor-pointer hover:shadow-amber-500/20 active:scale-95">
                     <span class="text-xs">📊</span>
@@ -4773,6 +4779,10 @@
         const isAsk = side === 'ASK' || side === 'BUY';
         const normSide = isAsk ? 'ASK' : 'BID';
 
+        if (typeof window.__dom1mRecordTrade === 'function') {
+            window.__dom1mRecordTrade(normSide, parsedPrice, parsedQty);
+        }
+
         const newItem = {
             time: time,
             price: parsedPrice,
@@ -6691,6 +6701,10 @@
         state.depthData.obi10 = calculateTierObi(bids, asks, 10);
         state.depthData.obi20 = calculateTierObi(bids, asks, 20);
         state.depthData.obi30 = calculateTierObi(bids, asks, 30);
+
+        if (typeof window.__dom1mRecordTick === 'function') {
+            window.__dom1mRecordTick(ltp);
+        }
 
         // Scan standard walls
         scanLiquidityWalls(bids, asks);
@@ -13731,21 +13745,208 @@
         } catch (_) {}
     }
 
-    async function persist1mDomSnapshot() {
-        if (state.isHistorical) return;
-        const ltp = getCurrentLtpNum();
-        if (ltp <= 0) return;
+    // 1-minute live aggregator bucket for backtest-grade DOM snapshots
+    const dom1mState = {
+        minuteKey: null,
+        open: null,
+        high: null,
+        low: null,
+        close: null,
+        buyQty: 0,
+        sellQty: 0,
+        buyTrades: 0,
+        sellTrades: 0,
+        bigBuyQty: 0,
+        bigSellQty: 0,
+        bigBuyCount: 0,
+        bigSellCount: 0,
+        whaleBuyQty: 0,
+        whaleSellQty: 0,
+        prevBuyQty: null,
+        prevSellQty: null,
+        prevBuyTrades: null,
+        prevSellTrades: null,
+    };
 
-        const cumBuy = parseCompactQty(document.getElementById('session-buy-vol')?.textContent);
-        const cumSell = parseCompactQty(document.getElementById('session-sell-vol')?.textContent);
-        const minBuy = prevCumBuy !== null ? Math.max(0, cumBuy - prevCumBuy) : 0;
-        const minSell = prevCumSell !== null ? Math.max(0, cumSell - prevCumSell) : 0;
-        prevCumBuy = cumBuy;
-        prevCumSell = cumSell;
-
+    function getIstMinuteStr() {
         const nowIst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
         const hh = String(nowIst.getHours()).padStart(2, '0');
         const mm = String(nowIst.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
+    }
+
+    function ensureDom1mBucket(minKey) {
+        if (dom1mState.minuteKey !== minKey) {
+            dom1mState.minuteKey = minKey;
+            dom1mState.open = null;
+            dom1mState.high = null;
+            dom1mState.low = null;
+            dom1mState.close = null;
+            dom1mState.buyQty = 0;
+            dom1mState.sellQty = 0;
+            dom1mState.buyTrades = 0;
+            dom1mState.sellTrades = 0;
+            dom1mState.bigBuyQty = 0;
+            dom1mState.bigSellQty = 0;
+            dom1mState.bigBuyCount = 0;
+            dom1mState.bigSellCount = 0;
+            dom1mState.whaleBuyQty = 0;
+            dom1mState.whaleSellQty = 0;
+        }
+    }
+
+    window.__dom1mRecordTick = function(ltp) {
+        const p = Number(ltp || 0);
+        if (!p || p <= 0) return;
+        const minKey = getIstMinuteStr();
+        ensureDom1mBucket(minKey);
+        if (dom1mState.open === null) dom1mState.open = p;
+        if (dom1mState.high === null || p > dom1mState.high) dom1mState.high = p;
+        if (dom1mState.low === null || p < dom1mState.low) dom1mState.low = p;
+        dom1mState.close = p;
+    };
+
+    window.__dom1mRecordTrade = function(side, price, qty) {
+        const q = parseInt(qty || 0, 10);
+        if (!q || q <= 0) return;
+        const minKey = getIstMinuteStr();
+        ensureDom1mBucket(minKey);
+        window.__dom1mRecordTick(price);
+        if (side === 'ASK') {
+            dom1mState.buyQty += q;
+            dom1mState.buyTrades += 1;
+            if (q >= 1800) { dom1mState.bigBuyQty += q; dom1mState.bigBuyCount += 1; }
+            if (q >= 8000) { dom1mState.whaleBuyQty += q; }
+        } else {
+            dom1mState.sellQty += q;
+            dom1mState.sellTrades += 1;
+            if (q >= 1800) { dom1mState.bigSellQty += q; dom1mState.bigSellCount += 1; }
+            if (q >= 8000) { dom1mState.whaleSellQty += q; }
+        }
+    };
+
+    function calcDepthObiRatio(bids, asks, n) {
+        const bSum = (bids || []).slice(0, n).reduce((s, lv) => s + (parseInt(lv?.qty || 0, 10)), 0);
+        const aSum = (asks || []).slice(0, n).reduce((s, lv) => s + (parseInt(lv?.qty || 0, 10)), 0);
+        if (aSum <= 0) return bSum > 0 ? 99.0 : 1.0;
+        return parseFloat((bSum / aSum).toFixed(3));
+    }
+
+    async function persist1mDomSnapshot() {
+        if (state.isHistorical) return;
+        const dd = state.depthData || {};
+        const bids = Array.isArray(dd.bids) ? dd.bids.slice(0, 30) : [];
+        const asks = Array.isArray(dd.asks) ? dd.asks.slice(0, 30) : [];
+        const ltp = Number(dd.ltp || getCurrentLtpNum() || 0);
+        if (ltp <= 0) return;
+
+        // Read EXACT integer session totals from window.sessionDominanceState (never formatted DOM text!)
+        const sds = window.sessionDominanceState || {};
+        const cumBuy = parseInt(sds.buyQty || 0, 10) || parseCompactQty(document.getElementById('session-buy-vol')?.textContent);
+        const cumSell = parseInt(sds.sellQty || 0, 10) || parseCompactQty(document.getElementById('session-sell-vol')?.textContent);
+        const cumBuyTrades = parseInt(sds.buyTrades || 0, 10);
+        const cumSellTrades = parseInt(sds.sellTrades || 0, 10);
+
+        const deltaBuy = dom1mState.prevBuyQty !== null ? Math.max(0, cumBuy - dom1mState.prevBuyQty) : 0;
+        const deltaSell = dom1mState.prevSellQty !== null ? Math.max(0, cumSell - dom1mState.prevSellQty) : 0;
+        const deltaBuyTrades = dom1mState.prevBuyTrades !== null ? Math.max(0, cumBuyTrades - dom1mState.prevBuyTrades) : 0;
+        const deltaSellTrades = dom1mState.prevSellTrades !== null ? Math.max(0, cumSellTrades - dom1mState.prevSellTrades) : 0;
+        dom1mState.prevBuyQty = cumBuy;
+        dom1mState.prevSellQty = cumSell;
+        dom1mState.prevBuyTrades = cumBuyTrades;
+        dom1mState.prevSellTrades = cumSellTrades;
+
+        // Prefer exact in-minute accumulated print volume; fall back to delta of session totals
+        const minBuy = Math.max(dom1mState.buyQty, deltaBuy);
+        const minSell = Math.max(dom1mState.sellQty, deltaSell);
+        const minBuyTrades = Math.max(dom1mState.buyTrades, deltaBuyTrades);
+        const minSellTrades = Math.max(dom1mState.sellTrades, deltaSellTrades);
+
+        const cleanBids = bids
+            .filter(lv => lv && Number(lv.price) > 0)
+            .map(lv => ({ price: parseFloat(Number(lv.price).toFixed(2)), qty: parseInt(lv.qty || 0, 10), orders: parseInt(lv.orders || 1, 10) }));
+        const cleanAsks = asks
+            .filter(lv => lv && Number(lv.price) > 0)
+            .map(lv => ({ price: parseFloat(Number(lv.price).toFixed(2)), qty: parseInt(lv.qty || 0, 10), orders: parseInt(lv.orders || 1, 10) }));
+
+        const totalBidDepth = cleanBids.reduce((s, lv) => s + lv.qty, 0);
+        const totalAskDepth = cleanAsks.reduce((s, lv) => s + lv.qty, 0);
+        const bestBid = cleanBids.length > 0 ? cleanBids[0].price : null;
+        const bestAsk = cleanAsks.length > 0 ? cleanAsks[0].price : null;
+        const spread = (bestBid !== null && bestAsk !== null) ? parseFloat(Math.max(0, bestAsk - bestBid).toFixed(2)) : Number(dd.spread || 0);
+        const obiRatio = totalAskDepth > 0 ? parseFloat((totalBidDepth / totalAskDepth).toFixed(3)) : (totalBidDepth > 0 ? 99.0 : 1.0);
+
+        const topBidWalls = [...cleanBids].sort((a, b) => b.qty - a.qty).slice(0, 5);
+        const topAskWalls = [...cleanAsks].sort((a, b) => b.qty - a.qty).slice(0, 5);
+
+        const minuteTime = getIstMinuteStr();
+        const indexLtp = parseFloat(document.getElementById('live-nifty-spot')?.textContent?.replace(/[^0-9.]/g, '') || '0') || null;
+
+        const payload = {
+            symbol: state.symbol || 'NIFTY',
+            source: 'BROWSER',
+            instrument: state.activeInstrumentKey || null,
+            trade_date: state.workingDate,
+            minute_time: minuteTime,
+            ltp,
+            index_ltp: indexLtp,
+            atp: Number(dd.atp || 0) || null,
+            vtt: parseInt(dd.vtt || 0, 10),
+            tbq: parseInt(dd.tbq || 0, 10),
+            tsq: parseInt(dd.tsq || 0, 10),
+            best_bid: bestBid,
+            best_ask: bestAsk,
+            spread,
+            micro_price: Number(dd.microPrice || 0) || null,
+            mid_price: Number(dd.midPrice || 0) || null,
+            open_price: dom1mState.open ?? ltp,
+            high_price: dom1mState.high ?? ltp,
+            low_price: dom1mState.low ?? ltp,
+            close_price: dom1mState.close ?? ltp,
+            cum_buy_qty: cumBuy,
+            cum_sell_qty: cumSell,
+            cum_net_delta: cumBuy - cumSell,
+            min_buy_qty: minBuy,
+            min_sell_qty: minSell,
+            min_net_delta: minBuy - minSell,
+            min_buy_trades: minBuyTrades,
+            min_sell_trades: minSellTrades,
+            min_big_buy_qty: dom1mState.bigBuyQty,
+            min_big_sell_qty: dom1mState.bigSellQty,
+            min_big_buy_count: dom1mState.bigBuyCount,
+            min_big_sell_count: dom1mState.bigSellCount,
+            min_whale_buy_qty: dom1mState.whaleBuyQty,
+            min_whale_sell_qty: dom1mState.whaleSellQty,
+            cvd: parseInt(state.cvd?.current ?? dd.cvd ?? 0, 10),
+            total_bid_depth: totalBidDepth,
+            total_ask_depth: totalAskDepth,
+            obi_ratio: obiRatio,
+            obi_5: calcDepthObiRatio(cleanBids, cleanAsks, 5),
+            obi_10: calcDepthObiRatio(cleanBids, cleanAsks, 10),
+            obi_20: calcDepthObiRatio(cleanBids, cleanAsks, 20),
+            obi_30: calcDepthObiRatio(cleanBids, cleanAsks, 30),
+            book_slope_ratio: Number(dd.bookSlopeRatio || 1.0),
+            bid_levels_count: cleanBids.length,
+            ask_levels_count: cleanAsks.length,
+            top_bid_walls_json: topBidWalls,
+            top_ask_walls_json: topAskWalls,
+            bids_30_json: cleanBids,
+            asks_30_json: cleanAsks,
+            bid_stack_json: dd.bidStack || null,
+            ask_stack_json: dd.askStack || null,
+            iceberg_count: latestWallSignal?.icebergCount || 0,
+            spoof_count: latestWallSignal?.spoofCount || 0,
+            wall_setup_signal: latestWallSignal?.code || null,
+            wall_setup_price: latestWallSignal?.price || null,
+            wall_setup_reason: latestWallSignal?.label || null,
+            meta_json: {
+                absorption_pct: Number(dd.absorptionPct || 0),
+                pulled_spoof_count: parseInt(dd.pulledSpoofCount || 0, 10),
+                vpoc: dd.vpoc || null,
+                cvd_divergence: state.cvd?.divergence || 'NONE',
+                depth_mode: state.depthMode || 'full_d30',
+            },
+        };
 
         try {
             await fetch('/api/order-flow/dom-snapshot-1m', {
@@ -13754,23 +13955,7 @@
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
                 },
-                body: JSON.stringify({
-                    symbol: state.symbol || 'NIFTY',
-                    trade_date: state.workingDate,
-                    minute_time: `${hh}:${mm}`,
-                    ltp,
-                    cum_buy_qty: cumBuy,
-                    cum_sell_qty: cumSell,
-                    cum_net_delta: cumBuy - cumSell,
-                    min_buy_qty: minBuy,
-                    min_sell_qty: minSell,
-                    min_net_delta: minBuy - minSell,
-                    iceberg_count: latestWallSignal?.icebergCount || 0,
-                    spoof_count: latestWallSignal?.spoofCount || 0,
-                    wall_setup_signal: latestWallSignal?.code || null,
-                    wall_setup_price: latestWallSignal?.price || null,
-                    wall_setup_reason: latestWallSignal?.label || null,
-                }),
+                body: JSON.stringify(payload),
             });
         } catch (_) {}
     }

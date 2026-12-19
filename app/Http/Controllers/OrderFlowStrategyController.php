@@ -2630,34 +2630,89 @@ class OrderFlowStrategyController extends Controller
             : Carbon::today('Asia/Kolkata')->toDateString();
         $minuteTime = substr((string) $request->input('minute_time', Carbon::now('Asia/Kolkata')->format('H:i')), 0, 5);
 
+        $existing = \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
+            ->where('trade_date', $tradeDate)
+            ->where('minute_time', $minuteTime)
+            ->first();
+
+        $bids30 = $request->input('bids_30_json');
+        $asks30 = $request->input('asks_30_json');
+        $topBidWalls = $request->input('top_bid_walls_json');
+        $topAskWalls = $request->input('top_ask_walls_json');
+
+        $incomingHasDepth = is_array($bids30) && count($bids30) > 0 && is_array($asks30) && count($asks30) > 0;
+        $incomingTotalBidDepth = (int) $request->input('total_bid_depth', 0);
+        $incomingTotalAskDepth = (int) $request->input('total_ask_depth', 0);
+        $keepExistingDepth = $existing
+            && !$incomingHasDepth
+            && $incomingTotalBidDepth === 0
+            && $incomingTotalAskDepth === 0
+            && (($existing->total_bid_depth ?? 0) > 0 || ($existing->total_ask_depth ?? 0) > 0);
+
+        $payload = [
+            'source'             => $request->input('source', $existing?->source ?? 'BROWSER'),
+            'instrument'         => $request->input('instrument') ?: $existing?->instrument,
+            'ltp'                => (float) $request->input('ltp', $existing?->ltp ?? 0),
+            'index_ltp'          => $request->filled('index_ltp') ? (float) $request->input('index_ltp') : $existing?->index_ltp,
+            'atp'                => $request->filled('atp') && (float) $request->input('atp') > 0 ? (float) $request->input('atp') : $existing?->atp,
+            'vtt'                => max((int) $request->input('vtt', 0), (int) ($existing?->vtt ?? 0)),
+            'tbq'                => (int) $request->input('tbq', 0) ?: (int) ($existing?->tbq ?? 0),
+            'tsq'                => (int) $request->input('tsq', 0) ?: (int) ($existing?->tsq ?? 0),
+            'best_bid'           => $keepExistingDepth ? $existing->best_bid : ($request->filled('best_bid') ? (float) $request->input('best_bid') : $existing?->best_bid),
+            'best_ask'           => $keepExistingDepth ? $existing->best_ask : ($request->filled('best_ask') ? (float) $request->input('best_ask') : $existing?->best_ask),
+            'spread'             => $keepExistingDepth ? $existing->spread : ($request->filled('spread') ? (float) $request->input('spread') : (float) ($existing?->spread ?? 0)),
+            'micro_price'        => $keepExistingDepth ? $existing->micro_price : ($request->filled('micro_price') ? (float) $request->input('micro_price') : $existing?->micro_price),
+            'mid_price'          => $keepExistingDepth ? $existing->mid_price : ($request->filled('mid_price') ? (float) $request->input('mid_price') : $existing?->mid_price),
+            'open_price'         => $request->filled('open_price') && (float) $request->input('open_price') > 0 ? (float) $request->input('open_price') : ($existing?->open_price ?? (float) $request->input('ltp', 0)),
+            'high_price'         => max((float) $request->input('high_price', 0), (float) $request->input('ltp', 0), (float) ($existing?->high_price ?? 0)) ?: null,
+            'low_price'          => collect([(float) $request->input('low_price', 0), (float) $request->input('ltp', 0), (float) ($existing?->low_price ?? 0)])->filter(fn($v) => $v > 0)->min(),
+            'close_price'        => $request->filled('close_price') && (float) $request->input('close_price') > 0 ? (float) $request->input('close_price') : (float) $request->input('ltp', $existing?->close_price ?? 0),
+            'cum_buy_qty'        => max((int) $request->input('cum_buy_qty', 0), (int) ($existing?->cum_buy_qty ?? 0)),
+            'cum_sell_qty'       => max((int) $request->input('cum_sell_qty', 0), (int) ($existing?->cum_sell_qty ?? 0)),
+            'cum_net_delta'      => (int) $request->input('cum_net_delta', $existing?->cum_net_delta ?? 0),
+            'min_buy_qty'        => max((int) $request->input('min_buy_qty', 0), (int) ($existing?->min_buy_qty ?? 0)),
+            'min_sell_qty'       => max((int) $request->input('min_sell_qty', 0), (int) ($existing?->min_sell_qty ?? 0)),
+            'min_net_delta'      => (int) $request->input('min_net_delta', $existing?->min_net_delta ?? 0),
+            'min_buy_trades'     => max((int) $request->input('min_buy_trades', 0), (int) ($existing?->min_buy_trades ?? 0)),
+            'min_sell_trades'    => max((int) $request->input('min_sell_trades', 0), (int) ($existing?->min_sell_trades ?? 0)),
+            'min_big_buy_qty'    => max((int) $request->input('min_big_buy_qty', 0), (int) ($existing?->min_big_buy_qty ?? 0)),
+            'min_big_sell_qty'   => max((int) $request->input('min_big_sell_qty', 0), (int) ($existing?->min_big_sell_qty ?? 0)),
+            'min_big_buy_count'  => max((int) $request->input('min_big_buy_count', 0), (int) ($existing?->min_big_buy_count ?? 0)),
+            'min_big_sell_count' => max((int) $request->input('min_big_sell_count', 0), (int) ($existing?->min_big_sell_count ?? 0)),
+            'min_whale_buy_qty'  => max((int) $request->input('min_whale_buy_qty', 0), (int) ($existing?->min_whale_buy_qty ?? 0)),
+            'min_whale_sell_qty' => max((int) $request->input('min_whale_sell_qty', 0), (int) ($existing?->min_whale_sell_qty ?? 0)),
+            'cvd'                => $request->has('cvd') ? (int) $request->input('cvd') : (int) ($existing?->cvd ?? 0),
+            'total_bid_depth'    => $keepExistingDepth ? $existing->total_bid_depth : $incomingTotalBidDepth,
+            'total_ask_depth'    => $keepExistingDepth ? $existing->total_ask_depth : $incomingTotalAskDepth,
+            'obi_ratio'          => $keepExistingDepth ? $existing->obi_ratio : (float) $request->input('obi_ratio', 1.0),
+            'obi_5'              => $keepExistingDepth ? $existing->obi_5 : ($request->filled('obi_5') ? (float) $request->input('obi_5') : $existing?->obi_5),
+            'obi_10'             => $keepExistingDepth ? $existing->obi_10 : ($request->filled('obi_10') ? (float) $request->input('obi_10') : $existing?->obi_10),
+            'obi_20'             => $keepExistingDepth ? $existing->obi_20 : ($request->filled('obi_20') ? (float) $request->input('obi_20') : $existing?->obi_20),
+            'obi_30'             => $keepExistingDepth ? $existing->obi_30 : ($request->filled('obi_30') ? (float) $request->input('obi_30') : $existing?->obi_30),
+            'book_slope_ratio'   => $request->filled('book_slope_ratio') ? (float) $request->input('book_slope_ratio') : $existing?->book_slope_ratio,
+            'bid_levels_count'   => $keepExistingDepth ? $existing->bid_levels_count : (int) ($request->input('bid_levels_count', is_array($bids30) ? count($bids30) : 0)),
+            'ask_levels_count'   => $keepExistingDepth ? $existing->ask_levels_count : (int) ($request->input('ask_levels_count', is_array($asks30) ? count($asks30) : 0)),
+            'top_bid_walls_json' => (is_array($topBidWalls) && count($topBidWalls) > 0) ? $topBidWalls : ($existing?->top_bid_walls_json ?? []),
+            'top_ask_walls_json' => (is_array($topAskWalls) && count($topAskWalls) > 0) ? $topAskWalls : ($existing?->top_ask_walls_json ?? []),
+            'bids_30_json'       => (is_array($bids30) && count($bids30) > 0) ? $bids30 : ($existing?->bids_30_json ?? []),
+            'asks_30_json'       => (is_array($asks30) && count($asks30) > 0) ? $asks30 : ($existing?->asks_30_json ?? []),
+            'bid_stack_json'     => $request->filled('bid_stack_json') ? $request->input('bid_stack_json') : $existing?->bid_stack_json,
+            'ask_stack_json'     => $request->filled('ask_stack_json') ? $request->input('ask_stack_json') : $existing?->ask_stack_json,
+            'iceberg_count'      => max((int) $request->input('iceberg_count', 0), (int) ($existing?->iceberg_count ?? 0)),
+            'spoof_count'        => max((int) $request->input('spoof_count', 0), (int) ($existing?->spoof_count ?? 0)),
+            'wall_setup_signal'  => $request->input('wall_setup_signal') ?: $existing?->wall_setup_signal,
+            'wall_setup_price'   => $request->filled('wall_setup_price') ? (float) $request->input('wall_setup_price') : $existing?->wall_setup_price,
+            'wall_setup_reason'  => $request->input('wall_setup_reason') ?: $existing?->wall_setup_reason,
+            'meta_json'          => $request->filled('meta_json') ? $request->input('meta_json') : $existing?->meta_json,
+        ];
+
         $snap = \App\Models\OrderFlowDomSnapshot1m::updateOrCreate(
             [
                 'symbol'      => $symbol,
                 'trade_date'  => $tradeDate,
                 'minute_time' => $minuteTime,
             ],
-            [
-                'ltp'                => (float) $request->input('ltp', 0),
-                'best_bid'           => $request->filled('best_bid') ? (float) $request->input('best_bid') : null,
-                'best_ask'           => $request->filled('best_ask') ? (float) $request->input('best_ask') : null,
-                'spread'             => (float) $request->input('spread', 0),
-                'cum_buy_qty'        => (int) $request->input('cum_buy_qty', 0),
-                'cum_sell_qty'       => (int) $request->input('cum_sell_qty', 0),
-                'cum_net_delta'      => (int) $request->input('cum_net_delta', 0),
-                'min_buy_qty'        => (int) $request->input('min_buy_qty', 0),
-                'min_sell_qty'       => (int) $request->input('min_sell_qty', 0),
-                'min_net_delta'      => (int) $request->input('min_net_delta', 0),
-                'total_bid_depth'    => (int) $request->input('total_bid_depth', 0),
-                'total_ask_depth'    => (int) $request->input('total_ask_depth', 0),
-                'obi_ratio'          => (float) $request->input('obi_ratio', 1.0),
-                'top_bid_walls_json' => $request->input('top_bid_walls_json', []),
-                'top_ask_walls_json' => $request->input('top_ask_walls_json', []),
-                'iceberg_count'      => (int) $request->input('iceberg_count', 0),
-                'spoof_count'        => (int) $request->input('spoof_count', 0),
-                'wall_setup_signal'  => $request->input('wall_setup_signal'),
-                'wall_setup_price'   => $request->filled('wall_setup_price') ? (float) $request->input('wall_setup_price') : null,
-                'wall_setup_reason'  => $request->input('wall_setup_reason'),
-            ]
+            $payload
         );
 
         return response()->json(['success' => true, 'id' => $snap->id]);
@@ -2679,5 +2734,64 @@ class OrderFlowStrategyController extends Controller
             ->get();
 
         return response()->json(['success' => true, 'date' => $tradeDate, 'count' => $rows->count(), 'snapshots' => $rows]);
+    }
+
+    /**
+     * Dedicated page to inspect & filter stored 1-minute 30-DOM snapshots for any date.
+     */
+    public function domSnapshots1mPage(Request $request)
+    {
+        $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+
+        $availableDates = \App\Models\OrderFlowDomSnapshot1m::query()
+            ->where('symbol', $symbol)
+            ->selectRaw("trade_date, COUNT(*) as row_count, SUM(CASE WHEN total_bid_depth > 0 AND total_ask_depth > 0 THEN 1 ELSE 0 END) as depth_rows, MIN(minute_time) as first_min, MAX(minute_time) as last_min")
+            ->groupBy('trade_date')
+            ->orderByDesc('trade_date')
+            ->get();
+
+        $defaultDate = $availableDates->first()?->trade_date
+            ? Carbon::parse($availableDates->first()->trade_date)->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+
+        $selectedDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : $defaultDate;
+
+        $snapshots = \App\Models\OrderFlowDomSnapshot1m::query()
+            ->where('symbol', $symbol)
+            ->where('trade_date', $selectedDate)
+            ->orderBy('minute_time')
+            ->get();
+
+        $summary = [
+            'total_rows'       => $snapshots->count(),
+            'depth_rows'       => $snapshots->filter(fn($s) => ($s->total_bid_depth ?? 0) > 0 && ($s->total_ask_depth ?? 0) > 0)->count(),
+            'first_min'        => $snapshots->first()?->minute_time,
+            'last_min'         => $snapshots->last()?->minute_time,
+            'min_buy_sum'      => $snapshots->sum('min_buy_qty'),
+            'min_sell_sum'     => $snapshots->sum('min_sell_qty'),
+            'big_buy_qty'      => $snapshots->sum('min_big_buy_qty'),
+            'big_sell_qty'     => $snapshots->sum('min_big_sell_qty'),
+            'big_buy_count'    => $snapshots->sum('min_big_buy_count'),
+            'big_sell_count'   => $snapshots->sum('min_big_sell_count'),
+            'whale_buy_qty'    => $snapshots->sum('min_whale_buy_qty'),
+            'whale_sell_qty'   => $snapshots->sum('min_whale_sell_qty'),
+            'iceberg_sum'      => $snapshots->sum('iceberg_count'),
+            'spoof_sum'        => $snapshots->sum('spoof_count'),
+            'wall_signal_rows' => $snapshots->filter(fn($s) => !empty($s->wall_setup_signal))->count(),
+            'avg_obi'          => $snapshots->count() > 0 ? round($snapshots->avg('obi_ratio'), 3) : 1.0,
+            'cum_buy_last'     => $snapshots->last()?->cum_buy_qty ?? 0,
+            'cum_sell_last'    => $snapshots->last()?->cum_sell_qty ?? 0,
+        ];
+
+        return view('order-flow-depth.dom-1m', [
+            'symbol'         => $symbol,
+            'selectedDate'   => $selectedDate,
+            'todayDate'      => Carbon::today('Asia/Kolkata')->toDateString(),
+            'availableDates' => $availableDates,
+            'snapshots'      => $snapshots,
+            'summary'        => $summary,
+        ]);
     }
 }

@@ -38,6 +38,7 @@ Route::get( '/api/delta-neutral/ws-url', [ \App\Http\Controllers\DeltaNeutralStr
 // 30-Depth Order Flow & High-Probability Strategy Confluence Radar
 Route::get( '/order-flow-depth', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'index' ] )->name( 'order-flow-depth.index' );
 Route::get( '/order-flow-depth/report', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'dailyReport' ] )->name( 'order-flow-depth.report' );
+Route::get( '/order-flow-depth/dom-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'domSnapshots1mPage' ] )->name( 'order-flow-depth.dom-1m' );
 Route::get( '/api/order-flow/ws-url', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getWsUrl' ] )->name( 'api.order-flow.ws-url' );
 Route::get( '/api/order-flow/strategy-signals', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getStrategySignals' ] )->name( 'api.order-flow.strategy-signals' );
 Route::get( '/api/order-flow/contracts', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getContracts' ] )->name( 'api.order-flow.contracts' );
