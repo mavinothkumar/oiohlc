@@ -214,7 +214,8 @@ async function resolveActiveInstrument() {
     try {
         const [rows] = await pool.execute(
             `SELECT instrument_key, trading_symbol, expiry FROM instruments 
-             WHERE name = ? AND instrument_type = 'FUT' 
+             WHERE name = ? AND instrument_type = 'FUT'
+               AND expiry >= (UNIX_TIMESTAMP(CURDATE()) * 1000)
              ORDER BY expiry ASC LIMIT 1`,
             [CONFIG.symbol]
         );
@@ -571,9 +572,9 @@ async function persistDaemonLiquidityAlert(type, side, price, title, detail) {
 
         await pool.execute(
             `INSERT INTO order_flow_liquidity_alerts
-             (trade_date, bucket_time, alert_time, alert_type, side, price, title, detail, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-            [today, bucketTime, alertTime, type, side, price !== null ? Number(price.toFixed(2)) : null, title.slice(0, 100), detail.slice(0, 255)]
+             (trade_date, symbol, bucket_time, alert_time, alert_type, side, price, title, detail, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+            [today, CONFIG.symbol, bucketTime, alertTime, type, side, price !== null ? Number(price.toFixed(2)) : null, title.slice(0, 100), detail.slice(0, 255)]
         );
     } catch (e) {
         console.warn(`Error persisting ${type} alert:`, e.message);

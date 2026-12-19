@@ -164,6 +164,12 @@
                     <span class="hidden sm:inline">1m DOM</span>
                 </a>
 
+                {{-- Dual Nifty ↔ Bank Nifty Confluence Link --}}
+                <a href="{{ route('order-flow-depth.confluence', ['date' => $workingDate]) }}" target="_blank" title="Compare Nifty 50 & Bank Nifty 30-DOM Alignment" class="px-2.5 py-0.5 rounded-lg bg-indigo-950/70 border border-indigo-500/50 hover:border-indigo-400 text-indigo-200 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-md">
+                    <span class="text-xs">⚖️</span>
+                    <span class="hidden sm:inline">BNF</span>
+                </a>
+
                 {{-- Cumulative EOD Institutional Report Button --}}
                 <button id="btn-open-eod-report" onclick="openCumulativeReportModal()" title="View Institutional End-of-Day Cumulative Report & Tomorrow's S/R Levels" class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-indigo-950 via-slate-900 to-amber-950 border border-amber-500/50 hover:border-amber-400 text-amber-300 hover:text-white transition text-[11px] flex items-center gap-1.5 font-bold shadow-md cursor-pointer hover:shadow-amber-500/20 active:scale-95">
                     <span class="text-xs">📊</span>

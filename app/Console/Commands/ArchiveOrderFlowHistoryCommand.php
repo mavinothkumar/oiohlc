@@ -60,7 +60,39 @@ class ArchiveOrderFlowHistoryCommand extends Command
 
         $movedAlerts = $this->archiveAlertTable($cutoffDate);
 
-        $this->info("Archived: {$movedCandles} 5m candles, {$movedSummaries} session summaries, {$movedAlerts} liquidity alerts.");
+        $domColumns = [
+            'symbol', 'source', 'instrument', 'trade_date', 'minute_time',
+            'ltp', 'index_ltp', 'atp', 'vtt', 'tbq', 'tsq',
+            'best_bid', 'best_ask', 'spread', 'micro_price', 'mid_price',
+            'open_price', 'high_price', 'low_price', 'close_price',
+            'cum_buy_qty', 'cum_sell_qty', 'cum_net_delta',
+            'min_buy_qty', 'min_sell_qty', 'min_net_delta',
+            'min_buy_trades', 'min_sell_trades',
+            'min_big_buy_qty', 'min_big_sell_qty', 'min_big_buy_count', 'min_big_sell_count',
+            'min_whale_buy_qty', 'min_whale_sell_qty', 'cvd',
+            'total_bid_depth', 'total_ask_depth', 'obi_ratio',
+            'obi_5', 'obi_10', 'obi_20', 'obi_30', 'book_slope_ratio',
+            'bid_levels_count', 'ask_levels_count',
+            'top_bid_walls_json', 'top_ask_walls_json',
+            'bids_30_json', 'asks_30_json', 'bid_stack_json', 'ask_stack_json',
+            'iceberg_count', 'spoof_count',
+            'wall_setup_signal', 'wall_setup_price', 'wall_setup_reason', 'meta_json',
+            'created_at', 'updated_at',
+        ];
+
+        $movedDom1m = $this->archiveUniqueTable(
+            'order_flow_dom_snapshots_1m',
+            'order_flow_dom_snapshots_1m_history',
+            $cutoffDate,
+            $domColumns,
+            ['symbol', 'trade_date', 'minute_time']
+        );
+
+        $msg = "Archived (< {$cutoffDate}): {$movedCandles} 5m candles, {$movedSummaries} session summaries, {$movedAlerts} liquidity alerts, {$movedDom1m} 1m DOM snapshots.";
+        $this->info($msg);
+        \Illuminate\Support\Facades\Log::channel('orderflow_archive')->info($msg);
+        \Illuminate\Support\Facades\Log::channel('banknifty_orderflow')->info('[ARCHIVE] ' . $msg);
+
         return self::SUCCESS;
     }
 
@@ -87,7 +119,7 @@ class ArchiveOrderFlowHistoryCommand extends Command
     {
         return DB::transaction(function () use ($cutoffDate) {
             $cols = [
-                'trade_date', 'bucket_time', 'alert_time', 'alert_type',
+                'trade_date', 'symbol', 'bucket_time', 'alert_time', 'alert_type',
                 'side', 'price', 'title', 'detail', 'created_at', 'updated_at',
             ];
             $rows = DB::table('order_flow_liquidity_alerts')->where('trade_date', '<', $cutoffDate)->get($cols);

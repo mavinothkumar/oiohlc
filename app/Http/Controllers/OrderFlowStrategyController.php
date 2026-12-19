@@ -36,8 +36,22 @@ class OrderFlowStrategyController extends Controller
      */
     public function index(Request $request): View
     {
-        // Exclusively NIFTY 50 & Nifty Futures
-        $symbol = 'NIFTY';
+        return view('order-flow-depth.index', $this->buildOrderFlowViewData($request, 'NIFTY'));
+    }
+
+    /**
+     * Build full 30-Depth Order Flow view data for any supported symbol (NIFTY / BANKNIFTY).
+     */
+    public function buildOrderFlowViewData(Request $request, string $symbol = 'NIFTY'): array
+    {
+        $symbol = strtoupper($symbol);
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
+        $flowConfig = config("order_flow.symbols.{$symbol}", []);
+        $strikeStep = (int) ($flowConfig['strike_step'] ?? ($symbol === 'BANKNIFTY' ? 100 : 50));
+        $defaultSpot = $symbol === 'BANKNIFTY' ? 54000.0 : 24500.0;
+        $corridorPts = $symbol === 'BANKNIFTY' ? 1500 : 600;
 
         // 1. Resolve working date (respect user query param ?date=YYYY-MM-DD if provided)
         $requestedDate = $request->input('date');
@@ -105,23 +119,32 @@ class OrderFlowStrategyController extends Controller
             }
         }
 
-        $spotPrice = 24500.0;
-        $openPrice = 24450.0;
-        $detectedAtm = 24500;
+        $spotPrice = $defaultSpot;
+        $openPrice = $defaultSpot;
+        $detectedAtm = (int) $defaultSpot;
 
         if ($currentTrend) {
-            $spotPrice = (float) ($currentTrend->index_close ?? $currentTrend->current_day_index_open ?? 24500.0);
+            $spotPrice = (float) ($currentTrend->index_close ?? $currentTrend->current_day_index_open ?? $defaultSpot);
             $openPrice = (float) ($currentTrend->current_day_index_open ?? $spotPrice);
             if (! empty($currentTrend->atm_index_open)) {
-                $detectedAtm = (int) (round($currentTrend->atm_index_open / 50) * 50);
+                $detectedAtm = (int) (round($currentTrend->atm_index_open / $strikeStep) * $strikeStep);
             } elseif (! empty($currentTrend->strike)) {
                 $detectedAtm = (int) $currentTrend->strike;
             } else {
-                $detectedAtm = (int) (round($spotPrice / 50) * 50);
+                $detectedAtm = (int) (round($spotPrice / $strikeStep) * $strikeStep);
+            }
+        } elseif ($symbol === 'BANKNIFTY' && Schema::hasTable('index_daily_ohlc')) {
+            $bnfSpotRow = DB::table('index_daily_ohlc')
+                ->where('symbol', 'LIKE', '%BANK%')
+                ->orderByDesc('trade_date')
+                ->first();
+            if ($bnfSpotRow) {
+                $spotPrice = (float) ($bnfSpotRow->close ?? $bnfSpotRow->open ?? $defaultSpot);
+                $openPrice = (float) ($bnfSpotRow->open ?? $spotPrice);
+                $detectedAtm = (int) (round($spotPrice / $strikeStep) * $strikeStep);
             }
         }
 
-        $strikeStep = $symbol === 'BANKNIFTY' ? 100 : 50;
         $atmStrike = $request->filled('atm') ? (int) $request->input('atm') : $detectedAtm;
 
         // 5. Resolve Active Contracts (Future, ATM CE, ATM PE, ATM±1, ATM±2)
@@ -153,7 +176,7 @@ class OrderFlowStrategyController extends Controller
                 ->where('quantity', '<=', 35000);
 
             if ($spotPrice > 1000) {
-                $tvQuery->whereBetween('price', [$spotPrice - 600, $spotPrice + 600]);
+                $tvQuery->whereBetween('price', [$spotPrice - $corridorPts, $spotPrice + $corridorPts]);
             }
 
             $tvRecords = $tvQuery->orderBy('trade_time', 'asc')
@@ -319,8 +342,9 @@ class OrderFlowStrategyController extends Controller
             }
         }
 
-        return view('order-flow-depth.index', [
+        return [
             'symbol' => $symbol,
+            'flowConfig' => $flowConfig,
             'workingDate' => $workingDate,
             'todayDate' => $todayDate,
             'isHistorical' => $isHistorical,
@@ -339,7 +363,7 @@ class OrderFlowStrategyController extends Controller
             'sessionAlertsAsk' => $sessionAskRecords,
             'sessionAlertsBid' => $sessionBidRecords,
             'sessionTotals' => $sessionTotals,
-        ]);
+        ];
     }
 
     /**
@@ -479,7 +503,10 @@ class OrderFlowStrategyController extends Controller
      */
     public function getStrategySignals(Request $request): JsonResponse
     {
-        $symbol = 'NIFTY';
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $date = $request->input('date', today()->toDateString());
         $expiry = $request->input('expiry');
         $atm = (int) $request->input('atm', 24500);
@@ -506,7 +533,10 @@ class OrderFlowStrategyController extends Controller
      */
     public function getContracts(Request $request): JsonResponse
     {
-        $symbol = 'NIFTY';
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $expiry = $request->input('expiry');
         $atm = (int) $request->input('atm', 24500);
         $step = 50;
@@ -1544,8 +1574,13 @@ class OrderFlowStrategyController extends Controller
 
         // Persist Stealth Slicing to order_flow_liquidity_alerts & attach Iceberg/Spoof/Stealth counts per bucket
         if (Schema::hasTable('order_flow_liquidity_alerts') && !empty($buckets)) {
+            $liqSymbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+            if (!in_array($liqSymbol, ['NIFTY', 'BANKNIFTY'], true)) {
+                $liqSymbol = 'NIFTY';
+            }
             $existingAlerts = DB::table('order_flow_liquidity_alerts')
                 ->where('trade_date', $tradeDate)
+                ->where('symbol', $liqSymbol)
                 ->get(['bucket_time', 'alert_type', 'side']);
 
             $alertMap = [];
@@ -1577,6 +1612,7 @@ class OrderFlowStrategyController extends Controller
                     try {
                         DB::table('order_flow_liquidity_alerts')->insert([
                             'trade_date'  => $tradeDate,
+                            'symbol'      => $liqSymbol,
                             'bucket_time' => $bt,
                             'alert_time'  => $bt . ':00',
                             'alert_type'  => 'SLICING',
@@ -2515,12 +2551,17 @@ class OrderFlowStrategyController extends Controller
      */
     public function getLiquidityAlerts(Request $request): JsonResponse
     {
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
 
         $rows = DB::table('order_flow_liquidity_alerts')
             ->where('trade_date', $tradeDate)
+            ->where('symbol', $symbol)
             ->orderByDesc('id')
             ->limit(250)
             ->get()
@@ -2547,6 +2588,10 @@ class OrderFlowStrategyController extends Controller
      */
     public function saveLiquidityAlert(Request $request): JsonResponse
     {
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
@@ -2561,6 +2606,7 @@ class OrderFlowStrategyController extends Controller
 
         $exists = DB::table('order_flow_liquidity_alerts')
             ->where('trade_date', $tradeDate)
+            ->where('symbol', $symbol)
             ->where('alert_time', $alertTime)
             ->where('alert_type', $type)
             ->where('side', $side)
@@ -2570,6 +2616,7 @@ class OrderFlowStrategyController extends Controller
         if (!$exists && $title !== '') {
             DB::table('order_flow_liquidity_alerts')->insert([
                 'trade_date'  => $tradeDate,
+                'symbol'      => $symbol,
                 'bucket_time' => $bucketTime,
                 'alert_time'  => $alertTime,
                 'alert_type'  => $type,
@@ -2580,6 +2627,9 @@ class OrderFlowStrategyController extends Controller
                 'created_at'  => now('Asia/Kolkata'),
                 'updated_at'  => now('Asia/Kolkata'),
             ]);
+            if ($symbol === 'BANKNIFTY') {
+                \Illuminate\Support\Facades\Log::channel('banknifty_orderflow')->info("[LIQ_ALERT] {$type} {$side} @ {$price} | {$title}");
+            }
         }
 
         return response()->json(['success' => true]);
@@ -2590,12 +2640,17 @@ class OrderFlowStrategyController extends Controller
      */
     public function clearLiquidityAlerts(Request $request): JsonResponse
     {
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
 
         DB::table('order_flow_liquidity_alerts')
             ->where('trade_date', $tradeDate)
+            ->where('symbol', $symbol)
             ->delete();
 
         return response()->json(['success' => true]);
@@ -2715,15 +2770,24 @@ class OrderFlowStrategyController extends Controller
             $payload
         );
 
+        if ($symbol === 'BANKNIFTY') {
+            \Illuminate\Support\Facades\Log::channel('banknifty_orderflow')->info(
+                "[DOM_1M] {$tradeDate} {$minuteTime} | src={$payload['source']} | ltp={$payload['ltp']} | depth={$payload['total_bid_depth']}/{$payload['total_ask_depth']} | obi={$payload['obi_ratio']} | minDelta={$payload['min_net_delta']}"
+            );
+        }
+
         return response()->json(['success' => true, 'id' => $snap->id]);
     }
 
     /**
-     * Retrieve stored 1-minute cumulative 30-DOM snapshots for a date.
+     * Retrieve stored 1-minute cumulative 30-DOM snapshots for a date (checks live + history tables).
      */
     public function getDomSnapshots1m(Request $request): JsonResponse
     {
         $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
@@ -2733,22 +2797,44 @@ class OrderFlowStrategyController extends Controller
             ->orderBy('minute_time')
             ->get();
 
-        return response()->json(['success' => true, 'date' => $tradeDate, 'count' => $rows->count(), 'snapshots' => $rows]);
+        if ($rows->isEmpty() && Schema::hasTable('order_flow_dom_snapshots_1m_history')) {
+            $rows = \App\Models\OrderFlowDomSnapshot1mHistory::where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->orderBy('minute_time')
+                ->get();
+        }
+
+        return response()->json(['success' => true, 'symbol' => $symbol, 'date' => $tradeDate, 'count' => $rows->count(), 'snapshots' => $rows]);
     }
 
     /**
-     * Dedicated page to inspect & filter stored 1-minute 30-DOM snapshots for any date.
+     * Dedicated page to inspect & filter stored 1-minute 30-DOM snapshots for any date (live + archived history).
      */
     public function domSnapshots1mPage(Request $request)
     {
         $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
 
-        $availableDates = \App\Models\OrderFlowDomSnapshot1m::query()
+        $liveDates = \App\Models\OrderFlowDomSnapshot1m::query()
             ->where('symbol', $symbol)
             ->selectRaw("trade_date, COUNT(*) as row_count, SUM(CASE WHEN total_bid_depth > 0 AND total_ask_depth > 0 THEN 1 ELSE 0 END) as depth_rows, MIN(minute_time) as first_min, MAX(minute_time) as last_min")
             ->groupBy('trade_date')
-            ->orderByDesc('trade_date')
-            ->get();
+            ->get()
+            ->keyBy(fn($r) => Carbon::parse($r->trade_date)->toDateString());
+
+        $historyDates = collect();
+        if (Schema::hasTable('order_flow_dom_snapshots_1m_history')) {
+            $historyDates = \App\Models\OrderFlowDomSnapshot1mHistory::query()
+                ->where('symbol', $symbol)
+                ->selectRaw("trade_date, COUNT(*) as row_count, SUM(CASE WHEN total_bid_depth > 0 AND total_ask_depth > 0 THEN 1 ELSE 0 END) as depth_rows, MIN(minute_time) as first_min, MAX(minute_time) as last_min")
+                ->groupBy('trade_date')
+                ->get()
+                ->keyBy(fn($r) => Carbon::parse($r->trade_date)->toDateString());
+        }
+
+        $availableDates = $historyDates->merge($liveDates)->sortKeysDesc()->values();
 
         $defaultDate = $availableDates->first()?->trade_date
             ? Carbon::parse($availableDates->first()->trade_date)->toDateString()
@@ -2763,6 +2849,14 @@ class OrderFlowStrategyController extends Controller
             ->where('trade_date', $selectedDate)
             ->orderBy('minute_time')
             ->get();
+
+        if ($snapshots->isEmpty() && Schema::hasTable('order_flow_dom_snapshots_1m_history')) {
+            $snapshots = \App\Models\OrderFlowDomSnapshot1mHistory::query()
+                ->where('symbol', $symbol)
+                ->where('trade_date', $selectedDate)
+                ->orderBy('minute_time')
+                ->get();
+        }
 
         $summary = [
             'total_rows'       => $snapshots->count(),
