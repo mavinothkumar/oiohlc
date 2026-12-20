@@ -42,6 +42,8 @@ Route::get( '/order-flow-depth/dom-1m', [ \App\Http\Controllers\OrderFlowStrateg
 Route::get( '/order-flow-depth/confluence', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'confluence' ] )->name( 'order-flow-depth.confluence' );
 Route::get( '/order-flow-depth/confluence-lab', [ \App\Http\Controllers\DualDomConfluenceLabController::class, 'index' ] )->name( 'order-flow-depth.confluence-lab' );
 Route::get( '/api/order-flow/confluence-lab/data', [ \App\Http\Controllers\DualDomConfluenceLabController::class, 'data' ] )->name( 'api.order-flow.confluence-lab.data' );
+Route::get( '/order-flow-depth/feature-lab', [ \App\Http\Controllers\DomFeatureLabController::class, 'index' ] )->name( 'order-flow-depth.feature-lab' );
+Route::get( '/api/order-flow/feature-lab/data', [ \App\Http\Controllers\DomFeatureLabController::class, 'data' ] )->name( 'api.order-flow.feature-lab.data' );
 
 // Dedicated Isolated BANKNIFTY 30-DOM Order Flow Pages
 Route::get( '/banknifty-order-flow-depth', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'index' ] )->name( 'banknifty-order-flow-depth.index' );

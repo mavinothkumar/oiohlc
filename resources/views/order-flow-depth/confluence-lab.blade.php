@@ -41,6 +41,7 @@
             <div class="flex items-center flex-wrap gap-2.5">
                 <a href="{{ route('order-flow-depth.index') }}" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-emerald-500 text-slate-300 text-[11px] font-bold">← Nifty DOM</a>
                 <a href="{{ route('banknifty-order-flow-depth.index') }}" class="px-2 py-1 rounded-lg bg-slate-950 border border-indigo-500/50 hover:border-indigo-400 text-indigo-300 text-[11px] font-bold">🏦 BNF DOM</a>
+                <a href="{{ route('order-flow-depth.feature-lab') }}" class="px-2 py-1 rounded-lg bg-slate-950 border border-cyan-500/50 hover:border-cyan-400 text-cyan-300 text-[11px] font-bold">🔬 Feature Lab</a>
                 <div>
                     <h1 class="text-base sm:text-lg font-black tracking-tight bg-gradient-to-r from-emerald-300 via-amber-300 to-cyan-300 bg-clip-text text-transparent">
                         🧪 DUAL 30-DOM CONFLUENCE LAB (NIFTY 50 + BANK NIFTY)

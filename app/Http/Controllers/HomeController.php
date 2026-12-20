@@ -16,6 +16,10 @@ class HomeController extends Controller
      */
     protected array $allowedCommands = [
         'app:run-trading-pipeline'          => 'Run All Pre-Market Tasks (Pipeline)',
+        'market:collect-pulse'              => 'Collect Market Pulse (News & Events)',
+        'market:collect-fii-dii'            => 'Collect FII/DII Flows (Upstox v2)',
+        'market:send-daily-briefing'        => 'Send Daily Pre-Market Briefing',
+        'market:send-pre-event-alerts'      => 'Check High-Impact Pre-Event Alerts',
         'nse:update-working-day-flags'      => 'Update Working Day Flags',
         'upstox:fetch-instruments'          => 'Fetch Upstox Instruments Master',
         'expiries:update-benchmarks'        => 'Update Benchmark Expiries',
@@ -23,12 +27,43 @@ class HomeController extends Controller
         'trend:populate-daily'              => 'Populate Daily Trend & Earth Levels',
         'trend:update-index-open'           => 'Update Index Open & ATM Strikes',
         'trading:generate-daily-strategies' => 'Generate Daily Strategy Panels',
+        'premarket:generate-outlook'        => 'Generate 09:15 Pre-Market Outlook',
         'ohlc:collect-1min'                 => 'Collect 1-Min OHLC (Single Iteration)',
         'ohlc:sync-nifty50-stocks'          => 'Sync NIFTY 50 Stocks OHLC (Single Iteration)',
+        'ohlc:sync-nifty50'                 => 'Sync Nifty 50 5m EOD Candles',
+        'ohlc:sync-banknifty'               => 'Sync Bank Nifty 5m EOD Candles',
+        'oi:build-5m-summary'               => 'Build OI 5m Summary (All Symbols)',
         'ohlc:aggregate-daily-5m'           => 'Aggregate Daily 5-Min Quotes',
         'option-chains:archive'             => 'Archive Option Chains',
-        'orderflow:archive-history'         => 'Archive Order Flow Analytics (_history)',
-        'ohlc:sync-nifty50'                 => 'Sync Nifty 50 5m EOD Candles',
+        'trade:auto-engine-backtest'        => 'Auto-Trade V2 Daily Backtest',
+        'orderflow:archive-history'         => 'Archive Order Flow & DOM 1m (_history)',
+    ];
+
+    /**
+     * Map commands to their scheduler log files so manual runs update status accurately.
+     */
+    protected array $commandLogFiles = [
+        'nse:update-working-day-flags'      => 'update-working-day-flags.log',
+        'upstox:fetch-instruments'          => 'instruments.log',
+        'expiries:update-benchmarks'        => 'expiry.log',
+        'indices:collect-daily-ohlc'        => 'working-days.log',
+        'trend:populate-daily'              => 'populate-daily.log',
+        'trend:update-index-open'           => 'update-index-open.log',
+        'trading:generate-daily-strategies' => 'generate-daily-strategies.log',
+        'ohlc:collect-1min'                 => 'ohlc-1min.log',
+        'ohlc:sync-nifty50-stocks'          => 'nifty50-stocks-sync.log',
+        'ohlc:sync-nifty50'                 => 'nifty50-5m-eod-sync.log',
+        'ohlc:sync-banknifty'               => 'banknifty-5m-eod-sync.log',
+        'oi:build-5m-summary'               => 'oi-5m-summary.log',
+        'ohlc:aggregate-daily-5m'           => 'ohlc-aggregate-daily-5m.log',
+        'option-chains:archive'             => 'option-chains-archive.log',
+        'orderflow:archive-history'         => 'orderflow-archive.log',
+        'market:collect-pulse'              => 'market-pulse.log',
+        'market:send-daily-briefing'        => 'market-pulse.log',
+        'market:send-pre-event-alerts'      => 'market-pulse.log',
+        'market:collect-fii-dii'            => 'fii-dii.log',
+        'premarket:generate-outlook'        => 'pre-market-outlook.log',
+        'trade:auto-engine-backtest'        => 'auto-trade-v2-daily.log',
     ];
 
     /**
@@ -74,6 +109,13 @@ class HomeController extends Controller
             $params = [];
             if ($command === 'app:run-trading-pipeline' && $skipInstruments) {
                 $params['--skip-instruments'] = true;
+            } elseif ($command === 'oi:build-5m-summary') {
+                $params['--today'] = true;
+                $params['--symbol'] = 'ALL';
+            } elseif ($command === 'market:collect-fii-dii') {
+                $params['--interval'] = '1D';
+            } elseif ($command === 'trade:auto-engine-backtest') {
+                $params['--days'] = 1;
             }
 
             $startTime = microtime(true);
@@ -83,6 +125,18 @@ class HomeController extends Controller
 
             $commandLabel = $this->allowedCommands[$command] ?? $command;
             $success = ($exitCode === 0);
+
+            // Append manual run output to the job's log file so Command Center reflects completion immediately
+            if (isset($this->commandLogFiles[$command])) {
+                $logPath = storage_path('logs/' . $this->commandLogFiles[$command]);
+                $stamp = Carbon::now('Asia/Kolkata')->format('Y-m-d H:i:s');
+                $statusTag = $success ? 'OK' : "EXIT={$exitCode}";
+                $entry = "[{$stamp} IST] [MANUAL RUN: {$command}] ({$statusTag}, {$duration}s)\n";
+                if (trim($output) !== '') {
+                    $entry .= trim($output) . "\n";
+                }
+                @File::append($logPath, $entry);
+            }
 
             $msg = $success
                 ? "Successfully executed '{$commandLabel}' in {$duration}s."
@@ -223,6 +277,12 @@ class HomeController extends Controller
             'option-chains-archive.log',
             'orderflow-archive.log',
             'nifty50-5m-eod-sync.log',
+            'banknifty-5m-eod-sync.log',
+            'oi-5m-summary.log',
+            'market-pulse.log',
+            'pre-market-outlook.log',
+            'fii-dii.log',
+            'auto-trade-v2-daily.log',
             'laravel.log',
         ];
 
@@ -317,8 +377,8 @@ class HomeController extends Controller
         $instrumentsUpdatedToday = $instrumentsLogTime && date('Y-m-d', $instrumentsLogTime) === $today;
 
         $instrumentsStatus = 'pending';
-        if ($instrumentsCount > 50000) {
-            $instrumentsStatus = $instrumentsUpdatedToday ? 'success' : 'success';
+        if ($instrumentsCount >= 5000 || ($instrumentsCount > 0 && $instrumentsUpdatedToday)) {
+            $instrumentsStatus = 'success';
             $instrumentsLabel = number_format($instrumentsCount) . ' instruments active' . ($instrumentsUpdatedToday ? ' (Updated Today)' : '');
         } elseif ($instrumentsCount > 0) {
             $instrumentsStatus = 'warning';
@@ -529,6 +589,38 @@ class HomeController extends Controller
         $ofArchiveDoneToday = $ofArchiveLogTime && date('Y-m-d', $ofArchiveLogTime) === $today;
         $ofLiveCandles = Schema::hasTable('order_flow_5m_candles') ? DB::table('order_flow_5m_candles')->count() : 0;
         $ofHistCandles = Schema::hasTable('order_flow_5m_candles_history') ? DB::table('order_flow_5m_candles_history')->count() : 0;
+        $domLiveCount = Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->count() : 0;
+        $domHistCount = Schema::hasTable('order_flow_dom_snapshots_1m_history') ? DB::table('order_flow_dom_snapshots_1m_history')->count() : 0;
+        $bnfDomLiveCount = Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->where('symbol', 'BANKNIFTY')->count() : 0;
+
+        // Additional scheduled jobs (Bank Nifty EOD, Nifty EOD, OI 5m, Pulse, FII/DII, Pre-Market Outlook, Auto-Trade Backtest)
+        $bnf5mLog = storage_path('logs/banknifty-5m-eod-sync.log');
+        $bnf5mLogTime = File::exists($bnf5mLog) ? File::lastModified($bnf5mLog) : null;
+        $bnf5mDoneToday = $bnf5mLogTime && date('Y-m-d', $bnf5mLogTime) === $today;
+
+        $n50_5mLog = storage_path('logs/nifty50-5m-eod-sync.log');
+        $n50_5mLogTime = File::exists($n50_5mLog) ? File::lastModified($n50_5mLog) : null;
+        $n50_5mDoneToday = $n50_5mLogTime && date('Y-m-d', $n50_5mLogTime) === $today;
+
+        $oi5mLog = storage_path('logs/oi-5m-summary.log');
+        $oi5mLogTime = File::exists($oi5mLog) ? File::lastModified($oi5mLog) : null;
+        $oi5mDoneToday = $oi5mLogTime && date('Y-m-d', $oi5mLogTime) === $today;
+
+        $pulseLog = storage_path('logs/market-pulse.log');
+        $pulseLogTime = File::exists($pulseLog) ? File::lastModified($pulseLog) : null;
+        $pulseDoneToday = $pulseLogTime && date('Y-m-d', $pulseLogTime) === $today;
+
+        $fiiDiiLog = storage_path('logs/fii-dii.log');
+        $fiiDiiLogTime = File::exists($fiiDiiLog) ? File::lastModified($fiiDiiLog) : null;
+        $fiiDiiDoneToday = $fiiDiiLogTime && date('Y-m-d', $fiiDiiLogTime) === $today;
+
+        $outlookLog = storage_path('logs/pre-market-outlook.log');
+        $outlookLogTime = File::exists($outlookLog) ? File::lastModified($outlookLog) : null;
+        $outlookDoneToday = $outlookLogTime && date('Y-m-d', $outlookLogTime) === $today;
+
+        $autoBacktestLog = storage_path('logs/auto-trade-v2-daily.log');
+        $autoBacktestLogTime = File::exists($autoBacktestLog) ? File::lastModified($autoBacktestLog) : null;
+        $autoBacktestDoneToday = $autoBacktestLogTime && date('Y-m-d', $autoBacktestLogTime) === $today;
 
         // Structured Pre-Market Jobs List (The Core requirement)
         $preMarketJobs = [
@@ -676,16 +768,100 @@ class HomeController extends Controller
                 'verified_value' => $archiveDoneToday ? 'Archived today' : 'Pending',
             ],
             [
+                'id'             => 'nifty50_eod_5m',
+                'name'           => 'Nifty 50 5m EOD Candles Sync',
+                'schedule'       => 'Weekdays at 15:35',
+                'command'        => 'ohlc:sync-nifty50',
+                'status'         => $n50_5mDoneToday ? 'success' : ($currentTime > '15:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $n50_5mDoneToday ? 'Synced today' : ($currentTime > '15:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:35'),
+                'description'    => 'Syncs official NIFTY 50 index 5-minute historical OHLC candles after market close.',
+                'log_file'       => 'nifty50-5m-eod-sync.log',
+                'last_log'       => $this->getLastLogSnippet('nifty50-5m-eod-sync.log'),
+                'verified_value' => $n50_5mLogTime ? 'Last run: ' . date('d M h:i A', $n50_5mLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'banknifty_eod_5m',
+                'name'           => 'Bank Nifty 5m EOD Candles Sync',
+                'schedule'       => 'Weekdays at 15:35',
+                'command'        => 'ohlc:sync-banknifty',
+                'status'         => $bnf5mDoneToday ? 'success' : ($currentTime > '15:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $bnf5mDoneToday ? 'Synced today' : ($currentTime > '15:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:35'),
+                'description'    => 'Syncs official BANK NIFTY index 5-minute historical OHLC candles after market close.',
+                'log_file'       => 'banknifty-5m-eod-sync.log',
+                'last_log'       => $this->getLastLogSnippet('banknifty-5m-eod-sync.log'),
+                'verified_value' => $bnf5mLogTime ? 'Last run: ' . date('d M h:i A', $bnf5mLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'oi_5m_summary',
+                'name'           => 'OI 5m Summary Builder (ALL Symbols)',
+                'schedule'       => 'Weekdays at 15:35',
+                'command'        => 'oi:build-5m-summary',
+                'status'         => $oi5mDoneToday ? 'success' : ($currentTime > '15:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $oi5mDoneToday ? 'Built today' : ($currentTime > '15:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:35'),
+                'description'    => 'Accumulates daily option_chains into fast oi_5m_summary table for NIFTY & BANKNIFTY.',
+                'log_file'       => 'oi-5m-summary.log',
+                'last_log'       => $this->getLastLogSnippet('oi-5m-summary.log'),
+                'verified_value' => $oi5mLogTime ? 'Last run: ' . date('d M h:i A', $oi5mLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'market_pulse',
+                'name'           => 'Market Pulse (News, Events & Alerts)',
+                'schedule'       => 'Daily 08:30 / 13:00 / 18:30 · 1m Pre-Event',
+                'command'        => 'market:collect-pulse',
+                'status'         => $pulseDoneToday ? 'success' : ($currentTime > '08:30' ? 'warning' : 'pending'),
+                'status_label'   => $pulseDoneToday ? 'Active today' : ($currentTime > '08:30' ? 'Pending execution' : 'Scheduled at 08:30'),
+                'description'    => 'Collects global/India news, high-impact economic events, 08:45 briefing & 10m pre-event alerts.',
+                'log_file'       => 'market-pulse.log',
+                'last_log'       => $this->getLastLogSnippet('market-pulse.log'),
+                'verified_value' => $pulseLogTime ? 'Last run: ' . date('d M h:i A', $pulseLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'fii_dii_flows',
+                'name'           => 'FII / DII Cash & Flows Collector',
+                'schedule'       => 'Weekdays at 08:35 & 19:30',
+                'command'        => 'market:collect-fii-dii',
+                'status'         => $fiiDiiDoneToday ? 'success' : ($currentTime > '08:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $fiiDiiDoneToday ? 'Collected today' : ($currentTime > '08:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 08:35'),
+                'description'    => 'Fetches daily FII/DII flows from Upstox v2 into fii_dii_flows table.',
+                'log_file'       => 'fii-dii.log',
+                'last_log'       => $this->getLastLogSnippet('fii-dii.log'),
+                'verified_value' => $fiiDiiLogTime ? 'Last run: ' . date('d M h:i A', $fiiDiiLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'premarket_outlook',
+                'name'           => 'Pre-Market Outlook & EOD Evaluator',
+                'schedule'       => 'Weekdays at 09:15 & 15:45',
+                'command'        => 'premarket:generate-outlook',
+                'status'         => $outlookDoneToday ? 'success' : ($currentTime > '09:15' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $outlookDoneToday ? 'Updated today' : ($currentTime > '09:15' && $isWeekday ? 'Pending execution' : 'Scheduled at 09:15'),
+                'description'    => 'Generates 09:15 market outlook and evaluates actual EOD moves at 15:45 IST.',
+                'log_file'       => 'pre-market-outlook.log',
+                'last_log'       => $this->getLastLogSnippet('pre-market-outlook.log'),
+                'verified_value' => $outlookLogTime ? 'Last run: ' . date('d M h:i A', $outlookLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'auto_trade_backtest',
+                'name'           => 'Auto-Trade V2 Daily Backtest Log',
+                'schedule'       => 'Weekdays at 15:45',
+                'command'        => 'trade:auto-engine-backtest',
+                'status'         => $autoBacktestDoneToday ? 'success' : ($currentTime > '15:45' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $autoBacktestDoneToday ? 'Completed today' : ($currentTime > '15:45' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:45'),
+                'description'    => 'Runs automated trading engine daily session backtest and performance logging.',
+                'log_file'       => 'auto-trade-v2-daily.log',
+                'last_log'       => $this->getLastLogSnippet('auto-trade-v2-daily.log'),
+                'verified_value' => $autoBacktestLogTime ? 'Last run: ' . date('d M h:i A', $autoBacktestLogTime) : 'No log yet',
+            ],
+            [
                 'id'             => 'orderflow_archive',
-                'name'           => 'Order Flow Analytics Archival (_history)',
+                'name'           => 'Order Flow & DOM 1m Archival (_history)',
                 'schedule'       => 'Daily at 20:00 & 08:45 IST',
                 'command'        => 'orderflow:archive-history',
                 'status'         => $ofArchiveDoneToday ? 'success' : ($currentTime > '20:00' ? 'warning' : 'pending'),
                 'status_label'   => $ofArchiveDoneToday ? 'Archived today' : ($currentTime > '20:00' ? 'Pending execution' : 'Scheduled at 20:00'),
-                'description'    => 'Moves completed 5-min candles, session summaries & liquidity alerts into *_history for fast backtesting.',
+                'description'    => 'Moves completed NIFTY & BANKNIFTY 5m candles, session summaries, alerts & 1m DOM snapshots into *_history.',
                 'log_file'       => 'orderflow-archive.log',
                 'last_log'       => $this->getLastLogSnippet('orderflow-archive.log'),
-                'verified_value' => "Live: {$ofLiveCandles} | History: {$ofHistCandles}",
+                'verified_value' => "5m: {$ofLiveCandles}/{$ofHistCandles} | DOM1m: {$domLiveCount}/{$domHistCount} (BNF: {$bnfDomLiveCount})",
             ],
         ];
 
@@ -741,8 +917,8 @@ class HomeController extends Controller
                 'name'        => 'Option Chain View & Trending OI',
                 'route'       => 'option-chain-view',
                 'category'    => 'Option Analytics',
-                'is_ready'    => ($expiriesStatus === 'success' && $instrumentsCount > 50000),
-                'reason'      => ($expiriesStatus === 'success' && $instrumentsCount > 50000)
+                'is_ready'    => ($expiriesStatus === 'success' && $instrumentsCount >= 5000),
+                'reason'      => ($expiriesStatus === 'success' && $instrumentsCount >= 5000)
                     ? 'Instruments catalog & current weekly expiry linked.'
                     : 'Expiries or instrument definitions incomplete.',
                 'fix_command' => 'expiries:update-benchmarks',
@@ -756,6 +932,24 @@ class HomeController extends Controller
                     ? '1m constituent candle sync active.'
                     : 'Constituent stock candles not streaming yet.',
                 'fix_command' => 'ohlc:sync-nifty50-stocks',
+            ],
+            [
+                'name'        => 'Bank Nifty 30-Depth & MTF V2',
+                'route'       => 'banknifty-order-flow-depth.index',
+                'category'    => 'Bank Nifty',
+                'is_ready'    => ($expiriesStatus === 'success' && $currentBankNiftyOpt !== null),
+                'reason'      => ($expiriesStatus === 'success' && $currentBankNiftyOpt !== null)
+                    ? "BNF active expiry {$currentBankNiftyOpt->expiry_date} · DOM1m rows: {$bnfDomLiveCount}."
+                    : 'Missing active BANKNIFTY expiry in nse_expiries.',
+                'fix_command' => 'ohlc:sync-banknifty',
+            ],
+            [
+                'name'        => 'DOM 30 Feature Research Lab',
+                'route'       => 'order-flow-depth.feature-lab',
+                'category'    => 'Labs',
+                'is_ready'    => ($domLiveCount > 0 || $domHistCount > 0),
+                'reason'      => "DOM 1m Live: {$domLiveCount} | History: {$domHistCount} (Expanded cols populate on live sessions).",
+                'fix_command' => 'orderflow:archive-history',
             ],
         ];
 

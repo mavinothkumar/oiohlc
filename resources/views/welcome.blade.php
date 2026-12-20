@@ -880,10 +880,27 @@
         }
     }
 
-    // Single Task execution via AJAX
+    // Single Task execution via AJAX with live progress & completion state
     function handleSingleRun(form, taskName) {
-        showToast(`Executing ${taskName}...`, 'Running artisan command in background...');
-        
+        const btn = form.querySelector('button[type="submit"]');
+        const origHtml = btn ? btn.innerHTML : 'Run';
+        const origClass = btn ? btn.className : '';
+        const startedAt = Date.now();
+        let tickTimer = null;
+
+        if (btn) {
+            if (btn.disabled) return false;
+            btn.disabled = true;
+            btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold shadow-xs cursor-wait';
+            btn.innerHTML = `<span class="inline-block w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin"></span><span>Running 0s</span>`;
+            tickTimer = setInterval(() => {
+                const sec = Math.floor((Date.now() - startedAt) / 1000);
+                btn.innerHTML = `<span class="inline-block w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin"></span><span>Running ${sec}s</span>`;
+            }, 1000);
+        }
+
+        showToast(`Executing ${taskName}...`, 'Running command and updating log status...');
+
         const formData = new FormData(form);
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
@@ -898,15 +915,35 @@
         })
         .then(res => res.json())
         .then(data => {
+            if (tickTimer) clearInterval(tickTimer);
+            const dur = data.duration ?? ((Date.now() - startedAt) / 1000).toFixed(1);
             if (data.success) {
-                showToast(`Success: ${taskName}`, data.message, true);
-                setTimeout(() => window.location.reload(), 1200);
+                if (btn) {
+                    btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-xs';
+                    btn.innerHTML = `<span>✓ Done ${dur}s</span>`;
+                }
+                showToast(`Completed: ${taskName}`, data.message || `Finished in ${dur}s.`, true);
+                setTimeout(() => window.location.reload(), 1400);
             } else {
+                if (btn) {
+                    btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold shadow-xs';
+                    btn.innerHTML = `<span>✕ Failed</span>`;
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.className = origClass;
+                        btn.innerHTML = origHtml;
+                    }, 3000);
+                }
                 showToast(`Failed: ${taskName}`, data.message || 'Error occurred.', false);
             }
         })
-        .catch(err => {
-            // Fallback to normal form submit if fetch fails
+        .catch(() => {
+            if (tickTimer) clearInterval(tickTimer);
+            if (btn) {
+                btn.disabled = false;
+                btn.className = origClass;
+                btn.innerHTML = origHtml;
+            }
             form.submit();
         });
 

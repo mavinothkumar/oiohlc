@@ -11,7 +11,7 @@
         'banknifty-order-flow-depth.*', 'banknifty.multi.timeframe.*'
     ]);
     $isLabsMenuActive = request()->routeIs([
-        'order-flow-lab.*', 'nifty.future.flow.chart'
+        'order-flow-lab.*', 'nifty.future.flow.chart', 'order-flow-depth.feature-lab'
     ]);
     $isPreMarketMenuActive = request()->routeIs([
         'market-pulse.*', 'pre-market-outlook.*', 'open-high-low.*'
@@ -548,7 +548,7 @@
                     </div>
                 </div>
 
-                <!-- 3. Labs Dropdown (Flow Lab + Future Lab) -->
+                <!-- 3. Labs Dropdown (Flow Lab + Future Lab + Feature Lab) -->
                 <div class="relative group shrink-0">
                     <button type="button"
                             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ $isLabsMenuActive ? 'bg-cyan-600 text-white border-cyan-600 ring-1 ring-cyan-300 shadow-xs' : 'bg-white hover:bg-cyan-50 text-slate-700 border-slate-200 hover:border-cyan-300' }}">
@@ -565,6 +565,9 @@
                             </a>
                             <a href="{{ route('nifty.future.flow.chart') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('nifty.future.flow.chart') ? 'bg-sky-50 text-sky-700' : 'text-slate-700 hover:bg-slate-50 hover:text-sky-700' }}">
                                 <span>🕯️</span><span>Future Lab (5 Concepts)</span>
+                            </a>
+                            <a href="{{ route('order-flow-depth.feature-lab') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('order-flow-depth.feature-lab') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
+                                <span>🔬</span><span>DOM 30 Feature Lab</span>
                             </a>
                         </div>
                     </div>
