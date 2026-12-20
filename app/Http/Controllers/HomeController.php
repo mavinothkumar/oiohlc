@@ -314,16 +314,32 @@ class HomeController extends Controller
     protected function gatherSystemStatus(): array
     {
         $now = Carbon::now('Asia/Kolkata');
-        $today = $now->toDateString(); // e.g. '2026-11-06'
+        $today = $now->toDateString(); // e.g. '2026-12-20'
         $currentTime = $now->format('H:i');
         $isWeekday = $now->isWeekday();
+
+        // Check real NSE trading calendar (handles weekends AND weekday market holidays)
+        $hasWorkingDaysTable = Schema::hasTable('nse_working_days');
+        $isTodayInCalendar = $hasWorkingDaysTable
+            ? DB::table('nse_working_days')->where('working_date', $today)->exists()
+            : $isWeekday;
+        $isTradingDay = $isWeekday && $isTodayInCalendar;
+        $isMarketHoliday = !$isTradingDay;
+        $nextTradingRow = $hasWorkingDaysTable
+            ? DB::table('nse_working_days')->where('working_date', '>', $today)->orderBy('working_date')->first()
+            : null;
+        $nextTradingDate = $nextTradingRow
+            ? $nextTradingRow->working_date
+            : $now->copy()->nextWeekday()->toDateString();
+        $nextTradingLabel = Carbon::parse($nextTradingDate, 'Asia/Kolkata')->format('D, d M');
+        $nextTradingFull = Carbon::parse($nextTradingDate, 'Asia/Kolkata')->format('D, d M Y');
 
         // 1. Session Status
         $session = 'closed';
         $sessionLabel = 'Market Closed';
         $sessionColor = 'slate';
 
-        if ($isWeekday) {
+        if ($isTradingDay) {
             if ($currentTime >= '08:45' && $currentTime < '09:15') {
                 $session = 'pre_market';
                 $sessionLabel = 'Pre-Market Discovery (08:45 - 09:15)';
@@ -342,7 +358,10 @@ class HomeController extends Controller
                 $sessionColor = 'slate';
             }
         } else {
-            $sessionLabel = 'Weekend (Market Closed)';
+            $session = 'holiday';
+            $sessionLabel = $isWeekday
+                ? "Market Holiday · Next: {$nextTradingLabel}"
+                : "Weekend (Market Closed) · Next: {$nextTradingLabel}";
         }
 
         // 2. Working Days Check
@@ -583,6 +602,7 @@ class HomeController extends Controller
         $archiveLog = storage_path('logs/option-chains-archive.log');
         $archiveLogTime = File::exists($archiveLog) ? File::lastModified($archiveLog) : null;
         $archiveDoneToday = $archiveLogTime && date('Y-m-d', $archiveLogTime) === $today;
+        $archiveUpToDate = $archiveDoneToday || ($isMarketHoliday && $archiveLogTime && $previousTradingDate && date('Y-m-d', $archiveLogTime) >= $previousTradingDate);
 
         $ofArchiveLog = storage_path('logs/orderflow-archive.log');
         $ofArchiveLogTime = File::exists($ofArchiveLog) ? File::lastModified($ofArchiveLog) : null;
@@ -592,6 +612,9 @@ class HomeController extends Controller
         $domLiveCount = Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->count() : 0;
         $domHistCount = Schema::hasTable('order_flow_dom_snapshots_1m_history') ? DB::table('order_flow_dom_snapshots_1m_history')->count() : 0;
         $bnfDomLiveCount = Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->where('symbol', 'BANKNIFTY')->count() : 0;
+        $ofUnarchivedPast = (Schema::hasTable('order_flow_5m_candles') ? DB::table('order_flow_5m_candles')->where('trade_date', '<', $today)->count() : 0)
+            + (Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->where('trade_date', '<', $today)->count() : 0);
+        $ofArchiveUpToDate = $ofArchiveDoneToday || ($isMarketHoliday && $ofUnarchivedPast === 0);
 
         // Additional scheduled jobs (Bank Nifty EOD, Nifty EOD, OI 5m, Pulse, FII/DII, Pre-Market Outlook, Auto-Trade Backtest)
         $bnf5mLog = storage_path('logs/banknifty-5m-eod-sync.log');
@@ -760,12 +783,12 @@ class HomeController extends Controller
                 'name'           => 'Option Chains Daily Archive',
                 'schedule'       => 'Daily at 15:40',
                 'command'        => 'option-chains:archive',
-                'status'         => $archiveDoneToday ? 'success' : ($currentTime > '15:40' && $isWeekday ? 'warning' : 'pending'),
-                'status_label'   => $archiveDoneToday ? 'Archived today' : ($currentTime > '15:40' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:40'),
+                'status'         => $archiveUpToDate ? 'success' : ($isMarketHoliday ? 'holiday' : ($currentTime > '15:40' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $archiveDoneToday ? 'Archived today' : ($archiveUpToDate ? "Up to date (since {$previousTradingDate})" : ($isMarketHoliday ? "Next run: {$nextTradingLabel} · 15:40" : ($currentTime > '15:40' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:40'))),
                 'description'    => 'Moves high-frequency intraday option chains to historical cold storage.',
                 'log_file'       => 'option-chains-archive.log',
                 'last_log'       => $this->getLastLogSnippet('option-chains-archive.log'),
-                'verified_value' => $archiveDoneToday ? 'Archived today' : 'Pending',
+                'verified_value' => $archiveUpToDate ? 'Up to date' : 'Pending',
             ],
             [
                 'id'             => 'nifty50_eod_5m',
@@ -856,8 +879,8 @@ class HomeController extends Controller
                 'name'           => 'Order Flow & DOM 1m Archival (_history)',
                 'schedule'       => 'Daily at 20:00 & 08:45 IST',
                 'command'        => 'orderflow:archive-history',
-                'status'         => $ofArchiveDoneToday ? 'success' : ($currentTime > '20:00' ? 'warning' : 'pending'),
-                'status_label'   => $ofArchiveDoneToday ? 'Archived today' : ($currentTime > '20:00' ? 'Pending execution' : 'Scheduled at 20:00'),
+                'status'         => $ofArchiveUpToDate ? 'success' : ($isMarketHoliday && $ofUnarchivedPast > 0 ? 'pending' : ($currentTime > '20:00' ? 'warning' : 'pending')),
+                'status_label'   => $ofArchiveDoneToday ? 'Archived today' : ($ofArchiveUpToDate ? 'Up to date (0 unarchived)' : ($isMarketHoliday && $ofUnarchivedPast > 0 ? "Catch-up: {$ofUnarchivedPast} past-day rows unarchived" : ($currentTime > '20:00' ? 'Pending execution' : 'Scheduled at 20:00'))),
                 'description'    => 'Moves completed NIFTY & BANKNIFTY 5m candles, session summaries, alerts & 1m DOM snapshots into *_history.',
                 'log_file'       => 'orderflow-archive.log',
                 'last_log'       => $this->getLastLogSnippet('orderflow-archive.log'),
@@ -865,11 +888,31 @@ class HomeController extends Controller
             ],
         ];
 
+        // Mark market-day-only jobs as 'holiday' on weekends/NSE holidays with explicit next run date
+        $dailyOnlyJobIds = ['market_pulse', 'orderflow_archive', 'instruments'];
+        if ($isMarketHoliday) {
+            $preMarketJobs = array_map(function ($job) use ($dailyOnlyJobIds, $nextTradingLabel) {
+                if (!in_array($job['id'], $dailyOnlyJobIds, true) && $job['status'] !== 'success') {
+                    $job['status'] = 'holiday';
+                    $job['status_label'] = "Next run: {$nextTradingLabel} · {$job['time']}";
+                }
+                return $job;
+            }, $preMarketJobs);
+
+            $intradayJobs = array_map(function ($job) use ($dailyOnlyJobIds, $nextTradingLabel) {
+                if (!in_array($job['id'], $dailyOnlyJobIds, true) && $job['status'] !== 'success') {
+                    $job['status'] = 'holiday';
+                    $job['status_label'] = "Next run: {$nextTradingLabel} · {$job['schedule']}";
+                }
+                return $job;
+            }, $intradayJobs);
+        }
+
         // Overall Health Assessment
         $preMarketCriticalTotal = count(array_filter($preMarketJobs, fn($j) => $j['critical']));
         $preMarketSuccessCount = count(array_filter($preMarketJobs, fn($j) => $j['critical'] && $j['status'] === 'success'));
         $missedCriticalJobs = array_filter($preMarketJobs, fn($j) => $j['critical'] && $j['status'] === 'danger');
-        $preMarketAllReady = ($preMarketSuccessCount === $preMarketCriticalTotal);
+        $preMarketAllReady = $isMarketHoliday ? true : ($preMarketSuccessCount === $preMarketCriticalTotal);
 
         // Dependent Pages Readiness Matrix
         $pageReadiness = [
@@ -961,6 +1004,11 @@ class HomeController extends Controller
             'today'                  => $today,
             'currentTime'            => $currentTime,
             'isWeekday'              => $isWeekday,
+            'isTradingDay'           => $isTradingDay,
+            'isMarketHoliday'        => $isMarketHoliday,
+            'nextTradingDate'        => $nextTradingDate,
+            'nextTradingLabel'       => $nextTradingLabel,
+            'nextTradingFull'        => $nextTradingFull,
             'session'                => $session,
             'sessionLabel'           => $sessionLabel,
             'sessionColor'           => $sessionColor,

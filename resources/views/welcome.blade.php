@@ -111,6 +111,7 @@
             ->sortBy(fn($j) => $j['status'] === 'danger' ? 0 : 1)
             ->values();
         $pendingJobs = $allJobs->filter(fn($j) => $j['status'] === 'pending')->values();
+        $holidayJobsCount = $allJobs->filter(fn($j) => $j['status'] === 'holiday')->count();
         $verifiedJobsCount = $allJobs->filter(fn($j) => $j['status'] === 'success')->count();
         $totalJobsCount = $allJobs->count();
 
@@ -151,7 +152,12 @@
                         IST <span id="clock-display" class="font-bold text-slate-900 tabular-nums">{{ $now->format('h:i:s A') }}</span>
                     </span>
 
-                    @if($preMarketAllReady)
+                    @if($isMarketHoliday)
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                            Holiday · {{ $holidayJobsCount }} Scheduled for {{ $nextTradingLabel }}
+                        </span>
+                    @elseif($preMarketAllReady)
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Pre-Market Ready ({{ $preMarketSuccessCount }}/{{ $preMarketCriticalTotal }})
@@ -325,11 +331,22 @@
             <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
                 @if($attentionJobs->isEmpty() && $pendingJobs->isEmpty())
                     <div class="p-6 text-center">
-                        <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 mb-2">
-                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                        </div>
-                        <p class="text-sm font-bold text-slate-900">All Operations Nominal</p>
-                        <p class="text-xs text-slate-500 mt-0.5">0 attention or pending cron items remaining for today.</p>
+                        @if($isMarketHoliday)
+                            <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 mb-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            </div>
+                            <p class="text-sm font-bold text-slate-900">No Items Due Today — Market Closed</p>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Next trading session: <strong class="text-indigo-700">{{ $nextTradingFull }}</strong> (09:15 AM IST).
+                                {{ $holidayJobsCount }} weekday job(s) are paused until then.
+                            </p>
+                        @else
+                            <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 mb-2">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            </div>
+                            <p class="text-sm font-bold text-slate-900">All Operations Nominal</p>
+                            <p class="text-xs text-slate-500 mt-0.5">0 attention or pending cron items remaining for today.</p>
+                        @endif
                     </div>
                 @else
                     @foreach($attentionJobs->merge($pendingJobs) as $item)
