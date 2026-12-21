@@ -65,7 +65,11 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 ->value('working_date');
         }
 
-        $defaultDate = $currentWorkingDate ?: ($availableDates[0] ?? $todayStr);
+        // Never default to a future date (e.g. when nse_working_days rolls current=1 to Monday on a weekend/holiday)
+        $latestPastOrToday = collect($availableDates)->first(fn ($d) => $d <= $todayStr) ?? ($availableDates[0] ?? $todayStr);
+        $defaultDate = ($currentWorkingDate && $currentWorkingDate <= $todayStr)
+            ? $currentWorkingDate
+            : $latestPastOrToday;
         $selectedDate = $request->input('date', $defaultDate);
 
         // 2. Fetch available Expiries for NIFTY
@@ -330,7 +334,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             return response()->json(['success' => false, 'settings' => []]);
         }
 
-        $keys = ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings'];
+        $keys = ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings', 'nifty_v2_w_candle_settings'];
         $out = [];
         foreach ($keys as $key) {
             $row = DB::table('trade_engine_settings')
@@ -362,7 +366,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         $data = $request->input('settings');
         $source = substr((string) $request->input('source', 'ui'), 0, 32);
 
-        if (!in_array($key, ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings'], true) || !is_array($data)) {
+        if (!in_array($key, ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings', 'nifty_v2_w_candle_settings'], true) || !is_array($data)) {
             return response()->json(['success' => false, 'message' => 'Invalid setting payload'], 422);
         }
 

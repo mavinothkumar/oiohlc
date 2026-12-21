@@ -66,7 +66,11 @@ class NiftyMultiTimeframeMonitorController extends Controller
                 ->value('working_date');
         }
 
-        $defaultDate = $currentWorkingDate ?: ($availableDates[0] ?? $todayStr);
+        // Never default to a future date (e.g. when nse_working_days rolls current=1 to Monday on a weekend/holiday)
+        $latestPastOrToday = collect($availableDates)->first(fn ($d) => $d <= $todayStr) ?? ($availableDates[0] ?? $todayStr);
+        $defaultDate = ($currentWorkingDate && $currentWorkingDate <= $todayStr)
+            ? $currentWorkingDate
+            : $latestPastOrToday;
         $selectedDate = $request->input('date', $defaultDate);
 
         // 2. Fetch available Expiries for NIFTY

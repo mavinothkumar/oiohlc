@@ -390,6 +390,10 @@ class NiftyWeightageMonitorController extends Controller
             ];
         });
 
+        if ($isToday && $interval !== 375 && empty($data['nifty_candles'])) {
+            Cache::store('file')->forget($cacheKey);
+        }
+
         return response()->json($data);
     }
 
@@ -2006,8 +2010,10 @@ class NiftyWeightageMonitorController extends Controller
             }
         }
 
+        // Never synthesize fake random candles in production for missing, holiday, or future dates.
+        // Return an empty array cleanly so UI displays "No Data" honestly.
         if (empty($niftyCandles)) {
-            $niftyCandles = $this->generateRealisticNiftyCandles($date, $isToday, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket);
+            $niftyCandles = [];
         }
 
         // 1d. If during live market hours today and the active 5-min bucket is missing from $niftyCandles,

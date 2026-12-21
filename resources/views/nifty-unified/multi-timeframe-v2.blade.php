@@ -11348,10 +11348,23 @@
                 const ma = (window._v2MicroAnchorsMap && window._v2MicroAnchorsMap[b.timeStr]) ? window._v2MicroAnchorsMap[b.timeStr] : null;
 
                 if (fb.showAbsorption) {
-                    let absType = ma && ma.absorption ? String(ma.absorption).toUpperCase() : null;
-                    if (!absType && b.situation) {
-                        if (b.situation.includes('BULL_ABSORPTION')) absType = 'BULL';
-                        else if (b.situation.includes('BEAR_ABSORPTION')) absType = 'BEAR';
+                    const sit = String(b.situation || '').toUpperCase();
+                    let absType = null;
+                    let isFailedFlip = false;
+                    // Fix: check FAILED_* first so FAILED_BEAR_ABSORPTION never renders as a BEAR signal
+                    if (sit === 'FAILED_BEAR_ABSORPTION' || (ma && String(ma.absorption || '').toUpperCase() === 'FAILED_BEAR')) {
+                        absType = 'BULL';
+                        isFailedFlip = true;
+                    } else if (sit === 'FAILED_BULL_ABSORPTION' || (ma && String(ma.absorption || '').toUpperCase() === 'FAILED_BULL')) {
+                        absType = 'BEAR';
+                        isFailedFlip = true;
+                    } else if (ma && ma.absorption) {
+                        const rawAbs = String(ma.absorption).toUpperCase();
+                        if (rawAbs === 'BULL' || rawAbs === 'BEAR') absType = rawAbs;
+                    }
+                    if (!absType && sit) {
+                        if (sit === 'BULL_ABSORPTION') absType = 'BULL';
+                        else if (sit === 'BEAR_ABSORPTION') absType = 'BEAR';
                     }
                     if (absType === 'BULL' || absType === 'BEAR') {
                         const isBull = (absType === 'BULL');
@@ -11362,9 +11375,41 @@
                             const wickPct = ((isBull ? b.lowerWick : b.upperWick) / Math.max(0.05, b.span)) * 100;
                             const isTriple = !!(ma && ma.triple_agree);
                             const confOk = Number(b.pctScore || 0) >= 85;
-                            const grade = ((absDelta >= 2000 && wickPct >= 35) || isTriple || (wickPct >= 35 && nearLvl && confOk))
-                                ? 'VERY_STRONG'
-                                : ((absDelta >= 1200 || wickPct >= 35 || nearLvl) ? 'STRONG' : 'NORMAL');
+
+                            // Check next 1-2 bars for invalidation (price closing cleanly through absorbed extreme)
+                            let isInvalidated = false;
+                            if (!isFailedFlip) {
+                                for (let k = i + 1; k <= Math.min(bars.length - 1, i + 2); k++) {
+                                    const nb = bars[k];
+                                    if (!nb || !nb.isToday) break;
+                                    if (!isBull && nb.close > b.high) { isInvalidated = true; break; }
+                                    if (isBull && nb.close < b.low) { isInvalidated = true; break; }
+                                }
+                            }
+
+                            // Check counter-trend context (VWAP / 3-bar slope) so trend pauses aren't crowned A+
+                            const prevBar = i >= 3 ? bars[i - 3] : (i > 0 ? bars[i - 1] : null);
+                            const hasCvdSlope = prevBar && Number.isFinite(Number(b.cvd)) && Number.isFinite(Number(prevBar.cvd));
+                            const cvdRising = hasCvdSlope && (Number(b.cvd) - Number(prevBar.cvd)) > 10000;
+                            const cvdFalling = hasCvdSlope && (Number(b.cvd) - Number(prevBar.cvd)) < -10000;
+                            const isCounterTrend = !isFailedFlip && (
+                                (!isBull && ((b.vwap && b.close > b.vwap && cvdRising) || (prevBar && b.close > prevBar.high && cvdRising))) ||
+                                (isBull && ((b.vwap && b.close < b.vwap && cvdFalling) || (prevBar && b.close < prevBar.low && cvdFalling)))
+                            );
+
+                            // Realistic NIFTY 5m A+ grading: require meaningful delta (>=25k or >=15k+40% wick) AND no invalidation/counter-trend
+                            let grade = 'NORMAL';
+                            if (isFailedFlip) {
+                                grade = (absDelta >= 15000 || isTriple) ? 'VERY_STRONG' : 'STRONG';
+                            } else if (!isInvalidated && !isCounterTrend) {
+                                if ((absDelta >= 25000 && wickPct >= 35) || (absDelta >= 15000 && wickPct >= 40 && nearLvl) || (isTriple && absDelta >= 15000) || (wickPct >= 40 && nearLvl && confOk)) {
+                                    grade = 'VERY_STRONG';
+                                } else if (absDelta >= 10000 || wickPct >= 35 || nearLvl) {
+                                    grade = 'STRONG';
+                                }
+                            } else {
+                                grade = 'NORMAL';
+                            }
 
                             if (v2MeetsMinStrength(grade, minStrength)) {
                                 const ayCss = isBull ? (Math.max(yHCoord, yLCoord) + 12) : (Math.min(yHCoord, yLCoord) - 12);
@@ -11372,7 +11417,7 @@
                                 const r = (grade === 'VERY_STRONG' ? 12.5 : (grade === 'STRONG' ? 11.5 : 10.5)) * scale;
 
                                 if (grade === 'VERY_STRONG') {
-                                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+                                    ctx.strokeStyle = isFailedFlip ? 'rgba(56, 189, 248, 0.95)' : 'rgba(251, 191, 36, 0.92)';
                                     ctx.lineWidth = 2.4 * scale;
                                     ctx.beginPath();
                                     ctx.arc(cx, ay, r + 3.2 * scale, 0, Math.PI * 2);
@@ -11385,34 +11430,37 @@
                                     ctx.stroke();
                                 }
 
-                                ctx.strokeStyle = isBull ? '#34d399' : '#fb7185';
-                                ctx.fillStyle = isBull ? 'rgba(6, 78, 59, 0.86)' : 'rgba(136, 19, 55, 0.86)';
-                                ctx.lineWidth = (grade === 'NORMAL' ? 1.8 : 2.4) * scale;
+                                ctx.strokeStyle = isInvalidated ? '#64748b' : (isBull ? '#34d399' : '#fb7185');
+                                ctx.fillStyle = isInvalidated ? 'rgba(30, 41, 59, 0.65)' : (isBull ? 'rgba(6, 78, 59, 0.86)' : 'rgba(136, 19, 55, 0.86)');
+                                ctx.lineWidth = (grade === 'NORMAL' ? 1.5 : 2.4) * scale;
                                 ctx.beginPath();
                                 ctx.arc(cx, ay, r, 0, Math.PI * 2);
                                 ctx.fill();
                                 ctx.stroke();
 
-                                const lbl = isBull ? 'BULL' : 'BEAR';
+                                const lbl = isInvalidated ? 'FAIL' : (isBull ? 'BULL' : 'BEAR');
                                 ctx.font = `900 ${Math.round(9 * scale)}px ui-monospace, monospace`;
-                                ctx.fillStyle = isBull ? '#a7f3d0' : '#fecdd3';
+                                ctx.fillStyle = isInvalidated ? '#94a3b8' : (isBull ? '#a7f3d0' : '#fecdd3');
                                 ctx.fillText(lbl, cx, ay);
 
                                 if (showTags && grade === 'VERY_STRONG') {
                                     ctx.font = `900 ${Math.round(8.5 * scale)}px ui-monospace, monospace`;
-                                    ctx.fillStyle = '#fde68a';
-                                    ctx.fillText('★ A+', cx, isBull ? (ay + r + 7 * vR) : (ay - r - 7 * vR));
+                                    ctx.fillStyle = isFailedFlip ? '#7dd3fc' : '#fde68a';
+                                    ctx.fillText(isFailedFlip ? '⚡ SQUEEZE' : '★ A+', cx, isBull ? (ay + r + 7 * vR) : (ay - r - 7 * vR));
                                 }
 
+                                const ctxNote = isFailedFlip
+                                    ? 'Failed opposite absorption → squeeze'
+                                    : (isInvalidated ? 'Invalidated (next bar closed through extreme)' : (isCounterTrend ? 'Counter-trend (downgraded from A+)' : 'Trend-aligned / holding'));
                                 window._v2FlowBubbleHits.push({
                                     x: xCoord,
                                     y: ayCss,
                                     r: (r / scale) + 4,
-                                    title: `${isBull ? '📈 BULL CALL · ABSORPTION' : '📉 BEAR CALL · ABSORPTION'} (${b.timeStr})`,
+                                    title: `${isFailedFlip ? (isBull ? '⚡ BULL SQUEEZE · FAILED BEAR ABS' : '⚡ BEAR BREAK · FAILED BULL ABS') : (isBull ? '📈 BULL CALL · ABSORPTION' : '📉 BEAR CALL · ABSORPTION')} (${b.timeStr})`,
                                     grade,
                                     lines: [
                                         `Absorbed Δ: ${absDelta.toLocaleString()} · Wick: ${Math.round(wickPct)}%`,
-                                        `Level: ${refPrice.toFixed(1)}${nearLvl ? ' · Near Key Level' : ''}`,
+                                        `Level: ${refPrice.toFixed(1)}${nearLvl ? ' · Near Key Level' : ''} · ${ctxNote}`,
                                         `Confluence: ${Math.round(b.pctScore || 0)}%${isTriple ? ' · 3/3 Triple' : ''}`,
                                     ],
                                 });
@@ -16446,9 +16494,15 @@
 
     // ── 6. Render Weightage Row ───────────────────────────────────────────────────
     function renderWeightageColumn() {
-        const rawCandles = weightageData?.candles || weightageData?.nifty_candles;
-        if (!rawCandles || rawCandles.length === 0) return;
+        const rawCandles = weightageData?.candles || weightageData?.nifty_candles || [];
+        const hasHistory = (weightageData?.yesterday_candles?.length > 0) || (weightageData?.extra_history_days?.length > 0);
+        if (rawCandles.length === 0 && !hasHistory) return;
         if (!weightageData.candles) weightageData.candles = rawCandles;
+
+        const wContainerEl = document.getElementById('w-chart-container');
+        if (wChart && wContainerEl && wContainerEl.clientWidth > 0) {
+            wChart.applyOptions({ width: wContainerEl.clientWidth });
+        }
 
         const todayCandles = rawCandles.map(c => ({
             time: Number(c.time || c.timestamp),
