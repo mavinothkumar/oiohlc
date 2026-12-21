@@ -72,6 +72,10 @@ Route::get( '/api/order-flow/5m-volume-flow', [ \App\Http\Controllers\OrderFlowS
 Route::get( '/api/order-flow/vp-shape', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getVpShape' ] )->name( 'api.order-flow.vp-shape' );
 Route::post( '/api/order-flow/dom-snapshot-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveDomSnapshot1m' ] )->name( 'api.order-flow.dom-snapshot-1m.save' );
 Route::get( '/api/order-flow/dom-snapshots-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getDomSnapshots1m' ] )->name( 'api.order-flow.dom-snapshot-1m.index' );
+Route::post( '/api/order-flow/micro-events', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveMicroEvent' ] )->name( 'api.order-flow.micro-events.save' );
+Route::get( '/api/order-flow/micro-events', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getMicroEvents' ] )->name( 'api.order-flow.micro-events.index' );
+Route::post( '/api/order-flow/dynamic-levels', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'syncDynamicLevels' ] )->name( 'api.order-flow.dynamic-levels.sync' );
+Route::get( '/api/order-flow/dynamic-levels', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getDynamicLevels' ] )->name( 'api.order-flow.dynamic-levels.index' );
 Route::post( '/api/order-flow/intelligence/snapshot', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.snapshot' );
 Route::get( '/api/order-flow/intelligence/latest', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getLatestIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.latest' );
 Route::get( '/api/order-flow/intelligence/snapshots', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getIntelligenceSnapshots' ] )->name( 'api.order-flow.intelligence.snapshots' );

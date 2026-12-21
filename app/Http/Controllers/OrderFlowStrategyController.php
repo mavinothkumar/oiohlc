@@ -2685,6 +2685,23 @@ class OrderFlowStrategyController extends Controller
             : Carbon::today('Asia/Kolkata')->toDateString();
         $minuteTime = substr((string) $request->input('minute_time', Carbon::now('Asia/Kolkata')->format('H:i')), 0, 5);
 
+        // Enforce market session storage window (09:00 – 15:45 IST) to avoid empty pre/post-market cron rows
+        if ($minuteTime < '09:00' || $minuteTime > '15:45') {
+            return response()->json([
+                'success' => true,
+                'skipped' => true,
+                'reason'  => "Outside session window (09:00-15:45 IST): {$minuteTime}",
+            ]);
+        }
+
+        if ((float) $request->input('ltp', 0) <= 0) {
+            return response()->json([
+                'success' => true,
+                'skipped' => true,
+                'reason'  => 'Empty snapshot (ltp <= 0)',
+            ]);
+        }
+
         $existing = \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
             ->where('trade_date', $tradeDate)
             ->where('minute_time', $minuteTime)
@@ -2753,12 +2770,21 @@ class OrderFlowStrategyController extends Controller
             'asks_30_json'       => (is_array($asks30) && count($asks30) > 0) ? $asks30 : ($existing?->asks_30_json ?? []),
             'bid_stack_json'     => $request->filled('bid_stack_json') ? $request->input('bid_stack_json') : $existing?->bid_stack_json,
             'ask_stack_json'     => $request->filled('ask_stack_json') ? $request->input('ask_stack_json') : $existing?->ask_stack_json,
-            'iceberg_count'      => max((int) $request->input('iceberg_count', 0), (int) ($existing?->iceberg_count ?? 0)),
-            'spoof_count'        => max((int) $request->input('spoof_count', 0), (int) ($existing?->spoof_count ?? 0)),
-            'wall_setup_signal'  => $request->input('wall_setup_signal') ?: $existing?->wall_setup_signal,
-            'wall_setup_price'   => $request->filled('wall_setup_price') ? (float) $request->input('wall_setup_price') : $existing?->wall_setup_price,
-            'wall_setup_reason'  => $request->input('wall_setup_reason') ?: $existing?->wall_setup_reason,
-            'meta_json'          => $request->filled('meta_json') ? $request->input('meta_json') : $existing?->meta_json,
+            'iceberg_count'       => max((int) $request->input('iceberg_count', 0), (int) ($existing?->iceberg_count ?? 0)),
+            'iceberg_max_score'   => max((int) $request->input('iceberg_max_score', 0), (int) ($existing?->iceberg_max_score ?? 0)),
+            'reload_events_count' => max((int) $request->input('reload_events_count', 0), (int) ($existing?->reload_events_count ?? 0)),
+            'sweep_events_count'  => max((int) $request->input('sweep_events_count', 0), (int) ($existing?->sweep_events_count ?? 0)),
+            'spoof_count'         => max((int) $request->input('spoof_count', 0), (int) ($existing?->spoof_count ?? 0)),
+            'wall_setup_signal'   => $request->input('wall_setup_signal') ?: $existing?->wall_setup_signal,
+            'wall_setup_price'    => $request->filled('wall_setup_price') ? (float) $request->input('wall_setup_price') : $existing?->wall_setup_price,
+            'wall_setup_reason'   => $request->input('wall_setup_reason') ?: $existing?->wall_setup_reason,
+            'meta_json'           => $request->filled('meta_json') ? $request->input('meta_json') : $existing?->meta_json,
+            'mtf_confluence_json' => $request->filled('mtf_confluence_json') ? $request->input('mtf_confluence_json') : $existing?->mtf_confluence_json,
+            'market_state'        => $request->input('market_state') ?: $existing?->market_state,
+            'regime_label'        => $request->input('regime_label') ?: $existing?->regime_label,
+            'ad_phase'            => $request->input('ad_phase') ?: $existing?->ad_phase,
+            'bull_rev_prob'       => $request->has('bull_rev_prob') ? max(0, min(100, (int) $request->input('bull_rev_prob'))) : (int) ($existing?->bull_rev_prob ?? 0),
+            'bear_rev_prob'       => $request->has('bear_rev_prob') ? max(0, min(100, (int) $request->input('bear_rev_prob'))) : (int) ($existing?->bear_rev_prob ?? 0),
         ];
 
         $snap = \App\Models\OrderFlowDomSnapshot1m::updateOrCreate(
@@ -2794,12 +2820,18 @@ class OrderFlowStrategyController extends Controller
 
         $rows = \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
             ->where('trade_date', $tradeDate)
+            ->where('minute_time', '>=', '09:00')
+            ->where('minute_time', '<=', '15:45')
+            ->where('ltp', '>', 0)
             ->orderBy('minute_time')
             ->get();
 
         if ($rows->isEmpty() && Schema::hasTable('order_flow_dom_snapshots_1m_history')) {
             $rows = \App\Models\OrderFlowDomSnapshot1mHistory::where('symbol', $symbol)
                 ->where('trade_date', $tradeDate)
+                ->where('minute_time', '>=', '09:00')
+                ->where('minute_time', '<=', '15:45')
+                ->where('ltp', '>', 0)
                 ->orderBy('minute_time')
                 ->get();
         }
@@ -2886,6 +2918,187 @@ class OrderFlowStrategyController extends Controller
             'availableDates' => $availableDates,
             'snapshots'      => $snapshots,
             'summary'        => $summary,
+        ]);
+    }
+
+    /**
+     * Persist a Phase-1 microstructure event (ICEBERG, RELOAD, LIQ_SWEEP) for replay & backtesting.
+     */
+    public function saveMicroEvent(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_micro_events')) {
+            return response()->json(['success' => false, 'message' => 'order_flow_micro_events table not migrated'], 503);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('trade_date')
+            ? Carbon::parse($request->input('trade_date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $minuteTime = substr((string) $request->input('minute_time', $nowIst->format('H:i')), 0, 5);
+        if ($minuteTime < '09:00' || $minuteTime > '15:45') {
+            return response()->json([
+                'success' => true,
+                'skipped' => true,
+                'reason'  => "Outside session window (09:00-15:45 IST): {$minuteTime}",
+            ]);
+        }
+        $eventMs = (int) $request->input('event_ms', (int) round(microtime(true) * 1000));
+
+        $eventType = strtoupper((string) $request->input('event_type', ''));
+        if (!in_array($eventType, ['ICEBERG', 'RELOAD', 'LIQ_SWEEP', 'ABSORPTION', 'EXHAUSTION', 'BULL_TRAP', 'BEAR_TRAP'], true)) {
+            return response()->json(['success' => false, 'message' => 'Invalid event_type'], 422);
+        }
+
+        $row = \App\Models\OrderFlowMicroEvent::create([
+            'symbol'             => $symbol,
+            'instrument'         => $request->input('instrument'),
+            'trade_date'         => $tradeDate,
+            'minute_time'        => $minuteTime,
+            'event_ts'           => $nowIst,
+            'event_ms'           => $eventMs,
+            'event_type'         => $eventType,
+            'side'               => strtoupper(substr((string) $request->input('side', 'BID'), 0, 8)),
+            'price'              => (float) $request->input('price', 0),
+            'qty'                => max(0, (int) $request->input('qty', 0)),
+            'levels_cleared'     => max(0, min(255, (int) $request->input('levels_cleared', 0))),
+            'score'              => max(0, min(100, (int) $request->input('score', 0))),
+            'price_displacement' => $request->filled('price_displacement') ? (float) $request->input('price_displacement') : null,
+            'details_json'       => $request->input('details_json'),
+        ]);
+
+        return response()->json(['success' => true, 'id' => $row->id]);
+    }
+
+    /**
+     * Retrieve stored microstructure events for backtesting, audit, or replay.
+     */
+    public function getMicroEvents(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_micro_events')) {
+            return response()->json(['success' => true, 'events' => []]);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $eventType = $request->filled('event_type') ? strtoupper((string) $request->input('event_type')) : null;
+        $limit = max(1, min(1000, (int) $request->input('limit', 200)));
+
+        $query = \App\Models\OrderFlowMicroEvent::query()
+            ->where('symbol', $symbol)
+            ->where('trade_date', $tradeDate);
+
+        if ($eventType) {
+            $query->where('event_type', $eventType);
+        }
+
+        $events = $query
+            ->orderByDesc('event_ms')
+            ->limit($limit)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'symbol'  => $symbol,
+            'date'    => $tradeDate,
+            'count'   => $events->count(),
+            'events'  => $events,
+        ]);
+    }
+
+    /**
+     * Upsert dynamic S/R zones tracked from live liquidity behaviour (Phase 2).
+     */
+    public function syncDynamicLevels(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_dynamic_levels')) {
+            return response()->json(['success' => false, 'message' => 'order_flow_dynamic_levels table not migrated'], 503);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('trade_date')
+            ? Carbon::parse($request->input('trade_date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $levels = $request->input('levels', []);
+        if (!is_array($levels)) {
+            return response()->json(['success' => false, 'message' => 'Invalid levels array'], 422);
+        }
+
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $saved = 0;
+
+        foreach (array_slice($levels, 0, 20) as $lv) {
+            if (!is_array($lv)) {
+                continue;
+            }
+            $priceZone = round((float) ($lv['price_zone'] ?? 0), 2);
+            if ($priceZone <= 0) {
+                continue;
+            }
+            $side = strtoupper((string) ($lv['side'] ?? 'SUPPORT'));
+            if (!in_array($side, ['SUPPORT', 'RESISTANCE'], true)) {
+                $side = 'SUPPORT';
+            }
+            $status = strtoupper((string) ($lv['status'] ?? 'ACTIVE'));
+            if (!in_array($status, ['ACTIVE', 'BROKEN', 'FLIPPED', 'EXPIRED'], true)) {
+                $status = 'ACTIVE';
+            }
+
+            \App\Models\OrderFlowDynamicLevel::updateOrCreate(
+                [
+                    'symbol'     => $symbol,
+                    'trade_date' => $tradeDate,
+                    'price_zone' => $priceZone,
+                ],
+                [
+                    'side'             => $side,
+                    'status'           => $status,
+                    'score'            => max(0, min(100, (int) ($lv['score'] ?? 0))),
+                    'touches'          => max(0, (int) ($lv['touches'] ?? 0)),
+                    'absorptions'      => max(0, (int) ($lv['absorptions'] ?? 0)),
+                    'reloads'          => max(0, (int) ($lv['reloads'] ?? 0)),
+                    'spoof_pulls'      => max(0, (int) ($lv['spoof_pulls'] ?? 0)),
+                    'peak_resting_qty' => max(0, (int) ($lv['peak_resting_qty'] ?? 0)),
+                    'last_event_ts'    => $nowIst,
+                    'meta_json'        => $lv['meta_json'] ?? null,
+                ]
+            );
+            $saved++;
+        }
+
+        return response()->json(['success' => true, 'saved' => $saved]);
+    }
+
+    /**
+     * Retrieve stored dynamic S/R zones for a date/symbol (reload recovery & backtesting).
+     */
+    public function getDynamicLevels(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_dynamic_levels')) {
+            return response()->json(['success' => true, 'levels' => []]);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+
+        $levels = \App\Models\OrderFlowDynamicLevel::query()
+            ->where('symbol', $symbol)
+            ->where('trade_date', $tradeDate)
+            ->orderByDesc('score')
+            ->orderByDesc('touches')
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'symbol'  => $symbol,
+            'date'    => $tradeDate,
+            'count'   => $levels->count(),
+            'levels'  => $levels,
         ]);
     }
 }

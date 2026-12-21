@@ -375,6 +375,8 @@
                 </div>
             </div>
         </div>
+
+
         </div>
 
                         {{-- ───────────────────── COLUMN 2: RIGHT SIDE (RADAR + ACCUMULATED VOLUME + HIGHEST TRADED) ───────────────────── --}}
@@ -403,8 +405,8 @@
                 };
             @endphp
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
-                {{-- Col 1 (50% width): Enterprise Radar (Priority Alert Banner OR Cumulative Buy vs Sell Line Chart) --}}
-                <div class="lg:col-span-6 xl:col-span-6 flex flex-col justify-stretch">
+                {{-- Col 1 (33% width): Enterprise Radar (Priority Alert Banner OR Cumulative Buy vs Sell Line Chart) --}}
+                <div class="lg:col-span-4 xl:col-span-4 flex flex-col justify-stretch">
                     <div id="liquidity-alert-banner" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-xl p-2 shadow-xl transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden">
                         {{-- Default View (No Active Alert): Cumulative Total Buy vs Total Sell Line Chart --}}
                         <div id="radar-chart-view" class="flex flex-col justify-between h-full gap-1">
@@ -489,7 +491,7 @@
                         $initBiasClass = 'bg-slate-900 text-slate-400 border-slate-700/60';
                     }
                 @endphp
-                <div class="lg:col-span-6 xl:col-span-6 flex flex-col justify-stretch">
+                <div class="lg:col-span-4 xl:col-span-4 flex flex-col justify-stretch">
                     <div id="session-dominance-radar" class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-indigo-900/60 rounded-xl p-2 shadow-xl transition-all duration-300 h-full">
                         <div class="flex flex-col justify-between gap-2 h-full">
                             {{-- Row 1: Header + Total Buy / Sell Bars + Volume/Trades Strip --}}
@@ -595,6 +597,232 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                {{-- Col 3 (33% width): L2 Microstructure, MTF Confluence, Reversal %, Heatmap & Replay --}}
+                <div class="lg:col-span-4 xl:col-span-4 flex flex-col justify-stretch min-w-0">
+        {{-- Phase-1 Microstructure Telemetry & Live MTF Confluence Card --}}
+        <div id="phase1-micro-card" class="bg-slate-900 border border-cyan-900/50 rounded-xl p-2 shadow-xl flex flex-col justify-between gap-1.5 text-[9.5px] h-full">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-800/90 pb-1">
+                <span class="font-black text-cyan-300 uppercase tracking-wider text-[9.5px] flex items-center gap-1">
+                    <span>🧬</span> L2 INTEL &amp; MTF
+                </span>
+                <div class="flex items-center gap-1">
+                    <button type="button" id="p1-alert-toggle-drawer" onclick="window.phaseAlertEngine.toggleDrawer()" class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 cursor-pointer" title="Configure Predictive Alerts & Strictness Thresholds">
+                        🔔 Alerts <span id="p1-alert-status-dot" class="text-emerald-400">●</span>
+                    </button>
+                    <span id="p1-mtf-align-badge" class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-black bg-slate-950 text-slate-400 border border-slate-800">
+                        MTF: SYNCING
+                    </span>
+                </div>
+            </div>
+
+            {{-- Collapsible Adjustable Predictive Alert Rules Drawer --}}
+            <div id="p1-alert-settings-drawer" class="hidden p-2 rounded-lg bg-slate-950/95 border border-amber-500/40 space-y-2 text-[9px] font-mono">
+                <div class="flex items-center justify-between gap-1 flex-wrap">
+                    <span class="font-black text-amber-300 uppercase text-[8.5px]">⚙ Predictive Alert Rules (Auto-Saved)</span>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="window.phaseAlertEngine.applyPreset('normal')" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[8px] cursor-pointer">Normal</button>
+                        <button type="button" onclick="window.phaseAlertEngine.applyPreset('strict')" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[8px] cursor-pointer">Strict</button>
+                        <button type="button" onclick="window.phaseAlertEngine.applyPreset('ultra')" class="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[8px] cursor-pointer">Ultra</button>
+                        <button type="button" onclick="window.phaseAlertEngine.testAlert()" class="px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[8px] cursor-pointer">Test</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 flex-wrap text-[8.5px]">
+                    <label class="inline-flex items-center gap-1 cursor-pointer text-slate-200"><input type="checkbox" id="pa-enabled" class="accent-emerald-500" onchange="window.phaseAlertEngine.saveFromUi()"> Master ON</label>
+                    <label class="inline-flex items-center gap-1 cursor-pointer text-slate-200"><input type="checkbox" id="pa-sound" class="accent-amber-500" onchange="window.phaseAlertEngine.saveFromUi()"> Sound</label>
+                    <label class="inline-flex items-center gap-1 cursor-pointer text-slate-200"><input type="checkbox" id="pa-notify" class="accent-cyan-500" onchange="window.phaseAlertEngine.onBrowserNotifyToggle(this.checked)"> Browser Popup</label>
+                    <label class="inline-flex items-center gap-1 text-slate-400">Cooldown(s): <input type="number" id="pa-cooldown" min="15" max="600" class="w-12 bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-amber-200" onchange="window.phaseAlertEngine.saveFromUi()"></label>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[8.5px]">
+                    <label class="p-1 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-1">
+                        <span class="flex items-center gap-1 text-emerald-300"><input type="checkbox" id="pa-rev-on" class="accent-emerald-500" onchange="window.phaseAlertEngine.saveFromUi()"> Rev %</span>
+                        <input type="number" id="pa-rev-min" min="40" max="95" class="w-11 bg-slate-950 border border-slate-700 rounded px-1 text-right text-white" onchange="window.phaseAlertEngine.saveFromUi()">
+                    </label>
+                    <label class="p-1 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-1">
+                        <span class="flex items-center gap-1 text-cyan-300"><input type="checkbox" id="pa-ice-on" class="accent-cyan-500" onchange="window.phaseAlertEngine.saveFromUi()"> Ice %</span>
+                        <input type="number" id="pa-ice-min" min="40" max="95" class="w-11 bg-slate-950 border border-slate-700 rounded px-1 text-right text-white" onchange="window.phaseAlertEngine.saveFromUi()">
+                    </label>
+                    <label class="p-1 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-1">
+                        <span class="flex items-center gap-1 text-rose-300"><input type="checkbox" id="pa-swp-on" class="accent-rose-500" onchange="window.phaseAlertEngine.saveFromUi()"> Swp Lvl</span>
+                        <input type="number" id="pa-swp-lvl" min="2" max="10" class="w-11 bg-slate-950 border border-slate-700 rounded px-1 text-right text-white" onchange="window.phaseAlertEngine.saveFromUi()">
+                    </label>
+                    <label class="p-1 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-1">
+                        <span class="flex items-center gap-1 text-indigo-300"><input type="checkbox" id="pa-rel-on" class="accent-indigo-500" onchange="window.phaseAlertEngine.saveFromUi()"> Reloads</span>
+                        <input type="number" id="pa-rel-min" min="1" max="15" class="w-11 bg-slate-950 border border-slate-700 rounded px-1 text-right text-white" onchange="window.phaseAlertEngine.saveFromUi()">
+                    </label>
+                    <label class="p-1 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-1">
+                        <span class="flex items-center gap-1 text-amber-300"><input type="checkbox" id="pa-mtf-on" class="accent-amber-500" onchange="window.phaseAlertEngine.saveFromUi()"> MTF /4</span>
+                        <input type="number" id="pa-mtf-min" min="3" max="4" class="w-11 bg-slate-950 border border-slate-700 rounded px-1 text-right text-white" onchange="window.phaseAlertEngine.saveFromUi()">
+                    </label>
+                    <label class="p-1 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-1">
+                        <span class="flex items-center gap-1 text-purple-300"><input type="checkbox" id="pa-ph-on" class="accent-purple-500" onchange="window.phaseAlertEngine.saveFromUi()"> A/D Shift</span>
+                        <span class="text-[7.5px] text-slate-500">ON/OFF</span>
+                    </label>
+                </div>
+                <div id="p1-alert-last-fired" class="text-[8px] text-slate-400 truncate">Last alert: None yet</div>
+            </div>
+
+            {{-- Book Diff / Reload / Sweep / Iceberg Score --}}
+            <div class="grid grid-cols-4 gap-1.5 font-mono text-center">
+                <div class="p-1.5 rounded-lg bg-slate-950/90 border border-slate-800/80" title="1-Minute Price-Level Book Diff (Added vs Pulled vs Executed)">
+                    <span class="text-[8px] font-sans font-bold uppercase text-slate-400 block">Book Diff</span>
+                    <span id="p1-book-diff" class="text-[9.5px] font-black text-slate-200 block truncate">+0 / -0</span>
+                    <span id="p1-book-exec" class="text-[8px] text-amber-300/90 block truncate">Exec 0</span>
+                </div>
+                <div class="p-1.5 rounded-lg bg-slate-950/90 border border-slate-800/80" title="1-Minute Liquidity Replenishment / Reload Events (≥70% refill within 30s)">
+                    <span class="text-[8px] font-sans font-bold uppercase text-slate-400 block">Reloads</span>
+                    <span id="p1-reload-count" class="text-[11px] font-black text-cyan-300 block">0</span>
+                    <span id="p1-reload-last" class="text-[8px] text-slate-500 block truncate">--</span>
+                </div>
+                <div class="p-1.5 rounded-lg bg-slate-950/90 border border-slate-800/80" title="1-Minute Multi-Level Liquidity Sweeps (≥3 levels cleared in ≤2.5s)">
+                    <span class="text-[8px] font-sans font-bold uppercase text-slate-400 block">Sweeps</span>
+                    <span id="p1-sweep-count" class="text-[11px] font-black text-rose-300 block">0</span>
+                    <span id="p1-sweep-last" class="text-[8px] text-slate-500 block truncate">--</span>
+                </div>
+                <div class="p-1.5 rounded-lg bg-slate-950/90 border border-slate-800/80" title="Highest Active Iceberg Probability Score (0–100%)">
+                    <span class="text-[8px] font-sans font-bold uppercase text-slate-400 block">Iceberg %</span>
+                    <span id="p1-iceberg-max" class="text-[11px] font-black text-indigo-300 block">0%</span>
+                    <span id="p1-iceberg-lvl" class="text-[8px] text-slate-500 block truncate">--</span>
+                </div>
+            </div>
+
+            {{-- Live MTF Confluence Matrix (1m / 3m / 5m / 15m) --}}
+            <div class="grid grid-cols-4 gap-1.5 font-mono text-center" id="p1-mtf-grid">
+                <div id="p1-mtf-1m" class="p-1 rounded bg-slate-950 border border-slate-800 text-slate-400">
+                    <span class="text-[8px] font-bold block text-slate-500">1M</span>
+                    <span class="text-[9.5px] font-black block p1-val">--</span>
+                    <span class="text-[8px] block p1-sub">CVD --</span>
+                </div>
+                <div id="p1-mtf-3m" class="p-1 rounded bg-slate-950 border border-slate-800 text-slate-400">
+                    <span class="text-[8px] font-bold block text-slate-500">3M</span>
+                    <span class="text-[9.5px] font-black block p1-val">--</span>
+                    <span class="text-[8px] block p1-sub">CVD --</span>
+                </div>
+                <div id="p1-mtf-5m" class="p-1 rounded bg-slate-950 border border-slate-800 text-slate-400">
+                    <span class="text-[8px] font-bold block text-slate-500">5M</span>
+                    <span class="text-[9.5px] font-black block p1-val">--</span>
+                    <span class="text-[8px] block p1-sub">CVD --</span>
+                </div>
+                <div id="p1-mtf-15m" class="p-1 rounded bg-slate-950 border border-slate-800 text-slate-400">
+                    <span class="text-[8px] font-bold block text-slate-500">15M</span>
+                    <span class="text-[9.5px] font-black block p1-val">--</span>
+                    <span class="text-[8px] block p1-sub">CVD --</span>
+                </div>
+            </div>
+
+            {{-- Phase-2: Market State, 3-Axis Regime, A/D Phase, Reversal Probability & Dynamic S/R --}}
+            <div class="pt-1.5 border-t border-slate-800/80 space-y-1.5" id="phase2-intel-section">
+                <div class="flex items-center justify-between gap-1 flex-wrap font-mono">
+                    <span id="p2-market-state" class="px-1.5 py-0.5 rounded text-[8.5px] font-black bg-slate-950 text-slate-300 border border-slate-700" title="Unified Market State (incl. Reversal Candidates)">
+                        STATE: CONSOLIDATION
+                    </span>
+                    <span id="p2-ad-phase" class="px-1.5 py-0.5 rounded text-[8.5px] font-black bg-slate-950 text-slate-400 border border-slate-800" title="Accumulation / Distribution / Markup / Markdown Phase">
+                        PHASE: NEUTRAL
+                    </span>
+                    <span id="p2-regime-label" class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-slate-950 text-cyan-300/90 border border-slate-800 truncate max-w-full" title="3-Axis Regime: Trend | Volatility | Book Depth">
+                        RANGE | NORMAL_VOL | NORMAL_BOOK
+                    </span>
+                </div>
+
+                {{-- Dual Reversal Probability Gauge (0–100%) --}}
+                <div class="grid grid-cols-2 gap-1.5 font-mono">
+                    <div class="p-1 rounded bg-slate-950/90 border border-emerald-900/40 space-y-0.5" title="Bullish Reversal Probability (absorption, exhaustion, CVD divergence, bear trap, bid reloads at support)">
+                        <div class="flex items-center justify-between text-[8.5px]">
+                            <span class="text-emerald-400 font-bold">▲ BULL REV</span>
+                            <span id="p2-bull-rev-pct" class="font-black text-emerald-300">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded bg-slate-900 overflow-hidden">
+                            <div id="p2-bull-rev-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="p-1 rounded bg-slate-950/90 border border-rose-900/40 space-y-0.5" title="Bearish Reversal Probability (absorption, exhaustion, CVD divergence, bull trap, ask reloads at resistance)">
+                        <div class="flex items-center justify-between text-[8.5px]">
+                            <span class="text-rose-400 font-bold">▼ BEAR REV</span>
+                            <span id="p2-bear-rev-pct" class="font-black text-rose-300">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded bg-slate-900 overflow-hidden">
+                            <div id="p2-bear-rev-bar" class="h-full bg-rose-400 transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Dynamic Liquidity S/R Zones (Top Support & Resistance) --}}
+                <div class="grid grid-cols-2 gap-1.5 font-mono text-[8.5px]">
+                    <div class="px-1.5 py-1 rounded bg-emerald-950/30 border border-emerald-900/40 flex items-center justify-between gap-1" title="Top Dynamic Support Zone (liquidity persistence + touches + reloads)">
+                        <span class="text-emerald-400 font-sans font-bold uppercase text-[8px] shrink-0">Dyn Sup</span>
+                        <span id="p2-dyn-sup" class="text-emerald-200 font-black truncate">--</span>
+                    </div>
+                    <div class="px-1.5 py-1 rounded bg-rose-950/30 border border-rose-900/40 flex items-center justify-between gap-1" title="Top Dynamic Resistance Zone (liquidity persistence + touches + reloads)">
+                        <span class="text-rose-400 font-sans font-bold uppercase text-[8px] shrink-0">Dyn Res</span>
+                        <span id="p2-dyn-res" class="text-rose-200 font-black truncate">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+                </div>
+            </div>
+
+            {{-- Full-Width Resting Liquidity Heatmap (Bookmap-Style with Zoom, Walls Filter, Dyn S/R & Crosshair) --}}
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2 shadow-xl space-y-1.5" id="phase3-heatmap-replay-section">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="font-black text-amber-300 uppercase tracking-wider text-[9.5px] flex items-center gap-1.5">
+                        <span>🔥</span> Resting Liquidity Heatmap
+                        <span class="text-[8px] font-mono font-normal text-slate-500 hidden sm:inline">(Bid: Green · Ask: Red · LTP: Gold · Dashed: Dyn S/R)</span>
+                    </span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        {{-- Zoom Window Selector --}}
+                        <div class="inline-flex items-center bg-slate-950 p-0.5 rounded border border-slate-800 text-[8.5px] font-mono font-bold" id="p3-zoom-group">
+                            <button type="button" data-zoom="15" onclick="window.phase3HeatmapReplayEngine.setZoom(15)" class="p3-zoom-btn px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer">15m</button>
+                            <button type="button" data-zoom="30" onclick="window.phase3HeatmapReplayEngine.setZoom(30)" class="p3-zoom-btn px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-300 border border-amber-500/40 cursor-pointer">30m</button>
+                            <button type="button" data-zoom="60" onclick="window.phase3HeatmapReplayEngine.setZoom(60)" class="p3-zoom-btn px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer">60m</button>
+                            <button type="button" data-zoom="0" onclick="window.phase3HeatmapReplayEngine.setZoom(0)" class="p3-zoom-btn px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer">Full</button>
+                        </div>
+                        {{-- Big Walls Only Toggle --}}
+                        <button type="button" id="p3-walls-only-btn" onclick="window.phase3HeatmapReplayEngine.toggleWallsOnly()" class="px-1.5 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-[8.5px] font-mono font-bold cursor-pointer" title="Toggle Big Walls Only contrast filter (hides tiny noise orders)">
+                            🧱 Walls: ON
+                        </button>
+                        <span id="p3-heatmap-meta" class="text-[8.5px] font-mono text-slate-400">0 frames</span>
+                        <button type="button" id="p3-replay-toggle-btn" onclick="window.phase3HeatmapReplayEngine.toggleReplayToolbar()" class="px-1.5 py-0.5 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[8.5px] font-mono font-bold cursor-pointer" title="Show / Hide Historical Replay Controls">
+                            🎬 Replay
+                        </button>
+                    </div>
+                </div>
+                <div class="relative w-full h-40 rounded-lg bg-slate-950 border border-slate-800 overflow-hidden" id="p3-heatmap-wrap">
+                    <canvas id="p3-liquidity-heatmap-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+                    <div id="p3-heatmap-tooltip" class="hidden absolute top-1.5 right-2 pointer-events-none px-2 py-1 rounded bg-slate-900/95 border border-slate-700 text-[9px] font-mono text-slate-200 shadow-xl z-10 whitespace-nowrap"></div>
+                    <div id="p3-heatmap-empty" class="absolute inset-0 flex items-center justify-center text-[10px] text-slate-500 font-mono pointer-events-none">
+                        Collecting depth frames for heatmap...
+                    </div>
+                </div>
+
+                {{-- Compact Replay Playback Toolbar (Hidden by default in Live mode; click 🎬 Replay to show) --}}
+                <div id="p3-replay-toolbar" class="{{ !empty($isHistorical) ? '' : 'hidden' }} p-1.5 rounded-lg bg-slate-950/90 border border-slate-800/90 flex flex-wrap items-center justify-between gap-2 font-mono">
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" id="p3-replay-load-btn" onclick="window.phase3HeatmapReplayEngine.loadReplayFrames()" class="px-2 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 text-[9px] font-bold cursor-pointer">
+                            ⟲ Load
+                        </button>
+                        <button type="button" id="p3-replay-play-btn" onclick="window.phase3HeatmapReplayEngine.togglePlay()" class="px-2 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[9px] font-bold cursor-pointer">
+                            ▶ Play
+                        </button>
+                        <button type="button" onclick="window.phase3HeatmapReplayEngine.step(-1)" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[9px] cursor-pointer" title="Previous frame">◀</button>
+                        <button type="button" onclick="window.phase3HeatmapReplayEngine.step(1)" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[9px] cursor-pointer" title="Next frame">▶|</button>
+                        <select id="p3-replay-speed" onchange="window.phase3HeatmapReplayEngine.setSpeed(this.value)" class="bg-slate-900 text-amber-300 border border-slate-700 rounded px-1 py-0.5 text-[9px] focus:outline-none cursor-pointer">
+                            <option value="1">1×</option>
+                            <option value="2">2×</option>
+                            <option value="5">5×</option>
+                            <option value="10">10×</option>
+                        </select>
+                    </div>
+                    <input type="range" id="p3-replay-scrubber" min="0" max="0" value="0" oninput="window.phase3HeatmapReplayEngine.scrub(this.value)" class="flex-1 min-w-[120px] h-1 accent-cyan-400 cursor-pointer">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span id="p3-replay-clock" class="text-[9px] text-cyan-300 font-bold">--:--</span>
+                        <button type="button" id="p3-replay-exit-btn" onclick="window.phase3HeatmapReplayEngine.exitReplay()" class="hidden px-1.5 py-0.5 rounded bg-rose-600/30 text-rose-200 border border-rose-500/40 text-[8.5px] font-bold cursor-pointer">
+                            LIVE ↩
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2117,7 +2345,7 @@
                                 <div class="w-8 h-4 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-cyan-500"></div>
                             </label>
                         </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[9.5px]">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[9.5px]">
                             <div>
                                 <label class="text-slate-400 font-bold block mb-0.5">Spoof Wall Min Qty</label>
                                 <input type="number" id="cfg-spoof-min-qty" min="500" step="500" value="3000" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white font-mono">
@@ -2129,6 +2357,10 @@
                             <div>
                                 <label class="text-slate-400 font-bold block mb-0.5">Iceberg Max Book</label>
                                 <input type="number" id="cfg-iceberg-max-visible" min="65" step="65" value="325" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white font-mono">
+                            </div>
+                            <div>
+                                <label class="text-cyan-300 font-bold block mb-0.5" title="Show Radar alert when active Iceberg orders ≥ X">Iceberg Alert ≥ X</label>
+                                <input type="number" id="cfg-iceberg-min-count" min="1" step="1" value="3" class="w-full bg-slate-900 border border-cyan-700/60 rounded px-2 py-1 text-cyan-200 font-mono">
                             </div>
                             <div>
                                 <label class="text-slate-400 font-bold block mb-0.5">Stealth Min Trades</label>
@@ -2935,6 +3167,7 @@
         spoofMinQty: 3000,           // Min wall qty to monitor for Spoof Pull
         icebergMinTraded: 2500,      // Min executed qty at a price to flag Iceberg
         icebergMaxVisible: 325,      // Max visible book qty to treat as disguised/iceberg
+        icebergMinCount: 3,          // Min active Iceberg orders to trigger Radar alert
         stealthMinTrades: 80,        // Min trades in 5m candle for Stealth Slicing
         soundEnabled: true,          // Master sound toggle
         soundStack: true,            // Sound for blocks & stacks
@@ -3479,11 +3712,13 @@
         const spoofMinInput = document.getElementById('cfg-spoof-min-qty');
         const iceTradedInput = document.getElementById('cfg-iceberg-min-traded');
         const iceVisibleInput = document.getElementById('cfg-iceberg-max-visible');
+        const iceCountInput = document.getElementById('cfg-iceberg-min-count');
         const stealthTrdInput = document.getElementById('cfg-stealth-min-trades');
         if (enableStealth) enableStealth.checked = alertSettings.enableStealthRadar !== false;
         if (spoofMinInput) spoofMinInput.value = alertSettings.spoofMinQty ?? 3000;
         if (iceTradedInput) iceTradedInput.value = alertSettings.icebergMinTraded ?? 2500;
         if (iceVisibleInput) iceVisibleInput.value = alertSettings.icebergMaxVisible ?? 325;
+        if (iceCountInput) iceCountInput.value = alertSettings.icebergMinCount ?? 3;
         if (stealthTrdInput) stealthTrdInput.value = alertSettings.stealthMinTrades ?? 80;
         if (soundMaster) soundMaster.checked = alertSettings.soundEnabled !== false;
         if (soundStack) soundStack.checked = alertSettings.soundStack !== false;
@@ -3751,6 +3986,7 @@
         alertSettings.spoofMinQty = Math.max(500, parseInt(document.getElementById('cfg-spoof-min-qty')?.value || 3000));
         alertSettings.icebergMinTraded = Math.max(500, parseInt(document.getElementById('cfg-iceberg-min-traded')?.value || 2500));
         alertSettings.icebergMaxVisible = Math.max(65, parseInt(document.getElementById('cfg-iceberg-max-visible')?.value || 325));
+        alertSettings.icebergMinCount = Math.max(1, parseInt(document.getElementById('cfg-iceberg-min-count')?.value || 3, 10));
         alertSettings.stealthMinTrades = Math.max(20, parseInt(document.getElementById('cfg-stealth-min-trades')?.value || 80));
         alertSettings.soundEnabled = !!(soundMaster?.checked);
         alertSettings.soundStack = !!(soundStack?.checked);
@@ -6711,6 +6947,12 @@
         if (typeof window.__dom1mRecordTick === 'function') {
             window.__dom1mRecordTick(ltp);
         }
+        if (window.phase1MicroEngine && typeof window.phase1MicroEngine.onDepthUpdate === 'function') {
+            window.phase1MicroEngine.onDepthUpdate(bids, asks, ltp);
+        }
+        if (window.phase3HeatmapReplayEngine && typeof window.phase3HeatmapReplayEngine.pushLiveFrame === 'function') {
+            window.phase3HeatmapReplayEngine.pushLiveFrame(bids, asks, ltp);
+        }
 
         // Scan standard walls
         scanLiquidityWalls(bids, asks);
@@ -7052,6 +7294,14 @@
         const activeMarketOrder = (alertSettings.enableMarketOrder && state.activeMarketOrderAlert && state.activeMarketOrderAlert.expiresAt > Date.now()) 
             ? state.activeMarketOrderAlert 
             : null;
+        const iceMinCount = Math.max(1, parseInt(alertSettings.icebergMinCount ?? 3, 10) || 3);
+        if (typeof pruneActiveIcebergs === 'function') pruneActiveIcebergs();
+        const activeIcebergKeys = (alertSettings.enableStealthRadar !== false && window.stealthRadarState?.activeIcebergs)
+            ? Array.from(window.stealthRadarState.activeIcebergs)
+            : [];
+        const iceBidKeys = activeIcebergKeys.filter(k => k.startsWith('BID_'));
+        const iceAskKeys = activeIcebergKeys.filter(k => k.startsWith('ASK_'));
+        const totalIcebergs = activeIcebergKeys.length;
 
         // Priority 1: Multi-level continuous stacks
         if (allowedBidStack && (!allowedAskStack || allowedBidStack.totalQty >= allowedAskStack.totalQty)) {
@@ -7071,6 +7321,10 @@
         } else if (allowedAskBlock) {
             alertType = 'BLOCK_SELL';
             alertKey = `BLOCK_SELL_${allowedAskBlock.price}_${allowedAskBlock.qty}`;
+        } else if (totalIcebergs >= iceMinCount) {
+            // Priority 4: Active Iceberg Orders >= X (Hidden Liquidity Cluster)
+            alertType = 'ICEBERG_CLUSTER';
+            alertKey = `ICEBERG_CLUSTER_${totalIcebergs}_${iceBidKeys.length}_${iceAskKeys.length}`;
         }
 
         if (!alertType) {
@@ -7340,6 +7594,60 @@
                         rationale: `⚡ Institutional Ask Block: ${heavyAskBlock.qty.toLocaleString()} Qty at ₹${heavyAskBlock.price.toFixed(2)} (Level ${heavyAskBlock.level})`
                     });
                 }
+            }
+        } else if (alertType === 'ICEBERG_CLUSTER') {
+            const bidPrices = iceBidKeys.map(k => k.replace('BID_', '')).slice(0, 4);
+            const askPrices = iceAskKeys.map(k => k.replace('ASK_', '')).slice(0, 4);
+            const isBidDom = iceBidKeys.length > iceAskKeys.length;
+            const isAskDom = iceAskKeys.length > iceBidKeys.length;
+            const sideSide = isBidDom ? 'BUY' : (isAskDom ? 'SELL' : 'NEUTRAL');
+            const guidanceText = isBidDom
+                ? '🛡️ HIDDEN BUY ABSORPTION'
+                : (isAskDom ? '🚧 HIDDEN SELL ABSORPTION' : '⚖️ BALANCED ICEBERG ZONE');
+            const priceParts = [];
+            if (bidPrices.length > 0) priceParts.push(`BID: ₹${bidPrices.join(', ₹')}`);
+            if (askPrices.length > 0) priceParts.push(`ASK: ₹${askPrices.join(', ₹')}`);
+            const priceSummary = priceParts.join(' · ') || 'Active hidden reloads detected';
+
+            showRadarAlertView(
+                'bg-gradient-to-br from-cyan-950/90 via-slate-900 to-slate-950 border-2 border-cyan-400/90 rounded-xl p-2 shadow-xl shadow-cyan-500/20 text-white transition-all duration-300 h-full flex flex-col justify-between relative overflow-hidden',
+                `
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="text-sm shrink-0">🧊</span>
+                        <span class="px-1.5 py-0.2 rounded bg-cyan-400 text-slate-950 font-black text-[9px] uppercase tracking-wider truncate">
+                            ICEBERG CLUSTER (${totalIcebergs} ACTIVE)
+                        </span>
+                    </div>
+                    <button onclick="dismissAlertBanner()" class="text-slate-400 hover:text-white px-1.5 py-0.2 rounded text-[10px] bg-slate-950 border border-slate-800 cursor-pointer shrink-0" title="Dismiss Alert">✕</button>
+                </div>
+                <div class="my-auto py-0.5">
+                    <p class="font-black text-cyan-200 text-sm font-mono leading-tight truncate">
+                        ${iceBidKeys.length} BID · ${iceAskKeys.length} ASK (≥ ${iceMinCount})
+                    </p>
+                    <span class="text-[10px] text-slate-300 font-mono block truncate mt-0.5">${priceSummary}</span>
+                </div>
+                <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80 text-[8.5px]">
+                    <span class="text-cyan-200 font-bold bg-slate-950 px-1.5 py-0.2 rounded border border-cyan-500/40 truncate">
+                        ${guidanceText}
+                    </span>
+                    <span class="text-amber-300/90 font-mono text-[8px] shrink-0">🔊 ${soundProfileLabel}</span>
+                </div>
+            `);
+
+            if (isNewBannerAlert && (state.feedMode !== 'live' || isMarketHours())) {
+                if (typeof triggerStackAlertAudio === 'function' && sideSide !== 'NEUTRAL') {
+                    triggerStackAlertAudio(sideSide);
+                }
+                recordAlertEvent({
+                    type: 'ICEBERG_CLUSTER',
+                    side: sideSide,
+                    price: parseFloat((bidPrices[0] || askPrices[0] || state.depthData.ltp || 0)),
+                    quantity: totalIcebergs,
+                    title: `Iceberg Cluster: ${totalIcebergs} Active (≥ ${iceMinCount})`,
+                    details: `${iceBidKeys.length} BID · ${iceAskKeys.length} ASK · ${priceSummary}`,
+                    guidance: guidanceText
+                });
             }
         } else if (alertType === 'MARKET_BUY') {
             const mo = activeMarketOrder || state.activeMarketOrderAlert;
@@ -8118,9 +8426,13 @@
             const isAskVpoc = a && vpPrice > 0 && Math.abs(a.price - vpPrice) < 0.03;
             const isVpocRow = isBidVpoc || isAskVpoc;
 
-            // 3C. Active Iceberg & Single-Order Wall Checks (High-Probability Hidden / Fake Liquidity)
-            const isBidIceberg = !!(alertSettings.enableStealthRadar !== false && b && window.stealthRadarState?.activeIcebergs?.has(`BID_${b.price.toFixed(2)}`));
-            const isAskIceberg = !!(alertSettings.enableStealthRadar !== false && a && window.stealthRadarState?.activeIcebergs?.has(`ASK_${a.price.toFixed(2)}`));
+            // 3C. Active Iceberg (with Phase-1 Probability Score 0-100%) & Single-Order Wall Checks
+            const bidIceScore = (b && window.phase1MicroEngine) ? window.phase1MicroEngine.getIcebergScore('BID', b.price) : 0;
+            const askIceScore = (a && window.phase1MicroEngine) ? window.phase1MicroEngine.getIcebergScore('ASK', a.price) : 0;
+            const isBidIceberg = !!(alertSettings.enableStealthRadar !== false && b && (window.stealthRadarState?.activeIcebergs?.has(`BID_${b.price.toFixed(2)}`) || bidIceScore >= 60));
+            const isAskIceberg = !!(alertSettings.enableStealthRadar !== false && a && (window.stealthRadarState?.activeIcebergs?.has(`ASK_${a.price.toFixed(2)}`) || askIceScore >= 60));
+            const bidIceLabel = bidIceScore >= 35 ? `🧊 ${bidIceScore}%` : '🧊 ICE';
+            const askIceLabel = askIceScore >= 35 ? `🧊 ${askIceScore}%` : '🧊 ICE';
             const spoofMin = alertSettings.spoofMinQty || 3000;
             const isBidSingleWall = !!(alertSettings.enableStealthRadar !== false && b && (b.orders || 1) === 1 && b.qty >= spoofMin);
             const isAskSingleWall = !!(alertSettings.enableStealthRadar !== false && a && (a.orders || 1) === 1 && a.qty >= spoofMin);
@@ -8192,10 +8504,10 @@
                 askQtyHtml = `<span class="text-slate-600">-</span>`;
             }
 
-            // Orders Column Content with Stack Pills, POC Anchor, VPOC & Iceberg/Single-Order Badges
-            let bidOrderHtml = b ? `<div class="flex items-center gap-1 whitespace-nowrap">${isBidIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Bid">🧊 ICE</span>' : ''}${isBidVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}${isBidPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}${isBidInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-emerald-500 text-slate-950 uppercase tracking-tighter shadow-xs">STACK</span>' : ''}<span class="${isBidSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isBidInStack ? 'text-emerald-300 font-bold' : (isBidVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isBidSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${b.orders || 1}</span></div>` : '-';
+            // Orders Column Content with Stack Pills, POC Anchor, VPOC & Iceberg Probability/Single-Order Badges
+            let bidOrderHtml = b ? `<div class="flex items-center gap-1 whitespace-nowrap">${isBidIceberg ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Probability: ${bidIceScore}%">${bidIceLabel}</span>` : ''}${isBidVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}${isBidPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}${isBidInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-emerald-500 text-slate-950 uppercase tracking-tighter shadow-xs">STACK</span>' : ''}<span class="${isBidSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isBidInStack ? 'text-emerald-300 font-bold' : (isBidVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isBidSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${b.orders || 1}</span></div>` : '-';
 
-            let askOrderHtml = a ? `<div class="flex items-center justify-end gap-1 whitespace-nowrap"><span class="${isAskSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isAskInStack ? 'text-rose-300 font-bold' : (isAskVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isAskSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${a.orders || 1}</span>${isAskInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-rose-500 text-white uppercase tracking-tighter shadow-xs">STACK</span>' : ''}${isAskPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}${isAskVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}${isAskIceberg ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Detected: Heavy executed volume at tiny visible Ask">🧊 ICE</span>' : ''}</div>` : '-';
+            let askOrderHtml = a ? `<div class="flex items-center justify-end gap-1 whitespace-nowrap"><span class="${isAskSingleWall ? 'text-amber-300 font-black underline decoration-dotted' : (isAskInStack ? 'text-rose-300 font-bold' : (isAskVpoc ? 'text-amber-300 font-black' : 'text-slate-400'))}" title="${isAskSingleWall ? 'Single-Order Heavy Wall (Watch for Spoof Pull)' : ''}">${a.orders || 1}</span>${isAskInStack ? '<span class="px-1 py-0.2 rounded text-[7.5px] font-black bg-rose-500 text-white uppercase tracking-tighter shadow-xs">STACK</span>' : ''}${isAskPoc ? '<span class="px-1 py-0.2 rounded text-[7px] font-black bg-fuchsia-500 text-white uppercase tracking-tighter shadow-xs" title="Point of Control (Resting Anchor)">👑 POC</span>' : ''}${isAskVpoc ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 uppercase tracking-tighter shadow-xs" title="Session Executed VPOC (${state.depthData.vpoc.volume.toLocaleString()} Vol · ${state.depthData.vpoc.isSupport ? 'Absorption Support' : 'Overhead Trap'})">🎯 VPOC</span>` : ''}${isAskIceberg ? `<span class="px-1 py-0.2 rounded text-[7px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 uppercase tracking-tighter" title="Iceberg Reload Probability: ${askIceScore}%">${askIceLabel}</span>` : ''}</div>` : '-';
 
             const r = container._domRows[i];
             const c = r.cache;
@@ -8541,8 +8853,54 @@
         }
     }
 
+    function pruneActiveIcebergs() {
+        const st = window.stealthRadarState;
+        if (!st || !st.activeIcebergs || st.activeIcebergs.size === 0) return;
+        if (alertSettings.enableStealthRadar === false) {
+            st.activeIcebergs.clear();
+            return;
+        }
+        const now = Date.now();
+        const minTraded = alertSettings.icebergMinTraded || 2500;
+        const maxBook = alertSettings.icebergMaxVisible || 325;
+        const bids = state.depthData?.bids || [];
+        const asks = state.depthData?.asks || [];
+
+        for (const key of Array.from(st.activeIcebergs)) {
+            const sepIdx = key.indexOf('_');
+            if (sepIdx === -1) {
+                st.activeIcebergs.delete(key);
+                continue;
+            }
+            const side = key.slice(0, sepIdx);
+            const pKey = key.slice(sepIdx + 1);
+            const price = parseFloat(pKey);
+            const levels = side === 'ASK' ? asks : bids;
+            const match = !isNaN(price) ? levels.find(lv => Math.abs(lv.price - price) < 0.03) : null;
+            const pv = st.priceVol[pKey];
+            const freshVol = !!(pv && (now - pv.lastTs) <= 120000);
+            const tradedAtSide = freshVol ? (side === 'ASK' ? pv.buyVol : pv.sellVol) : 0;
+
+            const stillValid = !!(
+                match &&
+                match.qty > 0 &&
+                match.qty <= maxBook &&
+                freshVol &&
+                tradedAtSide >= minTraded &&
+                tradedAtSide >= match.qty * 6
+            );
+            if (!stillValid) {
+                st.activeIcebergs.delete(key);
+            }
+        }
+    }
+
     function evaluateStealthWalls(bids, asks, ltp) {
-        if (alertSettings.enableStealthRadar === false || !ltp) return;
+        if (alertSettings.enableStealthRadar === false || !ltp) {
+            if (window.stealthRadarState?.activeIcebergs) window.stealthRadarState.activeIcebergs.clear();
+            return;
+        }
+        pruneActiveIcebergs();
         const st = window.stealthRadarState;
         const minWall = alertSettings.spoofMinQty || 3000;
         const now = Date.now();
@@ -8643,6 +9001,7 @@
                 tm.recentBidVolume = (tm.recentBidVolume || 0) * 0.82;
                 if (deltaV >= 500) recordTradedVolumePrint('ASK', ltp, deltaV, timeStr);
                 trackStealthTrade('ASK', ltp, deltaV);
+                if (window.phase1MicroEngine) window.phase1MicroEngine.onTrade('ASK', ltp, deltaV);
             } else if (ltp <= bestBid) {
                 tickDelta = -deltaV; // Aggressive Seller hitting Bid (Hitting the Bid)
                 isBidHit = true;
@@ -8652,6 +9011,7 @@
                 tm.recentAskVolume = (tm.recentAskVolume || 0) * 0.82;
                 if (deltaV >= 500) recordTradedVolumePrint('BID', ltp, deltaV, timeStr);
                 trackStealthTrade('BID', ltp, deltaV);
+                if (window.phase1MicroEngine) window.phase1MicroEngine.onTrade('BID', ltp, deltaV);
             } else {
                 const drift = state.depthData.microPrice - state.depthData.midPrice;
                 if (drift > 0.02) {
@@ -13838,6 +14198,1723 @@
         return parseFloat((bSum / aSum).toFixed(3));
     }
 
+    // ════════════════════════════════════════════════════════════════════════
+    // PHASE-1 MICROSTRUCTURE ENGINE (Price-Level Diff, Reloads, Multi-Level Sweeps,
+    // Iceberg Probability 0-100%, Live MTF Confluence 1m/3m/5m/15m + DB Persistence)
+    // ════════════════════════════════════════════════════════════════════════
+    window.phase1MicroEngine = (() => {
+        const bookState = new Map();       // key: SIDE_PRICE -> state object
+        const minuteBuckets = {};          // key: HH:MM -> per-minute telemetry
+        const eventCooldowns = new Map();  // key: TYPE_SIDE_PRICE -> lastMs
+        const tradeWindow = [];            // rolling 2.5s trades for sweep detection
+        const bestQuoteHistory = [];       // rolling 2.5s best bid/ask snapshots
+        let historical1mRows = [];         // loaded from /api/order-flow/dom-snapshots-1m
+        let lastMtfConfluence = null;
+        let lastUiRenderMs = 0;
+
+        function fmtQtyShort(v) {
+            const n = Number(v || 0);
+            if (Math.abs(n) >= 100000) return `${(n / 100000).toFixed(1)}L`;
+            if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`;
+            return `${Math.round(n)}`;
+        }
+
+        function ensureMinBucket(minKey) {
+            if (!minuteBuckets[minKey]) {
+                minuteBuckets[minKey] = {
+                    addedQty: 0,
+                    pulledQty: 0,
+                    executedQty: 0,
+                    reloadCount: 0,
+                    sweepCount: 0,
+                    icebergMaxScore: 0,
+                    icebergMaxPrice: null,
+                    lastReloadText: '--',
+                    lastSweepText: '--',
+                    reloadedLevels: {},
+                    topIcebergs: {},
+                };
+            }
+            // Keep only last 10 minute buckets in memory
+            const keys = Object.keys(minuteBuckets).sort();
+            if (keys.length > 10) {
+                for (let i = 0; i < keys.length - 10; i++) delete minuteBuckets[keys[i]];
+            }
+            return minuteBuckets[minKey];
+        }
+
+        function shouldLogEvent(key, cooldownMs) {
+            const now = Date.now();
+            const prev = eventCooldowns.get(key) || 0;
+            if ((now - prev) < cooldownMs) return false;
+            eventCooldowns.set(key, now);
+            return true;
+        }
+
+        function postMicroEvent(evt) {
+            if (state.isHistorical) return;
+            try {
+                fetch('/api/order-flow/micro-events', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    },
+                    body: JSON.stringify({
+                        symbol: state.symbol || 'NIFTY',
+                        instrument: state.activeInstrumentKey || null,
+                        trade_date: state.workingDate,
+                        minute_time: getIstMinuteStr(),
+                        event_ms: Date.now(),
+                        ...evt,
+                    }),
+                }).catch(() => {});
+            } catch (_) {}
+        }
+
+        function computeIcebergScore(side, price, entry, ltp) {
+            if (!entry || !entry.lastQty || entry.lastQty <= 0) return 0;
+            const exec = entry.execWindowQty || 0;
+            if (exec < 600) return 0;
+
+            // 1) Executed vs visible ratio (0–30 pts)
+            const ratio = exec / Math.max(1, entry.lastQty);
+            let ratioPts = 0;
+            if (ratio >= 8) ratioPts = 30;
+            else if (ratio >= 5) ratioPts = 24;
+            else if (ratio >= 3) ratioPts = 16;
+            else if (ratio >= 1.8) ratioPts = 8;
+
+            // 2) Reload count & speed (0–25 pts)
+            const rc = entry.reloadCount || 0;
+            let reloadPts = Math.min(18, rc * 6);
+            if (rc >= 1 && entry.avgReloadMs > 0 && entry.avgReloadMs <= 8000) reloadPts += 7;
+            else if (rc >= 1 && entry.avgReloadMs <= 18000) reloadPts += 4;
+            reloadPts = Math.min(25, reloadPts);
+
+            // 3) Price stall near level while volume hits (0–20 pts)
+            const dist = ltp ? Math.abs(ltp - price) : 99;
+            let stallPts = 0;
+            if (dist <= 0.6 && exec >= 1200) stallPts = 20;
+            else if (dist <= 1.2 && exec >= 800) stallPts = 14;
+            else if (dist <= 2.0) stallPts = 8;
+
+            // 4) Visible qty consistency across refills (0–15 pts)
+            let consistPts = 0;
+            const samples = entry.qtySamples || [];
+            if (samples.length >= 3) {
+                const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+                if (avg > 0) {
+                    const variance = samples.reduce((s, v) => s + Math.pow(v - avg, 2), 0) / samples.length;
+                    const cv = Math.sqrt(variance) / avg;
+                    if (cv <= 0.15) consistPts = 15;
+                    else if (cv <= 0.30) consistPts = 10;
+                    else if (cv <= 0.50) consistPts = 5;
+                }
+            }
+
+            // 5) Proximity to POC / VPOC (0–10 pts)
+            let proxPts = 0;
+            const vpocP = Number(state.depthData?.vpoc?.price || 0);
+            const pocP = Number(state.depthData?.poc?.price || 0);
+            if ((vpocP > 0 && Math.abs(vpocP - price) <= 1.5) || (pocP > 0 && Math.abs(pocP - price) <= 1.5)) {
+                proxPts = 10;
+            } else if ((vpocP > 0 && Math.abs(vpocP - price) <= 3.5) || (pocP > 0 && Math.abs(pocP - price) <= 3.5)) {
+                proxPts = 5;
+            }
+
+            return Math.min(100, Math.round(ratioPts + reloadPts + stallPts + consistPts + proxPts));
+        }
+
+        function processSide(levels, side, now, ltp, minBucket, activeKeys) {
+            (levels || []).forEach(lv => {
+                if (!lv || !lv.price) return;
+                const price = Number(lv.price);
+                const qty = parseInt(lv.qty || 0, 10);
+                if (price <= 0 || qty < 0) return;
+                const key = `${side}_${price.toFixed(2)}`;
+                activeKeys.add(key);
+
+                let entry = bookState.get(key);
+                if (!entry) {
+                    entry = {
+                        side,
+                        price,
+                        firstSeenTs: now,
+                        lastChangeTs: now,
+                        lastQty: qty,
+                        peakQty: qty,
+                        execSinceLast: 0,
+                        execWindowQty: 0,
+                        lastExecTs: 0,
+                        addedQty: 0,
+                        pulledQty: 0,
+                        reloadCount: 0,
+                        totalRefilledQty: 0,
+                        avgReloadMs: 0,
+                        lastDropTs: 0,
+                        lastDropPeakQty: 0,
+                        qtySamples: qty > 0 ? [qty] : [],
+                        icebergScore: 0,
+                    };
+                    bookState.set(key, entry);
+                    if (qty > 0) minBucket.addedQty += qty;
+                    return;
+                }
+
+                // Reset rolling 2-minute execution window if stale
+                if ((now - entry.lastExecTs) > 120000) {
+                    entry.execWindowQty = 0;
+                    entry.reloadCount = 0;
+                    entry.avgReloadMs = 0;
+                }
+
+                const deltaRaw = qty - entry.lastQty;
+                if (deltaRaw !== 0) {
+                    entry.lastChangeTs = now;
+                    const deltaAdjusted = deltaRaw + entry.execSinceLast;
+                    if (deltaAdjusted > 0) {
+                        entry.addedQty += deltaAdjusted;
+                        minBucket.addedQty += deltaAdjusted;
+                    } else if (deltaAdjusted < 0) {
+                        const pulled = Math.abs(deltaAdjusted);
+                        entry.pulledQty += pulled;
+                        minBucket.pulledQty += pulled;
+                    }
+
+                    // Track drop -> reload cycle (≥70% refill within 30s)
+                    if (qty < entry.lastQty && (entry.lastQty - qty) >= 200) {
+                        if (entry.peakQty >= 300 && qty <= entry.peakQty * 0.55) {
+                            entry.lastDropTs = now;
+                            entry.lastDropPeakQty = entry.peakQty;
+                        }
+                    } else if (
+                        entry.lastDropTs > 0 &&
+                        (now - entry.lastDropTs) <= 30000 &&
+                        qty >= entry.lastDropPeakQty * 0.70 &&
+                        (qty - entry.lastQty) >= 150
+                    ) {
+                        const reloadMs = now - entry.lastDropTs;
+                        const refillQty = qty - entry.lastQty;
+                        entry.reloadCount += 1;
+                        entry.totalRefilledQty += refillQty;
+                        entry.avgReloadMs = entry.avgReloadMs > 0
+                            ? Math.round((entry.avgReloadMs * 0.6) + (reloadMs * 0.4))
+                            : reloadMs;
+                        entry.lastDropTs = 0;
+
+                        minBucket.reloadCount += 1;
+                        minBucket.lastReloadText = `${side} ${price.toFixed(0)} ×${entry.reloadCount}`;
+                        minBucket.reloadedLevels[key] = { price, side, count: entry.reloadCount, qty: entry.totalRefilledQty };
+
+                        if (shouldLogEvent(`RELOAD_${key}`, 8000)) {
+                            postMicroEvent({
+                                event_type: 'RELOAD',
+                                side,
+                                price,
+                                qty: refillQty,
+                                score: Math.min(100, 40 + (entry.reloadCount * 15)),
+                                details_json: {
+                                    reload_count: entry.reloadCount,
+                                    visible_qty: qty,
+                                    prev_peak_qty: entry.lastDropPeakQty,
+                                    reload_ms: reloadMs,
+                                },
+                            });
+                        }
+                    }
+
+                    if (qty > entry.peakQty) entry.peakQty = qty;
+                    entry.execSinceLast = 0;
+                    entry.lastQty = qty;
+                    if (qty > 0) {
+                        entry.qtySamples.push(qty);
+                        if (entry.qtySamples.length > 8) entry.qtySamples.shift();
+                    }
+                }
+
+                // Update continuous Iceberg Probability Score (0-100)
+                const score = computeIcebergScore(side, price, entry, ltp);
+                entry.icebergScore = score;
+                if (score > minBucket.icebergMaxScore) {
+                    minBucket.icebergMaxScore = score;
+                    minBucket.icebergMaxPrice = price;
+                }
+                if (score >= 55) {
+                    minBucket.topIcebergs[key] = { price, side, score, exec: entry.execWindowQty, visible: qty, reloads: entry.reloadCount };
+                }
+                if (score >= 60 && shouldLogEvent(`ICEBERG_${key}`, 20000)) {
+                    postMicroEvent({
+                        event_type: 'ICEBERG',
+                        side,
+                        price,
+                        qty: entry.execWindowQty,
+                        score,
+                        details_json: {
+                            visible_qty: qty,
+                            exec_window_qty: entry.execWindowQty,
+                            ratio: qty > 0 ? Number((entry.execWindowQty / qty).toFixed(2)) : 0,
+                            reload_count: entry.reloadCount,
+                        },
+                    });
+                }
+            });
+        }
+
+        function onDepthUpdate(bids, asks, ltp) {
+            const now = Date.now();
+            const minBucket = ensureMinBucket(getIstMinuteStr());
+            const activeKeys = new Set();
+
+            processSide(bids, 'BID', now, ltp, minBucket, activeKeys);
+            processSide(asks, 'ASK', now, ltp, minBucket, activeKeys);
+
+            // Track best quote history for multi-level sweep detection
+            const bestBid = (bids && bids[0]) ? Number(bids[0].price) : 0;
+            const bestAsk = (asks && asks[0]) ? Number(asks[0].price) : 0;
+            if (bestBid > 0 && bestAsk > 0) {
+                bestQuoteHistory.push({ ts: now, bestBid, bestAsk, ltp: Number(ltp || 0) });
+                while (bestQuoteHistory.length > 0 && (now - bestQuoteHistory[0].ts) > 2500) {
+                    bestQuoteHistory.shift();
+                }
+            }
+
+            // Prune stale levels older than 3 minutes and no longer on book
+            for (const [k, v] of bookState.entries()) {
+                if (!activeKeys.has(k) && (now - v.lastChangeTs) > 180000) {
+                    bookState.delete(k);
+                }
+            }
+
+            if ((now - lastUiRenderMs) > 600) {
+                renderUi();
+                lastUiRenderMs = now;
+            }
+        }
+
+        function onTrade(side, price, qty) {
+            const now = Date.now();
+            const p = Number(price || 0);
+            const q = parseInt(qty || 0, 10);
+            if (p <= 0 || q <= 0) return;
+
+            const minBucket = ensureMinBucket(getIstMinuteStr());
+            minBucket.executedQty += q;
+
+            // Attach execution to nearest matching price level in bookState
+            const key = `${side}_${p.toFixed(2)}`;
+            let entry = bookState.get(key);
+            if (!entry) {
+                // Fallback within 0.06 pts
+                for (const [k, v] of bookState.entries()) {
+                    if (v.side === side && Math.abs(v.price - p) <= 0.06) {
+                        entry = v;
+                        break;
+                    }
+                }
+            }
+            if (entry) {
+                entry.execSinceLast += q;
+                entry.execWindowQty += q;
+                entry.lastExecTs = now;
+            }
+
+            // Multi-level Liquidity Sweep Detection (rolling 2.5s window)
+            tradeWindow.push({ ts: now, side, price: p, qty: q });
+            while (tradeWindow.length > 0 && (now - tradeWindow[0].ts) > 2500) {
+                tradeWindow.shift();
+            }
+
+            const sameSideTrades = tradeWindow.filter(t => t.side === side);
+            if (sameSideTrades.length >= 2) {
+                const prices = sameSideTrades.map(t => t.price);
+                const minP = Math.min(...prices);
+                const maxP = Math.max(...prices);
+                const distinctLevels = new Set(prices.map(x => x.toFixed(2))).size;
+                const displacement = maxP - minP;
+                const totalQty = sameSideTrades.reduce((s, t) => s + t.qty, 0);
+
+                // Trigger when ≥3 distinct price levels consumed with ≥1.5 pts move & ≥1,500 qty
+                if (distinctLevels >= 3 && displacement >= 1.5 && totalQty >= 1500) {
+                    const sweepSide = side === 'ASK' ? 'BUY' : 'SELL';
+                    if (shouldLogEvent(`SWEEP_${sweepSide}`, 5000)) {
+                        minBucket.sweepCount += 1;
+                        minBucket.lastSweepText = `${sweepSide} ${distinctLevels}L (${displacement.toFixed(1)}pt)`;
+                        const score = Math.min(100, Math.round(45 + distinctLevels * 10 + Math.min(25, displacement * 4)));
+                        if (window.phaseAlertEngine && typeof window.phaseAlertEngine.onSweep === 'function') {
+                            window.phaseAlertEngine.onSweep(sweepSide, distinctLevels, displacement, p, totalQty);
+                        }
+                        postMicroEvent({
+                            event_type: 'LIQ_SWEEP',
+                            side: sweepSide,
+                            price: p,
+                            qty: totalQty,
+                            levels_cleared: distinctLevels,
+                            score,
+                            price_displacement: Number(displacement.toFixed(2)),
+                            details_json: {
+                                min_price: minP,
+                                max_price: maxP,
+                                prints_count: sameSideTrades.length,
+                                window_ms: 2500,
+                            },
+                        });
+                    }
+                }
+            }
+        }
+
+        function computeMtfWindow(rows, minutesCount) {
+            const slice = rows.slice(-minutesCount);
+            if (!slice.length) {
+                return { tf: `${minutesCount}m`, bars: 0, buy: 0, sell: 0, delta: 0, deltaRatio: 0, bias: 'FLAT', cvdTrend: 'FLAT', obi: 1.0 };
+            }
+            let buy = 0, sell = 0, obiSum = 0, obiN = 0;
+            slice.forEach(r => {
+                buy += parseInt(r.min_buy_qty || 0, 10);
+                sell += parseInt(r.min_sell_qty || 0, 10);
+                if (r.obi_ratio !== null && r.obi_ratio !== undefined) {
+                    obiSum += Number(r.obi_ratio || 1);
+                    obiN++;
+                }
+            });
+            const tot = buy + sell;
+            const delta = buy - sell;
+            const dr = tot > 0 ? Number((delta / tot).toFixed(3)) : 0;
+            const firstCvd = Number(slice[0].cvd || 0);
+            const lastCvd = Number(slice[slice.length - 1].cvd || 0);
+            const cvdDiff = lastCvd - firstCvd;
+            const cvdTrend = cvdDiff > 500 ? 'UP' : (cvdDiff < -500 ? 'DOWN' : 'FLAT');
+            const bias = dr >= 0.12 ? 'BULL' : (dr <= -0.12 ? 'BEAR' : 'NEUTRAL');
+            return {
+                tf: `${minutesCount}m`,
+                bars: slice.length,
+                buy,
+                sell,
+                delta,
+                deltaRatio: dr,
+                bias,
+                cvdTrend,
+                obi: obiN > 0 ? Number((obiSum / obiN).toFixed(2)) : 1.0,
+            };
+        }
+
+        function buildMtfConfluence() {
+            const merged = [...historical1mRows];
+            const curMin = getIstMinuteStr();
+            const liveRow = {
+                minute_time: curMin,
+                min_buy_qty: dom1mState.buyQty || 0,
+                min_sell_qty: dom1mState.sellQty || 0,
+                cvd: parseInt(state.cvd?.current ?? 0, 10),
+                obi_ratio: Number(state.depthData?.obi30 || state.depthData?.obi10 || 1.0),
+            };
+            const idx = merged.findIndex(r => r.minute_time === curMin);
+            if (idx >= 0) merged[idx] = { ...merged[idx], ...liveRow };
+            else merged.push(liveRow);
+
+            const tfs = {
+                '1m': computeMtfWindow(merged, 1),
+                '3m': computeMtfWindow(merged, 3),
+                '5m': computeMtfWindow(merged, 5),
+                '15m': computeMtfWindow(merged, 15),
+            };
+
+            const vals = Object.values(tfs);
+            const bullCount = vals.filter(v => v.bias === 'BULL').length;
+            const bearCount = vals.filter(v => v.bias === 'BEAR').length;
+            let alignment = 'MIXED';
+            if (bullCount >= 3) alignment = `${bullCount}/4 BULL`;
+            else if (bearCount >= 3) alignment = `${bearCount}/4 BEAR`;
+            else if (bullCount > bearCount) alignment = `${bullCount}/4 LEAN BULL`;
+            else if (bearCount > bullCount) alignment = `${bearCount}/4 LEAN BEAR`;
+
+            lastMtfConfluence = {
+                updated_at: curMin,
+                alignment,
+                bull_count: bullCount,
+                bear_count: bearCount,
+                timeframes: tfs,
+            };
+            return lastMtfConfluence;
+        }
+
+        async function refreshHistorical1mForMtf() {
+            try {
+                const sym = state.symbol || 'NIFTY';
+                const dt = state.workingDate;
+                const res = await fetch(`/api/order-flow/dom-snapshots-1m?symbol=${encodeURIComponent(sym)}&date=${encodeURIComponent(dt)}`);
+                const json = await res.json();
+                if (json && Array.isArray(json.snapshots)) {
+                    historical1mRows = json.snapshots;
+                }
+            } catch (_) {}
+            buildMtfConfluence();
+            renderMtfUi();
+        }
+
+        function renderMtfUi() {
+            const mtf = buildMtfConfluence();
+            const badge = document.getElementById('p1-mtf-align-badge');
+            if (badge) {
+                badge.textContent = `MTF: ${mtf.alignment}`;
+                if (mtf.bull_count >= 3) {
+                    badge.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-mono font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                } else if (mtf.bear_count >= 3) {
+                    badge.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-mono font-black bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                } else {
+                    badge.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-mono font-black bg-slate-950 text-slate-300 border border-slate-700';
+                }
+            }
+
+            ['1m', '3m', '5m', '15m'].forEach(tf => {
+                const el = document.getElementById(`p1-mtf-${tf}`);
+                const d = mtf.timeframes[tf];
+                if (!el || !d) return;
+                const valEl = el.querySelector('.p1-val');
+                const subEl = el.querySelector('.p1-sub');
+                const arrow = d.cvdTrend === 'UP' ? '↑' : (d.cvdTrend === 'DOWN' ? '↓' : '→');
+                if (valEl) valEl.textContent = `${d.delta >= 0 ? '+' : ''}${fmtQtyShort(d.delta)}`;
+                if (subEl) subEl.textContent = `CVD ${arrow} · ${d.obi.toFixed(1)}x`;
+
+                if (d.bias === 'BULL') {
+                    el.className = 'p-1 rounded bg-emerald-950/50 border border-emerald-500/40 text-emerald-300';
+                } else if (d.bias === 'BEAR') {
+                    el.className = 'p-1 rounded bg-rose-950/50 border border-rose-500/40 text-rose-300';
+                } else {
+                    el.className = 'p-1 rounded bg-slate-950 border border-slate-800 text-slate-400';
+                }
+            });
+        }
+
+        function renderUi() {
+            const b = ensureMinBucket(getIstMinuteStr());
+            const diffEl = document.getElementById('p1-book-diff');
+            const execEl = document.getElementById('p1-book-exec');
+            const relCnt = document.getElementById('p1-reload-count');
+            const relLast = document.getElementById('p1-reload-last');
+            const swpCnt = document.getElementById('p1-sweep-count');
+            const swpLast = document.getElementById('p1-sweep-last');
+            const iceMax = document.getElementById('p1-iceberg-max');
+            const iceLvl = document.getElementById('p1-iceberg-lvl');
+
+            if (diffEl) diffEl.textContent = `+${fmtQtyShort(b.addedQty)} / -${fmtQtyShort(b.pulledQty)}`;
+            if (execEl) execEl.textContent = `Exec ${fmtQtyShort(b.executedQty)}`;
+            if (relCnt) relCnt.textContent = String(b.reloadCount);
+            if (relLast) relLast.textContent = b.lastReloadText;
+            if (swpCnt) swpCnt.textContent = String(b.sweepCount);
+            if (swpLast) swpLast.textContent = b.lastSweepText;
+            if (iceMax) {
+                iceMax.textContent = `${b.icebergMaxScore}%`;
+                iceMax.className = b.icebergMaxScore >= 60
+                    ? 'text-[11px] font-black text-cyan-300 block'
+                    : 'text-[11px] font-black text-indigo-300 block';
+            }
+            if (iceLvl) iceLvl.textContent = b.icebergMaxPrice ? `@ ${Number(b.icebergMaxPrice).toFixed(0)}` : '--';
+        }
+
+        // Initial load + 15s MTF refresh
+        setTimeout(refreshHistorical1mForMtf, 2500);
+        setInterval(() => {
+            renderMtfUi();
+        }, 5000);
+        setInterval(refreshHistorical1mForMtf, 60000);
+
+        return {
+            onDepthUpdate,
+            onTrade,
+            getIcebergScore(side, price) {
+                const entry = bookState.get(`${side}_${Number(price).toFixed(2)}`);
+                return entry ? (entry.icebergScore || 0) : 0;
+            },
+            getMinuteSummary(minKey) {
+                const b = ensureMinBucket(minKey);
+                return {
+                    addedQty: b.addedQty,
+                    pulledQty: b.pulledQty,
+                    executedQty: b.executedQty,
+                    reloadCount: b.reloadCount,
+                    sweepCount: b.sweepCount,
+                    icebergMaxScore: b.icebergMaxScore,
+                    icebergMaxPrice: b.icebergMaxPrice,
+                    topReloadedLevels: Object.values(b.reloadedLevels).slice(0, 5),
+                    topIcebergs: Object.values(b.topIcebergs).sort((a, c) => c.score - a.score).slice(0, 5),
+                };
+            },
+            getMtfConfluence() {
+                return lastMtfConfluence || buildMtfConfluence();
+            },
+            getHistorical1mRows() {
+                return historical1mRows;
+            },
+        };
+    })();
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PHASE-2 INTELLIGENCE ENGINE (Dynamic S/R Lifecycle, A/D Phase,
+    // 3-Axis Market Regime, Reversal Probability 0-100%, Market State Machine)
+    // ════════════════════════════════════════════════════════════════════════
+    window.phase2IntelEngine = (() => {
+        const dynamicZones = new Map(); // key: priceZone (rounded to 5pt) -> zone obj
+        let latestIntel = {
+            market_state: 'CONSOLIDATION',
+            regime_label: 'RANGE | NORMAL_VOL | NORMAL_BOOK',
+            ad_phase: 'NEUTRAL',
+            bull_rev_prob: 0,
+            bear_rev_prob: 0,
+            top_support: null,
+            top_resistance: null,
+        };
+        const ZONE_STEP = 5;
+
+        function bucketZone(price) {
+            return Math.round(Number(price || 0) / ZONE_STEP) * ZONE_STEP;
+        }
+
+        function updateDynamicZonesFromDepth() {
+            const dd = state.depthData || {};
+            const ltp = Number(dd.ltp || getCurrentLtpNum() || 0);
+            if (ltp <= 0) return;
+
+            const now = Date.now();
+            const p1Sum = window.phase1MicroEngine?.getMinuteSummary(getIstMinuteStr()) || {};
+            const bids = Array.isArray(dd.bids) ? dd.bids : [];
+            const asks = Array.isArray(dd.asks) ? dd.asks : [];
+
+            const processLevels = (levels, side) => {
+                const zoneTotals = {};
+                levels.forEach(lv => {
+                    if (!lv || !lv.price) return;
+                    const z = bucketZone(lv.price);
+                    zoneTotals[z] = (zoneTotals[z] || 0) + parseInt(lv.qty || 0, 10);
+                });
+                Object.entries(zoneTotals).forEach(([zStr, qty]) => {
+                    if (qty < 1500) return;
+                    const pz = Number(zStr);
+                    const key = `${pz.toFixed(2)}`;
+                    let zone = dynamicZones.get(key);
+                    if (!zone) {
+                        zone = {
+                            price_zone: pz,
+                            side,
+                            status: 'ACTIVE',
+                            score: 20,
+                            touches: 0,
+                            absorptions: 0,
+                            reloads: 0,
+                            spoof_pulls: 0,
+                            peak_resting_qty: qty,
+                            last_touch_ms: 0,
+                            last_event_ms: now,
+                        };
+                        dynamicZones.set(key, zone);
+                    }
+                    zone.last_event_ms = now;
+                    if (qty > zone.peak_resting_qty) zone.peak_resting_qty = qty;
+
+                    // Touch detection when LTP enters within 2.5 pts of zone
+                    if (Math.abs(ltp - pz) <= 2.5 && (now - zone.last_touch_ms) > 15000) {
+                        zone.touches += 1;
+                        zone.last_touch_ms = now;
+                        if ((dd.absorptionPct || 0) >= 60) zone.absorptions += 1;
+                    }
+                });
+            };
+
+            processLevels(bids, 'SUPPORT');
+            processLevels(asks, 'RESISTANCE');
+
+            // Apply Phase-1 reload counts to matching zones
+            (p1Sum.topReloadedLevels || []).forEach(rl => {
+                const pz = bucketZone(rl.price);
+                const key = `${pz.toFixed(2)}`;
+                const zone = dynamicZones.get(key);
+                if (zone && rl.count > zone.reloads) zone.reloads = rl.count;
+            });
+
+            // Role-flip / break / decay lifecycle & composite score (0-100)
+            for (const [k, z] of dynamicZones.entries()) {
+                const ageMin = (now - z.last_event_ms) / 60000;
+                if (ageMin > 45) {
+                    z.status = 'EXPIRED';
+                } else if (z.side === 'SUPPORT' && ltp < z.price_zone - 6 && z.touches >= 1) {
+                    z.side = 'RESISTANCE';
+                    z.status = 'FLIPPED';
+                } else if (z.side === 'RESISTANCE' && ltp > z.price_zone + 6 && z.touches >= 1) {
+                    z.side = 'SUPPORT';
+                    z.status = 'FLIPPED';
+                } else if (ageMin > 12 && z.status === 'ACTIVE') {
+                    z.status = 'ACTIVE';
+                }
+
+                const sizePts = Math.min(30, Math.round((z.peak_resting_qty / 5000) * 18));
+                const touchPts = Math.min(25, z.touches * 5);
+                const reloadPts = Math.min(20, z.reloads * 6);
+                const absPts = Math.min(20, z.absorptions * 7);
+                const flipBonus = z.status === 'FLIPPED' ? 10 : 0;
+                const penalty = Math.min(25, z.spoof_pulls * 5) + Math.min(20, Math.floor(ageMin / 3));
+                z.score = Math.max(5, Math.min(100, sizePts + touchPts + reloadPts + absPts + flipBonus - penalty));
+
+                if (z.status === 'EXPIRED' && dynamicZones.size > 40) {
+                    dynamicZones.delete(k);
+                }
+            }
+        }
+
+        function getMergedRecentRows() {
+            const hist = window.phase1MicroEngine?.getHistorical1mRows() || [];
+            const rows = [...hist];
+            const curMin = getIstMinuteStr();
+            const ltp = Number(state.depthData?.ltp || getCurrentLtpNum() || 0);
+            const liveRow = {
+                minute_time: curMin,
+                open_price: dom1mState.open ?? ltp,
+                high_price: dom1mState.high ?? ltp,
+                low_price: dom1mState.low ?? ltp,
+                close_price: dom1mState.close ?? ltp,
+                min_buy_qty: dom1mState.buyQty || 0,
+                min_sell_qty: dom1mState.sellQty || 0,
+                cvd: parseInt(state.cvd?.current ?? 0, 10),
+                total_bid_depth: (state.depthData?.bids || []).reduce((s, lv) => s + parseInt(lv?.qty || 0, 10), 0),
+                total_ask_depth: (state.depthData?.asks || []).reduce((s, lv) => s + parseInt(lv?.qty || 0, 10), 0),
+            };
+            const idx = rows.findIndex(r => r.minute_time === curMin);
+            if (idx >= 0) rows[idx] = { ...rows[idx], ...liveRow };
+            else if (ltp > 0) rows.push(liveRow);
+            return rows;
+        }
+
+        function computePhase2() {
+            updateDynamicZonesFromDepth();
+            const rows = getMergedRecentRows();
+            const recent15 = rows.slice(-15);
+            const recent5 = rows.slice(-5);
+            const ltp = Number(state.depthData?.ltp || getCurrentLtpNum() || 0);
+            const p1Sum = window.phase1MicroEngine?.getMinuteSummary(getIstMinuteStr()) || {};
+            const mtf = window.phase1MicroEngine?.getMtfConfluence() || null;
+
+            // Active dynamic S/R zones
+            const zonesArr = Array.from(dynamicZones.values()).filter(z => z.status !== 'EXPIRED');
+            const supZones = zonesArr
+                .filter(z => z.side === 'SUPPORT' && (ltp <= 0 || z.price_zone <= ltp + 3))
+                .sort((a, b) => b.score - a.score);
+            const resZones = zonesArr
+                .filter(z => z.side === 'RESISTANCE' && (ltp <= 0 || z.price_zone >= ltp - 3))
+                .sort((a, b) => b.score - a.score);
+            const topSup = supZones[0] || null;
+            const topRes = resZones[0] || null;
+
+            // 1) Compute rolling range, ATR, price change, CVD change, depth median
+            let priceDelta15 = 0, cvdDelta15 = 0, range15 = 0, avgAtr = 0;
+            let avgDepth = 0;
+            if (recent15.length >= 2) {
+                const firstC = Number(recent15[0].open_price || recent15[0].close_price || ltp);
+                const lastC = Number(recent15[recent15.length - 1].close_price || ltp);
+                priceDelta15 = lastC - firstC;
+                cvdDelta15 = Number(recent15[recent15.length - 1].cvd || 0) - Number(recent15[0].cvd || 0);
+
+                const highs = recent15.map(r => Number(r.high_price || r.close_price || 0)).filter(v => v > 0);
+                const lows = recent15.map(r => Number(r.low_price || r.close_price || 0)).filter(v => v > 0);
+                if (highs.length && lows.length) {
+                    range15 = Math.max(...highs) - Math.min(...lows);
+                }
+                const ranges = recent15.map(r => Math.max(0, Number(r.high_price || 0) - Number(r.low_price || 0)));
+                avgAtr = ranges.reduce((a, b) => a + b, 0) / Math.max(1, ranges.length);
+                const depths = recent15.map(r => Number(r.total_bid_depth || 0) + Number(r.total_ask_depth || 0)).filter(v => v > 0);
+                if (depths.length) avgDepth = depths.reduce((a, b) => a + b, 0) / depths.length;
+            }
+
+            // 2) 3-Axis Market Regime Classifier
+            let trendAxis = 'RANGE';
+            if (priceDelta15 >= 12 && cvdDelta15 > 0) trendAxis = 'TREND_UP';
+            else if (priceDelta15 <= -12 && cvdDelta15 < 0) trendAxis = 'TREND_DOWN';
+
+            let volAxis = 'NORMAL_VOL';
+            if (avgAtr > 0 && avgAtr <= 4.0) volAxis = 'LOW_VOL';
+            else if (avgAtr >= 12.0) volAxis = 'HIGH_VOL';
+
+            const curDepth = (state.depthData?.bids || []).reduce((s, lv) => s + parseInt(lv?.qty || 0, 10), 0)
+                           + (state.depthData?.asks || []).reduce((s, lv) => s + parseInt(lv?.qty || 0, 10), 0);
+            let bookAxis = 'NORMAL_BOOK';
+            if (avgDepth > 0 && curDepth >= avgDepth * 1.25) bookAxis = 'THICK_BOOK';
+            else if (avgDepth > 0 && curDepth <= avgDepth * 0.75) bookAxis = 'THIN_BOOK';
+
+            const regimeLabel = `${trendAxis} | ${volAxis} | ${bookAxis}`;
+
+            // 3) Accumulation / Distribution Phase Detector
+            let adPhase = 'NEUTRAL';
+            const absPct = Number(state.depthData?.absorptionPct || 0);
+            const tightRange = range15 > 0 && range15 <= 22;
+            if (recent15.length >= 3) {
+                if (tightRange && priceDelta15 <= 4 && cvdDelta15 > 1000) adPhase = 'ACCUMULATION';
+                else if (tightRange && priceDelta15 >= -4 && cvdDelta15 < -1000) adPhase = 'DISTRIBUTION';
+                else if (priceDelta15 >= 12 && cvdDelta15 > 500) adPhase = 'MARKUP';
+                else if (priceDelta15 <= -12 && cvdDelta15 < -500) adPhase = 'MARKDOWN';
+                else if (priceDelta15 < -5 && cvdDelta15 > 1500 && absPct >= 50) adPhase = 'ACCUMULATION';
+                else if (priceDelta15 > 5 && cvdDelta15 < -1500 && absPct >= 50) adPhase = 'DISTRIBUTION';
+            }
+
+            // 4) Reversal Probability Engine (0–100%)
+            let bullRev = 0;
+            let bearRev = 0;
+            const nearSup = topSup && ltp > 0 && Math.abs(ltp - topSup.price_zone) <= 6;
+            const nearRes = topRes && ltp > 0 && Math.abs(ltp - topRes.price_zone) <= 6;
+
+            // Absorption at S/R extreme (0-25)
+            if (nearSup && absPct >= 50) bullRev += 25;
+            else if (nearSup) bullRev += 12;
+            if (nearRes && absPct >= 50) bearRev += 25;
+            else if (nearRes) bearRev += 12;
+
+            // CVD / price divergence (0-20)
+            const divFlag = state.cvd?.divergence || 'NONE';
+            if (divFlag === 'BULLISH' || (priceDelta15 <= -6 && cvdDelta15 > 1000)) bullRev += 20;
+            if (divFlag === 'BEARISH' || (priceDelta15 >= 6 && cvdDelta15 < -1000)) bearRev += 20;
+
+            // Exhaustion (shrinking recent volume near extreme) (0-20)
+            if (recent5.length >= 2) {
+                const prev = recent5[recent5.length - 2];
+                const last = recent5[recent5.length - 1];
+                const prevSell = Number(prev.min_sell_qty || 0);
+                const lastSell = Number(last.min_sell_qty || 0);
+                const prevBuy = Number(prev.min_buy_qty || 0);
+                const lastBuy = Number(last.min_buy_qty || 0);
+                if (prevSell > 2000 && lastSell < prevSell * 0.65 && priceDelta15 <= 0) bullRev += 18;
+                if (prevBuy > 2000 && lastBuy < prevBuy * 0.65 && priceDelta15 >= 0) bearRev += 18;
+            }
+
+            // Opposing trap / whale sunk (0-20)
+            const whaleTxt = document.getElementById('flow-whale-details')?.textContent || '';
+            if (whaleTxt.includes('BEAR TRAP')) bullRev += 20;
+            if (whaleTxt.includes('BULL TRAP')) bearRev += 20;
+
+            // Opposing iceberg / reload score (0-15)
+            const iceScore = Number(p1Sum.icebergMaxScore || 0);
+            if (iceScore >= 60) {
+                if (nearSup || adPhase === 'ACCUMULATION') bullRev += 15;
+                if (nearRes || adPhase === 'DISTRIBUTION') bearRev += 15;
+            } else if ((p1Sum.reloadCount || 0) >= 2) {
+                if (nearSup) bullRev += 10;
+                if (nearRes) bearRev += 10;
+            }
+
+            bullRev = Math.min(100, Math.round(bullRev));
+            bearRev = Math.min(100, Math.round(bearRev));
+
+            // 5) Unified Market State Machine (incl. Reversal Candidates)
+            let marketState = 'CONSOLIDATION';
+            if (bullRev >= 65 && bullRev >= bearRev + 10) marketState = 'REVERSAL_CANDIDATE_UP';
+            else if (bearRev >= 65 && bearRev >= bullRev + 10) marketState = 'REVERSAL_CANDIDATE_DOWN';
+            else if (volAxis === 'LOW_VOL' && range15 > 0 && range15 <= 12) marketState = 'VOL_COMPRESSION';
+            else if (trendAxis === 'TREND_UP' || (mtf?.bull_count >= 3 && priceDelta15 > 5)) marketState = 'EXPANSION_UP';
+            else if (trendAxis === 'TREND_DOWN' || (mtf?.bear_count >= 3 && priceDelta15 < -5)) marketState = 'EXPANSION_DOWN';
+
+            latestIntel = {
+                market_state: marketState,
+                regime_label: regimeLabel,
+                ad_phase: adPhase,
+                bull_rev_prob: bullRev,
+                bear_rev_prob: bearRev,
+                top_support: topSup ? { price: topSup.price_zone, score: topSup.score, status: topSup.status, touches: topSup.touches, reloads: topSup.reloads } : null,
+                top_resistance: topRes ? { price: topRes.price_zone, score: topRes.score, status: topRes.status, touches: topRes.touches, reloads: topRes.reloads } : null,
+                price_delta_15m: Number(priceDelta15.toFixed(2)),
+                cvd_delta_15m: Math.round(cvdDelta15),
+                range_15m: Number(range15.toFixed(2)),
+                avg_atr_1m: Number(avgAtr.toFixed(2)),
+            };
+            return latestIntel;
+        }
+
+        function renderUi() {
+            const d = computePhase2();
+            const stEl = document.getElementById('p2-market-state');
+            const phEl = document.getElementById('p2-ad-phase');
+            const rgEl = document.getElementById('p2-regime-label');
+            const bPct = document.getElementById('p2-bull-rev-pct');
+            const bBar = document.getElementById('p2-bull-rev-bar');
+            const rPct = document.getElementById('p2-bear-rev-pct');
+            const rBar = document.getElementById('p2-bear-rev-bar');
+            const supEl = document.getElementById('p2-dyn-sup');
+            const resEl = document.getElementById('p2-dyn-res');
+
+            if (stEl) {
+                stEl.textContent = `STATE: ${d.market_state.replace('REVERSAL_CANDIDATE_', 'REV CAND ')}`;
+                if (d.market_state === 'EXPANSION_UP' || d.market_state === 'REVERSAL_CANDIDATE_UP') {
+                    stEl.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                } else if (d.market_state === 'EXPANSION_DOWN' || d.market_state === 'REVERSAL_CANDIDATE_DOWN') {
+                    stEl.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                } else if (d.market_state === 'VOL_COMPRESSION') {
+                    stEl.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-black bg-purple-500/20 text-purple-300 border border-purple-500/40';
+                } else {
+                    stEl.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-black bg-slate-950 text-slate-300 border border-slate-700';
+                }
+            }
+
+            if (phEl) {
+                phEl.textContent = `PHASE: ${d.ad_phase}`;
+                if (d.ad_phase === 'ACCUMULATION' || d.ad_phase === 'MARKUP') {
+                    phEl.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-black bg-cyan-500/15 text-cyan-300 border border-cyan-500/40';
+                } else if (d.ad_phase === 'DISTRIBUTION' || d.ad_phase === 'MARKDOWN') {
+                    phEl.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/40';
+                } else {
+                    phEl.className = 'px-1.5 py-0.5 rounded text-[8.5px] font-black bg-slate-950 text-slate-400 border border-slate-800';
+                }
+            }
+
+            if (rgEl) rgEl.textContent = d.regime_label;
+            if (bPct) bPct.textContent = `${d.bull_rev_prob}%`;
+            if (bBar) bBar.style.width = `${d.bull_rev_prob}%`;
+            if (rPct) rPct.textContent = `${d.bear_rev_prob}%`;
+            if (rBar) rBar.style.width = `${d.bear_rev_prob}%`;
+
+            if (supEl) {
+                supEl.textContent = d.top_support
+                    ? `₹${d.top_support.price.toFixed(0)} (${d.top_support.score}${d.top_support.status === 'FLIPPED' ? '↺' : ''})`
+                    : '--';
+            }
+            if (resEl) {
+                resEl.textContent = d.top_resistance
+                    ? `₹${d.top_resistance.price.toFixed(0)} (${d.top_resistance.score}${d.top_resistance.status === 'FLIPPED' ? '↺' : ''})`
+                    : '--';
+            }
+        }
+
+        async function loadDynamicLevelsFromDb() {
+            try {
+                const sym = state.symbol || 'NIFTY';
+                const dt = state.workingDate;
+                const res = await fetch(`/api/order-flow/dynamic-levels?symbol=${encodeURIComponent(sym)}&date=${encodeURIComponent(dt)}`);
+                const json = await res.json();
+                if (json && Array.isArray(json.levels)) {
+                    json.levels.forEach(lv => {
+                        const pz = Number(lv.price_zone || 0);
+                        if (pz <= 0) return;
+                        dynamicZones.set(pz.toFixed(2), {
+                            price_zone: pz,
+                            side: lv.side || 'SUPPORT',
+                            status: lv.status || 'ACTIVE',
+                            score: parseInt(lv.score || 0, 10),
+                            touches: parseInt(lv.touches || 0, 10),
+                            absorptions: parseInt(lv.absorptions || 0, 10),
+                            reloads: parseInt(lv.reloads || 0, 10),
+                            spoof_pulls: parseInt(lv.spoof_pulls || 0, 10),
+                            peak_resting_qty: parseInt(lv.peak_resting_qty || 0, 10),
+                            last_touch_ms: 0,
+                            last_event_ms: Date.now(),
+                        });
+                    });
+                }
+            } catch (_) {}
+            renderUi();
+        }
+
+        async function syncDynamicLevelsToDb() {
+            if (state.isHistorical || dynamicZones.size === 0) return;
+            const topLevels = Array.from(dynamicZones.values())
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 16)
+                .map(z => ({
+                    price_zone: z.price_zone,
+                    side: z.side,
+                    status: z.status,
+                    score: z.score,
+                    touches: z.touches,
+                    absorptions: z.absorptions,
+                    reloads: z.reloads,
+                    spoof_pulls: z.spoof_pulls,
+                    peak_resting_qty: z.peak_resting_qty,
+                }));
+            try {
+                await fetch('/api/order-flow/dynamic-levels', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    },
+                    body: JSON.stringify({
+                        symbol: state.symbol || 'NIFTY',
+                        trade_date: state.workingDate,
+                        levels: topLevels,
+                    }),
+                });
+            } catch (_) {}
+        }
+
+        setTimeout(loadDynamicLevelsFromDb, 3000);
+        setInterval(renderUi, 4000);
+        setInterval(syncDynamicLevelsToDb, 30000);
+
+        return {
+            getLatestIntel() {
+                return computePhase2();
+            },
+        };
+    })();
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PHASE-3/4: TIME × PRICE LIQUIDITY HEATMAP & REPLAY PLAYBACK ENGINE
+    // ════════════════════════════════════════════════════════════════════════
+    window.phase3HeatmapReplayEngine = (() => {
+        const frames = [];            // { ts, label, ltp, bids, asks }
+        const MAX_LIVE_FRAMES = 90;
+        let lastPushMs = 0;
+
+        // Replay state
+        let replayRows = [];
+        let replayIdx = 0;
+        let replayPlaying = false;
+        let replaySpeed = 1;
+        let replayTimer = null;
+        let isReplaying = false;
+        let origIsHistorical = false;
+
+        function pushLiveFrame(bids, asks, ltp) {
+            if (isReplaying) return;
+            const now = Date.now();
+            if ((now - lastPushMs) < 2000) return; // throttle to 1 frame / 2s
+            const p = Number(ltp || 0);
+            if (p <= 0 || (!bids?.length && !asks?.length)) return;
+            lastPushMs = now;
+
+            frames.push({
+                ts: now,
+                label: getIstMinuteStr(),
+                ltp: p,
+                bids: (bids || []).slice(0, 30).map(lv => ({ price: Number(lv.price), qty: parseInt(lv.qty || 0, 10) })),
+                asks: (asks || []).slice(0, 30).map(lv => ({ price: Number(lv.price), qty: parseInt(lv.qty || 0, 10) })),
+            });
+            while (frames.length > MAX_LIVE_FRAMES) frames.shift();
+            drawHeatmap();
+        }
+
+        function seedFromHistorical1m(rows) {
+            if (!Array.isArray(rows) || !rows.length || isReplaying) return;
+            const valid = rows.filter(r => {
+                const mt = String(r.minute_time || '').slice(0, 5);
+                return mt >= '09:15' && mt <= '15:45'
+                    && Number(r.ltp || 0) > 0
+                    && ((Array.isArray(r.bids_30_json) && r.bids_30_json.length > 0) || (Array.isArray(r.asks_30_json) && r.asks_30_json.length > 0));
+            });
+            if (!valid.length) return;
+            frames.length = 0;
+            valid.slice(-MAX_LIVE_FRAMES).forEach(r => {
+                frames.push({
+                    ts: 0,
+                    label: String(r.minute_time || '').slice(0, 5),
+                    ltp: Number(r.ltp || 0),
+                    bids: Array.isArray(r.bids_30_json) ? r.bids_30_json : [],
+                    asks: Array.isArray(r.asks_30_json) ? r.asks_30_json : [],
+                });
+            });
+            drawHeatmap();
+        }
+
+        let zoomMinutes = 30;     // 15, 30, 60, or 0 (Full day)
+        let wallsOnly = true;     // Dim tiny noise levels so real resting walls stand out
+        let hoverIdx = -1;
+        let lastDrawnSlice = [];
+
+        function getVisibleSlice(allSrc, cursorIdx) {
+            if (!allSrc.length) return { slice: [], offset: 0 };
+            if (zoomMinutes <= 0 || allSrc.length <= zoomMinutes) {
+                return { slice: allSrc, offset: 0 };
+            }
+            if (isReplaying && cursorIdx >= 0) {
+                // Keep replay cursor ~70% across window so trader sees context + upcoming levels
+                const back = Math.round(zoomMinutes * 0.70);
+                let start = Math.max(0, cursorIdx - back);
+                let end = start + zoomMinutes;
+                if (end > allSrc.length) {
+                    end = allSrc.length;
+                    start = Math.max(0, end - zoomMinutes);
+                }
+                return { slice: allSrc.slice(start, end), offset: start };
+            }
+            const start = Math.max(0, allSrc.length - zoomMinutes);
+            return { slice: allSrc.slice(start), offset: start };
+        }
+
+        function drawHeatmap(highlightIdx = -1) {
+            const canvas = document.getElementById('p3-liquidity-heatmap-canvas');
+            const emptyEl = document.getElementById('p3-heatmap-empty');
+            const metaEl = document.getElementById('p3-heatmap-meta');
+            if (!canvas) return;
+
+            const allSrc = isReplaying ? replayRows.map(r => ({
+                label: String(r.minute_time || '').slice(0, 5),
+                ltp: Number(r.ltp || 0),
+                bids: Array.isArray(r.bids_30_json) ? r.bids_30_json : [],
+                asks: Array.isArray(r.asks_30_json) ? r.asks_30_json : [],
+            })) : frames;
+
+            const activeIdx = highlightIdx >= 0 ? highlightIdx : (isReplaying ? replayIdx : -1);
+            const { slice: src, offset } = getVisibleSlice(allSrc, activeIdx);
+            lastDrawnSlice = src;
+
+            if (metaEl) {
+                const zoomLbl = zoomMinutes > 0 ? `${zoomMinutes}m` : 'Full';
+                metaEl.textContent = isReplaying
+                    ? `REPLAY ${replayIdx + 1}/${allSrc.length} · ${zoomLbl}`
+                    : `${src.length} frames · ${zoomLbl}`;
+            }
+
+            if (!src.length) {
+                if (emptyEl) emptyEl.classList.remove('hidden');
+                return;
+            }
+            if (emptyEl) emptyEl.classList.add('hidden');
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(120, Math.floor(rect.width));
+            const h = Math.max(80, Math.floor(rect.height));
+            if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+            }
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+
+            const padL = 44;
+            const padR = 8;
+            const padT = 8;
+            const padB = 16;
+            const plotW = Math.max(40, w - padL - padR);
+            const plotH = Math.max(30, h - padT - padB);
+
+            // Compute robust price range & max qty (ignore outlier quotes > ±80 pts from each frame's LTP)
+            let minP = Infinity, maxP = -Infinity, maxQ = 100;
+            const OUTLIER_BAND = zoomMinutes > 0 ? 45 : 100;
+            const allQtys = [];
+            src.forEach(f => {
+                const fltp = f.ltp > 0 ? f.ltp : 0;
+                if (fltp > 0) {
+                    if (fltp < minP) minP = fltp;
+                    if (fltp > maxP) maxP = fltp;
+                }
+                (f.bids || []).forEach(lv => {
+                    const p = Number(lv.price || 0);
+                    const q = parseInt(lv.qty || 0, 10);
+                    if (p <= 0 || q <= 0 || (fltp > 0 && Math.abs(p - fltp) > OUTLIER_BAND)) return;
+                    if (p < minP) minP = p;
+                    if (p > maxP) maxP = p;
+                    if (q > maxQ) maxQ = q;
+                    allQtys.push(q);
+                });
+                (f.asks || []).forEach(lv => {
+                    const p = Number(lv.price || 0);
+                    const q = parseInt(lv.qty || 0, 10);
+                    if (p <= 0 || q <= 0 || (fltp > 0 && Math.abs(p - fltp) > OUTLIER_BAND)) return;
+                    if (p < minP) minP = p;
+                    if (p > maxP) maxP = p;
+                    if (q > maxQ) maxQ = q;
+                    allQtys.push(q);
+                });
+            });
+
+            if (!isFinite(minP) || !isFinite(maxP) || maxP <= minP) {
+                minP = (src[src.length - 1].ltp || 25000) - 10;
+                maxP = minP + 20;
+            }
+            const pad = Math.max(2, (maxP - minP) * 0.10);
+            minP -= pad;
+            maxP += pad;
+            const pSpan = maxP - minP;
+            const colW = plotW / Math.max(1, src.length);
+            const toY = (p) => padT + plotH - (((p - minP) / pSpan) * plotH);
+            const toX = (i) => padL + (i * colW);
+
+            // Threshold for Walls Only mode (~75th percentile of resting sizes in window)
+            let wallMinQ = 0;
+            if (wallsOnly && allQtys.length > 10) {
+                allQtys.sort((a, b) => a - b);
+                wallMinQ = allQtys[Math.floor(allQtys.length * 0.72)] || 0;
+            }
+
+            // Subtle horizontal price grid + left price ticks
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.font = 'bold 8.5px monospace';
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.9)';
+            ctx.textAlign = 'right';
+            const ticks = 4;
+            for (let t = 0; t <= ticks; t++) {
+                const frac = t / ticks;
+                const price = minP + (pSpan * frac);
+                const y = toY(price);
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(padL + plotW, y);
+                ctx.stroke();
+                ctx.fillText(price.toFixed(0), padL - 4, Math.min(h - padB, Math.max(padT + 6, y + 3)));
+            }
+
+            // Draw resting liquidity heatmap cells
+            const cellH = Math.max(2.5, Math.min(8, plotH / Math.max(12, pSpan / 1.5)));
+            src.forEach((f, idx) => {
+                const x = toX(idx);
+                const fltp = f.ltp > 0 ? f.ltp : 0;
+                const drawLevels = (arr, isBid) => {
+                    (arr || []).forEach(lv => {
+                        const p = Number(lv.price || 0);
+                        const q = parseInt(lv.qty || 0, 10);
+                        if (p <= 0 || q <= 0 || (fltp > 0 && Math.abs(p - fltp) > OUTLIER_BAND)) return;
+                        if (wallsOnly && q < wallMinQ) return;
+                        const norm = Math.min(1, q / Math.max(1, maxQ));
+                        const alpha = wallsOnly
+                            ? Math.min(0.96, 0.25 + Math.pow(norm, 0.5) * 0.72)
+                            : Math.min(0.90, 0.08 + Math.pow(norm, 0.55) * 0.80);
+                        const isHeavy = norm >= 0.65;
+                        if (isBid) {
+                            ctx.fillStyle = isHeavy
+                                ? `rgba(52, 211, 153, ${alpha.toFixed(2)})`
+                                : `rgba(16, 185, 129, ${alpha.toFixed(2)})`;
+                        } else {
+                            ctx.fillStyle = isHeavy
+                                ? `rgba(251, 113, 133, ${alpha.toFixed(2)})`
+                                : `rgba(244, 63, 94, ${alpha.toFixed(2)})`;
+                        }
+                        ctx.fillRect(x, toY(p) - cellH / 2, Math.max(1.8, colW + 0.35), cellH);
+                    });
+                };
+                drawLevels(f.bids, true);
+                drawLevels(f.asks, false);
+            });
+
+            // Horizontal dashed Dynamic Support & Resistance lines (from Phase-2)
+            const p2 = window.phase2IntelEngine?.getLatestIntel?.() || null;
+            const drawSrLine = (levelObj, color, lbl) => {
+                if (!levelObj || !levelObj.price) return;
+                const p = Number(levelObj.price);
+                if (p < minP || p > maxP) return;
+                const y = toY(p);
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.25;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(padL + plotW, y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.font = 'bold 8px monospace';
+                ctx.fillStyle = color;
+                ctx.textAlign = 'right';
+                ctx.fillText(`${lbl} ${p.toFixed(0)}`, padL + plotW - 3, Math.max(padT + 8, y - 3));
+                ctx.restore();
+            };
+            drawSrLine(p2?.top_support, '#34d399', 'SUP');
+            drawSrLine(p2?.top_resistance, '#fb7185', 'RES');
+
+            // Draw gold LTP line overlay
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            let started = false;
+            src.forEach((f, idx) => {
+                if (f.ltp <= 0) return;
+                const x = toX(idx) + (colW / 2);
+                const y = toY(f.ltp);
+                if (!started) { ctx.moveTo(x, y); started = true; }
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // Draw replay cursor line
+            if (isReplaying && activeIdx >= offset && activeIdx < offset + src.length) {
+                const cx = toX(activeIdx - offset) + (colW / 2);
+                ctx.strokeStyle = '#22d3ee';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(cx, padT);
+                ctx.lineTo(cx, padT + plotH);
+                ctx.stroke();
+            }
+
+            // Draw hover crosshair line
+            if (hoverIdx >= 0 && hoverIdx < src.length) {
+                const hx = toX(hoverIdx) + (colW / 2);
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([2, 2]);
+                ctx.beginPath();
+                ctx.moveTo(hx, padT);
+                ctx.lineTo(hx, padT + plotH);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Bottom time axis labels
+            ctx.font = 'bold 8px monospace';
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+            ctx.textAlign = 'center';
+            const timeSteps = Math.min(8, Math.max(2, Math.floor(plotW / 75)));
+            for (let s = 0; s <= timeSteps; s++) {
+                const idx = Math.min(src.length - 1, Math.round((s / timeSteps) * (src.length - 1)));
+                const lbl = src[idx]?.label || '';
+                if (!lbl) continue;
+                const x = toX(idx) + (colW / 2);
+                ctx.fillText(lbl, Math.min(w - 18, Math.max(padL + 14, x)), h - 4);
+            }
+        }
+
+        function bindHover() {
+            const canvas = document.getElementById('p3-liquidity-heatmap-canvas');
+            const tip = document.getElementById('p3-heatmap-tooltip');
+            if (!canvas || !tip || canvas.dataset.hoverBound) return;
+            canvas.dataset.hoverBound = '1';
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!lastDrawnSlice.length) { tip.classList.add('hidden'); return; }
+                const rect = canvas.getBoundingClientRect();
+                const padL = 44, padR = 8;
+                const plotW = Math.max(40, rect.width - padL - padR);
+                const relX = e.clientX - rect.left - padL;
+                if (relX < 0 || relX > plotW) {
+                    hoverIdx = -1;
+                    tip.classList.add('hidden');
+                    drawHeatmap();
+                    return;
+                }
+                const idx = Math.max(0, Math.min(lastDrawnSlice.length - 1, Math.floor((relX / plotW) * lastDrawnSlice.length)));
+                hoverIdx = idx;
+                const f = lastDrawnSlice[idx];
+                const topBid = [...(f.bids || [])].sort((a, b) => (b.qty || 0) - (a.qty || 0))[0];
+                const topAsk = [...(f.asks || [])].sort((a, b) => (b.qty || 0) - (a.qty || 0))[0];
+                const bTxt = topBid ? `B:${Number(topBid.price).toFixed(0)}×${Number(topBid.qty).toLocaleString()}` : 'B:--';
+                const aTxt = topAsk ? `A:${Number(topAsk.price).toFixed(0)}×${Number(topAsk.qty).toLocaleString()}` : 'A:--';
+                tip.innerHTML = `<span class="text-cyan-300 font-bold">${f.label}</span> · <span class="text-amber-300 font-bold">₹${Number(f.ltp || 0).toFixed(1)}</span> · <span class="text-emerald-300">${bTxt}</span> · <span class="text-rose-300">${aTxt}</span>`;
+                tip.classList.remove('hidden');
+                drawHeatmap();
+            });
+            canvas.addEventListener('mouseleave', () => {
+                hoverIdx = -1;
+                tip.classList.add('hidden');
+                drawHeatmap();
+            });
+        }
+
+        function setZoom(mins) {
+            zoomMinutes = parseInt(mins || '0', 10);
+            document.querySelectorAll('.p3-zoom-btn').forEach(btn => {
+                const active = parseInt(btn.dataset.zoom || '-1', 10) === zoomMinutes;
+                btn.className = active
+                    ? 'p3-zoom-btn px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-300 border border-amber-500/40 cursor-pointer'
+                    : 'p3-zoom-btn px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer';
+            });
+            drawHeatmap();
+        }
+
+        function toggleWallsOnly() {
+            wallsOnly = !wallsOnly;
+            const btn = document.getElementById('p3-walls-only-btn');
+            if (btn) {
+                btn.textContent = wallsOnly ? '🧱 Walls: ON' : '🧱 Walls: ALL';
+                btn.className = wallsOnly
+                    ? 'px-1.5 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-[8.5px] font-mono font-bold cursor-pointer'
+                    : 'px-1.5 py-0.5 rounded bg-slate-950 hover:bg-slate-800 text-slate-400 border border-slate-700 text-[8.5px] font-mono font-bold cursor-pointer';
+            }
+            drawHeatmap();
+        }
+
+        setTimeout(bindHover, 800);
+
+        function applyReplayFrame(idx) {
+            if (!replayRows.length) return;
+            replayIdx = Math.max(0, Math.min(replayRows.length - 1, idx));
+            const r = replayRows[replayIdx];
+            const bids = Array.isArray(r.bids_30_json) ? r.bids_30_json : [];
+            const asks = Array.isArray(r.asks_30_json) ? r.asks_30_json : [];
+            const ltp = Number(r.ltp || 0);
+            const atp = Number(r.atp || 0);
+            const vtt = parseInt(r.vtt || 0, 10);
+            const tbq = parseInt(r.tbq || 0, 10);
+            const tsq = parseInt(r.tsq || 0, 10);
+
+            if (typeof applyNewDepthState === 'function') {
+                applyNewDepthState(bids, asks, ltp, atp, vtt, tbq, tsq);
+            }
+            if (typeof renderDOM === 'function') {
+                renderDOM();
+            }
+
+            const clk = document.getElementById('p3-replay-clock');
+            if (clk) clk.textContent = `${String(r.minute_time || '--:--').slice(0, 5)} (${replayIdx + 1}/${replayRows.length})`;
+            const scrub = document.getElementById('p3-replay-scrubber');
+            if (scrub) scrub.value = String(replayIdx);
+            drawHeatmap(replayIdx);
+        }
+
+        async function loadReplayFrames() {
+            const sym = state.symbol || 'NIFTY';
+            const dt = state.workingDate;
+            try {
+                const res = await fetch(`/api/order-flow/dom-snapshots-1m?symbol=${encodeURIComponent(sym)}&date=${encodeURIComponent(dt)}`);
+                const json = await res.json();
+                const rows = Array.isArray(json?.snapshots)
+                    ? json.snapshots.filter(r => {
+                        const mt = String(r.minute_time || '').slice(0, 5);
+                        return mt >= '09:15' && mt <= '15:45' && Number(r.ltp || 0) > 0;
+                    })
+                    : [];
+                if (!rows.length) {
+                    const clk = document.getElementById('p3-replay-clock');
+                    if (clk) clk.textContent = 'No frames';
+                    return;
+                }
+                if (!isReplaying) origIsHistorical = !!state.isHistorical;
+                isReplaying = true;
+                state.isHistorical = true; // prevent replay from writing to live DB
+                replayRows = rows;
+                replayIdx = 0;
+
+                const scrub = document.getElementById('p3-replay-scrubber');
+                if (scrub) { scrub.max = String(Math.max(0, rows.length - 1)); scrub.value = '0'; }
+                const exitBtn = document.getElementById('p3-replay-exit-btn');
+                if (exitBtn) exitBtn.classList.remove('hidden');
+
+                applyReplayFrame(0);
+            } catch (_) {}
+        }
+
+        function stopTimer() {
+            if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+            replayPlaying = false;
+            const btn = document.getElementById('p3-replay-play-btn');
+            if (btn) btn.textContent = '▶ Play';
+        }
+
+        function startTimer() {
+            stopTimer();
+            if (!replayRows.length) return;
+            replayPlaying = true;
+            const btn = document.getElementById('p3-replay-play-btn');
+            if (btn) btn.textContent = '⏸ Pause';
+            const intervalMs = Math.max(120, Math.round(1000 / Math.max(1, replaySpeed)));
+            replayTimer = setInterval(() => {
+                if (replayIdx >= replayRows.length - 1) {
+                    stopTimer();
+                    return;
+                }
+                applyReplayFrame(replayIdx + 1);
+            }, intervalMs);
+        }
+
+        function togglePlay() {
+            if (!replayRows.length) {
+                loadReplayFrames().then(() => {
+                    if (replayRows.length) startTimer();
+                });
+                return;
+            }
+            if (replayPlaying) stopTimer();
+            else startTimer();
+        }
+
+        function step(delta) {
+            if (!replayRows.length) return;
+            stopTimer();
+            applyReplayFrame(replayIdx + delta);
+        }
+
+        function scrub(val) {
+            if (!replayRows.length) return;
+            stopTimer();
+            applyReplayFrame(parseInt(val || '0', 10));
+        }
+
+        function setSpeed(val) {
+            replaySpeed = Math.max(1, parseInt(val || '1', 10));
+            if (replayPlaying) startTimer();
+        }
+
+        function exitReplay() {
+            stopTimer();
+            isReplaying = false;
+            state.isHistorical = origIsHistorical;
+            replayRows = [];
+            const exitBtn = document.getElementById('p3-replay-exit-btn');
+            if (exitBtn) exitBtn.classList.add('hidden');
+            const clk = document.getElementById('p3-replay-clock');
+            if (clk) clk.textContent = '--:--';
+            drawHeatmap();
+        }
+
+        // Seed heatmap from Phase-1 loaded 1m snapshots once ready
+        setTimeout(() => {
+            const rows = window.phase1MicroEngine?.getHistorical1mRows?.() || [];
+            if (rows.length) seedFromHistorical1m(rows);
+        }, 4000);
+
+        return {
+            pushLiveFrame,
+            seedFromHistorical1m,
+            drawHeatmap,
+            loadReplayFrames,
+            togglePlay,
+            step,
+            scrub,
+            setSpeed,
+            exitReplay,
+            toggleReplayToolbar() {
+                const tb = document.getElementById('p3-replay-toolbar');
+                if (tb) tb.classList.toggle('hidden');
+            },
+            setZoom,
+            toggleWallsOnly,
+        };
+    })();
+
+    // ════════════════════════════════════════════════════════════════════════
+    // PREDICTIVE ALERT ENGINE (Adjustable Strictness, Sound, Toast, Browser Notify, DB Log)
+    // ════════════════════════════════════════════════════════════════════════
+    window.phaseAlertEngine = (() => {
+        const STORAGE_KEY = 'dom_predictive_alerts_v1';
+        const PRESETS = {
+            normal: { minRevProb: 60, minIcebergScore: 60, minSweepLevels: 3, minReloads: 2, minMtfAlign: 3, cooldownSec: 60 },
+            strict: { minRevProb: 72, minIcebergScore: 72, minSweepLevels: 4, minReloads: 4, minMtfAlign: 4, cooldownSec: 120 },
+            ultra:  { minRevProb: 82, minIcebergScore: 82, minSweepLevels: 5, minReloads: 6, minMtfAlign: 4, cooldownSec: 180 },
+        };
+        const DEFAULTS = {
+            enabled: true,
+            soundEnabled: true,
+            browserNotify: false,
+            cooldownSec: 90,
+            enableRevAlert: true,
+            minRevProb: 68,
+            enableIcebergAlert: true,
+            minIcebergScore: 70,
+            enableSweepAlert: true,
+            minSweepLevels: 3,
+            enableReloadAlert: true,
+            minReloads: 3,
+            enableMtfAlert: true,
+            minMtfAlign: 4,
+            enablePhaseAlert: true,
+        };
+
+        let cfg = { ...DEFAULTS };
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+            if (saved && typeof saved === 'object') cfg = { ...DEFAULTS, ...saved };
+        } catch (_) {}
+
+        const cooldownMap = new Map();
+        let lastAdPhase = 'NEUTRAL';
+        let lastMtfDir = 'MIXED';
+
+        function ensureToastContainer() {
+            let c = document.getElementById('p1-predictive-toast-container');
+            if (!c) {
+                c = document.createElement('div');
+                c.id = 'p1-predictive-toast-container';
+                c.className = 'fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm pointer-events-none';
+                document.body.appendChild(c);
+            }
+            return c;
+        }
+
+        function showToast(title, details, side = 'NEUTRAL', tag = 'SETUP') {
+            const c = ensureToastContainer();
+            const el = document.createElement('div');
+            const colorCls = side === 'BID' || side === 'BUY'
+                ? 'border-emerald-400/90 bg-emerald-950/95 text-emerald-100'
+                : (side === 'ASK' || side === 'SELL'
+                    ? 'border-rose-400/90 bg-rose-950/95 text-rose-100'
+                    : 'border-amber-400/90 bg-slate-900/95 text-amber-100');
+            el.className = `pointer-events-auto cursor-pointer rounded-xl border-2 px-3 py-2 shadow-2xl text-xs font-mono ${colorCls} transition-opacity duration-300`;
+            el.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="font-black text-[10px] uppercase tracking-wider">${title}</span><span class="px-1 py-0.2 rounded bg-black/30 text-[8.5px] font-bold">${tag}</span></div><div class="text-[10.5px] mt-0.5 opacity-95 font-sans">${details}</div>`;
+            el.onclick = () => el.remove();
+            c.appendChild(el);
+            while (c.children.length > 4) c.firstChild.remove();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 12000);
+        }
+
+        function canFire(key) {
+            const now = Date.now();
+            const cdMs = Math.max(15, parseInt(cfg.cooldownSec || 90, 10)) * 1000;
+            const prev = cooldownMap.get(key) || 0;
+            if ((now - prev) < cdMs) return false;
+            cooldownMap.set(key, now);
+            return true;
+        }
+
+        function fire(type, side, title, details, price = 0, qty = 0, force = false) {
+            if (!force && (!cfg.enabled || state.isHistorical)) return;
+            if (!force && !canFire(`${type}_${side}`)) return;
+
+            showToast(title, details, side, type);
+            const lastEl = document.getElementById('p1-alert-last-fired');
+            if (lastEl) lastEl.textContent = `Last: ${new Date().toLocaleTimeString('en-IN', { hour12: false })} · ${title}`;
+
+            if (cfg.soundEnabled && typeof triggerStackAlertAudio === 'function') {
+                const audioSide = (side === 'BUY' || side === 'BID') ? 'BID' : 'ASK';
+                try { triggerStackAlertAudio(audioSide); } catch (_) {}
+            }
+            if (cfg.browserNotify && 'Notification' in window && Notification.permission === 'granted') {
+                try { new Notification(title, { body: details }); } catch (_) {}
+            }
+            if (!force && typeof recordAlertEvent === 'function') {
+                try {
+                    recordAlertEvent({
+                        type: `PRED_${type}`,
+                        side,
+                        price: Number(price || state.depthData?.ltp || 0),
+                        quantity: parseInt(qty || 0, 10),
+                        title,
+                        details,
+                        guidance: 'Predictive Microstructure Alert',
+                    });
+                } catch (_) {}
+            }
+        }
+
+        function evaluateTick() {
+            if (!cfg.enabled || state.isHistorical) return;
+            const p1 = window.phase1MicroEngine?.getMinuteSummary?.(getIstMinuteStr()) || null;
+            const mtf = window.phase1MicroEngine?.getMtfConfluence?.() || null;
+            const p2 = window.phase2IntelEngine?.getLatestIntel?.() || null;
+            const ltp = Number(state.depthData?.ltp || getCurrentLtpNum() || 0);
+            if (ltp <= 0) return;
+
+            if (cfg.enableRevAlert && p2) {
+                if (p2.bull_rev_prob >= cfg.minRevProb && p2.bull_rev_prob >= p2.bear_rev_prob + 8) {
+                    fire('REV_UP', 'BUY', `▲ BULL REVERSAL COOKING (${p2.bull_rev_prob}%)`, `₹${ltp.toFixed(1)} · Phase: ${p2.ad_phase} · State: ${p2.market_state}`, ltp, p2.bull_rev_prob);
+                } else if (p2.bear_rev_prob >= cfg.minRevProb && p2.bear_rev_prob >= p2.bull_rev_prob + 8) {
+                    fire('REV_DN', 'SELL', `▼ BEAR REVERSAL COOKING (${p2.bear_rev_prob}%)`, `₹${ltp.toFixed(1)} · Phase: ${p2.ad_phase} · State: ${p2.market_state}`, ltp, p2.bear_rev_prob);
+                }
+            }
+
+            if (cfg.enableIcebergAlert && p1 && p1.icebergMaxScore >= cfg.minIcebergScore) {
+                fire('ICEBERG', 'NEUTRAL', `🧊 HIGH-PROB ICEBERG (${p1.icebergMaxScore}%)`, `Suspected hidden wall near ₹${Number(p1.icebergMaxPrice || ltp).toFixed(1)}`, p1.icebergMaxPrice || ltp, p1.icebergMaxScore);
+            }
+
+            if (cfg.enableReloadAlert && p1 && p1.reloadCount >= cfg.minReloads) {
+                fire('RELOAD', 'NEUTRAL', `🛡 REPEATED RELOADS (${p1.reloadCount} in 1m)`, `Active institutional defense near ₹${ltp.toFixed(1)}`, ltp, p1.reloadCount);
+            }
+
+            if (cfg.enableMtfAlert && mtf) {
+                if (mtf.bull_count >= cfg.minMtfAlign && lastMtfDir !== 'BULL') {
+                    lastMtfDir = 'BULL';
+                    fire('MTF_BULL', 'BUY', `🚀 MTF LOCK ${mtf.bull_count}/4 BULL`, `All timeframes aligned UP · ₹${ltp.toFixed(1)}`, ltp, mtf.bull_count);
+                } else if (mtf.bear_count >= cfg.minMtfAlign && lastMtfDir !== 'BEAR') {
+                    lastMtfDir = 'BEAR';
+                    fire('MTF_BEAR', 'SELL', `💥 MTF LOCK ${mtf.bear_count}/4 BEAR`, `All timeframes aligned DOWN · ₹${ltp.toFixed(1)}`, ltp, mtf.bear_count);
+                } else if (mtf.bull_count < cfg.minMtfAlign && mtf.bear_count < cfg.minMtfAlign) {
+                    lastMtfDir = 'MIXED';
+                }
+            }
+
+            if (cfg.enablePhaseAlert && p2 && p2.ad_phase && p2.ad_phase !== lastAdPhase) {
+                if (p2.ad_phase === 'ACCUMULATION') {
+                    fire('AD_ACCUM', 'BUY', `📦 ACCUMULATION PHASE`, `15m CVD rising on flat/soft price · ₹${ltp.toFixed(1)}`, ltp, 1);
+                } else if (p2.ad_phase === 'DISTRIBUTION') {
+                    fire('AD_DIST', 'SELL', `📤 DISTRIBUTION PHASE`, `15m CVD falling on flat/high price · ₹${ltp.toFixed(1)}`, ltp, 1);
+                }
+                lastAdPhase = p2.ad_phase;
+            }
+        }
+
+        function onSweep(sweepSide, levelsCleared, displacement, price, totalQty) {
+            if (!cfg.enabled || !cfg.enableSweepAlert || state.isHistorical) return;
+            if (levelsCleared >= cfg.minSweepLevels) {
+                fire('SWEEP', sweepSide, `⚡ ${sweepSide} SWEEP (${levelsCleared} Levels)`, `${displacement.toFixed(1)} pts cleared · ${totalQty.toLocaleString()} qty @ ₹${Number(price).toFixed(1)}`, price, totalQty);
+            }
+        }
+
+        function syncUi() {
+            const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+            const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+            setChk('pa-enabled', cfg.enabled);
+            setChk('pa-sound', cfg.soundEnabled);
+            setChk('pa-notify', cfg.browserNotify);
+            setNum('pa-cooldown', cfg.cooldownSec);
+            setChk('pa-rev-on', cfg.enableRevAlert);
+            setNum('pa-rev-min', cfg.minRevProb);
+            setChk('pa-ice-on', cfg.enableIcebergAlert);
+            setNum('pa-ice-min', cfg.minIcebergScore);
+            setChk('pa-swp-on', cfg.enableSweepAlert);
+            setNum('pa-swp-lvl', cfg.minSweepLevels);
+            setChk('pa-rel-on', cfg.enableReloadAlert);
+            setNum('pa-rel-min', cfg.minReloads);
+            setChk('pa-mtf-on', cfg.enableMtfAlert);
+            setNum('pa-mtf-min', cfg.minMtfAlign);
+            setChk('pa-ph-on', cfg.enablePhaseAlert);
+            const dot = document.getElementById('p1-alert-status-dot');
+            if (dot) dot.className = cfg.enabled ? 'text-emerald-400' : 'text-slate-500';
+        }
+
+        function saveFromUi() {
+            const getChk = (id, fb) => { const el = document.getElementById(id); return el ? el.checked : fb; };
+            const getNum = (id, fb) => { const el = document.getElementById(id); const v = parseInt(el?.value || '', 10); return isNaN(v) ? fb : v; };
+            cfg = {
+                ...cfg,
+                enabled: getChk('pa-enabled', true),
+                soundEnabled: getChk('pa-sound', true),
+                browserNotify: getChk('pa-notify', false),
+                cooldownSec: Math.max(15, Math.min(600, getNum('pa-cooldown', 90))),
+                enableRevAlert: getChk('pa-rev-on', true),
+                minRevProb: Math.max(40, Math.min(95, getNum('pa-rev-min', 68))),
+                enableIcebergAlert: getChk('pa-ice-on', true),
+                minIcebergScore: Math.max(40, Math.min(95, getNum('pa-ice-min', 70))),
+                enableSweepAlert: getChk('pa-swp-on', true),
+                minSweepLevels: Math.max(2, Math.min(10, getNum('pa-swp-lvl', 3))),
+                enableReloadAlert: getChk('pa-rel-on', true),
+                minReloads: Math.max(1, Math.min(15, getNum('pa-rel-min', 3))),
+                enableMtfAlert: getChk('pa-mtf-on', true),
+                minMtfAlign: Math.max(3, Math.min(4, getNum('pa-mtf-min', 4))),
+                enablePhaseAlert: getChk('pa-ph-on', true),
+            };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+            syncUi();
+        }
+
+        function applyPreset(name) {
+            const p = PRESETS[name];
+            if (!p) return;
+            cfg = { ...cfg, ...p };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+            syncUi();
+            showToast(`Preset Applied: ${name.toUpperCase()}`, `Rev ≥${cfg.minRevProb}% · Ice ≥${cfg.minIcebergScore}% · Sweep ≥${cfg.minSweepLevels}L · CD ${cfg.cooldownSec}s`, 'NEUTRAL', 'PRESET');
+        }
+
+        function onBrowserNotifyToggle(checked) {
+            if (checked && 'Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(() => saveFromUi()).catch(() => saveFromUi());
+                return;
+            }
+            saveFromUi();
+        }
+
+        function toggleDrawer() {
+            const d = document.getElementById('p1-alert-settings-drawer');
+            if (d) d.classList.toggle('hidden');
+            syncUi();
+        }
+
+        function testAlert() {
+            fire('TEST', 'BUY', '🔔 TEST PREDICTIVE ALERT', `Sound + toast active (Rev ≥${cfg.minRevProb}% · Ice ≥${cfg.minIcebergScore}% · Sweep ≥${cfg.minSweepLevels}L)`, state.depthData?.ltp || 0, 1, true);
+        }
+
+        setTimeout(syncUi, 500);
+        setInterval(evaluateTick, 5000);
+
+        return {
+            onSweep,
+            toggleDrawer,
+            saveFromUi,
+            applyPreset,
+            onBrowserNotifyToggle,
+            testAlert,
+            getConfig: () => ({ ...cfg }),
+        };
+    })();
+
     async function persist1mDomSnapshot() {
         if (state.isHistorical) return;
         const dd = state.depthData || {};
@@ -13887,6 +15964,15 @@
 
         const minuteTime = getIstMinuteStr();
         const indexLtp = parseFloat(document.getElementById('live-nifty-spot')?.textContent?.replace(/[^0-9.]/g, '') || '0') || null;
+        const p1Summary = (window.phase1MicroEngine && typeof window.phase1MicroEngine.getMinuteSummary === 'function')
+            ? window.phase1MicroEngine.getMinuteSummary(minuteTime)
+            : null;
+        const p1Mtf = (window.phase1MicroEngine && typeof window.phase1MicroEngine.getMtfConfluence === 'function')
+            ? window.phase1MicroEngine.getMtfConfluence()
+            : null;
+        const p2Intel = (window.phase2IntelEngine && typeof window.phase2IntelEngine.getLatestIntel === 'function')
+            ? window.phase2IntelEngine.getLatestIntel()
+            : null;
 
         const payload = {
             symbol: state.symbol || 'NIFTY',
@@ -13941,6 +16027,9 @@
             bid_stack_json: dd.bidStack || null,
             ask_stack_json: dd.askStack || null,
             iceberg_count: latestWallSignal?.icebergCount || 0,
+            iceberg_max_score: p1Summary?.icebergMaxScore || 0,
+            reload_events_count: p1Summary?.reloadCount || 0,
+            sweep_events_count: p1Summary?.sweepCount || 0,
             spoof_count: latestWallSignal?.spoofCount || 0,
             wall_setup_signal: latestWallSignal?.code || null,
             wall_setup_price: latestWallSignal?.price || null,
@@ -13951,7 +16040,15 @@
                 vpoc: dd.vpoc || null,
                 cvd_divergence: state.cvd?.divergence || 'NONE',
                 depth_mode: state.depthMode || 'full_d30',
+                phase1_summary: p1Summary,
+                phase2_summary: p2Intel,
             },
+            mtf_confluence_json: p1Mtf,
+            market_state: p2Intel?.market_state || null,
+            regime_label: p2Intel?.regime_label || null,
+            ad_phase: p2Intel?.ad_phase || null,
+            bull_rev_prob: p2Intel?.bull_rev_prob || 0,
+            bear_rev_prob: p2Intel?.bear_rev_prob || 0,
         };
 
         try {

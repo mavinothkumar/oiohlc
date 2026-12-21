@@ -162,6 +162,42 @@ class DomFeatureLabService
             'formula'     => 'tbq / tsq ≥ 1.25 (UP) or ≤ 0.80 (DOWN) across full exchange depth',
             'desc'        => 'Full market resting buy vs. sell interest beyond the top 30 visible levels.',
         ],
+        'iceberg_prob_60' => [
+            'name'        => 'Iceberg Probability ≥ 60% (Fade Aggressor)',
+            'short'       => 'Iceberg ≥60%',
+            'group'       => 'DOM_30',
+            'expectation' => 'REVERSE',
+            'data_source' => 'DOM_1M',
+            'formula'     => 'iceberg_max_score ≥ 60% → fade bar delta direction',
+            'desc'        => 'Tests whether high-probability iceberg reload zones reliably reject aggressive flow.',
+        ],
+        'rev_prob_65' => [
+            'name'        => 'Reversal Probability ≥ 65%',
+            'short'       => 'Rev Prob ≥65%',
+            'group'       => 'DOM_30',
+            'expectation' => 'REVERSE',
+            'data_source' => 'DOM_1M',
+            'formula'     => 'bull_rev_prob ≥ 65 (LONG) or bear_rev_prob ≥ 65 (SHORT)',
+            'desc'        => 'Calibrates the composite Phase-2 reversal probability gauge against +5m/+15m/+30m outcomes.',
+        ],
+        'ad_phase_div' => [
+            'name'        => 'Phase: Accumulation / Distribution',
+            'short'       => 'A/D Phase',
+            'group'       => 'DOM_30',
+            'expectation' => 'REVERSE',
+            'data_source' => 'DOM_1M',
+            'formula'     => 'ad_phase = ACCUMULATION (LONG) or DISTRIBUTION (SHORT)',
+            'desc'        => 'Evaluates forward moves following rolling 15m Wyckoff-style Accumulation/Distribution phase tags.',
+        ],
+        'market_state_rev_cand' => [
+            'name'        => 'Market State: Reversal Candidate',
+            'short'       => 'Rev Candidate',
+            'group'       => 'DOM_30',
+            'expectation' => 'REVERSE',
+            'data_source' => 'DOM_1M',
+            'formula'     => 'market_state = REVERSAL_CANDIDATE_UP (LONG) / DOWN (SHORT)',
+            'desc'        => 'Validates the unified Market State machine reversal candidate signals.',
+        ],
     ];
 
     /**
@@ -499,6 +535,14 @@ class DomFeatureLabService
                 if (isset($r->index_ltp) && (float) $r->index_ltp > 0) $b['index_ltp'] = (float) $r->index_ltp;
                 if (isset($r->tbq) && (int) $r->tbq > 0) $b['tbq'] = (int) $r->tbq;
                 if (isset($r->tsq) && (int) $r->tsq > 0) $b['tsq'] = (int) $r->tsq;
+                if (isset($r->iceberg_max_score)) $b['iceberg_max_score'] = max($b['iceberg_max_score'] ?? 0, (int) $r->iceberg_max_score);
+                if (isset($r->reload_events_count)) $b['reload_events_count'] += (int) $r->reload_events_count;
+                if (isset($r->sweep_events_count)) $b['sweep_events_count'] += (int) $r->sweep_events_count;
+                if (isset($r->bull_rev_prob)) $b['bull_rev_prob'] = max($b['bull_rev_prob'] ?? 0, (int) $r->bull_rev_prob);
+                if (isset($r->bear_rev_prob)) $b['bear_rev_prob'] = max($b['bear_rev_prob'] ?? 0, (int) $r->bear_rev_prob);
+                if (!empty($r->ad_phase)) $b['ad_phase'] = (string) $r->ad_phase;
+                if (!empty($r->market_state)) $b['market_state'] = (string) $r->market_state;
+                if (!empty($r->regime_label)) $b['regime_label'] = (string) $r->regime_label;
                 if ($b['dom_ltp'] === null && $p > 0) $b['dom_ltp'] = $p;
                 if ($p > 0) $b['dom_ltp'] = $p;
                 unset($b);
@@ -539,9 +583,17 @@ class DomFeatureLabService
             'obi_30'      => null,
             'book_slope'  => null,
             'atp'         => null,
-            'index_ltp'   => null,
-            'tbq'         => null,
-            'tsq'         => null,
+            'index_ltp'           => null,
+            'tbq'                 => null,
+            'tsq'                 => null,
+            'iceberg_max_score'   => null,
+            'reload_events_count' => 0,
+            'sweep_events_count'  => 0,
+            'bull_rev_prob'       => null,
+            'bear_rev_prob'       => null,
+            'ad_phase'            => null,
+            'market_state'        => null,
+            'regime_label'        => null,
         ];
     }
 
@@ -737,6 +789,38 @@ class DomFeatureLabService
                         $signalsNow['tbq_tsq_pressure'] = [1, sprintf('TBQ/TSQ %.2fx', $ratio)];
                     } elseif ($ratio <= 0.80) {
                         $signalsNow['tbq_tsq_pressure'] = [-1, sprintf('TBQ/TSQ %.2fx', $ratio)];
+                    }
+                }
+                if ($b['iceberg_max_score'] !== null) {
+                    $agg['iceberg_prob_60']['has_data_bars']++;
+                    if ($b['iceberg_max_score'] >= 60 && abs($dr) >= 0.10) {
+                        $signalsNow['iceberg_prob_60'] = [$dr > 0 ? -1 : 1, sprintf('Iceberg %d%% (fade)', $b['iceberg_max_score'])];
+                    }
+                }
+                if ($b['bull_rev_prob'] !== null || $b['bear_rev_prob'] !== null) {
+                    $agg['rev_prob_65']['has_data_bars']++;
+                    $br = (int) ($b['bull_rev_prob'] ?? 0);
+                    $sr = (int) ($b['bear_rev_prob'] ?? 0);
+                    if ($br >= 65 && $br >= $sr + 10) {
+                        $signalsNow['rev_prob_65'] = [1, sprintf('Bull Rev %d%% vs Bear %d%%', $br, $sr)];
+                    } elseif ($sr >= 65 && $sr >= $br + 10) {
+                        $signalsNow['rev_prob_65'] = [-1, sprintf('Bear Rev %d%% vs Bull %d%%', $sr, $br)];
+                    }
+                }
+                if (!empty($b['ad_phase'])) {
+                    $agg['ad_phase_div']['has_data_bars']++;
+                    if ($b['ad_phase'] === 'ACCUMULATION') {
+                        $signalsNow['ad_phase_div'] = [1, 'Phase: ACCUMULATION'];
+                    } elseif ($b['ad_phase'] === 'DISTRIBUTION') {
+                        $signalsNow['ad_phase_div'] = [-1, 'Phase: DISTRIBUTION'];
+                    }
+                }
+                if (!empty($b['market_state'])) {
+                    $agg['market_state_rev_cand']['has_data_bars']++;
+                    if ($b['market_state'] === 'REVERSAL_CANDIDATE_UP') {
+                        $signalsNow['market_state_rev_cand'] = [1, 'State: REV CAND UP'];
+                    } elseif ($b['market_state'] === 'REVERSAL_CANDIDATE_DOWN') {
+                        $signalsNow['market_state_rev_cand'] = [-1, 'State: REV CAND DOWN'];
                     }
                 }
 
