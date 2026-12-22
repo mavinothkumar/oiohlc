@@ -30866,12 +30866,22 @@
         try { localStorage.setItem(`v2_zc_sync_${dateStr}`, JSON.stringify(st)); } catch (e) {}
     }
 
+    function closeZeroClickAlertCard(btn) {
+        const card = btn ? btn.closest('[data-zc-alert-card="1"]') : null;
+        if (card) card.remove();
+        const stack = document.getElementById('zc-persistent-alerts');
+        if (stack && stack.querySelectorAll('[data-zc-alert-card="1"]').length === 0) {
+            stack.remove();
+        }
+    }
+    window.closeZeroClickAlertCard = closeZeroClickAlertCard;
+
     function showZeroClickAlertPopup({ ok, action, mode, instrument, statusCode, latencyMs, message, orderId, highProbMeta = null, setupTier = null, structScore = null, live30Score = null }) {
         let stack = document.getElementById('zc-persistent-alerts');
         if (!stack) {
             stack = document.createElement('div');
             stack.id = 'zc-persistent-alerts';
-            stack.className = 'fixed top-4 right-4 z-[9999999] flex flex-col gap-2.5 w-[400px] max-w-[calc(100vw-2rem)] pointer-events-none font-mono';
+            stack.className = 'fixed inset-0 z-[9999999] flex flex-col items-center justify-center gap-3 p-4 bg-black/55 backdrop-blur-[2px] overflow-y-auto font-mono';
             document.body.appendChild(stack);
         }
 
@@ -30881,79 +30891,98 @@
         const stKey = String(setupTier?.tier || '').toUpperCase();
 
         const card = document.createElement('div');
+        card.setAttribute('data-zc-alert-card', '1');
         const borderCls = !ok
-            ? 'border-rose-500/70 shadow-[0_10px_30px_rgba(244,63,94,0.28)]'
+            ? 'border-rose-500/80 shadow-[0_20px_60px_rgba(244,63,94,0.35)]'
             : (stKey === 'TIER_S'
-                ? 'border-emerald-400/90 shadow-[0_12px_35px_rgba(16,185,129,0.38)] ring-1 ring-emerald-400/45'
+                ? 'border-emerald-400/90 shadow-[0_20px_60px_rgba(16,185,129,0.40)] ring-1 ring-emerald-400/45'
                 : (stKey === 'TIER_A' || isElite
-                    ? 'border-cyan-400/90 shadow-[0_12px_35px_rgba(34,211,238,0.32)] ring-1 ring-cyan-400/40'
+                    ? 'border-cyan-400/90 shadow-[0_20px_60px_rgba(34,211,238,0.35)] ring-1 ring-cyan-400/40'
                     : (stKey === 'TIER_C'
-                        ? 'border-rose-500/80 shadow-[0_10px_30px_rgba(244,63,94,0.25)]'
+                        ? 'border-rose-500/85 shadow-[0_20px_60px_rgba(244,63,94,0.30)]'
                         : (isHigh72
-                            ? 'border-amber-400/90 shadow-[0_12px_35px_rgba(251,191,36,0.32)] ring-1 ring-amber-400/40'
-                            : 'border-emerald-500/70 shadow-[0_10px_30px_rgba(16,185,129,0.25)]'))));
+                            ? 'border-amber-400/90 shadow-[0_20px_60px_rgba(251,191,36,0.35)] ring-1 ring-amber-400/40'
+                            : 'border-emerald-500/75 shadow-[0_20px_60px_rgba(16,185,129,0.28)]'))));
         const badgeCls = ok ? 'bg-emerald-950 text-emerald-300 border-emerald-600' : 'bg-rose-950 text-rose-300 border-rose-600';
         const modeCls = mode === 'LIVE' ? 'bg-rose-950/90 text-rose-200 border-rose-500' : 'bg-cyan-950/90 text-cyan-200 border-cyan-600';
         const icon = !ok ? '❌' : (setupTier?.icon || (isElite ? '💎' : (isHigh72 ? '🥇' : '🥈')));
         const ts = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
 
-        const tierBannerHtml = setupTier ? (() => {
-            const tBox = stKey === 'TIER_S' ? 'border-emerald-500/70 bg-emerald-950/45'
-                : (stKey === 'TIER_A' ? 'border-cyan-500/70 bg-cyan-950/40'
-                    : (stKey === 'TIER_C' ? 'border-rose-500/70 bg-rose-950/40' : 'border-amber-500/60 bg-amber-950/35'));
-            const tTxt = stKey === 'TIER_S' ? 'text-emerald-300' : (stKey === 'TIER_A' ? 'text-cyan-300' : (stKey === 'TIER_C' ? 'text-rose-300' : 'text-amber-300'));
-            const confBadge = structScore != null ? `<span class="px-1.5 py-0.5 rounded bg-slate-950 text-white border border-slate-600 font-black">${structScore}%</span>` : '';
-            const l30Badge = live30Score != null ? `<span class="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-700/70 font-bold">30D: ${live30Score}%</span>` : '';
-            return `
-            <div class="rounded-lg border ${tBox} p-2 space-y-1.5">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-[11.5px] font-black ${tTxt}">${setupTier.badge}</span>
-                        ${confBadge}${l30Badge}
-                    </div>
-                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-black bg-slate-950 ${tTxt} border border-current/40">REC: ${setupTier.recLots}L • ${setupTier.wrHint || ''}</span>
-                </div>
-                ${setupTier.playbook ? `<div class="text-[10px] font-bold text-slate-100 leading-snug">${setupTier.playbook}</div>` : ''}
-                ${setupTier.reason ? `<div class="text-[9.5px] text-slate-300 leading-snug">Reason: ${setupTier.reason}</div>` : ''}
-            </div>`;
-        })() : '';
+        // Hero Section: BIG TIER S (84% below @ ~half size) | BIG CENTERED DIAMOND (3/3 below @ ~half size)
+        const tierLabel = setupTier?.label || (stKey ? stKey.replace('_', ' ') : '');
+        const tBox = stKey === 'TIER_S' ? 'border-emerald-500/75 bg-emerald-950/45'
+            : (stKey === 'TIER_A' ? 'border-cyan-500/75 bg-cyan-950/40'
+                : (stKey === 'TIER_C' ? 'border-rose-500/75 bg-rose-950/40' : 'border-amber-500/65 bg-amber-950/35'));
+        const tTxt = stKey === 'TIER_S' ? 'text-emerald-300' : (stKey === 'TIER_A' ? 'text-cyan-300' : (stKey === 'TIER_C' ? 'text-rose-300' : 'text-amber-300'));
 
-        const hpBannerHtml = (isHp || (highProbMeta && Array.isArray(highProbMeta.factors) && highProbMeta.factors.length > 0)) ? `
-            <div class="rounded-lg border ${isElite ? 'border-amber-500/60 bg-amber-950/35' : 'border-slate-700/80 bg-slate-900/50'} p-2 space-y-1.5">
-                ${highProbMeta.badge ? `<div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-black ${isElite ? 'text-amber-300' : (isHigh72 ? 'text-emerald-300' : 'text-slate-200')}">${highProbMeta.badge}</span>
-                    ${highProbMeta.winRateLabel && highProbMeta.winRateLabel !== 'STANDARD' ? `<span class="text-[9.5px] font-bold text-emerald-300">${highProbMeta.winRateLabel}</span>` : ''}
+        const gradeName = isElite ? 'DIAMOND' : (isHigh72 ? 'GOLD' : 'SILVER');
+        const gradeIcon = isElite ? '💎' : (isHigh72 ? '🥇' : '🥈');
+        const gradeRank = isElite ? '3/3' : (isHigh72 ? '2/3' : '1/3');
+        const gBox = isElite ? 'border-amber-400/75 bg-amber-950/40'
+            : (isHigh72 ? 'border-emerald-400/70 bg-emerald-950/35' : 'border-slate-600/80 bg-slate-900/55');
+        const gTxt = isElite ? 'text-amber-300' : (isHigh72 ? 'text-emerald-300' : 'text-slate-200');
+
+        const heroHtml = (setupTier || highProbMeta) ? `
+            <div class="grid ${setupTier && highProbMeta ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                ${setupTier ? `
+                <div class="rounded-xl border ${tBox} px-3 py-3 flex flex-col items-center justify-center text-center">
+                    <div class="text-[28px] leading-none font-black tracking-wide ${tTxt}">${tierLabel}</div>
+                    ${structScore != null ? `<div class="text-[14px] leading-tight font-black text-white mt-1.5">${structScore}%</div>` : ''}
+                    <div class="flex items-center justify-center gap-1.5 flex-wrap mt-1.5">
+                        ${live30Score != null ? `<span class="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-700/70 text-[9.5px] font-bold">30D: ${live30Score}%</span>` : ''}
+                        <span class="px-1.5 py-0.5 rounded bg-slate-950 ${tTxt} border border-current/40 text-[9.5px] font-black">REC: ${setupTier.recLots}L</span>
+                    </div>
+                    ${setupTier.wrHint ? `<div class="text-[9.5px] font-bold text-emerald-200/90 mt-1">${setupTier.wrHint}</div>` : ''}
                 </div>` : ''}
-                <div class="flex flex-wrap gap-1">
-                    ${(highProbMeta.factors || []).map(f => `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${f.ok ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-700/60' : 'bg-slate-900 text-slate-400 border border-slate-700'}">${f.ok ? '✓' : '•'} ${f.label}</span>`).join('')}
-                </div>
-                ${highProbMeta.proofText ? `<div class="text-[9.5px] text-slate-300 leading-snug">${highProbMeta.proofText}</div>` : ''}
+                ${highProbMeta ? `
+                <div class="rounded-xl border ${gBox} px-3 py-3 flex flex-col items-center justify-center text-center">
+                    <div class="text-[26px] leading-none font-black tracking-wide ${gTxt} flex items-center justify-center gap-1.5">
+                        <span>${gradeIcon}</span><span>${gradeName}</span>
+                    </div>
+                    <div class="text-[13px] leading-tight font-black text-white/95 mt-1.5">${gradeRank}</div>
+                    ${highProbMeta.winRateLabel && highProbMeta.winRateLabel !== 'STANDARD' ? `<div class="text-[9.5px] font-bold text-emerald-300 mt-1.5">${highProbMeta.winRateLabel}</div>` : `<div class="text-[9.5px] font-bold text-slate-400 mt-1.5">STANDARD</div>`}
+                </div>` : ''}
             </div>
         ` : '';
 
-        card.className = `pointer-events-auto rounded-xl border ${borderCls} bg-[#0d1322]/95 backdrop-blur-md p-3.5 text-xs text-gray-200 space-y-2`;
+        const playbookHtml = (setupTier && (setupTier.playbook || setupTier.reason)) ? `
+            <div class="rounded-lg border border-slate-700/70 bg-slate-900/60 px-3 py-2 text-center space-y-0.5">
+                ${setupTier.playbook ? `<div class="text-[11px] font-black text-white leading-snug">${setupTier.playbook}</div>` : ''}
+                ${setupTier.reason ? `<div class="text-[9.5px] text-slate-300 leading-snug">${setupTier.reason}</div>` : ''}
+            </div>
+        ` : '';
+
+        const factorsHtml = (highProbMeta && Array.isArray(highProbMeta.factors) && highProbMeta.factors.length > 0) ? `
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+                ${highProbMeta.factors.map(f => `<span class="px-2 py-0.5 rounded text-[9.5px] font-bold ${f.ok ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-700/65' : 'bg-slate-900 text-slate-400 border border-slate-700'}">${f.ok ? '✓' : '•'} ${f.label}</span>`).join('')}
+            </div>
+            ${highProbMeta.proofText ? `<div class="text-[9.5px] text-slate-400 text-center leading-snug">${highProbMeta.proofText}</div>` : ''}
+        ` : '';
+
+        card.className = `pointer-events-auto rounded-2xl border-2 ${borderCls} bg-[#0b1020]/98 backdrop-blur-md p-4 w-[480px] max-w-[calc(100vw-2rem)] text-xs text-gray-200 space-y-3`;
         card.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-800/80">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-sm leading-none">${icon}</span>
-                    <span class="font-black text-white tracking-wide">${action || '0CLICK API'}</span>
+                    <span class="text-base leading-none">${icon}</span>
+                    <span class="font-black text-white tracking-wide text-[12.5px]">${action || '0CLICK API'}</span>
                     <span class="px-1.5 py-0.5 rounded text-[9.5px] font-black border ${modeCls}">${mode || 'SIM'}</span>
                     <span class="px-1.5 py-0.5 rounded text-[9.5px] font-black border ${badgeCls}">HTTP ${statusCode || (ok ? 200 : 500)}</span>
                 </div>
-                <button type="button" onclick="this.closest('.pointer-events-auto').remove()" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-gray-300 hover:text-white text-[10px] font-bold cursor-pointer shrink-0" title="Close alert">✕</button>
+                <button type="button" onclick="closeZeroClickAlertCard(this)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-900/80 text-gray-300 hover:text-white border border-slate-700 text-[11px] font-black cursor-pointer shrink-0 transition" title="Close alert">✕</button>
             </div>
-            ${tierBannerHtml}
-            ${hpBannerHtml}
-            <div class="text-[11px] space-y-1">
-                ${instrument ? `<div class="text-sky-300 font-bold">${instrument}</div>` : ''}
+            ${heroHtml}
+            ${playbookHtml}
+            ${factorsHtml}
+            <div class="rounded-lg border border-gray-800/80 bg-[#070b16] px-3 py-2 text-[11px] space-y-1">
+                ${instrument ? `<div class="text-sky-300 font-black text-[12.5px] tracking-wide">${instrument}</div>` : ''}
                 <div class="${ok ? 'text-emerald-200' : 'text-rose-200'} leading-snug break-words">${message || (ok ? 'API call completed successfully.' : 'API call failed.')}</div>
                 ${orderId ? `<div class="text-[10px] text-amber-300">Order ID: <span class="font-bold">${orderId}</span></div>` : ''}
             </div>
             <div class="flex items-center justify-between pt-1.5 border-t border-gray-800/80 text-[10px] text-gray-400">
                 <span>${ts} IST${latencyMs ? ` • ${latencyMs}ms` : ''}</span>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="openZeroClickLogsModal()" class="text-cyan-300 hover:text-cyan-200 font-bold cursor-pointer">📋 View Logs</button>
-                    <button type="button" onclick="this.closest('.pointer-events-auto').remove()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-gray-200 font-bold cursor-pointer">Close</button>
+                    <button type="button" onclick="openZeroClickLogsModal()" class="px-2.5 py-1 rounded bg-cyan-950/70 hover:bg-cyan-900 text-cyan-200 border border-cyan-700/70 font-bold cursor-pointer">📋 View Logs</button>
+                    <button type="button" onclick="closeZeroClickAlertCard(this)" class="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white font-black cursor-pointer">Close</button>
                 </div>
             </div>
         `;
