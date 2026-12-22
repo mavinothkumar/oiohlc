@@ -30866,42 +30866,68 @@
         try { localStorage.setItem(`v2_zc_sync_${dateStr}`, JSON.stringify(st)); } catch (e) {}
     }
 
-    function showZeroClickAlertPopup({ ok, action, mode, instrument, statusCode, latencyMs, message, orderId, highProbMeta = null }) {
+    function showZeroClickAlertPopup({ ok, action, mode, instrument, statusCode, latencyMs, message, orderId, highProbMeta = null, setupTier = null, structScore = null, live30Score = null }) {
         let stack = document.getElementById('zc-persistent-alerts');
         if (!stack) {
             stack = document.createElement('div');
             stack.id = 'zc-persistent-alerts';
-            stack.className = 'fixed top-4 right-4 z-[9999999] flex flex-col gap-2.5 w-[380px] max-w-[calc(100vw-2rem)] pointer-events-none font-mono';
+            stack.className = 'fixed top-4 right-4 z-[9999999] flex flex-col gap-2.5 w-[400px] max-w-[calc(100vw-2rem)] pointer-events-none font-mono';
             document.body.appendChild(stack);
         }
 
         const isElite = (highProbMeta && highProbMeta.tier === 'ELITE_81');
         const isHigh72 = (highProbMeta && highProbMeta.tier === 'HIGH_72');
         const isHp = (isElite || isHigh72);
+        const stKey = String(setupTier?.tier || '').toUpperCase();
 
         const card = document.createElement('div');
         const borderCls = !ok
             ? 'border-rose-500/70 shadow-[0_10px_30px_rgba(244,63,94,0.28)]'
-            : (isElite
-                ? 'border-amber-400/90 shadow-[0_12px_35px_rgba(251,191,36,0.35)] ring-1 ring-amber-400/40'
-                : (isHigh72
-                    ? 'border-emerald-400/90 shadow-[0_12px_35px_rgba(52,211,153,0.32)] ring-1 ring-emerald-400/40'
-                    : 'border-emerald-500/70 shadow-[0_10px_30px_rgba(16,185,129,0.25)]'));
+            : (stKey === 'TIER_S'
+                ? 'border-emerald-400/90 shadow-[0_12px_35px_rgba(16,185,129,0.38)] ring-1 ring-emerald-400/45'
+                : (stKey === 'TIER_A' || isElite
+                    ? 'border-cyan-400/90 shadow-[0_12px_35px_rgba(34,211,238,0.32)] ring-1 ring-cyan-400/40'
+                    : (stKey === 'TIER_C'
+                        ? 'border-rose-500/80 shadow-[0_10px_30px_rgba(244,63,94,0.25)]'
+                        : (isHigh72
+                            ? 'border-amber-400/90 shadow-[0_12px_35px_rgba(251,191,36,0.32)] ring-1 ring-amber-400/40'
+                            : 'border-emerald-500/70 shadow-[0_10px_30px_rgba(16,185,129,0.25)]'))));
         const badgeCls = ok ? 'bg-emerald-950 text-emerald-300 border-emerald-600' : 'bg-rose-950 text-rose-300 border-rose-600';
         const modeCls = mode === 'LIVE' ? 'bg-rose-950/90 text-rose-200 border-rose-500' : 'bg-cyan-950/90 text-cyan-200 border-cyan-600';
-        const icon = !ok ? '❌' : (isElite ? '💎' : (isHigh72 ? '🥇' : '🥈'));
+        const icon = !ok ? '❌' : (setupTier?.icon || (isElite ? '💎' : (isHigh72 ? '🥇' : '🥈')));
         const ts = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
 
-        const hpBannerHtml = isHp ? `
-            <div class="rounded-lg border ${isElite ? 'border-amber-500/60 bg-amber-950/40' : 'border-emerald-500/60 bg-emerald-950/40'} p-2 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10.5px] font-black ${isElite ? 'text-amber-300' : 'text-emerald-300'}">${highProbMeta.badge}</span>
-                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-black bg-slate-950 ${isElite ? 'text-amber-200 border border-amber-500/60' : 'text-emerald-200 border border-emerald-500/60'}">REC: ${highProbMeta.recLots} LOTS</span>
+        const tierBannerHtml = setupTier ? (() => {
+            const tBox = stKey === 'TIER_S' ? 'border-emerald-500/70 bg-emerald-950/45'
+                : (stKey === 'TIER_A' ? 'border-cyan-500/70 bg-cyan-950/40'
+                    : (stKey === 'TIER_C' ? 'border-rose-500/70 bg-rose-950/40' : 'border-amber-500/60 bg-amber-950/35'));
+            const tTxt = stKey === 'TIER_S' ? 'text-emerald-300' : (stKey === 'TIER_A' ? 'text-cyan-300' : (stKey === 'TIER_C' ? 'text-rose-300' : 'text-amber-300'));
+            const confBadge = structScore != null ? `<span class="px-1.5 py-0.5 rounded bg-slate-950 text-white border border-slate-600 font-black">${structScore}%</span>` : '';
+            const l30Badge = live30Score != null ? `<span class="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-700/70 font-bold">30D: ${live30Score}%</span>` : '';
+            return `
+            <div class="rounded-lg border ${tBox} p-2 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11.5px] font-black ${tTxt}">${setupTier.badge}</span>
+                        ${confBadge}${l30Badge}
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-black bg-slate-950 ${tTxt} border border-current/40">REC: ${setupTier.recLots}L • ${setupTier.wrHint || ''}</span>
                 </div>
+                ${setupTier.playbook ? `<div class="text-[10px] font-bold text-slate-100 leading-snug">${setupTier.playbook}</div>` : ''}
+                ${setupTier.reason ? `<div class="text-[9.5px] text-slate-300 leading-snug">Reason: ${setupTier.reason}</div>` : ''}
+            </div>`;
+        })() : '';
+
+        const hpBannerHtml = (isHp || (highProbMeta && Array.isArray(highProbMeta.factors) && highProbMeta.factors.length > 0)) ? `
+            <div class="rounded-lg border ${isElite ? 'border-amber-500/60 bg-amber-950/35' : 'border-slate-700/80 bg-slate-900/50'} p-2 space-y-1.5">
+                ${highProbMeta.badge ? `<div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-black ${isElite ? 'text-amber-300' : (isHigh72 ? 'text-emerald-300' : 'text-slate-200')}">${highProbMeta.badge}</span>
+                    ${highProbMeta.winRateLabel && highProbMeta.winRateLabel !== 'STANDARD' ? `<span class="text-[9.5px] font-bold text-emerald-300">${highProbMeta.winRateLabel}</span>` : ''}
+                </div>` : ''}
                 <div class="flex flex-wrap gap-1">
                     ${(highProbMeta.factors || []).map(f => `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${f.ok ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-700/60' : 'bg-slate-900 text-slate-400 border border-slate-700'}">${f.ok ? '✓' : '•'} ${f.label}</span>`).join('')}
                 </div>
-                <div class="text-[9.5px] text-slate-300 leading-snug">${highProbMeta.proofText}</div>
+                ${highProbMeta.proofText ? `<div class="text-[9.5px] text-slate-300 leading-snug">${highProbMeta.proofText}</div>` : ''}
             </div>
         ` : '';
 
@@ -30916,6 +30942,7 @@
                 </div>
                 <button type="button" onclick="this.closest('.pointer-events-auto').remove()" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-gray-300 hover:text-white text-[10px] font-bold cursor-pointer shrink-0" title="Close alert">✕</button>
             </div>
+            ${tierBannerHtml}
             ${hpBannerHtml}
             <div class="text-[11px] space-y-1">
                 ${instrument ? `<div class="text-sky-300 font-bold">${instrument}</div>` : ''}
@@ -31095,6 +31122,9 @@
                         message: (res.message || (res.success ? 'Entry order dispatched to 0click.in' : 'Entry dispatch failed')) + (execPrice > 0 ? ` • Synced Fill ₹${execPrice}` : ''),
                         orderId: res.response?.trade?.order_id || res.response?.order_id || null,
                         highProbMeta: activeTr.highProbMeta || null,
+                        setupTier: activeTr.setupTier || null,
+                        structScore: activeTr.structScore ?? null,
+                        live30Score: activeTr.live30Score ?? null,
                     });
                 } catch (e) {
                     zcFailedEntries.add(uid);
