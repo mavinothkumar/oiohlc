@@ -612,6 +612,9 @@
                     <button type="button" id="p1-alert-toggle-drawer" onclick="window.phaseAlertEngine.toggleDrawer()" class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 cursor-pointer" title="Configure Predictive Alerts & Strictness Thresholds">
                         🔔 Alerts <span id="p1-alert-status-dot" class="text-emerald-400">●</span>
                     </button>
+                    <button type="button" id="p1-alert-toggle-log" onclick="window.phaseAlertEngine.toggleLogDrawer()" class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 cursor-pointer" title="View Previous L2 & MTF Alert Logs">
+                        📋 Log <span id="p1-alert-log-count" class="px-1 rounded bg-slate-950/80 text-cyan-200 text-[8px]">0</span>
+                    </button>
                     <span id="p1-mtf-align-badge" class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-black bg-slate-950 text-slate-400 border border-slate-800">
                         MTF: SYNCING
                     </span>
@@ -664,6 +667,33 @@
                     </label>
                 </div>
                 <div id="p1-alert-last-fired" class="text-[8px] text-slate-400 truncate">Last alert: None yet</div>
+            </div>
+
+            {{-- Collapsible L2 & MTF Notification History Log Drawer --}}
+            <div id="p1-alert-log-drawer" class="hidden p-2 rounded-lg bg-slate-950/95 border border-cyan-500/40 space-y-1.5 text-[9px] font-mono">
+                <div class="flex items-center justify-between gap-1 flex-wrap">
+                    <span class="font-black text-cyan-300 uppercase text-[8.5px]">📋 L2 &amp; MTF Alert Log <span id="p1-log-summary-count" class="text-slate-400 font-bold">(0)</span></span>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="window.phaseAlertEngine.refreshLog()" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 text-[8px] cursor-pointer" title="Reload saved alerts from database">↻ Refresh</button>
+                        <button type="button" onclick="window.phaseAlertEngine.toggleLogDrawer()" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[8px] cursor-pointer">✕</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 flex-wrap" id="p1-log-filter-bar">
+                    <button type="button" data-p1-filter="ALL" onclick="window.phaseAlertEngine.setLogFilter('ALL')" class="px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-cyan-500/20 text-cyan-200 border-cyan-500/50">ALL</button>
+                    <button type="button" data-p1-filter="REV" onclick="window.phaseAlertEngine.setLogFilter('REV')" class="px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-slate-900 text-slate-400 border-slate-700 hover:text-white">REV</button>
+                    <button type="button" data-p1-filter="MTF" onclick="window.phaseAlertEngine.setLogFilter('MTF')" class="px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-slate-900 text-slate-400 border-slate-700 hover:text-white">MTF</button>
+                    <button type="button" data-p1-filter="ICEBERG" onclick="window.phaseAlertEngine.setLogFilter('ICEBERG')" class="px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-slate-900 text-slate-400 border-slate-700 hover:text-white">ICE</button>
+                    <button type="button" data-p1-filter="SWEEP" onclick="window.phaseAlertEngine.setLogFilter('SWEEP')" class="px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-slate-900 text-slate-400 border-slate-700 hover:text-white">SWP</button>
+                    <button type="button" data-p1-filter="RELOAD" onclick="window.phaseAlertEngine.setLogFilter('RELOAD')" class="px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-slate-900 text-slate-400 border-slate-700 hover:text-white">REL</button>
+                    <button type="button" data-p1-filter="AD_" onclick="window.phaseAlertEngine.setLogFilter('AD_')" class="px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-slate-900 text-slate-400 border-slate-700 hover:text-white">A/D</button>
+                </div>
+                <div id="p1-alert-log-list" class="max-h-56 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar">
+                    <div class="text-center py-4 text-slate-500 text-[8.5px]">No L2 / MTF predictive alerts logged yet today.</div>
+                </div>
+                <div class="text-[7.5px] text-slate-500 flex items-center justify-between gap-2 pt-0.5 border-t border-slate-800/80">
+                    <span>Auto-saved to DB &amp; synced with Mini → Alerts tab</span>
+                    <span id="p1-log-last-sync">--:--:--</span>
+                </div>
             </div>
 
             {{-- Book Diff / Reload / Sweep / Iceberg Score --}}
@@ -8080,6 +8110,9 @@
         }
 
         if (countBadge) countBadge.textContent = (state.recentAlertEvents || []).length;
+        if (window.phaseAlertEngine && typeof window.phaseAlertEngine.renderLogDrawer === 'function') {
+            try { window.phaseAlertEngine.renderLogDrawer(); } catch (_) {}
+        }
 
         if (!container) return;
         if (!state.recentAlertEvents || state.recentAlertEvents.length === 0) {
@@ -15704,6 +15737,101 @@
         const cooldownMap = new Map();
         let lastAdPhase = 'NEUTRAL';
         let lastMtfDir = 'MIXED';
+        let logFilter = 'ALL';
+
+        function escapeLogHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getPredAlertLogs() {
+            const all = Array.isArray(state.recentAlertEvents) ? state.recentAlertEvents : [];
+            return all.filter(a => a && String(a.type || '').startsWith('PRED_'));
+        }
+
+        function renderLogDrawer() {
+            const countEl = document.getElementById('p1-alert-log-count');
+            const sumEl = document.getElementById('p1-log-summary-count');
+            const listEl = document.getElementById('p1-alert-log-list');
+            const syncEl = document.getElementById('p1-log-last-sync');
+            const logs = getPredAlertLogs();
+            if (countEl) countEl.textContent = String(logs.length);
+            if (sumEl) sumEl.textContent = `(${logs.length})`;
+            if (syncEl) syncEl.textContent = `Synced ${new Date().toLocaleTimeString('en-IN', { hour12: false })}`;
+            if (!listEl) return;
+
+            const filtered = logFilter === 'ALL'
+                ? logs
+                : logs.filter(a => String(a.type || '').toUpperCase().includes(logFilter));
+
+            if (!filtered.length) {
+                listEl.innerHTML = `<div class="text-center py-4 text-slate-500 text-[8.5px]">${logs.length ? 'No logs match this filter.' : 'No L2 / MTF predictive alerts logged yet today.'}</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.slice(0, 100).map(a => {
+                const side = String(a.side || 'NEUTRAL').toUpperCase();
+                const borderCls = (side === 'BUY' || side === 'BID')
+                    ? 'border-emerald-500/40 bg-emerald-950/25'
+                    : ((side === 'SELL' || side === 'ASK')
+                        ? 'border-rose-500/40 bg-rose-950/25'
+                        : 'border-amber-500/35 bg-slate-900/80');
+                const tagCls = (side === 'BUY' || side === 'BID')
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : ((side === 'SELL' || side === 'ASK')
+                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                        : 'bg-amber-500/20 text-amber-300 border-amber-500/40');
+                const shortType = String(a.type || '').replace(/^PRED_/, '');
+                const priceNum = Number(a.price || 0);
+                return `
+                    <div class="p-1.5 rounded border ${borderCls} space-y-0.5">
+                        <div class="flex items-center justify-between gap-1">
+                            <div class="flex items-center gap-1 min-w-0">
+                                <span class="text-slate-400 text-[8px] font-bold shrink-0">${escapeLogHtml(a.time || '--:--:--')}</span>
+                                <span class="px-1 py-0 rounded border text-[7.5px] font-black uppercase shrink-0 ${tagCls}">${escapeLogHtml(shortType)}</span>
+                                <span class="text-slate-100 font-bold text-[8.5px] truncate">${escapeLogHtml(a.title || '')}</span>
+                            </div>
+                            ${priceNum > 0 ? `<span class="text-cyan-300 font-bold text-[8px] shrink-0">₹${priceNum.toFixed(1)}</span>` : ''}
+                        </div>
+                        ${a.details ? `<div class="text-[8px] text-slate-300/90 font-sans leading-snug">${escapeLogHtml(a.details)}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setLogFilter(filter) {
+            logFilter = filter || 'ALL';
+            document.querySelectorAll('#p1-log-filter-bar [data-p1-filter]').forEach(btn => {
+                const active = btn.getAttribute('data-p1-filter') === logFilter;
+                btn.className = active
+                    ? 'px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                    : 'px-1.5 py-0.5 rounded text-[7.5px] font-bold border cursor-pointer bg-slate-900 text-slate-400 border-slate-700 hover:text-white';
+            });
+            renderLogDrawer();
+        }
+
+        function toggleLogDrawer() {
+            const logDrawer = document.getElementById('p1-alert-log-drawer');
+            const settingsDrawer = document.getElementById('p1-alert-settings-drawer');
+            if (!logDrawer) return;
+            const willOpen = logDrawer.classList.contains('hidden');
+            logDrawer.classList.toggle('hidden');
+            if (willOpen) {
+                if (settingsDrawer) settingsDrawer.classList.add('hidden');
+                renderLogDrawer();
+            }
+        }
+
+        function refreshLog() {
+            if (typeof window.loadPersistedAlerts === 'function') {
+                window.loadPersistedAlerts().then(() => renderLogDrawer()).catch(() => renderLogDrawer());
+            } else {
+                renderLogDrawer();
+            }
+        }
 
         function ensureToastContainer() {
             let c = document.getElementById('p1-predictive-toast-container');
@@ -15893,7 +16021,12 @@
 
         function toggleDrawer() {
             const d = document.getElementById('p1-alert-settings-drawer');
-            if (d) d.classList.toggle('hidden');
+            const logDrawer = document.getElementById('p1-alert-log-drawer');
+            if (d) {
+                const willOpen = d.classList.contains('hidden');
+                d.classList.toggle('hidden');
+                if (willOpen && logDrawer) logDrawer.classList.add('hidden');
+            }
             syncUi();
         }
 
@@ -15901,12 +16034,16 @@
             fire('TEST', 'BUY', '🔔 TEST PREDICTIVE ALERT', `Sound + toast active (Rev ≥${cfg.minRevProb}% · Ice ≥${cfg.minIcebergScore}% · Sweep ≥${cfg.minSweepLevels}L)`, state.depthData?.ltp || 0, 1, true);
         }
 
-        setTimeout(syncUi, 500);
+        setTimeout(() => { syncUi(); renderLogDrawer(); }, 500);
         setInterval(evaluateTick, 5000);
 
         return {
             onSweep,
             toggleDrawer,
+            toggleLogDrawer,
+            setLogFilter,
+            refreshLog,
+            renderLogDrawer,
             saveFromUi,
             applyPreset,
             onBrowserNotifyToggle,

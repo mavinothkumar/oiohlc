@@ -87,7 +87,12 @@ class FuturesCandleService
         $cacheTtl = $isToday ? ($isMarketHours ? 15 : 30) : 86400;
         $cacheKey = "fut_candles_{$underlying}_{$date}_{$normalizedInterval}";
 
-        return Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($underlying, $date, $normalizedInterval, $isToday, $isMarketHours, $curTimeStr, $isWeekday) {
+        $cached = Cache::store('file')->get($cacheKey);
+        if (is_array($cached) && !empty($cached)) {
+            return $cached;
+        }
+
+        $result = (function () use ($underlying, $date, $normalizedInterval, $isToday, $isMarketHours, $curTimeStr, $isWeekday) {
             $futInstrument = self::resolveFuturesInstrument($underlying, $date);
             if (!$futInstrument || empty($futInstrument->instrument_key)) {
                 Log::warning("FuturesCandleService: No futures instrument found for {$underlying} on {$date}");
@@ -180,6 +185,12 @@ class FuturesCandleService
                 Log::error("FuturesCandleService: Exception while fetching candles: " . $e->getMessage());
                 return [];
             }
-        });
+        })();
+
+        if (!empty($result)) {
+            Cache::store('file')->put($cacheKey, $result, $cacheTtl);
+        }
+
+        return $result;
     }
 }

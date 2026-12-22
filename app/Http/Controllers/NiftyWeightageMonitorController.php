@@ -182,12 +182,20 @@ class NiftyWeightageMonitorController extends Controller
             $d2Date = $prevTradingDate ? $this->getPreviousTradingDate($prevTradingDate) : null;
             $d3Date = $d2Date ? $this->getPreviousTradingDate($d2Date) : null;
 
-            $loadDayCandles = function (?string $targetDate, bool $isCurrentDay) use ($basis, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket, $interval) {
+            $effectiveBasis = 'spot';
+            $loadDayCandles = function (?string $targetDate, bool $isCurrentDay) use ($basis, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket, $interval, &$effectiveBasis) {
                 if (!$targetDate) return [];
                 if ($basis === 'future') {
                     $candles = \App\Services\FuturesCandleService::loadCandlesForDate('NIFTY', $targetDate, $interval);
-                    if (!empty($candles)) return $candles;
+                    if (!empty($candles)) {
+                        if ($isCurrentDay) $effectiveBasis = 'future';
+                        return $candles;
+                    }
+                    if ($isCurrentDay && $isMarketHours) {
+                        \Illuminate\Support\Facades\Log::warning("NiftyWeightageMonitorController: Futures candles empty for {$targetDate} ({$interval}m); falling back to Spot basis.");
+                    }
                 }
+                if ($isCurrentDay) $effectiveBasis = 'spot';
                 return $this->loadCandlesForDate(
                     $targetDate,
                     $isCurrentDay,
@@ -362,6 +370,7 @@ class NiftyWeightageMonitorController extends Controller
             return [
                 'success'            => true,
                 'basis'              => $basis,
+                'effective_basis'    => $effectiveBasis,
                 'date'               => $date,
                 'interval'           => $interval,
                 'interval_label'     => ($interval === 375 ? '1D' : ($interval === 60 ? '60m' : "{$interval}m")),
@@ -390,7 +399,7 @@ class NiftyWeightageMonitorController extends Controller
             ];
         });
 
-        if ($isToday && $interval !== 375 && empty($data['nifty_candles'])) {
+        if ($isToday && $interval !== 375 && (empty($data['nifty_candles']) || ($basis === 'future' && ($data['effective_basis'] ?? 'spot') !== 'future'))) {
             Cache::store('file')->forget($cacheKey);
         }
 

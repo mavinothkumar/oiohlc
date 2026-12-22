@@ -1593,7 +1593,7 @@
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                         <span id="col2-topn-cutoff" class="text-[10px] font-mono font-bold text-sky-400">≤ --:--</span>
-                        <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Continuous Alarm when new timestamp enters Top-N Δ" class="px-1 py-0.2 rounded border text-[10px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
+                        <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Alert Sound only (notifications always show)" class="px-1 py-0.2 rounded border text-[10px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
                             🔔
                         </button>
                     </div>
@@ -3091,6 +3091,14 @@
                                 <div class="text-[9.5px] text-gray-400">Horizontal O/C price ticks in Heat mode</div>
                             </div>
                             <input type="checkbox" id="cfg-wc-heat-ticks" onchange="onCandleSettingChange()" class="accent-sky-500 w-4 h-4 cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 cursor-pointer hover:border-cyan-500/40">
+                            <div>
+                                <div class="font-bold text-cyan-300 text-[11px]">▲●■◆ Candle Signal Shapes</div>
+                                <div class="text-[9.5px] text-gray-400">Top-3 Δ (▲▼), Absorption (●), Coiling (■), Tier (◆) + hover card on all chart types</div>
+                            </div>
+                            <input type="checkbox" id="cfg-wc-signal-shapes" onchange="onCandleSettingChange()" class="accent-cyan-500 w-4 h-4 cursor-pointer">
                         </label>
 
                         <div class="flex items-center justify-between p-2 rounded bg-[#1a1e29] border border-gray-800 hover:border-amber-500/40 gap-2">
@@ -6317,6 +6325,7 @@
         showTierAura: true,
         useActivityWidth: true,
         showHeatTicks: true,
+        showSignalShapes: true,
         showEventStrike: true,
         showCircleBadges: true,
         showSessionMarkers: true,
@@ -6364,6 +6373,7 @@
         setChk('cfg-wc-tier-aura', s.showTierAura);
         setChk('cfg-wc-activity-width', s.useActivityWidth);
         setChk('cfg-wc-heat-ticks', s.showHeatTicks);
+        setChk('cfg-wc-signal-shapes', s.showSignalShapes !== false);
         setChk('cfg-wc-event-strike', s.showEventStrike);
         setChk('cfg-wc-circle-badges', s.showCircleBadges);
         setChk('cfg-wc-session-markers', s.showSessionMarkers);
@@ -6410,6 +6420,7 @@
         wCandleDisplaySettings.showTierAura = getChk('cfg-wc-tier-aura', true);
         wCandleDisplaySettings.useActivityWidth = getChk('cfg-wc-activity-width', true);
         wCandleDisplaySettings.showHeatTicks = getChk('cfg-wc-heat-ticks', true);
+        wCandleDisplaySettings.showSignalShapes = getChk('cfg-wc-signal-shapes', true);
         wCandleDisplaySettings.showEventStrike = getChk('cfg-wc-event-strike', true);
         wCandleDisplaySettings.showCircleBadges = getChk('cfg-wc-circle-badges', true);
         wCandleDisplaySettings.showSessionMarkers = getChk('cfg-wc-session-markers', true);
@@ -6453,6 +6464,9 @@
         const btn = document.getElementById('col2-topn-alarm-btn');
         if (!btn) return;
         btn.textContent = col2TopNAlarmEnabled ? '🔔' : '🔕';
+        btn.title = col2TopNAlarmEnabled
+            ? 'Alert sound ON — click to mute sound only (notifications still show)'
+            : 'Alert sound MUTED — notifications still show (click to unmute)';
         btn.className = col2TopNAlarmEnabled
             ? 'px-1 py-0.2 rounded border text-[9px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300'
             : 'px-1 py-0.2 rounded border text-[9px] font-bold cursor-pointer bg-slate-900 border-slate-700 text-slate-500';
@@ -6462,7 +6476,7 @@
         col2TopNAlarmEnabled = !col2TopNAlarmEnabled;
         try { localStorage.setItem('nifty_v2_col2_topn_alarm', col2TopNAlarmEnabled ? '1' : '0'); } catch (e) {}
         syncCol2TopNAlarmBtn();
-        if (!col2TopNAlarmEnabled) stopCol2TopNAlarm();
+        if (!col2TopNAlarmEnabled) stopCol2TopNAlarmSound();
     }
     window.toggleCol2TopNAlarm = toggleCol2TopNAlarm;
 
@@ -6494,11 +6508,15 @@
         col2TopNAlarmTimer = setInterval(playCol2BeepOnce, 2200);
     }
 
-    function stopCol2TopNAlarm() {
+    function stopCol2TopNAlarmSound() {
         if (col2TopNAlarmTimer) {
             clearInterval(col2TopNAlarmTimer);
             col2TopNAlarmTimer = null;
         }
+    }
+
+    function stopCol2TopNAlarm() {
+        stopCol2TopNAlarmSound();
         document.getElementById('col2-topn-alarm-banner')?.classList.add('hidden');
     }
     window.stopCol2TopNAlarm = stopCol2TopNAlarm;
@@ -6883,7 +6901,7 @@
         const isNegEntry = (negRank >= 0 && latestBar.netDelta < 0);
         const topNAllowed = !v2FlowAlarmConfig.topNGoldOnly || doesV2ScoreMatchAlarmFilter(latestConf.pctScore);
 
-        if (triggerAlarm && col2TopNAlarmEnabled && sliced.length > 1) {
+        if (triggerAlarm && sliced.length > 1) {
             const liveToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
             const isTodayLive = (typeof selectedDate !== 'undefined' && selectedDate === liveToday);
 
@@ -6997,6 +7015,7 @@
                 showTierAura: false,
                 useActivityWidth: false,
                 showHeatTicks: true,
+                showSignalShapes: false,
                 showEventStrike: false,
                 showCircleBadges: false,
                 showSessionMarkers: false,
@@ -9158,16 +9177,19 @@
         const wBucketTime = (wBucketSec >= 22500) ? (nowSec - (nowSec % 86400)) : (nowSec - ((nowSec - (9 * 3600 + 15 * 60)) % wBucketSec));
         const oBucketTime = (oBucketSec >= 22500) ? (nowSec - (nowSec % 86400)) : (nowSec - ((nowSec - (9 * 3600 + 15 * 60)) % oBucketSec));
 
-        // 1. Live stream forming candle on Weightage chart (Spot or current-month Futures)
-        const curWBasis = (typeof wChartBasis !== 'undefined' && wChartBasis === 'future') ? 'future' : 'spot';
+        // 1. Live stream forming candle on Weightage chart (match actual candle basis to avoid mixing Spot open with Futures LTP)
+        const curWBasis = (weightageData?.effective_basis === 'spot' || weightageData?.effective_basis === 'future')
+            ? weightageData.effective_basis
+            : ((typeof wChartBasis !== 'undefined' && wChartBasis === 'future') ? 'future' : 'spot');
         if (curWBasis === tickBasis && wCandleSeries && weightageData && weightageData.candles && weightageData.candles.length > 0) {
             const raw = weightageData.candles;
             let lastCandle = raw[raw.length - 1];
             if (lastCandle) {
                 const candleTime = Number(lastCandle.time || lastCandle.timestamp);
+                const isNewRollover = (candleTime > 0 && wBucketTime > candleTime);
 
                 // If interval rolled over into a new bucket
-                if (candleTime > 0 && wBucketTime > candleTime) {
+                if (isNewRollover) {
                     const d = new Date(wBucketTime * 1000);
                     const timeStr = d.toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 
@@ -9287,6 +9309,24 @@
                         wCandleSeries.update(liveBar);
                     } catch (e) {}
                 }
+                if (typeof syncWLivePriceLine === 'function') syncWLivePriceLine(liveBar);
+                // Immediately render new candle rollover & smoothly animate forming candle on custom chart types (Split Intent, Heat, Footprint)
+                if (typeof wFlowPrimitive !== 'undefined' && wFlowPrimitive && typeof wFlowChartType !== 'undefined' && wFlowChartType !== 'candle') {
+                    const nowMs = Date.now();
+                    if (isNewRollover || !window._v2LiveFlowLastDrawMs || (nowMs - window._v2LiveFlowLastDrawMs) >= 250) {
+                        window._v2LiveFlowLastDrawMs = nowMs;
+                        const flowSrc = (wCandleStyle === 'heikin_ashi' && window._unifiedHaCandles?.length)
+                            ? window._unifiedHaCandles
+                            : (window._unifiedAllCandles || raw);
+                        if (isNewRollover && typeof updateWFlowChartVisuals === 'function' && Array.isArray(flowSrc) && flowSrc.length > 0) {
+                            updateWFlowChartVisuals(flowSrc);
+                        } else if (typeof enrichV2FlowBars === 'function' && Array.isArray(flowSrc) && flowSrc.length > 0) {
+                            const enrichedLive = enrichV2FlowBars(flowSrc);
+                            window._v2EnrichedFlowBars = enrichedLive;
+                            wFlowPrimitive.setBars(enrichedLive);
+                        }
+                    }
+                }
                 if (typeof renderCandleOpenLowZone === 'function' && lastCandle.time_str === window._wOlCandleTime) {
                     renderCandleOpenLowZone('w');
                 }
@@ -9335,8 +9375,10 @@
             }
         }
 
-        // 2. Live stream forming candle on Options Breadth chart (Spot or current-month Futures)
-        const curOBasis = (typeof oChartBasis !== 'undefined' && oChartBasis === 'future') ? 'future' : 'spot';
+        // 2. Live stream forming candle on Options Breadth chart (match actual candle basis to avoid mixing Spot open with Futures LTP)
+        const curOBasis = (breadthData?.effective_basis === 'spot' || breadthData?.effective_basis === 'future')
+            ? breadthData.effective_basis
+            : ((typeof oChartBasis !== 'undefined' && oChartBasis === 'future') ? 'future' : 'spot');
         if (curOBasis === tickBasis && oCandleSeries && breadthData && breadthData.nifty_candles && breadthData.nifty_candles.length > 0) {
             const raw = breadthData.nifty_candles;
             let lastCandle = raw[raw.length - 1];
@@ -10790,15 +10832,15 @@
             }
         }
 
-        const totals = buckets.map(bk => Number(bk.total_qty || (Number(bk.buy_qty || 0) + Number(bk.sell_qty || 0)))).filter(v => v > 0);
-        const sortedTotals = [...totals].sort((a, b) => b - a);
-        const medianVol = sortedTotals.length ? sortedTotals[Math.floor(sortedTotals.length / 2)] : 0;
-
-        const clips = buckets.map(bk => Number(bk.avg_clip_qty || 0)).filter(v => v > 0).sort((a, b) => a - b);
-        const medianClip = clips.length ? clips[Math.floor(clips.length / 2)] : 0;
-
-        const ranges = displayCandles.map(c => Math.abs(Number(c.high) - Number(c.low))).filter(v => v > 0).sort((a, b) => a - b);
-        const medianRange = ranges.length ? ranges[Math.floor(ranges.length / 2)] : 20;
+        // Maintain chronological (point-in-time) arrays so closed bars NEVER repaint as the day progresses
+        const totalsSoFar = [];
+        const clipsSoFar = [];
+        const rangesSoFar = [];
+        const calcMedian = (arr) => {
+            if (!arr.length) return 0;
+            const s = [...arr].sort((a, b) => a - b);
+            return s[Math.floor(s.length / 2)];
+        };
 
         const bars = displayCandles.map((c, idx) => {
             const open = Number(c.open), high = Number(c.high), low = Number(c.low), close = Number(c.close);
@@ -10812,6 +10854,8 @@
             const span = Math.max(0.05, high - low);
             const upperWick = high - Math.max(open, close);
             const lowerWick = Math.min(open, close) - low;
+            if (span > 0) rangesSoFar.push(span);
+            const medianRange = calcMedian(rangesSoFar) || 20;
 
             if (!isToday || tfMin >= 375) {
                 return {
@@ -10824,7 +10868,8 @@
                     diffPct: 0, oiBias: 'NEUTRAL',
                     situation: isPriceUp ? 'CLEAN_BULL' : 'CLEAN_BEAR',
                     topWickCause: 'THIN_DRIFT', botWickCause: 'THIN_DRIFT',
-                    tier: 'STANDARD', pctScore: 0, optBull: isPriceUp, activityWidthMult: 1.0
+                    tier: 'STANDARD', pctScore: 0, optBull: isPriceUp, activityWidthMult: 1.0,
+                    heatReasons: []
                 };
             }
 
@@ -10840,6 +10885,11 @@
             const ratio = buyQty >= sellQty
                 ? (sellQty > 0 ? buyQty / sellQty : (buyQty > 0 ? 9.9 : 1.0))
                 : (buyQty > 0 ? sellQty / buyQty : (sellQty > 0 ? 9.9 : 1.0));
+
+            if (totalQty > 0) totalsSoFar.push(totalQty);
+            if (avgClipQty > 0) clipsSoFar.push(avgClipQty);
+            const medianVol = calcMedian(totalsSoFar);
+            const medianClip = calcMedian(clipsSoFar);
 
             const isHighVol = medianVol > 0 && totalQty >= medianVol * 1.25;
             const askBlockPrice = Number(bk?.ask_block_price ?? intelData?.ask_block_price ?? 0);
@@ -10909,7 +10959,8 @@
                 posDeltaRank: null, negDeltaRank: null, posIcebergRank: null, negIcebergRank: null,
                 topVolZones, optUpWt, optDownWt, stkUpWt, stkDownWt,
                 diffPct, oiBias, situation, topWickCause, botWickCause,
-                tier: 'STANDARD', pctScore: 0, optBull: isPriceUp, activityWidthMult
+                tier: 'STANDARD', pctScore: 0, optBull: isPriceUp, activityWidthMult,
+                medianRange, medianVol, isHighVol
             };
         });
 
@@ -10950,6 +11001,61 @@
             else if (cRes.pctScore >= 90) b.tier = 'DIAMOND';
             else if (cRes.pctScore >= 85) b.tier = 'GOLD';
             else if (cRes.pctScore >= 75) b.tier = 'SILVER';
+
+            // Snapshot exact Heat promotion reasons + numeric metadata (locked chronologically, zero lookahead)
+            const heatReasons = [];
+            if (b.tier !== 'STANDARD') {
+                const tMap = { CROWN: 'CRWN', DIAMOND: 'DIAM', GOLD: 'GOLD', SILVER: 'SILV' };
+                heatReasons.push(tMap[b.tier] || b.tier);
+            }
+            if ((b.posDeltaRank && b.posDeltaRank <= 3) || (b.negDeltaRank && b.negDeltaRank <= 3)) {
+                heatReasons.push('TOP3Δ');
+            }
+            if (b.situation.includes('ABSORPTION')) {
+                heatReasons.push('ABS');
+            }
+            if (b.situation.includes('COILING')) {
+                heatReasons.push('COIL');
+            }
+
+            // Dynamic Effort-vs-Result Trap Detector (zero fixed 15k blind spot, strictly point-in-time)
+            const closePos = (b.close - b.low) / Math.max(0.05, b.span);
+            const upperWickPct = (b.upperWick / Math.max(0.05, b.span)) * 100;
+            const lowerWickPct = (b.lowerWick / Math.max(0.05, b.span)) * 100;
+            const strongBuyEffort = (b.posDeltaRank && b.posDeltaRank <= 3) || b.netDelta >= 15000;
+            const strongSellEffort = (b.negDeltaRank && b.negDeltaRank <= 3) || b.netDelta <= -15000;
+            let trapSignal = null;
+            if (strongBuyEffort && b.close < b.open) {
+                trapSignal = {
+                    type: 'BEAR_TRAP',
+                    isExtreme: (closePos <= 0.25) || upperWickPct >= 40 || b.posDeltaRank === 1,
+                    deltaRank: b.posDeltaRank || null,
+                    closePosPct: Math.round(closePos * 100),
+                    wickPct: Math.round(upperWickPct),
+                    wickPts: Number(b.upperWick.toFixed(1)),
+                    triggerLevel: Number(b.low),
+                };
+                if (!heatReasons.includes('TRAP')) heatReasons.push('TRAP');
+            } else if (strongSellEffort && b.close > b.open) {
+                trapSignal = {
+                    type: 'BULL_TRAP',
+                    isExtreme: (closePos >= 0.75) || lowerWickPct >= 40 || b.negDeltaRank === 1,
+                    deltaRank: b.negDeltaRank || null,
+                    closePosPct: Math.round(closePos * 100),
+                    wickPct: Math.round(lowerWickPct),
+                    wickPts: Number(b.lowerWick.toFixed(1)),
+                    triggerLevel: Number(b.high),
+                };
+                if (!heatReasons.includes('TRAP')) heatReasons.push('TRAP');
+            }
+            b.trapSignal = trapSignal;
+
+            b.heatReasons = heatReasons;
+            b.heatMeta = {
+                medianRange: b.medianRange ?? 0,
+                medianVol: b.medianVol ?? 0,
+                isHighVol: !!b.isHighVol,
+            };
         }
         return bars;
     }
@@ -11001,7 +11107,8 @@
     function drawV2Heatmap(ctx, b, cx, wPx, topY, botY, bodyTop, bodyBot, bodyH, hR, vR, scale) {
         const topN = 3;
         const isDeltaTop = (b.posDeltaRank && b.posDeltaRank <= topN) || (b.negDeltaRank && b.negDeltaRank <= topN);
-        const isImportant = (b.tier !== 'STANDARD') || isDeltaTop || b.situation.includes('ABSORPTION') || b.situation.includes('COILING');
+        const reasons = Array.isArray(b.heatReasons) ? b.heatReasons : [];
+        const isImportant = reasons.length > 0 || (b.tier !== 'STANDARD') || isDeltaTop || b.situation.includes('ABSORPTION') || b.situation.includes('COILING');
         if (!isImportant) {
             ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
             ctx.lineWidth = 1.2 * scale;
@@ -11021,6 +11128,214 @@
             ctx.lineWidth = 1.8 * scale;
             ctx.strokeRect(cx - wPx / 2, bodyTop, wPx, bodyH);
         }
+    }
+
+    function drawV2CandleSignalShapes(ctx, b, cx, anchorTopY, vR, scale, skipTierDiamond = false) {
+        if (!b || !b.isToday) return;
+        const reasons = Array.isArray(b.heatReasons) ? b.heatReasons : [];
+        const trap = b.trapSignal || null;
+        if (reasons.length === 0 && b.tier === 'STANDARD' && !trap) return;
+
+        // Compact, distinct category shape markers positioned above existing Split Intent pills (zero overlap)
+        const markers = [];
+        if (reasons.includes('TOP3Δ')) {
+            markers.push({
+                shape: b.negDeltaRank && (!b.posDeltaRank || b.negDeltaRank <= b.posDeltaRank) ? 'tri_down' : 'tri_up',
+                color: b.negDeltaRank && (!b.posDeltaRank || b.negDeltaRank <= b.posDeltaRank) ? '#fb7185' : '#34d399',
+            });
+        }
+        if (reasons.includes('ABS')) {
+            markers.push({ shape: 'circle', color: '#c084fc' });
+        }
+        if (reasons.includes('COIL')) {
+            markers.push({ shape: 'square', color: '#38bdf8' });
+        }
+        if (!skipTierDiamond && b.tier !== 'STANDARD') {
+            const tierColor = b.tier === 'DIAMOND' ? '#22d3ee'
+                : (b.tier === 'GOLD' ? '#fbbf24'
+                : (b.tier === 'CROWN' ? '#f472b6' : '#e2e8f0'));
+            markers.push({ shape: 'diamond', color: tierColor });
+        }
+
+        let nextY = anchorTopY;
+        if (markers.length > 0) {
+            ctx.save();
+            const sz = Math.max(3, 3.2 * scale);
+            const gap = sz * 2.55;
+            const totalW = (markers.length - 1) * gap;
+            const cy = Math.max(sz + 3 * vR, anchorTopY - sz - 3 * vR);
+            markers.forEach((m, idx) => {
+                const mx = cx - totalW / 2 + idx * gap;
+                ctx.fillStyle = m.color;
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.lineWidth = Math.max(1, 0.9 * scale);
+                ctx.beginPath();
+                if (m.shape === 'tri_up') {
+                    ctx.moveTo(mx, cy - sz);
+                    ctx.lineTo(mx + sz, cy + sz * 0.85);
+                    ctx.lineTo(mx - sz, cy + sz * 0.85);
+                    ctx.closePath();
+                } else if (m.shape === 'tri_down') {
+                    ctx.moveTo(mx, cy + sz);
+                    ctx.lineTo(mx + sz, cy - sz * 0.85);
+                    ctx.lineTo(mx - sz, cy - sz * 0.85);
+                    ctx.closePath();
+                } else if (m.shape === 'circle') {
+                    ctx.arc(mx, cy, sz * 0.88, 0, Math.PI * 2);
+                } else if (m.shape === 'square') {
+                    const hs = sz * 0.82;
+                    ctx.rect(mx - hs, cy - hs, hs * 2, hs * 2);
+                } else {
+                    ctx.moveTo(mx, cy - sz * 1.05);
+                    ctx.lineTo(mx + sz * 0.95, cy);
+                    ctx.lineTo(mx, cy + sz * 1.05);
+                    ctx.lineTo(mx - sz * 0.95, cy);
+                    ctx.closePath();
+                }
+                ctx.fill();
+                ctx.stroke();
+            });
+            ctx.restore();
+            nextY = cy - sz - 3 * vR;
+        }
+
+        // Larger, unmistakable warning badge for Effort-vs-Result Trapped Buyers / Trapped Sellers
+        if (trap) {
+            ctx.save();
+            const isBearTrap = trap.type === 'BEAR_TRAP';
+            const r = Math.max(7.5, (trap.isExtreme ? 9.0 : 8.0) * scale);
+            const tcy = Math.max(r + 3 * vR, nextY - r - 2 * vR);
+            const ringColor = isBearTrap ? (trap.isExtreme ? '#f43f5e' : '#fb7185') : (trap.isExtreme ? '#10b981' : '#34d399');
+            const bgColor = isBearTrap ? 'rgba(76, 5, 25, 0.94)' : 'rgba(2, 44, 34, 0.94)';
+
+            // Outer glow ring for EXTREME traps (Rank #1 / wick >= 40% / close in extreme 25%)
+            if (trap.isExtreme) {
+                ctx.strokeStyle = isBearTrap ? 'rgba(232, 121, 249, 0.85)' : 'rgba(34, 211, 238, 0.85)';
+                ctx.lineWidth = Math.max(1.5, 2.0 * scale);
+                ctx.beginPath();
+                ctx.arc(cx, tcy, r + 2.8 * scale, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = bgColor;
+            ctx.strokeStyle = ringColor;
+            ctx.lineWidth = Math.max(1.6, 2.0 * scale);
+            ctx.beginPath();
+            ctx.arc(cx, tcy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Bold directional triangle inside circle (▼ = trapped buyers pushing down, ▲ = trapped sellers pushing up)
+            const tsz = r * 0.56;
+            ctx.fillStyle = isBearTrap ? '#fecdd3' : '#a7f3d0';
+            ctx.beginPath();
+            if (isBearTrap) {
+                ctx.moveTo(cx, tcy + tsz);
+                ctx.lineTo(cx + tsz, tcy - tsz * 0.72);
+                ctx.lineTo(cx - tsz, tcy - tsz * 0.72);
+            } else {
+                ctx.moveTo(cx, tcy - tsz);
+                ctx.lineTo(cx + tsz, tcy + tsz * 0.72);
+                ctx.lineTo(cx - tsz, tcy + tsz * 0.72);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    function updateHeatCandleHoverTooltip(param) {
+        const container = document.getElementById('w-chart-container');
+        if (!container) return;
+        let tip = document.getElementById('w-heat-hover-tooltip');
+        if (wCandleDisplaySettings.showSignalShapes === false || !param || !param.point || !param.time) {
+            if (tip) tip.classList.add('hidden');
+            return;
+        }
+        const bars = window._v2EnrichedFlowBars || [];
+        const pTime = Number(param.time);
+        const b = bars.find(x => Number(x.time) === pTime);
+        if (!b || !b.isToday) {
+            if (tip) tip.classList.add('hidden');
+            return;
+        }
+        if (!tip) {
+            tip = document.createElement('div');
+            tip.id = 'w-heat-hover-tooltip';
+            tip.className = 'hidden pointer-events-none absolute z-40 w-[265px] rounded-xl border border-slate-600/80 bg-[#0b1120]/95 backdrop-blur-md shadow-2xl px-3 py-2.5 text-[12px] leading-snug text-slate-100 font-sans';
+            container.appendChild(tip);
+        }
+
+        const reasons = Array.isArray(b.heatReasons) ? b.heatReasons : [];
+        const isSolid = reasons.length > 0;
+        const delta = Number(b.netDelta || 0);
+        const deltaSign = delta >= 0 ? '+' : '';
+        const deltaFmt = `${deltaSign}${Math.round(delta).toLocaleString()}`;
+        const volFmt = Math.round(Number(b.totalQty || 0)).toLocaleString();
+        const chg = Number(b.close) - Number(b.open);
+        const chgSign = chg >= 0 ? '+' : '';
+        const medRange = Number(b.heatMeta?.medianRange || 0);
+        const medVol = Number(b.heatMeta?.medianVol || 0);
+        const volMult = medVol > 0 ? (Number(b.totalQty || 0) / medVol).toFixed(2) : '-';
+        const rangeRatio = medRange > 0 ? (Number(b.span || 0) / medRange).toFixed(2) : '-';
+
+        const rows = [];
+        if (b.trapSignal) {
+            const t = b.trapSignal;
+            const isBear = t.type === 'BEAR_TRAP';
+            const rankTxt = t.deltaRank ? `Rank #${t.deltaRank} ` : '';
+            const extBadge = t.isExtreme ? ` <span class="ml-1 px-1 py-0.2 rounded text-[9px] font-black ${isBear ? 'bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-400/50' : 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/50'}">EXTREME</span>` : '';
+            rows.push(`<div class="rounded-lg p-1.5 border ${isBear ? 'bg-rose-950/60 border-rose-500/50' : 'bg-emerald-950/60 border-emerald-500/50'}"><div class="flex items-center gap-1.5 font-black text-[12px] ${isBear ? 'text-rose-300' : 'text-emerald-300'}">${isBear ? '▼ Trapped Buyers (Bear Trap)' : '▲ Trapped Sellers (Bull Trap)'}${extBadge}</div><div class="text-[11px] text-slate-200 mt-0.5 leading-snug">${rankTxt}${isBear ? 'Buy' : 'Sell'} Delta (<strong>${deltaFmt}</strong>) closed <strong>${isBear ? 'RED' : 'GREEN'}</strong> at <strong>${t.closePosPct}%</strong> of range (${t.wickPts} pt ${isBear ? 'upper' : 'lower'} wick, ${t.wickPct}%). Watch break <strong>${isBear ? 'below' : 'above'} ${t.triggerLevel.toFixed(1)}</strong>.</div></div>`);
+        }
+        if (reasons.includes('TOP3Δ')) {
+            const isNeg = b.negDeltaRank && (!b.posDeltaRank || b.negDeltaRank <= b.posDeltaRank);
+            const rnk = isNeg ? b.negDeltaRank : b.posDeltaRank;
+            rows.push(`<div class="flex items-start gap-2"><span class="${isNeg ? 'text-rose-400' : 'text-emerald-400'} font-black text-[13px] leading-none mt-0.5">${isNeg ? '▼' : '▲'}</span><div><span class="font-bold ${isNeg ? 'text-rose-300' : 'text-emerald-300'}">Top-3 Delta</span><span class="block text-[11px] text-slate-300">Rank #${rnk} ${isNeg ? 'Sell' : 'Buy'} Delta so far (${deltaFmt})</span></div></div>`);
+        }
+        if (reasons.includes('ABS')) {
+            rows.push(`<div class="flex items-start gap-2"><span class="text-purple-400 font-black text-[13px] leading-none mt-0.5">●</span><div><span class="font-bold text-purple-300">Absorption</span><span class="block text-[11px] text-slate-300">${b.situation} (Δ ${deltaFmt} vs ${chg >= 0 ? 'green' : 'red'} close)</span></div></div>`);
+        }
+        if (reasons.includes('COIL')) {
+            rows.push(`<div class="flex items-start gap-2"><span class="text-sky-400 font-black text-[13px] leading-none mt-0.5">■</span><div><span class="font-bold text-sky-300">Volume Coiling</span><span class="block text-[11px] text-slate-300">Range ${rangeRatio}× median · Vol ${volMult}× median</span></div></div>`);
+        }
+        if (b.tier !== 'STANDARD') {
+            const tc = b.tier === 'DIAMOND' ? 'text-cyan-300' : (b.tier === 'GOLD' ? 'text-amber-300' : (b.tier === 'CROWN' ? 'text-pink-300' : 'text-slate-200'));
+            rows.push(`<div class="flex items-start gap-2"><span class="${tc} font-black text-[13px] leading-none mt-0.5">◆</span><div><span class="font-bold ${tc}">${b.tier} Tier</span><span class="block text-[11px] text-slate-300">Confluence Score: ${Math.round(Number(b.pctScore || 0))}%</span></div></div>`);
+        }
+
+        const statusBadge = isSolid
+            ? `<span class="px-1.5 py-0.5 rounded bg-${b.isPriceUp ? 'emerald' : 'rose'}-500/20 border border-${b.isPriceUp ? 'emerald' : 'rose'}-400/60 text-${b.isPriceUp ? 'emerald' : 'rose'}-300 font-bold text-[10px]">${wFlowChartType === 'heat' ? 'SOLID' : 'SIGNAL'}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold text-[10px]">${wFlowChartType === 'heat' ? 'SLIM' : 'STANDARD'}</span>`;
+
+        tip.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-700/80 pb-1.5 mb-1.5">
+                <span class="font-mono font-black text-[13px] text-white">${b.timeStr} <span class="font-normal text-[11px] ${chg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${chgSign}${chg.toFixed(1)})</span></span>
+                ${statusBadge}
+            </div>
+            <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] font-mono text-slate-300 mb-2">
+                <span>O: <strong class="text-white">${Number(b.open).toFixed(1)}</strong></span>
+                <span>H: <strong class="text-white">${Number(b.high).toFixed(1)}</strong></span>
+                <span>L: <strong class="text-white">${Number(b.low).toFixed(1)}</strong></span>
+                <span>C: <strong class="text-white">${Number(b.close).toFixed(1)}</strong></span>
+                <span>Δ: <strong class="${delta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${deltaFmt}</strong></span>
+                <span>Vol: <strong class="text-sky-200">${volFmt}</strong></span>
+            </div>
+            <div class="border-t border-slate-700/80 pt-1.5 space-y-1.5">
+                ${rows.length > 0 ? rows.join('') : '<div class="text-[11px] text-slate-400">No Heat trigger hit (Not Top-3 Δ, no Absorption, no Coiling, Confluence &lt; 75%).</div>'}
+            </div>
+        `;
+
+        tip.classList.remove('hidden');
+        const cW = container.clientWidth || 800;
+        const cH = container.clientHeight || 420;
+        const tipW = tip.offsetWidth || 265;
+        const tipH = tip.offsetHeight || 160;
+        let left = Number(param.point.x) + 18;
+        if (left + tipW > cW - 72) left = Number(param.point.x) - tipW - 18;
+        if (left < 56) left = 56;
+        let top = Math.max(12, Math.min(cH - tipH - 32, Number(param.point.y) - tipH / 2));
+        tip.style.left = `${left}px`;
+        tip.style.top = `${top}px`;
     }
 
     function v2FmtFpQty(val) {
@@ -11976,6 +12291,13 @@
                                         ctx.fill();
                                     }
 
+                                    // Shared Candle Signal Shapes rendered AFTER Split Intent pills so Split Intent ALWAYS takes priority with zero overlap
+                                    if (cs.showSignalShapes !== false) {
+                                        const tierPillShown = !!(cs.showTierAura && isConfBadge);
+                                        const shapeAnchorY = (nextTopY < topY - 11 * vR) ? (nextTopY + 5 * vR) : topY;
+                                        drawV2CandleSignalShapes(ctx, b, cx, shapeAnchorY, vR, scale, tierPillShown);
+                                    }
+
                                     const isPosTop = cs.showTopDelta && (b.posDeltaRank && b.posDeltaRank <= topN);
                                     const isNegTop = cs.showTopDelta && (b.negDeltaRank && b.negDeltaRank <= topN);
                                     if (isPosTop || isNegTop) {
@@ -12093,6 +12415,36 @@
         }
     }
 
+    function syncWLivePriceLine(candle) {
+        if (!wCandleSeries || !candle) return;
+        const price = Number(candle.close);
+        if (!price || isNaN(price) || price <= 0) return;
+        const open = Number(candle.open ?? price);
+        const isBull = price >= open;
+        const color = isBull ? '#10b981' : '#f43f5e';
+        const lineOpts = {
+            price,
+            color,
+            lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            axisLabelVisible: true,
+            axisLabelColor: color,
+            axisLabelTextColor: '#ffffff',
+            title: 'LIVE',
+        };
+        try {
+            if (window._wLivePriceLine && window._wLivePriceLineSeries === wCandleSeries) {
+                window._wLivePriceLine.applyOptions(lineOpts);
+            } else {
+                if (window._wLivePriceLine && window._wLivePriceLineSeries) {
+                    try { window._wLivePriceLineSeries.removePriceLine(window._wLivePriceLine); } catch (e) {}
+                }
+                window._wLivePriceLine = wCandleSeries.createPriceLine(lineOpts);
+                window._wLivePriceLineSeries = wCandleSeries;
+            }
+        } catch (e) {}
+    }
+
     function applyWFlowSeriesStyle() {
         if (!wCandleSeries) return;
         const isNativeCandle = (wFlowChartType === 'candle');
@@ -12104,6 +12456,8 @@
                 borderDownColor: '#ef4444',
                 wickUpColor: '#10b981',
                 wickDownColor: '#ef4444',
+                priceLineVisible: false,
+                lastValueVisible: false,
             } : {
                 upColor: 'rgba(0,0,0,0)',
                 downColor: 'rgba(0,0,0,0)',
@@ -12111,6 +12465,8 @@
                 borderDownColor: 'rgba(0,0,0,0)',
                 wickUpColor: 'rgba(0,0,0,0)',
                 wickDownColor: 'rgba(0,0,0,0)',
+                priceLineVisible: false,
+                lastValueVisible: false,
             });
         } catch (e) {}
     }
@@ -15023,6 +15379,8 @@
             });
 
             const isNativeCandle = (wFlowChartType === 'candle');
+            window._wLivePriceLine = null;
+            window._wLivePriceLineSeries = null;
             wCandleSeries = wChart.addCandlestickSeries(isNativeCandle ? {
                 upColor: '#10b981',
                 downColor: '#ef4444',
@@ -15030,6 +15388,8 @@
                 borderDownColor: '#ef4444',
                 wickUpColor: '#10b981',
                 wickDownColor: '#ef4444',
+                priceLineVisible: false,
+                lastValueVisible: false,
             } : {
                 upColor: 'rgba(0,0,0,0)',
                 downColor: 'rgba(0,0,0,0)',
@@ -15037,6 +15397,8 @@
                 borderDownColor: 'rgba(0,0,0,0)',
                 wickUpColor: 'rgba(0,0,0,0)',
                 wickDownColor: 'rgba(0,0,0,0)',
+                priceLineVisible: false,
+                lastValueVisible: false,
             });
             syncFlowBubblesUI();
             wFlowPrimitive = new V2FlowChartPrimitive();
@@ -15279,7 +15641,16 @@
                 if (window.V2CandleMicroSystem && typeof window.V2CandleMicroSystem.onHover === 'function') {
                     window.V2CandleMicroSystem.onHover(param);
                 }
+                if (typeof updateHeatCandleHoverTooltip === 'function') {
+                    updateHeatCandleHoverTooltip(param);
+                }
             });
+            if (wContainer) {
+                wContainer.addEventListener('mouseleave', () => {
+                    const tip = document.getElementById('w-heat-hover-tooltip');
+                    if (tip) tip.classList.add('hidden');
+                }, { passive: true });
+            }
         }
         if (oChart) {
             oChart.timeScale().subscribeVisibleTimeRangeChange(updateDaySeparators);
@@ -16516,7 +16887,9 @@
 
         // Preserve live WebSocket Spot/Futures LTP & intrabar high/low on the forming candle across periodic API reloads
         const liveTodayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        const curWBasisForPreserve = (typeof wChartBasis !== 'undefined' && wChartBasis === 'future') ? 'future' : 'spot';
+        const curWBasisForPreserve = (weightageData?.effective_basis === 'spot' || weightageData?.effective_basis === 'future')
+            ? weightageData.effective_basis
+            : ((typeof wChartBasis !== 'undefined' && wChartBasis === 'future') ? 'future' : 'spot');
         const wsLiveLtp = (curWBasisForPreserve === 'future')
             ? Number(toiStreamConfig?.latest_totals?.future || 0)
             : Number(toiStreamConfig?.latest_totals?.spot || 0);
@@ -16599,6 +16972,7 @@
 
         if (wCandleSeries && displayCandles.length > 0) {
             wCandleSeries.setData(displayCandles);
+            if (typeof syncWLivePriceLine === 'function') syncWLivePriceLine(displayCandles[displayCandles.length - 1]);
             updateWFlowChartVisuals(displayCandles);
 
             const markerMode = alarmSettings.stocksMarkerMode || (alarmSettings.stocksShowMarkers ? 'breach' : 'off');
@@ -16905,7 +17279,10 @@
 
         // Preserve live WebSocket Spot/Futures LTP on the forming candle across periodic API reloads
         const liveTodayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        const wsLiveLtp = (typeof oChartBasis !== 'undefined' && oChartBasis === 'future')
+        const curOBasisForPreserve = (breadthData?.effective_basis === 'spot' || breadthData?.effective_basis === 'future')
+            ? breadthData.effective_basis
+            : ((typeof oChartBasis !== 'undefined' && oChartBasis === 'future') ? 'future' : 'spot');
+        const wsLiveLtp = (curOBasisForPreserve === 'future')
             ? Number(toiStreamConfig?.latest_totals?.future || 0)
             : Number(toiStreamConfig?.latest_totals?.spot || 0);
         if (selectedDate === liveTodayStr && wsLiveLtp > 0 && todayCandles.length > 0) {
