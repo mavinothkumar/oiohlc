@@ -19,8 +19,8 @@ class ZeroClickBridgeController extends Controller
     public function logs(Request $request): JsonResponse
     {
         $query = ZeroClickAlertLog::orderByDesc('triggered_at')->orderByDesc('id');
-        $category = strtoupper((string) $request->input('category', 'OIOHLC_V2'));
-        if ($category !== 'ALL') {
+        $category = strtoupper((string) $request->input('category', 'ALL'));
+        if ($category !== '' && $category !== 'ALL') {
             $query->where('category', $category);
         }
         if ($request->filled('date')) {
@@ -35,8 +35,13 @@ class ZeroClickBridgeController extends Controller
 
     public function clearLogs(Request $request): JsonResponse
     {
-        ZeroClickAlertLog::where('category', 'OIOHLC_V2')->delete();
-        return response()->json(['success' => true, 'message' => '0click V2 bridge logs cleared.']);
+        $category = strtoupper((string) $request->input('category', 'OIOHLC_MTF_V2_AUTO'));
+        if ($category === 'ALL') {
+            ZeroClickAlertLog::query()->delete();
+            return response()->json(['success' => true, 'message' => 'All 0click alert logs cleared.']);
+        }
+        ZeroClickAlertLog::where('category', $category)->delete();
+        return response()->json(['success' => true, 'message' => "0click logs cleared for {$category}."]);
     }
 
     public function entry(Request $request): JsonResponse

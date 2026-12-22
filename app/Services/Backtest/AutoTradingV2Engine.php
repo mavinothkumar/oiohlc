@@ -199,6 +199,33 @@ class AutoTradingV2Engine
                         $isBearCrossover = ($lIdx > 0 && $dVal < 0 && $prevDiff1 >= 0 && ($cVal - $cePrev1) > 0 && ($pVal - $pePrev1) < 0);
                         $isBullCrossover = ($lIdx > 0 && $dVal > 0 && $prevDiff1 <= 0 && ($pVal - $pePrev1) > 0 && ($cVal - $cePrev1) < 0);
 
+                        $trendLookback = (int)($config['oiTrendLookbackBars'] ?? 6);
+                        $trendMinPctShift = (float)($config['oiTrendMinPctShift'] ?? 12.0);
+                        $trendIdx = max(0, $lIdx - $trendLookback);
+                        $trendBars = $lIdx - $trendIdx;
+                        $cePrevLb = (float)($callOi[$trendIdx] ?? $cVal);
+                        $pePrevLb = (float)($putOi[$trendIdx] ?? $pVal);
+                        $diffPrevLb = (float)($diffOi[$trendIdx] ?? ($pePrevLb - $cePrevLb));
+                        $totPrevLb = $cePrevLb + $pePrevLb;
+                        $diffPctPrevLb = $totPrevLb > 0 ? (($pePrevLb - $cePrevLb) / $totPrevLb) * 100.0 : $diffPct;
+
+                        $diffPctShift = $diffPct - $diffPctPrevLb;
+                        $peChangeLb = $pVal - $pePrevLb;
+                        $ceChangeLb = $cVal - $cePrevLb;
+                        $sameSign = ($dVal * $diffPrevLb > 0);
+                        $diffShrinkPct = ($sameSign && abs($diffPrevLb) > 0 && abs($dVal) < abs($diffPrevLb))
+                            ? (((abs($diffPrevLb) - abs($dVal)) / abs($diffPrevLb)) * 100.0)
+                            : 0.0;
+
+                        $isBullOiTrend = $trendBars >= 3 && (
+                            $diffPctShift >= $trendMinPctShift ||
+                            ($diffPrevLb < 0 && $diffShrinkPct >= 30.0 && $peChangeLb > 0 && $ceChangeLb < 0)
+                        );
+                        $isBearOiTrend = $trendBars >= 3 && (
+                            $diffPctShift <= -$trendMinPctShift ||
+                            ($diffPrevLb > 0 && $diffShrinkPct >= 30.0 && $ceChangeLb > 0 && $peChangeLb < 0)
+                        );
+
                         $trendingOiSnapshots[$lTime] = [
                             'diffPct'         => round($diffPct, 1),
                             'callOi'          => $cVal,
@@ -210,6 +237,12 @@ class AutoTradingV2Engine
                             'isCallUnwinding' => $isCallUnwinding,
                             'isBearCrossover' => $isBearCrossover,
                             'isBullCrossover' => $isBullCrossover,
+                            'trendBars'       => $trendBars,
+                            'diffPctPrevLb'   => round($diffPctPrevLb, 1),
+                            'diffPctShift'    => round($diffPctShift, 1),
+                            'diffShrinkPct'   => round($diffShrinkPct, 1),
+                            'isBullOiTrend'   => $isBullOiTrend,
+                            'isBearOiTrend'   => $isBearOiTrend,
                         ];
                     }
                 }
@@ -550,11 +583,22 @@ class AutoTradingV2Engine
                             if (!empty($config['oiFilterEnabled']) && $oiSnap !== null) {
                                 $isPutUnwind = !empty($oiSnap['isPutUnwinding']);
                                 $isCallUnwind = !empty($oiSnap['isCallUnwinding']);
+                                $isBullOiTrend = !empty($oiSnap['isBullOiTrend']);
+                                $isBearOiTrend = !empty($oiSnap['isBearOiTrend']);
+                                $prevLbPct = $oiSnap['diffPctPrevLb'] ?? $oiDiffPct;
+                                $shiftLb = $oiSnap['diffPctShift'] ?? 0;
+                                $trendBars = $oiSnap['trendBars'] ?? 0;
 
                                 if ($triggeredDirection === 'BULL') {
                                     if ($oiDiffPct <= -$vetoTh && !$isCallUnwind) {
                                         $isVetoed = true;
                                         $vetoReason = "Blocked by " . abs($oiDiffPct) . "% Call Writing Wall";
+                                    } elseif ($isPutUnwind && !$isCallUnwind) {
+                                        $isVetoed = true;
+                                        $vetoReason = "Blocked by Opposing Put OI Unwinding ({$oiSnap['peDropPct']}%) — Bull Floor Weakening";
+                                    } elseif ($isBearOiTrend) {
+                                        $isVetoed = true;
+                                        $vetoReason = "Blocked by Trending OI Shifting Bearish ({$prevLbPct}% ➔ {$oiDiffPct}%, {$shiftLb}p over {$trendBars}b)";
                                     } elseif ($isCallUnwind) {
                                         $setupType = 'SQUEEZE_BREAKOUT';
                                         $setupBadge = '🚀 SQUEEZE BREAKOUT';
@@ -572,6 +616,12 @@ class AutoTradingV2Engine
                                     if ($oiDiffPct >= $vetoTh && !$isPutUnwind) {
                                         $isVetoed = true;
                                         $vetoReason = "Blocked by +{$oiDiffPct}% Put Writing Floor";
+                                    } elseif ($isCallUnwind && !$isPutUnwind) {
+                                        $isVetoed = true;
+                                        $vetoReason = "Blocked by Opposing Call OI Unwinding ({$oiSnap['ceDropPct']}%) — Bear Ceiling Collapsing";
+                                    } elseif ($isBullOiTrend) {
+                                        $isVetoed = true;
+                                        $vetoReason = "Blocked by Trending OI Shifting Bullish ({$prevLbPct}% ➔ {$oiDiffPct}%, +{$shiftLb}p over {$trendBars}b)";
                                     } elseif ($isPutUnwind) {
                                         $setupType = 'SQUEEZE_BREAKOUT';
                                         $setupBadge = '🚀 SQUEEZE BREAKOUT';

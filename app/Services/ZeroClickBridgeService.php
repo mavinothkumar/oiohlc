@@ -43,7 +43,7 @@ class ZeroClickBridgeService
             'lots'             => max(1, (int) ($data['lots'] ?? 1)),
             'product'          => (string) ($data['product'] ?? 'MARGIN'),
             'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
+            'category'         => 'OIOHLC_MTF_V2_AUTO',
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'entry_reason'     => (string) ($data['entry_reason'] ?? ''),
         ];
@@ -66,7 +66,7 @@ class ZeroClickBridgeService
             'opt_type'         => strtoupper((string) ($data['opt_type'] ?? '')),
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
+            'category'         => 'OIOHLC_MTF_V2_AUTO',
         ]);
 
         $log = $this->createLog('CHECK_POSITION', $data, $query, $mode, $this->statusUrl);
@@ -174,7 +174,7 @@ class ZeroClickBridgeService
             'opt_type'         => strtoupper((string) ($data['opt_type'] ?? '')),
             'price'            => (float) ($data['exit_spot'] ?? 0),
             'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
+            'category'         => 'OIOHLC_MTF_V2_AUTO',
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'exit_reason'      => $exitReason,
         ];
@@ -207,7 +207,7 @@ class ZeroClickBridgeService
             'sl'               => (float) ($data['sl_spot'] ?? 0),
             'trail_peak'       => (float) ($data['peak_spot'] ?? 0),
             'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
+            'category'         => 'OIOHLC_MTF_V2_AUTO',
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'sl_reason'        => (string) ($data['sl_reason'] ?? 'V2 Trailing SL'),
         ];
@@ -305,7 +305,7 @@ class ZeroClickBridgeService
             'lots'         => max(1, (int) ($data['lots'] ?? 1)),
             'mode'         => $mode,
             'product'      => (string) ($data['product'] ?? 'MARGIN'),
-            'category'     => 'OIOHLC_V2',
+            'category'     => 'OIOHLC_MTF_V2_AUTO',
             'payload'      => $payload,
             'status'       => 'PENDING',
             'endpoint_url' => $endpointUrl ?: $this->webhookUrl,

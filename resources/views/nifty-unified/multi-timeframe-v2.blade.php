@@ -11307,6 +11307,13 @@
             ? `<span class="px-1.5 py-0.5 rounded bg-${b.isPriceUp ? 'emerald' : 'rose'}-500/20 border border-${b.isPriceUp ? 'emerald' : 'rose'}-400/60 text-${b.isPriceUp ? 'emerald' : 'rose'}-300 font-bold text-[10px]">${wFlowChartType === 'heat' ? 'SOLID' : 'SIGNAL'}</span>`
             : `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold text-[10px]">${wFlowChartType === 'heat' ? 'SLIM' : 'STANDARD'}</span>`;
 
+        const extraLines = (window.V2CandleMicroSystem && typeof window.V2CandleMicroSystem.getExtraLinesForTimestamp === 'function')
+            ? window.V2CandleMicroSystem.getExtraLinesForTimestamp(pTime)
+            : [];
+        const extraHtml = extraLines.length > 0
+            ? `<div class="border-t border-slate-700/80 pt-1.5 mt-1.5 space-y-1 text-[11px] leading-snug">${extraLines.join('')}</div>`
+            : '';
+
         tip.innerHTML = `
             <div class="flex items-center justify-between border-b border-slate-700/80 pb-1.5 mb-1.5">
                 <span class="font-mono font-black text-[13px] text-white">${b.timeStr} <span class="font-normal text-[11px] ${chg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${chgSign}${chg.toFixed(1)})</span></span>
@@ -11323,8 +11330,11 @@
             <div class="border-t border-slate-700/80 pt-1.5 space-y-1.5">
                 ${rows.length > 0 ? rows.join('') : '<div class="text-[11px] text-slate-400">No Heat trigger hit (Not Top-3 Δ, no Absorption, no Coiling, Confluence &lt; 75%).</div>'}
             </div>
+            ${extraHtml}
         `;
 
+        const microTip = document.getElementById('wchart-micro-tooltip');
+        if (microTip) microTip.style.display = 'none';
         tip.classList.remove('hidden');
         const cW = container.clientWidth || 800;
         const cH = container.clientHeight || 420;
@@ -12614,7 +12624,9 @@
             const rect = cEl ? cEl.getBoundingClientRect() : { left: 0, top: 0 };
             tip.style.left = `${Math.min(window.innerWidth - 250, Math.round(rect.left + px + 14))}px`;
             tip.style.top = `${Math.max(8, Math.round(rect.top + py - 18))}px`;
-            tip.classList.remove('hidden');
+            const microTip = document.getElementById('wchart-micro-tooltip');
+        if (microTip) microTip.style.display = 'none';
+        tip.classList.remove('hidden');
         });
     }
 
@@ -14251,7 +14263,7 @@
             riskPts: levels.riskPts,
             rr: levels.rr,
             payload: {
-                category: 'LOCAL_SERVER',
+                category: 'OIOHLC_MTF_V2_MANUAL',
                 signal: signal,
                 action: 'SELL',
                 trade_type: 'SELL',
@@ -14311,7 +14323,7 @@
                 lots: zeroClickSettings.lots,
                 mode: zeroClickSettings.mode,
                 product: zeroClickSettings.product,
-                category: 'LOCAL_SERVER',
+                category: 'OIOHLC_MTF_V2_MANUAL',
                 breadth_pct: alertData.score || alertData.countPct || 80,
                 breadth_weight_pct: alertData.weight || 80,
                 breadth_count: alertData.count || 40,
@@ -23545,6 +23557,35 @@
         const isBearCrossover = (idx > 0 && diff < 0 && prevDiff1 >= 0 && ce1BarDelta > 0 && pe1BarDelta < 0);
         const isBullCrossover = (idx > 0 && diff > 0 && prevDiff1 <= 0 && pe1BarDelta > 0 && ce1BarDelta < 0);
 
+        // Multi-bar Trending OI Slope / Net Difference Compression (e.g. -2000 → -600, or -92.8% → -44.7%)
+        const trendLookback = Number(tradeEngineConfig.oiTrendLookbackBars) || 6; // default 6 bars (30m on 5m)
+        const trendMinPctShift = Number(tradeEngineConfig.oiTrendMinPctShift) || 12; // min pct-point skew shift
+        const trendIdx = Math.max(0, idx - trendLookback);
+        const trendBars = idx - trendIdx;
+        const cePrevLb = (chart.call_oi && chart.call_oi[trendIdx] !== undefined) ? Number(chart.call_oi[trendIdx]) : ceVal;
+        const pePrevLb = (chart.put_oi && chart.put_oi[trendIdx] !== undefined) ? Number(chart.put_oi[trendIdx]) : peVal;
+        const diffPrevLb = (chart.sentiment && chart.sentiment[trendIdx] !== undefined) ? Number(chart.sentiment[trendIdx]) : (pePrevLb - cePrevLb);
+        const maxOiPrevLb = Math.max(Math.abs(pePrevLb), Math.abs(cePrevLb));
+        const diffPctPrevLb = maxOiPrevLb > 0 ? ((diffPrevLb / maxOiPrevLb) * 100) : diffPctVal;
+
+        const diffPctShift = diffPctVal - diffPctPrevLb; // > 0 shifting bullish; < 0 shifting bearish
+        const diffDeltaLb = diff - diffPrevLb;
+        const peChangeLb = peVal - pePrevLb;
+        const ceChangeLb = ceVal - cePrevLb;
+        const sameSign = (diff * diffPrevLb > 0);
+        const diffShrinkPct = (sameSign && Math.abs(diffPrevLb) > 0 && Math.abs(diff) < Math.abs(diffPrevLb))
+            ? (((Math.abs(diffPrevLb) - Math.abs(diff)) / Math.abs(diffPrevLb)) * 100)
+            : 0;
+
+        const isBullOiTrend = trendBars >= 3 && (
+            diffPctShift >= trendMinPctShift ||
+            (diffPrevLb < 0 && diffShrinkPct >= 30 && peChangeLb > 0 && ceChangeLb < 0)
+        );
+        const isBearOiTrend = trendBars >= 3 && (
+            diffPctShift <= -trendMinPctShift ||
+            (diffPrevLb > 0 && diffShrinkPct >= 30 && ceChangeLb > 0 && peChangeLb < 0)
+        );
+
         return {
             idx,
             time: labels[idx],
@@ -23563,7 +23604,15 @@
             isPutUnwinding,
             isCallUnwinding,
             isBearCrossover,
-            isBullCrossover
+            isBullCrossover,
+            trendBars,
+            diffPrevLb,
+            diffPctPrevLb,
+            diffPctShift,
+            diffDeltaLb,
+            diffShrinkPct,
+            isBullOiTrend,
+            isBearOiTrend
         };
     }
 
@@ -24030,6 +24079,8 @@
         const vetoTh = Number(tradeEngineConfig.oiVetoThreshold) || 25;
         const isPutUnwind = !!(oiSnap && oiSnap.isPutUnwinding);
         const isCallUnwind = !!(oiSnap && oiSnap.isCallUnwinding);
+        const isBullOiTrend = !!(oiSnap && oiSnap.isBullOiTrend);
+        const isBearOiTrend = !!(oiSnap && oiSnap.isBearOiTrend);
         const sp = window._latestSellerPanic || null;
         const spAligned = !!(sp && ((isBull && sp.state === 'BULL_PANIC') || (!isBull && sp.state === 'BEAR_PANIC')));
         let oiSkewPts = 6;
@@ -24040,12 +24091,14 @@
         } else if (oiSnap && oiSnap.hasOiData) {
             if (isBull) {
                 if (oiDiffPct <= -vetoTh && !isCallUnwind) oiSkewPts = 0;
+                else if ((isPutUnwind && !isCallUnwind) || isBearOiTrend) oiSkewPts = 0;
                 else if (isCallUnwind) oiSkewPts = 8;
                 else if (oiDiffPct >= 20) oiSkewPts = 10;
                 else if (oiDiffPct >= 0) oiSkewPts = 8;
                 else oiSkewPts = 4;
             } else {
                 if (oiDiffPct >= vetoTh && !isPutUnwind) oiSkewPts = 0;
+                else if ((isCallUnwind && !isPutUnwind) || isBullOiTrend) oiSkewPts = 0;
                 else if (isPutUnwind) oiSkewPts = 8;
                 else if (oiDiffPct <= -20) oiSkewPts = 10;
                 else if (oiDiffPct <= 0) oiSkewPts = 8;
@@ -26317,6 +26370,12 @@
                                     if (oiDiffPct <= -vetoTh && !oiSnap.isCallUnwinding) {
                                         isVetoed = true;
                                         vetoReason = `Blocked by ${Math.abs(oiDiffPct).toFixed(1)}% Call Writing Wall`;
+                                    } else if (oiSnap.isPutUnwinding && !oiSnap.isCallUnwinding) {
+                                        isVetoed = true;
+                                        vetoReason = `Blocked by Opposing Put OI Unwinding (${oiSnap.peDropPct.toFixed(1)}%) — Bull Floor Weakening`;
+                                    } else if (oiSnap.isBearOiTrend) {
+                                        isVetoed = true;
+                                        vetoReason = `Blocked by Trending OI Shifting Bearish (${oiSnap.diffPctPrevLb.toFixed(1)}% ➔ ${oiDiffPct.toFixed(1)}%, ${oiSnap.diffPctShift.toFixed(1)}p over ${oiSnap.trendBars}b)`;
                                     } else if (oiSnap.isCallUnwinding) {
                                         setupType = 'SQUEEZE_BREAKOUT';
                                         setupBadge = '🚀 SQUEEZE BREAKOUT';
@@ -26338,6 +26397,12 @@
                                     if (oiDiffPct >= vetoTh && !oiSnap.isPutUnwinding) {
                                         isVetoed = true;
                                         vetoReason = `Blocked by +${oiDiffPct.toFixed(1)}% Put Writing Floor`;
+                                    } else if (oiSnap.isCallUnwinding && !oiSnap.isPutUnwinding) {
+                                        isVetoed = true;
+                                        vetoReason = `Blocked by Opposing Call OI Unwinding (${oiSnap.ceDropPct.toFixed(1)}%) — Bear Ceiling Collapsing`;
+                                    } else if (oiSnap.isBullOiTrend) {
+                                        isVetoed = true;
+                                        vetoReason = `Blocked by Trending OI Shifting Bullish (${oiSnap.diffPctPrevLb.toFixed(1)}% ➔ ${oiDiffPct.toFixed(1)}%, +${oiSnap.diffPctShift.toFixed(1)}p over ${oiSnap.trendBars}b)`;
                                     } else if (oiSnap.isPutUnwinding) {
                                         setupType = 'SQUEEZE_BREAKOUT';
                                         setupBadge = '🚀 SQUEEZE BREAKOUT';
@@ -26939,14 +27004,15 @@
         if (typeof rawCandles !== 'undefined' && Array.isArray(rawCandles) && upToIndex >= rawCandles.length - 1) {
             if (isLiveNow) {
                 // Execute & persist BOTH V1 and V2 independently (active + closed) during live market hours
-                syncZeroClickV2Lifecycle(resV1.activeTrade, resV1.sessionTrades, true);
-                syncZeroClickV2Lifecycle(resV2.activeTrade, resV2.sessionTrades, true);
+                // Pass combined list so Auto-Revoke never kills the sibling engine's trade, and dedup prevents double-lot fills.
                 const combinedTrades = [
                     ...resV1.sessionTrades,
                     ...(resV1.activeTrade ? [resV1.activeTrade] : []),
                     ...resV2.sessionTrades,
                     ...(resV2.activeTrade ? [resV2.activeTrade] : []),
                 ];
+                syncZeroClickV2Lifecycle(resV1.activeTrade, resV1.sessionTrades, true, combinedTrades);
+                syncZeroClickV2Lifecycle(resV2.activeTrade, resV2.sessionTrades, true, combinedTrades);
                 schedulePersistV2Session(viewRes.telemetryLogs, combinedTrades);
             } else {
                 schedulePersistV2Session(viewRes.telemetryLogs, []);
@@ -29967,14 +30033,21 @@
         const isBearBias = sBear || (stkBearCount > stkBullCount);
         const isPutUnwind = !!(oiSnap && oiSnap.isPutUnwinding);
         const isCallUnwind = !!(oiSnap && oiSnap.isCallUnwinding);
-        const isBullVetoed = (sBull && oiDiffPct <= -vetoTh && !isCallUnwind);
-        const isBearVetoed = (sBear && oiDiffPct >= vetoTh && !isPutUnwind);
-        const isUnwindOverride = (sBull && oiDiffPct <= -vetoTh && isCallUnwind) || (sBear && oiDiffPct >= vetoTh && isPutUnwind);
+        const isBullOiTrend = !!(oiSnap && oiSnap.isBullOiTrend);
+        const isBearOiTrend = !!(oiSnap && oiSnap.isBearOiTrend);
+        const isBullOppUnwind = (sBull && ((isPutUnwind && !isCallUnwind) || isBearOiTrend));
+        const isBearOppUnwind = (sBear && ((isCallUnwind && !isPutUnwind) || isBullOiTrend));
+        const isBullVetoed = (sBull && ((oiDiffPct <= -vetoTh && !isCallUnwind) || isBullOppUnwind));
+        const isBearVetoed = (sBear && ((oiDiffPct >= vetoTh && !isPutUnwind) || isBearOppUnwind));
+        const isUnwindOverride = (sBull && oiDiffPct <= -vetoTh && isCallUnwind && !isBullOppUnwind) || (sBear && oiDiffPct >= vetoTh && isPutUnwind && !isBearOppUnwind);
 
         if (f4State) {
+            const trendTag = oiSnap && oiSnap.trendBars >= 3 && Math.abs(oiSnap.diffPctShift || 0) >= 5
+                ? ` <span class="text-[9px] ${oiSnap.diffPctShift > 0 ? 'text-emerald-300' : 'text-rose-300'}">(${oiSnap.diffPctShift > 0 ? '↗+' : '↘'}${oiSnap.diffPctShift.toFixed(1)}p/${oiSnap.trendBars}b)</span>`
+                : '';
             f4State.innerHTML = (oiDiffPct >= 0)
-                ? `<span class="text-emerald-400">+${oiDiffPct.toFixed(1)}% (Put Support)</span>`
-                : `<span class="text-rose-400">${oiDiffPct.toFixed(1)}% (Call Resist)</span>`;
+                ? `<span class="text-emerald-400">+${oiDiffPct.toFixed(1)}% (Put Support)</span>${trendTag}`
+                : `<span class="text-rose-400">${oiDiffPct.toFixed(1)}% (Call Resist)</span>${trendTag}`;
         }
 
         if (tradeEngineConfig.entry_f4_oi_veto === false) {
@@ -29982,6 +30055,12 @@
             if (f4Action) {
                 f4Action.textContent = 'BYPASSED';
                 f4Action.className = 'py-1.5 px-1.5 text-right font-bold text-gray-500';
+            }
+        } else if (isBullOppUnwind || isBearOppUnwind) {
+            if (f4Status) f4Status.innerHTML = '<span class="px-1.5 py-0.2 rounded text-[9px] bg-rose-950 text-rose-300 border border-rose-700 font-bold">⛔ OI TURNING</span>';
+            if (f4Action) {
+                f4Action.textContent = isBearOppUnwind ? 'CALL UNWIND / BULL SHIFT' : 'PUT UNWIND / BEAR SHIFT';
+                f4Action.className = 'py-1.5 px-1.5 text-right font-bold text-rose-400';
             }
         } else if (isBullVetoed || isBearVetoed) {
             if (f4Status) f4Status.innerHTML = '<span class="px-1.5 py-0.2 rounded text-[9px] bg-rose-950 text-rose-300 border border-rose-700 font-bold">⛔ VETO WALL</span>';
@@ -30784,7 +30863,51 @@
     const zcFailedEntries = new Set();
     const zcFailedExits = new Set();
 
-    async function syncZeroClickV2Lifecycle(activeTr, completedTrades, isLatestLiveBar = false) {
+    function buildZeroClickTradeUid(liveToday, tr) {
+        if (!tr) return '';
+        const side = (tr.action === 'SELL') ? 'SELL' : 'BUY';
+        const engVer = String(tr.engineVersion || 'V1');
+        // Normalize restored DB IDs like "UI_2026-12-21_V1_T_10:05" to "T_10:05" so we never double-prefix
+        const rawId = String(tr.id || `T_${tr.entryTime || '00:00'}`);
+        const baseId = rawId.replace(/^UI_\d{4}-\d{2}-\d{2}_[^_]+_/, '');
+        return `${liveToday}_${engVer}_${baseId}_${tr.direction}_${side}`;
+    }
+
+    function buildZeroClickLegKey(liveToday, tr) {
+        if (!tr) return '';
+        const side = (tr.action === 'SELL') ? 'SELL' : 'BUY';
+        return `${liveToday}_${tr.entryTime || ''}_${tr.direction || ''}_${side}_${tr.strike || ''}_${tr.optType || ''}`;
+    }
+
+    function updateLockedLiveEntryPrice(engineMode, entryTime, execPrice, execSpot = null) {
+        const px = Number(execPrice || 0);
+        if (!entryTime || !Number.isFinite(px) || px <= 0) return;
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const key = getLockedLiveTradesStorageKey(todayStr);
+        const all = readAllLockedLiveTrades(todayStr);
+        const modePrefix = String(engineMode || 'V1').startsWith('V2') ? 'V2' : 'V1';
+        const lockId = `${modePrefix}_${entryTime}`;
+        if (all[lockId]) {
+            all[lockId].entryOptPrice = px;
+            all[lockId].hasRealLtp = true;
+            all[lockId].isZeroClickFill = true;
+            if (Number.isFinite(Number(execSpot)) && Number(execSpot) > 0) {
+                all[lockId].entrySpot = Number(execSpot);
+            }
+            try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {}
+        }
+        if (window._lockedLiveEntries) {
+            Object.keys(window._lockedLiveEntries).forEach((lk) => {
+                if (lk.endsWith(`_${entryTime}`) || window._lockedLiveEntries[lk]?.entryTime === entryTime) {
+                    window._lockedLiveEntries[lk].entryOptPrice = px;
+                    window._lockedLiveEntries[lk].hasRealLtp = true;
+                    window._lockedLiveEntries[lk].isZeroClickFill = true;
+                }
+            });
+        }
+    }
+
+    async function syncZeroClickV2Lifecycle(activeTr, completedTrades, isLatestLiveBar = false, allLiveTrades = null) {
         if (!isLatestLiveBar) return;
         if (typeof currentTfMinutes !== 'undefined' && Number(currentTfMinutes) !== 5) return;
         if (zeroClickV2Mode !== 'SIMULATION' && zeroClickV2Mode !== 'LIVE') return;
@@ -30795,14 +30918,18 @@
 
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const st = getZeroClickSyncState(liveToday);
+        st.sentLegs = st.sentLegs || {};
 
         // 1. Entry & Trailing SL Sync for Active Trade (chosen single leg only)
         if (activeTr && activeTr.status === 'ACTIVE') {
             const chosenSide = (activeTr.action === 'SELL') ? 'SELL' : 'BUY';
             const engVer = activeTr.engineVersion || 'V1';
-            const uid = `${liveToday}_${engVer}_${activeTr.id}_${activeTr.direction}_${chosenSide}`;
+            const uid = buildZeroClickTradeUid(liveToday, activeTr);
+            const legKey = buildZeroClickLegKey(liveToday, activeTr);
 
-            if (st.entries[uid] !== 'SENT' && !zcInFlightEntries.has(uid) && !zcFailedEntries.has(uid)) {
+            // Prevent duplicate concurrent fills when V1 & V2-DUAL trigger the exact same leg on the same candle
+            const legAlreadySentByOther = Boolean(st.sentLegs[legKey] && st.sentLegs[legKey] !== uid);
+            if (!legAlreadySentByOther && st.entries[uid] !== 'SENT' && !zcInFlightEntries.has(uid) && !zcInFlightEntries.has(legKey) && !zcFailedEntries.has(uid)) {
                 // Hard time cutoff guard: never dispatch new entries after endTime (default 14:30 IST)
                 const entryCutoff = (typeof tradeEngineConfig !== 'undefined' && tradeEngineConfig.endTime) ? tradeEngineConfig.endTime : '14:30';
                 const timeFilterOn = (typeof tradeEngineConfig === 'undefined' || tradeEngineConfig.timeFilterEnabled !== false);
@@ -30818,6 +30945,7 @@
                     return;
                 }
                 zcInFlightEntries.add(uid);
+                zcInFlightEntries.add(legKey);
                 try {
                     const resp = await fetch('/api/v2/zeroclick/entry', {
                         method: 'POST',
@@ -30835,12 +30963,15 @@
                             tp_spot: activeTr.t2 || activeTr.t1,
                             lots: activeTr.entryLots || 1,
                             candle_time: activeTr.entryTime,
-                            entry_reason: `[${activeTr.engineVersion || 'V1'}][${activeTr.setupType || 'STANDARD'}] ${activeTr.setupReason || 'V2 Entry'} | Spot ${activeTr.entrySpot} | SL ${activeTr.baseSl}`
+                            entry_reason: `[${engVer}][${activeTr.setupType || 'STANDARD'}] ${activeTr.setupReason || 'V2 Entry'} | Spot ${activeTr.entrySpot} | SL ${activeTr.baseSl}`
                         })
                     });
                     const res = await resp.json().catch(() => ({}));
+                    const execPrice = Number(res.response?.trade?.execution_price || 0);
+                    const execSpot = Number(res.response?.trade?.nifty_price || 0);
                     if (res.success) {
                         st.entries[uid] = 'SENT';
+                        st.sentLegs[legKey] = uid;
                         st.sls[uid] = Number(activeTr.currentSl);
                         st.meta = st.meta || {};
                         st.meta[uid] = {
@@ -30848,20 +30979,29 @@
                             optType: activeTr.optType,
                             direction: activeTr.direction,
                             instrument: activeTr.instrument,
-                            entrySpot: activeTr.entrySpot,
+                            entrySpot: execSpot > 0 ? execSpot : activeTr.entrySpot,
+                            execOptPrice: execPrice > 0 ? execPrice : activeTr.entryOptPrice,
+                            sentAtMs: Date.now(),
                         };
                         saveZeroClickSyncState(liveToday, st);
+                        // Sync OIOHLC's entry option price to 0click.in's actual fill price (eliminates phantom candle-open P&L drift)
+                        if (execPrice > 0) {
+                            activeTr.entryOptPrice = execPrice;
+                            activeTr.hasRealLtp = true;
+                            activeTr.isZeroClickFill = true;
+                            updateLockedLiveEntryPrice(engVer, activeTr.entryTime, execPrice, execSpot > 0 ? execSpot : null);
+                        }
                     } else {
                         zcFailedEntries.add(uid);
                     }
                     showZeroClickAlertPopup({
                         ok: !!res.success,
-                        action: `[${activeTr.engineVersion || 'V1'}] ENTRY ${chosenSide}`,
+                        action: `[${engVer}] ENTRY ${chosenSide}`,
                         mode: zeroClickV2Mode,
                         instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
                         statusCode: res.status_code || resp.status,
                         latencyMs: res.latency_ms,
-                        message: res.message || (res.success ? 'Entry order dispatched to 0click.in' : 'Entry dispatch failed'),
+                        message: (res.message || (res.success ? 'Entry order dispatched to 0click.in' : 'Entry dispatch failed')) + (execPrice > 0 ? ` • Synced Fill ₹${execPrice}` : ''),
                         orderId: res.response?.trade?.order_id || res.response?.order_id || null,
                         highProbMeta: activeTr.highProbMeta || null,
                     });
@@ -30877,6 +31017,7 @@
                     });
                 } finally {
                     zcInFlightEntries.delete(uid);
+                    zcInFlightEntries.delete(legKey);
                 }
             } else if (st.entries[uid] === 'SENT') {
                 // 1a. Partial Exit Sync for T1 & T2 (1 lot each, matching V2 multi-lot scale-out)
@@ -30975,9 +31116,7 @@
         if (Array.isArray(completedTrades)) {
             for (const tr of completedTrades) {
                 if (!tr || !tr.exitTime) continue;
-                const chosenSide = (tr.action === 'SELL') ? 'SELL' : 'BUY';
-                const engVer = tr.engineVersion || 'V1';
-                const uid = `${liveToday}_${engVer}_${tr.id}_${tr.direction}_${chosenSide}`;
+                const uid = buildZeroClickTradeUid(liveToday, tr);
                 if (st.entries[uid] === 'SENT' && st.exits[uid] !== 'CLOSED' && st.exits[uid] !== 'CLOSED_EXTERNALLY' && !zcInFlightExits.has(uid) && !zcFailedExits.has(uid)) {
                     zcInFlightExits.add(uid);
                     try {
@@ -31029,18 +31168,17 @@
             }
         }
 
-        // 3. Auto-Revoke Safety Net: if a SENT entry vanished from both activeTr & completedTrades (repainted), close it on 0click.in
+        // 3. Auto-Revoke Safety Net: if a SENT entry vanished from ALL engines (repainted), close it on 0click.in
         const liveUids = new Set();
-        if (activeTr && activeTr.status === 'ACTIVE') {
-            const side = (activeTr.action === 'SELL') ? 'SELL' : 'BUY';
-            liveUids.add(`${liveToday}_${activeTr.id}_${activeTr.direction}_${side}`);
-        }
-        if (Array.isArray(completedTrades)) {
-            for (const tr of completedTrades) {
-                if (!tr) continue;
-                const side = (tr.action === 'SELL') ? 'SELL' : 'BUY';
-                liveUids.add(`${liveToday}_${tr.id}_${tr.direction}_${side}`);
-            }
+        const sourceList = Array.isArray(allLiveTrades)
+            ? allLiveTrades
+            : [
+                ...(activeTr && activeTr.status === 'ACTIVE' ? [activeTr] : []),
+                ...(Array.isArray(completedTrades) ? completedTrades : []),
+            ];
+        for (const tr of sourceList) {
+            if (!tr) continue;
+            liveUids.add(buildZeroClickTradeUid(liveToday, tr));
         }
         for (const [sentUid, sentStatus] of Object.entries(st.entries || {})) {
             if (sentStatus !== 'SENT') continue;
@@ -31050,6 +31188,8 @@
 
             const meta = st.meta?.[sentUid];
             if (!meta || !meta.strike) continue;
+            // Grace period: never auto-revoke within 20s of entry dispatch while DB settles
+            if (meta.sentAtMs && (Date.now() - Number(meta.sentAtMs)) < 20000) continue;
             zcInFlightExits.add(sentUid);
             try {
                 const resp = await fetch('/api/v2/zeroclick/exit', {
@@ -31110,6 +31250,17 @@
                             <span class="text-[10px] font-mono text-gray-400">(zero_click_alert_logs)</span>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
+                            <select id="zc-v2-logs-category" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-teal-200 border border-teal-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-cyan-500" title="Filter logs by category">
+                                <option value="ALL">ALL Categories</option>
+                                <option value="OIOHLC_MTF_V2_AUTO">OIOHLC_MTF_V2_AUTO</option>
+                                <option value="OIOHLC_MTF_V2_MANUAL">OIOHLC_MTF_V2_MANUAL</option>
+                                <option value="OIOHLC_WEIGHTAGE_MANUAL">OIOHLC_WEIGHTAGE_MANUAL</option>
+                                <option value="OIOHLC_MTF_V1_MANUAL">OIOHLC_MTF_V1_MANUAL</option>
+                                <option value="OIOHLC_UNIFIED_MANUAL">OIOHLC_UNIFIED_MANUAL</option>
+                                <option value="OIOHLC_BNF_MTF_MANUAL">OIOHLC_BNF_MTF_MANUAL</option>
+                                <option value="OIOHLC_V2">OIOHLC_V2 (Legacy)</option>
+                                <option value="LOCAL_SERVER">LOCAL_SERVER (Legacy)</option>
+                            </select>
                             <input type="date" id="zc-v2-logs-date" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-cyan-200 border border-cyan-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-cyan-500" title="Filter logs by trade date (IST)">
                             <button type="button" onclick="setZeroClickLogsToday()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold cursor-pointer" title="Jump to Today">Today</button>
                             <button type="button" onclick="fetchZeroClickLogs()" class="px-2.5 py-1 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-200 border border-cyan-700 text-xs font-bold cursor-pointer">🔄 Refresh</button>
@@ -31211,9 +31362,11 @@
         const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
         const dateVal = (dateInput && dateInput.value) ? dateInput.value : todayIst;
         if (dateInput && !dateInput.value) dateInput.value = dateVal;
+        const catSelect = document.getElementById('zc-v2-logs-category');
+        const catVal = (catSelect && catSelect.value) ? catSelect.value : 'ALL';
         body.innerHTML = `<div class="text-cyan-300 py-4 text-center">Loading 0click.in logs for ${dateVal}...</div>`;
         try {
-            const res = await fetch(`/api/v2/zeroclick/logs?date=${encodeURIComponent(dateVal)}&_t=${Date.now()}`).then(r => r.json());
+            const res = await fetch(`/api/v2/zeroclick/logs?date=${encodeURIComponent(dateVal)}&category=${encodeURIComponent(catVal)}&_t=${Date.now()}`).then(r => r.json());
             const logs = res.logs || [];
             if (logs.length === 0) {
                 body.innerHTML = `<div class="text-gray-400 py-8 text-center">No 0click.in requests logged for ${dateVal}.</div>`;
@@ -31241,6 +31394,7 @@
                                 <span id="zc-v2-log-arrow-${l.id}" class="text-[10px] text-cyan-400 w-3 inline-block">▶</span>
                                 <span class="text-gray-400">${ts}</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-black border ${modeCls}">${l.mode || 'SIM'}</span>
+                                ${l.category ? `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold border ${String(l.category).endsWith('_AUTO') ? 'bg-teal-950/70 text-teal-300 border-teal-700/70' : 'bg-sky-950/70 text-sky-300 border-sky-700/70'}">${l.category}</span>` : ''}
                                 <span class="font-black text-white">${l.action || '--'}</span>
                                 ${lotsVal ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-amber-300 border border-slate-700">${lotsVal}</span>` : ''}
                                 <span class="text-sky-300">${l.instrument || ('NIFTY ' + (l.strike || ''))}</span>
@@ -31278,9 +31432,11 @@
     window.fetchZeroClickLogs = fetchZeroClickLogs;
 
     async function clearZeroClickV2Logs() {
-        if (!confirm('Clear all OIOHLC_V2 0click.in logs?')) return;
+        const catSelect = document.getElementById('zc-v2-logs-category');
+        const targetCat = (catSelect && catSelect.value && catSelect.value !== 'ALL') ? catSelect.value : 'OIOHLC_MTF_V2_AUTO';
+        if (!confirm(`Clear all ${targetCat} 0click.in logs?`)) return;
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        await fetch('/api/v2/zeroclick/logs', { method: 'DELETE', headers: { 'X-CSRF-TOKEN': csrf } });
+        await fetch(`/api/v2/zeroclick/logs?category=${encodeURIComponent(targetCat)}`, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': csrf } });
         await fetchZeroClickLogs();
     }
     window.clearZeroClickV2Logs = clearZeroClickV2Logs;
@@ -33227,15 +33383,7 @@
         return `<div class="text-sky-300 font-bold">📊 Stocks Flow ${sideLbl} (${pct}%)</div><div class="text-[9.5px] text-slate-300">Weightage stocks breadth aligned at candle ${isBelow ? 'low' : 'high'}</div>${detail}`;
     }
 
-    function handleHover(param) {
-        const els = ensureOverlayAndTooltip();
-        if (!els) return;
-        const { container, tip } = els;
-        if (!param || !param.time || !param.point) {
-            tip.style.display = 'none';
-            return;
-        }
-        const tsNum = Number(param.time);
+    function collectExtraLines(tsNum) {
         const todayStartTs = window._wTodayFirstTime ? Number(window._wTodayFirstTime) : 0;
         const isTodayCandle = !todayStartTs || tsNum >= todayStartTs;
 
@@ -33259,14 +33407,9 @@
             }
         }
 
-        if (!a && matchedBadges.length === 0) {
-            tip.style.display = 'none';
-            return;
-        }
-
         const lines = [];
         matchedBadges.forEach(b => {
-            lines.push(describeCircleBadge(b));
+            lines.push(`<div>${describeCircleBadge(b)}</div>`);
         });
 
         if (a) {
@@ -33286,6 +33429,30 @@
             if (a.exhaustion) {
                 lines.push(`<div class="text-orange-300">○ Exhaustion (${a.exhaustion}): Push volume shrank &lt;65%</div>`);
             }
+        }
+
+        return { a, lines };
+    }
+
+    function handleHover(param) {
+        const els = ensureOverlayAndTooltip();
+        if (!els) return;
+        const { container, tip } = els;
+        if (!param || !param.time || !param.point) {
+            tip.style.display = 'none';
+            return;
+        }
+        // When the unified candle tooltip is visible, all badge/micro lines are merged into it
+        const unifiedTip = document.getElementById('w-heat-hover-tooltip');
+        if (unifiedTip && !unifiedTip.classList.contains('hidden')) {
+            tip.style.display = 'none';
+            return;
+        }
+        const tsNum = Number(param.time);
+        const { a, lines } = collectExtraLines(tsNum);
+        if (lines.length === 0) {
+            tip.style.display = 'none';
+            return;
         }
 
         const timeLabel = (a && a.bar_time) ? a.bar_time : new Date(tsNum * 1000).toISOString().slice(11, 16);
@@ -33335,6 +33502,7 @@
         },
         refresh() { fetchMicroAnchors(); },
         onHover: handleHover,
+        getExtraLinesForTimestamp(tsNum) { return collectExtraLines(Number(tsNum)).lines; },
     };
 
     document.addEventListener('DOMContentLoaded', () => {
