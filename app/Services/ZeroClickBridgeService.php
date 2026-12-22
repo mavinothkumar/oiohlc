@@ -30,6 +30,25 @@ class ZeroClickBridgeService
         $mode = strtoupper((string) ($data['mode'] ?? 'SIMULATION'));
         $mode = in_array($mode, ['LIVE', 'SIMULATION'], true) ? $mode : 'SIMULATION';
 
+        $rawTier = strtoupper((string) ($data['grade'] ?? $data['tier'] ?? 'STANDARD'));
+        $grade = match (true) {
+            str_contains($rawTier, 'DIAMOND') || str_contains($rawTier, 'ELITE') => 'DIAMOND',
+            str_contains($rawTier, 'GOLD') || str_contains($rawTier, 'HIGH') => 'GOLD',
+            default => 'SILVER',
+        };
+        $signalMeta = [
+            'grade'          => $grade,
+            'grade_badge'    => (string) ($data['grade_badge'] ?? $grade),
+            'grade_rank'     => isset($data['grade_rank']) ? (int) $data['grade_rank'] : ($grade === 'DIAMOND' ? 3 : ($grade === 'GOLD' ? 2 : 1)),
+            'confidence_pct' => isset($data['confidence_pct']) && $data['confidence_pct'] !== '' ? (float) $data['confidence_pct'] : null,
+            'live30_score'   => isset($data['live30_score']) && $data['live30_score'] !== '' ? (float) $data['live30_score'] : null,
+            'setup_type'     => (string) ($data['setup_type'] ?? 'STANDARD'),
+            'engine_version' => (string) ($data['engine_version'] ?? 'V1'),
+            'win_rate_label' => (string) ($data['win_rate_label'] ?? 'STANDARD'),
+            'rec_lots'       => isset($data['rec_lots']) ? (int) $data['rec_lots'] : max(1, (int) ($data['lots'] ?? 1)),
+            'factors'        => is_array($data['factors'] ?? null) ? $data['factors'] : [],
+        ];
+
         $payload = [
             'action'           => $signalAction,
             'order_side'       => strtoupper((string) ($data['order_side'] ?? 'BUY')),
@@ -44,6 +63,17 @@ class ZeroClickBridgeService
             'product'          => (string) ($data['product'] ?? 'MARGIN'),
             'mode'             => $mode,
             'category'         => 'OIOHLC_MTF_V2_AUTO',
+            'engine_version'   => $signalMeta['engine_version'],
+            'setup_type'       => $signalMeta['setup_type'],
+            'grade'            => $signalMeta['grade'],
+            'grade_badge'      => $signalMeta['grade_badge'],
+            'grade_rank'       => $signalMeta['grade_rank'],
+            'confidence_pct'   => $signalMeta['confidence_pct'],
+            'live30_score'     => $signalMeta['live30_score'],
+            'win_rate_label'   => $signalMeta['win_rate_label'],
+            'rec_lots'         => $signalMeta['rec_lots'],
+            'factors'          => $signalMeta['factors'],
+            'signal_meta'      => $signalMeta,
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'entry_reason'     => (string) ($data['entry_reason'] ?? ''),
         ];

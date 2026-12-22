@@ -28723,7 +28723,11 @@
             }
 
             if (headerPillText) {
-                headerPillText.textContent = `${trade.action} ${trade.strike} ${trade.optType} @ ${trade.entryTime} [${trade.setupBadge || 'STANDARD'}] | P&L: ${pnlSign}₹${trade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${trade.pnlPoints} pts)`;
+                const hp = trade.highProbMeta || null;
+                const gTxt = hp?.tier === 'ELITE_81' ? '💎 DIAMOND' : (hp?.tier === 'HIGH_72' ? '🥇 GOLD' : '🥈 SILVER');
+                const scTxt = trade.structScore != null ? ` ${trade.structScore}%` : '';
+                const l30Txt = trade.live30Score != null ? ` · 30D:${trade.live30Score}%` : '';
+                headerPillText.textContent = `${gTxt}${scTxt}${l30Txt} | ${trade.action} ${trade.strike} ${trade.optType} @ ${trade.entryTime} [${trade.setupBadge || 'STANDARD'}] | P&L: ${pnlSign}₹${trade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${trade.pnlPoints} pts)`;
             }
 
             if (sT1) {
@@ -30963,6 +30967,16 @@
                             tp_spot: activeTr.t2 || activeTr.t1,
                             lots: activeTr.entryLots || 1,
                             candle_time: activeTr.entryTime,
+                            engine_version: engVer,
+                            setup_type: activeTr.setupType || 'STANDARD',
+                            grade: activeTr.highProbMeta?.tier || 'STANDARD',
+                            grade_badge: activeTr.highProbMeta?.badge || '🥈 SILVER (1/3)',
+                            grade_rank: activeTr.highProbMeta?.tierRank ?? 1,
+                            confidence_pct: activeTr.structScore ?? null,
+                            live30_score: activeTr.live30Score ?? null,
+                            win_rate_label: activeTr.highProbMeta?.winRateLabel || 'STANDARD',
+                            rec_lots: activeTr.highProbMeta?.recLots ?? (activeTr.entryLots || 1),
+                            factors: Array.isArray(activeTr.highProbMeta?.factors) ? activeTr.highProbMeta.factors : [],
                             entry_reason: `[${engVer}][${activeTr.setupType || 'STANDARD'}] ${activeTr.setupReason || 'V2 Entry'} | Spot ${activeTr.entrySpot} | SL ${activeTr.baseSl}`
                         })
                     });
@@ -31412,6 +31426,16 @@
                                 <span class="text-gray-400">${ts}</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-black border ${modeCls}">${l.mode || 'SIM'}</span>
                                 ${l.category ? `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold border ${String(l.category).endsWith('_AUTO') ? 'bg-teal-950/70 text-teal-300 border-teal-700/70' : 'bg-sky-950/70 text-sky-300 border-sky-700/70'}">${l.category}</span>` : ''}
+                                ${(() => {
+                                    const sm = l.payload?.signal_meta || l.payload || {};
+                                    if (!sm.grade && sm.confidence_pct == null) return '';
+                                    const g = String(sm.grade || 'SILVER').toUpperCase();
+                                    const gCls = g === 'DIAMOND' ? 'bg-cyan-950 text-cyan-200 border-cyan-500/70' : (g === 'GOLD' ? 'bg-amber-950 text-amber-200 border-amber-500/70' : 'bg-slate-800 text-slate-200 border-slate-600');
+                                    const gIcon = g === 'DIAMOND' ? '💎' : (g === 'GOLD' ? '🥇' : '🥈');
+                                    const pct = sm.confidence_pct != null ? ` <span class="text-white font-black">${sm.confidence_pct}%</span>` : '';
+                                    const l30 = sm.live30_score != null ? ` <span class="text-sky-300">30D:${sm.live30_score}%</span>` : '';
+                                    return `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-black border ${gCls}">${gIcon} ${g}${pct}${l30}</span>`;
+                                })()}
                                 <span class="font-black text-white">${l.action || '--'}</span>
                                 ${lotsVal ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-amber-300 border border-slate-700">${lotsVal}</span>` : ''}
                                 <span class="text-sky-300">${l.instrument || ('NIFTY ' + (l.strike || ''))}</span>
