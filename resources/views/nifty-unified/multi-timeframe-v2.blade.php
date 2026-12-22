@@ -4150,19 +4150,22 @@
         <div class="w-16 h-1 bg-sky-400/60 group-hover:bg-white rounded-full transition-all"></div>
     </div>
 
-    <!-- Header Handle / Toolbar -->
-    <div id="trade-drawer-header" class="flex items-center justify-between px-3 py-1.5 bg-[#101626] border-b border-gray-800 select-none cursor-default">
+    <!-- Header Handle / Toolbar (Persistent Notification Bar — Never Closes Completely) -->
+    <div id="trade-drawer-header" onclick="if (event.target.closest('button, select, input, label, a')) return; toggleTradeDrawerExpand();" class="flex items-center justify-between gap-2 px-3 py-1.5 bg-[#101626] border-b border-gray-800 select-none cursor-pointer hover:bg-[#131b30] transition" title="Click bar to Expand / Collapse Trade Cockpit (Always stays docked)">
         <!-- Left: Status & Trade Pill -->
-        <div class="flex items-center gap-2 shrink-0">
-            <span id="trade-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span class="text-xs font-black tracking-wider text-sky-300 flex items-center gap-1">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span id="trade-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+            <span class="text-xs font-black tracking-wider text-sky-300 flex items-center gap-1 shrink-0">
                 <span>🎯 TRADE COCKPIT</span>
                 <span class="text-[9px] px-1 py-0.2 bg-sky-950 text-sky-400 rounded border border-sky-800">v2 AUTO</span>
             </span>
-            <div id="trade-header-pill" class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900 border border-slate-700 text-slate-300">
-                <span id="trade-header-pill-text">STANDBY: Scanning 80%+ Breadth Signals...</span>
+            <div id="trade-header-pill" class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900 border border-slate-700 text-slate-300 min-w-0 truncate">
+                <span id="trade-header-pill-text" class="truncate">STANDBY: Entry Matrix loading...</span>
             </div>
-            <div id="trade-header-daily-cap" class="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900 border border-slate-700 text-slate-300" title="Max 2 Trades per session kill-switch to avoid overtrading churn">
+            <span id="trade-header-matrix-pill" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-sky-950/70 border border-sky-700/70 text-sky-200 shrink-0" title="Live Entry / Exit Matrix Summary">
+                ENTRY: -- / 80%
+            </span>
+            <div id="trade-header-daily-cap" class="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900 border border-slate-700 text-slate-300 shrink-0" title="Max 2 Trades per session kill-switch to avoid overtrading churn">
                 <span class="text-amber-400">🛡️ CAP:</span>
                 <span id="trade-daily-cap-text" class="text-sky-300">0/2 TRADES</span>
             </div>
@@ -4235,15 +4238,10 @@
                 <span id="trade-undock-text">Pop Out</span>
             </button>
 
-            <!-- Expand / Collapse Button -->
-            <button id="btn-trade-expand" type="button" onclick="toggleTradeDrawerExpand()" title="Expand / Minimize Cockpit Drawer" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-[9.5px] font-bold border border-slate-700 flex items-center gap-1 cursor-pointer transition">
-                <span id="trade-expand-icon">▲</span>
-                <span id="trade-expand-text">Expand</span>
-            </button>
-
-            <!-- Close Button -->
-            <button type="button" onclick="hideTradeDrawer()" title="Hide Trade Cockpit Drawer" class="p-0.5 text-gray-400 hover:text-white rounded hover:bg-slate-800 transition cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <!-- Expand / Collapse Button (Replaces Close — Bar always stays docked as live status strip) -->
+            <button id="btn-trade-expand" type="button" onclick="toggleTradeDrawerExpand()" title="Collapse to Notification Bar / Expand Full Cockpit" class="px-2 py-0.5 bg-slate-800 hover:bg-sky-900/70 text-slate-100 rounded text-[9.5px] font-bold border border-slate-600 flex items-center gap-1 cursor-pointer transition shrink-0 whitespace-nowrap">
+                <span id="trade-expand-icon">▼</span>
+                <span id="trade-expand-text">Collapse</span>
             </button>
         </div>
     </div>
@@ -5023,11 +5021,34 @@
                     </div>
                 </div>
 
-                <!-- Empty State when no active trade -->
-                <div id="no-active-trade-card" class="text-center py-8 text-gray-400 font-mono text-xs">
-                    <span class="text-2xl block mb-2">🔭</span>
-                    <div>No active trade running.</div>
-                    <div id="no-active-trade-subtext" class="text-[10px] text-gray-500 mt-1">Scanning market data for 80%+ stock &amp; option breadth triggers...</div>
+                <!-- Enterprise Standby / Signal Intelligence State when no active trade -->
+                <div id="no-active-trade-card" class="h-full flex flex-col justify-between gap-2.5 p-3 rounded-xl border border-slate-800/90 bg-[#0b101d] font-mono text-xs">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-800/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                            <span class="font-black text-sky-300 tracking-wide text-[11px]">LIVE SCANNER • STANDBY</span>
+                        </div>
+                        <span id="nat-readiness-pill" class="px-2 py-0.5 rounded bg-sky-950/80 text-sky-200 border border-sky-700/70 text-[10px] font-black">ENTRY: -- / 80%</span>
+                    </div>
+                    <div id="nat-last-alert-box" class="flex-1 flex flex-col items-center justify-center text-center px-3 py-4 rounded-lg border border-dashed border-slate-700/80 bg-[#080c17]">
+                        <span class="text-2xl mb-1.5">🔭</span>
+                        <div class="text-gray-200 font-bold text-[11.5px]">No active trade running</div>
+                        <div id="no-active-trade-subtext" class="text-[10px] text-gray-400 mt-1 max-w-sm leading-relaxed">Scanning market data for 80%+ stock &amp; option breadth triggers...</div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+                        <div class="rounded border border-slate-800 bg-slate-900/60 px-2 py-1.5">
+                            <div class="text-[8.5px] text-gray-500 uppercase">Tier S</div>
+                            <div class="text-emerald-300 font-black">84–92% WR</div>
+                        </div>
+                        <div class="rounded border border-slate-800 bg-slate-900/60 px-2 py-1.5">
+                            <div class="text-[8.5px] text-gray-500 uppercase">Tier A</div>
+                            <div class="text-cyan-300 font-black">75–80% WR</div>
+                        </div>
+                        <div class="rounded border border-slate-800 bg-slate-900/60 px-2 py-1.5">
+                            <div class="text-[8.5px] text-gray-500 uppercase">Tier C</div>
+                            <div class="text-rose-300 font-black">Do Not Scale</div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -28800,7 +28821,18 @@
                 const gTxt = hp?.tier === 'ELITE_81' ? '💎 DIAMOND' : (hp?.tier === 'HIGH_72' ? '🥇 GOLD' : '🥈 SILVER');
                 const scTxt = trade.structScore != null ? ` ${trade.structScore}%` : '';
                 const l30Txt = trade.live30Score != null ? ` · 30D:${trade.live30Score}%` : '';
-                headerPillText.textContent = `${stBadge}${gTxt}${scTxt}${l30Txt} | ${trade.action} ${trade.strike} ${trade.optType} @ ${trade.entryTime} [${trade.setupBadge || 'STANDARD'}] | P&L: ${pnlSign}₹${trade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${trade.pnlPoints} pts)`;
+                headerPillText.textContent = `${stBadge}${gTxt}${scTxt}${l30Txt} | ${trade.action} ${trade.strike} ${trade.optType} @ ${trade.entryTime} | P&L: ${pnlSign}₹${trade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${trade.pnlPoints} pts)`;
+            }
+            const hdrMatrixPillAct = document.getElementById('trade-header-matrix-pill');
+            if (hdrMatrixPillAct) {
+                const targetsHit = (trade.t1Hit ? 1 : 0) + (trade.t2Hit ? 1 : 0) + (trade.t3Hit ? 1 : 0);
+                const slTxt = Number(trade.currentSl || 0).toFixed(1);
+                hdrMatrixPillAct.textContent = trade.optFlowCaution
+                    ? `EXIT WATCH: ⚠️ Opp Flow | T:${targetsHit}/3 | SL:${slTxt}`
+                    : `ACTIVE EXIT: T:${targetsHit}/3 | SL:${slTxt} (${trade.openLots}/${trade.entryLots}L)`;
+                hdrMatrixPillAct.className = trade.optFlowCaution
+                    ? 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-amber-950 border border-amber-500/80 text-amber-200 shrink-0'
+                    : 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-emerald-950/90 border border-emerald-500/70 text-emerald-200 shrink-0';
             }
 
             if (sT1) {
@@ -30495,6 +30527,31 @@
             }
         }
 
+        // Sync persistent header notification bar + left standby card readiness pill
+        const hdrMatrixPill = document.getElementById('trade-header-matrix-pill');
+        const natReadiness = document.getElementById('nat-readiness-pill');
+        const dirShort = evalRes.dir === 'BULL' ? 'BULL' : (evalRes.dir === 'BEAR' ? 'BEAR' : 'NEUT');
+        const needPct = Math.max(0, (evalRes.confThreshold || 80) - (evalRes.totalScore || 0));
+        const hasActiveNow = Boolean(document.getElementById('active-trade-card') && !document.getElementById('active-trade-card').classList.contains('hidden'));
+        if (natReadiness) {
+            natReadiness.textContent = `ENTRY: ${evalRes.totalScore}% / ${evalRes.confThreshold}% • ${dirShort}${needPct > 0 ? ` (+${needPct}%)` : ' READY'}`;
+            natReadiness.className = evalRes.meetsScore && evalRes.vwapValid
+                ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/70 text-[10px] font-black'
+                : (evalRes.meetsScore
+                    ? 'px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/70 text-[10px] font-black'
+                    : 'px-2 py-0.5 rounded bg-sky-950/80 text-sky-200 border border-sky-700/70 text-[10px] font-black');
+        }
+        if (hdrMatrixPill && !hasActiveNow) {
+            hdrMatrixPill.textContent = evalRes.meetsScore && evalRes.vwapValid
+                ? `ENTRY READY: ${evalRes.totalScore}%/${evalRes.confThreshold}% ${dirShort}`
+                : `ENTRY: ${evalRes.totalScore}%/${evalRes.confThreshold}% ${dirShort}${needPct > 0 ? ` (Need +${needPct}%)` : ' (VWAP)'}`;
+            hdrMatrixPill.className = evalRes.meetsScore && evalRes.vwapValid
+                ? 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-emerald-950 border border-emerald-500/80 text-emerald-200 shrink-0'
+                : (evalRes.meetsScore
+                    ? 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-rose-950 border border-rose-500/80 text-rose-200 shrink-0'
+                    : 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-sky-950/80 border border-sky-700/70 text-sky-200 shrink-0');
+        }
+
         // Non-blocking 6M Time-Slot Sniper / Dead-Zone Research Badge (observation only)
         const timeRegimeBadge = document.getElementById('em-time-regime-badge');
         if (timeRegimeBadge && tStr) {
@@ -30587,19 +30644,20 @@
     function toggleTradeDrawer() {
         const drawer = document.getElementById('trade-cockpit-drawer');
         if (!drawer) return;
-        isTradeDrawerVisible = !isTradeDrawerVisible;
-        drawer.style.display = isTradeDrawerVisible ? 'flex' : 'none';
-        if (isTradeDrawerVisible && !isTradeDrawerExpanded) {
-            toggleTradeDrawerExpand(true);
-        }
+        // Never completely hide the cockpit — keep the notification bar always docked and toggle expand/collapse
+        isTradeDrawerVisible = true;
+        drawer.style.display = 'flex';
+        toggleTradeDrawerExpand();
     }
     window.toggleTradeDrawer = toggleTradeDrawer;
 
     function hideTradeDrawer() {
+        // Redirect legacy hide calls to collapse-to-notification-bar (never removes the bar)
         const drawer = document.getElementById('trade-cockpit-drawer');
         if (!drawer) return;
-        isTradeDrawerVisible = false;
-        drawer.style.display = 'none';
+        isTradeDrawerVisible = true;
+        drawer.style.display = 'flex';
+        toggleTradeDrawerExpand(false);
     }
     window.hideTradeDrawer = hideTradeDrawer;
 
