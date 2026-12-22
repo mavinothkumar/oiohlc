@@ -5026,7 +5026,7 @@
                         <div class="text-gray-200 font-bold text-[11.5px]">No active trade running</div>
                         <div id="no-active-trade-subtext" class="text-[10px] text-gray-400 mt-1 max-w-sm leading-relaxed">Scanning market data for 80%+ stock &amp; option breadth triggers...</div>
                     </div>
-                    <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+                    <div class="grid grid-cols-4 gap-1.5 text-center text-[10px]">
                         <div class="rounded border border-slate-800 bg-slate-900/60 px-2 py-1.5">
                             <div class="text-[8.5px] text-gray-500 uppercase">Tier S</div>
                             <div class="text-emerald-300 font-black">84–92% WR</div>
@@ -5034,6 +5034,10 @@
                         <div class="rounded border border-slate-800 bg-slate-900/60 px-2 py-1.5">
                             <div class="text-[8.5px] text-gray-500 uppercase">Tier A</div>
                             <div class="text-cyan-300 font-black">75–80% WR</div>
+                        </div>
+                        <div class="rounded border border-slate-800 bg-slate-900/60 px-2 py-1.5">
+                            <div class="text-[8.5px] text-gray-500 uppercase">Tier B</div>
+                            <div class="text-amber-300 font-black">74–81% WR</div>
                         </div>
                         <div class="rounded border border-slate-800 bg-slate-900/60 px-2 py-1.5">
                             <div class="text-[8.5px] text-gray-500 uppercase">Tier C</div>
