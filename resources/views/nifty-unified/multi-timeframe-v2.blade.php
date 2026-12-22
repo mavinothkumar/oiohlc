@@ -4144,6 +4144,63 @@
         <div class="w-16 h-1 bg-sky-400/60 group-hover:bg-white rounded-full transition-all"></div>
     </div>
 
+    <!-- Enterprise Collapsed Status Strip (Shown ONLY when Trade Cockpit is Collapsed) -->
+    <div id="trade-collapsed-strip" onclick="if (event.target.closest('button, select, input, label, a')) return; toggleTradeDrawerExpand();" class="hidden flex items-center justify-between gap-3 px-3 py-1.5 bg-[#0d1322] border-b border-sky-500/30 select-none cursor-pointer hover:bg-[#11192e] transition font-mono">
+        <!-- NO TRADE View -->
+        <div id="tcs-notrade-view" class="flex items-center gap-2.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+            <span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-600/80 text-slate-200 text-[10px] font-black tracking-wider flex items-center gap-1.5 shrink-0">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                NO TRADE
+            </span>
+            <span id="tcs-entry-matrix" class="px-2.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/50 text-sky-200 text-[11px] font-black shrink-0 tabular-nums">
+                ENTRY: --% / --% (Need --%)
+            </span>
+            <span id="tcs-live30" class="px-2.5 py-0.5 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 text-[11px] font-black shrink-0 tabular-nums">
+                LIVE 30D: --/100
+            </span>
+            <button type="button" id="tcs-radar-btn" onclick="window.SignalRadarUI?.open()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-cyan-950 border border-cyan-500/50 text-cyan-200 text-[10px] font-black shrink-0 cursor-pointer">
+                🧭 <span id="tcs-radar-cnt">0/2</span>
+            </button>
+            <span id="tcs-cap" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[10px] font-bold shrink-0">
+                CAP: 0/2
+            </span>
+        </div>
+
+        <!-- LIVE TRADE View -->
+        <div id="tcs-livetrade-view" class="hidden flex items-center gap-3 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+            <span id="tcs-tr-badge" class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/70 text-emerald-200 text-[10.5px] font-black shrink-0">
+                ● LIVE
+            </span>
+            <span id="tcs-tr-info" class="text-[11px] font-black text-white shrink-0 tabular-nums">
+                -- --- -- · --L (---) · --:--
+            </span>
+            <span id="tcs-tr-pnl" class="px-2.5 py-0.5 rounded bg-slate-900 border border-slate-600 text-[12px] font-black shrink-0 tabular-nums">
+                ₹0 (0.0p)
+            </span>
+            <!-- Dynamic SL → T1 → T2 → T3 Progress Meter -->
+            <div class="flex items-center gap-1.5 min-w-[210px] max-w-[340px] flex-1 shrink-0">
+                <span id="tcs-sl-lbl" class="text-[9.5px] font-bold text-rose-400 tabular-nums shrink-0">SL --</span>
+                <div class="relative flex-1 h-2.5 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
+                    <div id="tcs-meter-fill" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                    <span class="absolute top-0 bottom-0 left-[33%] w-px bg-slate-500/80" title="T1"></span>
+                    <span class="absolute top-0 bottom-0 left-[66%] w-px bg-slate-500/80" title="T2"></span>
+                </div>
+                <div class="flex items-center gap-1 text-[9.5px] font-black shrink-0 tabular-nums">
+                    <span id="tcs-t1-pill" class="px-1 rounded bg-slate-800 text-slate-400 border border-slate-700">T1</span>
+                    <span id="tcs-t2-pill" class="px-1 rounded bg-slate-800 text-slate-400 border border-slate-700">T2</span>
+                    <span id="tcs-t3-pill" class="px-1 rounded bg-slate-800 text-slate-400 border border-slate-700">T3</span>
+                </div>
+            </div>
+            <span id="tcs-exit-levels" class="px-2 py-0.5 rounded bg-indigo-950/80 border border-indigo-500/50 text-indigo-200 text-[10px] font-black shrink-0 tabular-nums">
+                EXIT: 7/7
+            </span>
+        </div>
+
+        <button type="button" onclick="toggleTradeDrawerExpand(true)" class="px-2.5 py-0.5 bg-sky-900/70 hover:bg-sky-800 text-sky-100 rounded text-[10px] font-black border border-sky-500/60 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap">
+            ▲ Expand
+        </button>
+    </div>
+
     <!-- Header Handle / Toolbar (Persistent Notification Bar — Never Closes Completely) -->
     <div id="trade-drawer-header" onclick="if (event.target.closest('button, select, input, label, a')) return; toggleTradeDrawerExpand();" class="flex items-center justify-between gap-2 px-3 py-1.5 bg-[#101626] border-b border-gray-800 select-none cursor-pointer hover:bg-[#131b30] transition" title="Click bar to Expand / Collapse Trade Cockpit (Always stays docked)">
         <!-- Left: Status & Trade Pill -->
@@ -6805,6 +6862,22 @@
         return { pctScore, optBull, passedCount, totalCount: activeFactors.length, factors: activeFactors };
     }
 
+    // Helper: get bar VWAP (uses b.vwap if present, else computes cumulative intraday VWAP from slicedBars)
+    function computeIntradayVwapList(slicedBars) {
+        let cumPv = 0;
+        let cumV = 0;
+        return slicedBars.map((b) => {
+            const direct = Number(b.vwap || 0);
+            const h = Number(b.high || b.close || 0);
+            const l = Number(b.low || b.close || 0);
+            const c = Number(b.close || 0);
+            const v = Math.max(1, Number(b.volume || b.totalQty || 0));
+            cumPv += ((h + l + c) / 3) * v;
+            cumV += v;
+            return direct > 0 ? direct : (cumV > 0 ? cumPv / cumV : c);
+        });
+    }
+
     // ── Squeeze Reversal Watch (34-Day Backtest: 2/2 = 100% WR, 0.0p Option MAE) ──
     function detectSqueezeReversalWatch(slicedBars) {
         if (!Array.isArray(slicedBars) || slicedBars.length < 4) return null;
@@ -6813,12 +6886,16 @@
         const tStr = String(cur.timeStr || '');
         if (tStr < '09:50' || tStr > '14:30') return null;
 
+        const vwapList = computeIntradayVwapList(slicedBars);
+
         // Find deep oversold BULL_ABSORPTION within last 8 bars (without crossing > +15p above VWAP)
         let absBar = null;
         for (let k = Math.max(0, idx - 8); k <= idx; k++) {
             const b = slicedBars[k];
-            const vwDist = (b.vwap && b.close) ? (Number(b.close) - Number(b.vwap)) : 0;
-            if (Number(b.diffPct || 0) <= -60 && vwDist <= -45 && b.situation === 'BULL_ABSORPTION') {
+            const vwDist = (vwapList[k] && b.close) ? (Number(b.close) - vwapList[k]) : 0;
+            const oiSnapK = (typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(b.timeStr) : null;
+            const oiPctK = (oiSnapK && oiSnapK.hasOiData) ? Number(oiSnapK.diffPctVal || 0) : Number(b.diffPct || 0);
+            if (oiPctK <= -60 && vwDist <= -45 && b.situation === 'BULL_ABSORPTION') {
                 absBar = b;
             } else if (absBar && vwDist > 15) {
                 absBar = null;
@@ -6843,7 +6920,7 @@
             || cur.situation === 'FAILED_BEAR_ABSORPTION';
         if (!hasDeltaFlip) return null;
 
-        const curVwDist = (cur.vwap && cur.close) ? (Number(cur.close) - Number(cur.vwap)) : 0;
+        const curVwDist = (vwapList[idx] && cur.close) ? (Number(cur.close) - vwapList[idx]) : 0;
         return {
             timeStr: tStr,
             absTime: absBar.timeStr,
@@ -7135,7 +7212,8 @@
         const cur = slicedBars[idx];
         const tStr = String(cur.timeStr || '--:--');
         const netDelta = Number(cur.netDelta || 0);
-        const curVwDist = (cur.vwap && cur.close) ? (Number(cur.close) - Number(cur.vwap)) : 0;
+        const vwapList = computeIntradayVwapList(slicedBars);
+        const curVwDist = (vwapList[idx] && cur.close) ? (Number(cur.close) - vwapList[idx]) : 0;
         const curStkBull = Math.max(Number(cur.stkUpWt || 0), Number(cur.stkUpCnt || 0));
         const curStkBear = Math.max(Number(cur.stkDownWt || 0), Number(cur.stkDownCnt || 0));
         const curOptBull = Number(cur.optUpWt || 0);
@@ -7198,9 +7276,11 @@
         let absBar = null;
         for (let k = Math.max(0, idx - 8); k <= idx; k++) {
             const b = slicedBars[k];
-            const vwD = (b.vwap && b.close) ? (Number(b.close) - Number(b.vwap)) : 0;
-            if (Number(b.diffPct || 0) <= -60 && vwD <= -45 && b.situation === 'BULL_ABSORPTION') {
-                absBar = { time: b.timeStr, barsAgo: idx - k, oi: Number(b.diffPct || 0), vwDist: vwD };
+            const vwD = (vwapList[k] && b.close) ? (Number(b.close) - vwapList[k]) : 0;
+            const oiSnapK = (typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(b.timeStr) : null;
+            const oiPctK = (oiSnapK && oiSnapK.hasOiData) ? Number(oiSnapK.diffPctVal || 0) : Number(b.diffPct || 0);
+            if (oiPctK <= -60 && vwD <= -45 && b.situation === 'BULL_ABSORPTION') {
+                absBar = { time: b.timeStr, barsAgo: idx - k, oi: oiPctK, vwDist: vwD };
             } else if (absBar && vwD > 15) {
                 absBar = null;
             }
@@ -29275,6 +29355,7 @@
                     : 'px-1.5 py-0.2 rounded bg-slate-800 text-gray-300 border border-slate-700';
             }
             if (sSl) sSl.textContent = `SL: ${trade.currentSl.toFixed(1)} (${slStageTxt})`;
+            if (typeof updateCollapsedCockpitStrip === 'function') updateCollapsedCockpitStrip(trade, undefined);
 
             // Populate Active Card
             const actBadge = document.getElementById('at-action-badge');
@@ -31022,6 +31103,7 @@
                     ? 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-rose-950 border border-rose-500/80 text-rose-200 shrink-0'
                     : 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-black bg-sky-950/80 border border-sky-700/70 text-sky-200 shrink-0');
         }
+        if (typeof updateCollapsedCockpitStrip === 'function') updateCollapsedCockpitStrip(hasActiveNow ? undefined : null, evalRes);
 
         // Non-blocking 6M Time-Slot Sniper / Dead-Zone Research Badge (observation only)
         const timeRegimeBadge = document.getElementById('em-time-regime-badge');
@@ -31134,6 +31216,8 @@
 
     function toggleTradeDrawerExpand(forceState = null) {
         const body = document.getElementById('trade-drawer-body');
+        const header = document.getElementById('trade-drawer-header');
+        const strip = document.getElementById('trade-collapsed-strip');
         const icon = document.getElementById('trade-expand-icon');
         const text = document.getElementById('trade-expand-text');
         if (!body) return;
@@ -31146,15 +31230,121 @@
 
         if (isTradeDrawerExpanded) {
             body.classList.remove('hidden');
+            if (header) header.classList.remove('hidden');
+            if (strip) strip.classList.add('hidden');
             if (icon) icon.textContent = '▼';
             if (text) text.textContent = 'Collapse';
         } else {
             body.classList.add('hidden');
+            if (header) header.classList.add('hidden');
+            if (strip) strip.classList.remove('hidden');
             if (icon) icon.textContent = '▲';
             if (text) text.textContent = 'Expand';
+            if (typeof updateCollapsedCockpitStrip === 'function') updateCollapsedCockpitStrip();
         }
     }
     window.toggleTradeDrawerExpand = toggleTradeDrawerExpand;
+
+    function updateCollapsedCockpitStrip(activeTrade = undefined, evalRes = undefined) {
+        if (activeTrade !== undefined) window._lastCollapsedActiveTrade = activeTrade;
+        if (evalRes !== undefined) window._lastCollapsedEvalRes = evalRes;
+        const trade = window._lastCollapsedActiveTrade || null;
+        const ev = window._lastCollapsedEvalRes || null;
+
+        const noView = document.getElementById('tcs-notrade-view');
+        const liveView = document.getElementById('tcs-livetrade-view');
+        if (!noView || !liveView) return;
+
+        if (!trade) {
+            noView.classList.remove('hidden');
+            liveView.classList.add('hidden');
+            const emEl = document.getElementById('tcs-entry-matrix');
+            if (emEl && ev) {
+                const dirS = ev.dir === 'BULL' ? 'BULL' : (ev.dir === 'BEAR' ? 'BEAR' : 'NEUT');
+                const need = Math.max(0, (ev.confThreshold || 80) - (ev.totalScore || 0));
+                emEl.textContent = (ev.meetsScore && ev.vwapValid)
+                    ? `ENTRY READY: ${ev.totalScore}%/${ev.confThreshold}% ${dirS}`
+                    : `ENTRY: ${ev.totalScore}%/${ev.confThreshold}% ${dirS}${need > 0 ? ` (Need +${need}%)` : ' (VWAP)'}`;
+                emEl.className = (ev.meetsScore && ev.vwapValid)
+                    ? 'px-2.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/70 text-emerald-200 text-[11px] font-black shrink-0 tabular-nums'
+                    : 'px-2.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/50 text-sky-200 text-[11px] font-black shrink-0 tabular-nums';
+            }
+            const l30El = document.getElementById('tcs-live30');
+            const l30Src = document.getElementById('v2-live30-score-val');
+            if (l30El && l30Src) {
+                l30El.textContent = `LIVE 30D: ${l30Src.textContent || '--/100'}`;
+            }
+            const rCnt = document.getElementById('tcs-radar-cnt');
+            const rSrc = document.getElementById('btn-v2-signal-radar-count');
+            if (rCnt && rSrc) rCnt.textContent = rSrc.textContent || '0/2';
+            const cEl = document.getElementById('tcs-cap');
+            const cSrc = document.getElementById('trade-daily-cap-text');
+            if (cEl && cSrc) cEl.textContent = `CAP: ${cSrc.textContent}`;
+        } else {
+            noView.classList.add('hidden');
+            liveView.classList.remove('hidden');
+            const isBull = trade.direction === 'BULL';
+            const qty = (Number(trade.entryLots || 0) * Number(trade.lotSize || 65));
+            const pnlRs = Number(trade.pnlRupees || 0);
+            const pnlPts = Number(trade.pnlPoints || 0);
+            const sign = pnlRs >= 0 ? '+' : '';
+
+            const trBadge = document.getElementById('tcs-tr-badge');
+            if (trBadge) {
+                trBadge.textContent = `● ${trade.action} ${trade.optType}`;
+                trBadge.className = isBull
+                    ? 'px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/70 text-emerald-200 text-[10.5px] font-black shrink-0'
+                    : 'px-2 py-0.5 rounded bg-rose-950 border border-rose-500/70 text-rose-200 text-[10.5px] font-black shrink-0';
+            }
+            const trInfo = document.getElementById('tcs-tr-info');
+            if (trInfo) {
+                trInfo.textContent = `${trade.strike} ${trade.optType} · ${trade.entryLots}L (${qty}) · ${trade.entryTime}`;
+            }
+            const trPnl = document.getElementById('tcs-tr-pnl');
+            if (trPnl) {
+                trPnl.textContent = `${sign}₹${pnlRs.toLocaleString('en-IN')} (${sign}${pnlPts.toFixed(1)}p)`;
+                trPnl.className = pnlRs >= 0
+                    ? 'px-2.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/80 text-emerald-200 text-[12px] font-black shrink-0 tabular-nums'
+                    : 'px-2.5 py-0.5 rounded bg-rose-950/90 border border-rose-400/80 text-rose-200 text-[12px] font-black shrink-0 tabular-nums';
+            }
+            const slLbl = document.getElementById('tcs-sl-lbl');
+            if (slLbl) slLbl.textContent = `SL ${Number(trade.currentSl || 0).toFixed(0)}`;
+
+            // Dynamic SL → T3 progress percentage
+            const curSpot = Number(trade.currentSpot || trade.exitSpot || trade.entrySpot || 0);
+            const slVal = Number(trade.baseSl || trade.currentSl || 0);
+            const t3Val = Number(trade.t3 || 0);
+            let pct = 0;
+            if (t3Val !== slVal) {
+                pct = isBull ? ((curSpot - slVal) / (t3Val - slVal)) * 100 : ((slVal - curSpot) / (slVal - t3Val)) * 100;
+            }
+            pct = Math.max(0, Math.min(100, pct));
+            const fill = document.getElementById('tcs-meter-fill');
+            if (fill) {
+                fill.style.width = `${pct.toFixed(0)}%`;
+                fill.className = pnlRs >= 0 ? 'h-full bg-emerald-400 transition-all duration-300' : 'h-full bg-rose-500 transition-all duration-300';
+            }
+            const setTick = (id, hit, lbl) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = hit ? `${lbl}✓` : lbl;
+                el.className = hit
+                    ? 'px-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-500'
+                    : 'px-1 rounded bg-slate-800 text-slate-400 border border-slate-700';
+            };
+            setTick('tcs-t1-pill', trade.t1Hit, 'T1');
+            setTick('tcs-t2-pill', trade.t2Hit, 'T2');
+            setTick('tcs-t3-pill', trade.t3Hit, 'T3');
+
+            const exitEl = document.getElementById('tcs-exit-levels');
+            if (exitEl && typeof tradeEngineConfig !== 'undefined') {
+                const exitKeys = ['f1_sl', 'f2_yd_sr', 'f3_td_sr', 'f4_reverse', 'f5_depth', 'f6_greeks', 'f7_stagnation'];
+                const activeEx = exitKeys.filter(k => tradeEngineConfig[k] !== false).length;
+                exitEl.textContent = `EXIT: ${activeEx}/7`;
+            }
+        }
+    }
+    window.updateCollapsedCockpitStrip = updateCollapsedCockpitStrip;
 
     function toggleTradeDrawerUndock() {
         const drawer = document.getElementById('trade-cockpit-drawer');
