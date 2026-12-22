@@ -29120,6 +29120,61 @@
             if (activeCard) activeCard.classList.add('hidden');
             if (noActiveCard) noActiveCard.classList.remove('hidden');
 
+            // Populate Enterprise Standby Alert Box (#nat-last-alert-box) so it's never a dead empty box
+            const natAlertBox = document.getElementById('nat-last-alert-box');
+            if (natAlertBox) {
+                const lastClosed = (Array.isArray(allTrades) && allTrades.length > 0) ? allTrades[allTrades.length - 1] : null;
+                if (lastVetoedSignal && lastVetoedSignal.reason) {
+                    natAlertBox.innerHTML = `
+                        <div class="w-full max-w-md space-y-2.5 text-center">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-950/80 border border-amber-500/70 text-amber-300 text-[10px] font-black">
+                                <span>⛔ LAST SIGNAL VETOED</span>
+                                <span>• ${lastVetoedSignal.time || '--'}</span>
+                            </div>
+                            <div class="text-base font-black text-white">${lastVetoedSignal.direction || ''} Signal Blocked</div>
+                            <div class="text-[10.5px] text-amber-200/90 leading-relaxed bg-amber-950/25 border border-amber-700/40 rounded-lg px-3 py-2">${lastVetoedSignal.reason}</div>
+                            <div class="text-[9.5px] text-gray-400">Waiting for next clean 80%+ setup without opposing OI / VWAP conflict...</div>
+                        </div>
+                    `;
+                } else if (lastClosed) {
+                    const st = lastClosed.setupTier || null;
+                    const stKey = String(st?.tier || 'TIER_B').toUpperCase();
+                    const stColor = stKey === 'TIER_S' ? 'text-emerald-300 border-emerald-500/70 bg-emerald-950/45'
+                        : (stKey === 'TIER_A' ? 'text-cyan-300 border-cyan-500/70 bg-cyan-950/40'
+                            : (stKey === 'TIER_C' ? 'text-rose-300 border-rose-500/70 bg-rose-950/40' : 'text-amber-300 border-amber-500/60 bg-amber-950/35'));
+                    const hp = lastClosed.highProbMeta || null;
+                    const isElite = hp?.tier === 'ELITE_81';
+                    const isHigh72 = hp?.tier === 'HIGH_72';
+                    const gName = isElite ? '💎 DIAMOND' : (isHigh72 ? '🥇 GOLD' : '🥈 SILVER');
+                    const gRank = isElite ? '3/3' : (isHigh72 ? '2/3' : '1/3');
+                    const pnlRs = Number(lastClosed.pnlRupees || 0);
+                    const pnlPts = Number(lastClosed.pnlPoints || 0);
+                    const pnlCls = pnlRs >= 0 ? 'text-emerald-300' : 'text-rose-300';
+                    const pnlSign = pnlRs >= 0 ? '+' : '';
+                    natAlertBox.innerHTML = `
+                        <div class="w-full max-w-md space-y-2.5 text-center">
+                            <div class="text-[9.5px] font-bold uppercase tracking-wider text-gray-400">Last Completed Trade Today • ${lastClosed.entryTime || '--'} → ${lastClosed.exitTime || '--'}</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="rounded-lg border px-2.5 py-2 ${stColor}">
+                                    <div class="text-xl font-black leading-none">${st?.label || stKey.replace('_', ' ')}</div>
+                                    <div class="text-[11px] font-black text-white mt-1">${lastClosed.structScore != null ? lastClosed.structScore + '%' : '--'}</div>
+                                </div>
+                                <div class="rounded-lg border border-slate-700 bg-slate-900/60 px-2.5 py-2">
+                                    <div class="text-lg font-black leading-none text-amber-300">${gName}</div>
+                                    <div class="text-[11px] font-black text-white/90 mt-1">${gRank}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-center gap-2 text-[11px] font-black">
+                                <span class="text-sky-300">${lastClosed.action || ''} ${lastClosed.strike || ''} ${lastClosed.optType || ''}</span>
+                                <span class="text-gray-600">|</span>
+                                <span class="${pnlCls}">${pnlSign}₹${pnlRs.toLocaleString('en-IN')} (${pnlSign}${pnlPts}p)</span>
+                            </div>
+                            <div class="text-[9.5px] text-gray-400">${lastClosed.exitReason || 'Closed'} • Scanning for next setup...</div>
+                        </div>
+                    `;
+                }
+            }
+
             if (headerBadge) {
                 if (isCapReached) {
                     headerBadge.textContent = `🛑 CAP (${executedTradesCount}/${maxTrades})`;
