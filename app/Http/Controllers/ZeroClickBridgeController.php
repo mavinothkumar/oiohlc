@@ -24,7 +24,7 @@ class ZeroClickBridgeController extends Controller
             $query->where('category', $category);
         }
         if ($request->filled('date')) {
-            $query->whereDate('trade_date', $request->input('date'));
+            $query->where('trade_date', $request->input('date'));
         }
         if ($request->filled('mode') && $request->input('mode') !== 'ALL') {
             $query->where('mode', strtoupper((string) $request->input('mode')));

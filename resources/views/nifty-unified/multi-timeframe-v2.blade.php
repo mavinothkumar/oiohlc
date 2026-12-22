@@ -31379,10 +31379,7 @@
         const modeVal = (modeSelect && modeSelect.value) ? modeSelect.value : 'ALL';
         body.innerHTML = `<div class="text-cyan-300 py-4 text-center">Loading 0click.in logs for ${dateVal}...</div>`;
         try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 12000);
-            const resp = await fetch(`/api/v2/zeroclick/logs?date=${encodeURIComponent(dateVal)}&category=${encodeURIComponent(catVal)}&mode=${encodeURIComponent(modeVal)}&_t=${Date.now()}`, { signal: controller.signal });
-            clearTimeout(timer);
+            const resp = await fetch(`/api/v2/zeroclick/logs?date=${encodeURIComponent(dateVal)}&category=${encodeURIComponent(catVal)}&mode=${encodeURIComponent(modeVal)}&_t=${Date.now()}`);
             if (!resp.ok) {
                 throw new Error(`HTTP ${resp.status}`);
             }
