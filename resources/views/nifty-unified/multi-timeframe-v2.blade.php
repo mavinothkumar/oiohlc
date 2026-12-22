@@ -24240,6 +24240,55 @@
         return { tier, tierRank, tierIcon, winRateLabel, badge, recLots, proofText, factors, isHighProb: (tier !== 'STANDARD') };
     }
 
+    // ── Standardized 4-Tier Setup Classifier (Option-Level MFE/MAE Verified on 87 Dec 2026 Trades) ──
+    // Every executed trade maps deterministically to exactly one tier: TIER_S | TIER_A | TIER_B | TIER_C
+    function classifySetupTier({ tradeSeq = 1, tStr = '', totalScore = 0, optVal = 0, action = 'SELL', isDiamondElite = false, isOpposingOiUnwind = false }) {
+        const sc = Number(totalScore || 0);
+        const opt = Number(optVal || 0);
+        const seq = Math.max(1, Number(tradeSeq || 1));
+        const isMorning1230 = Boolean(tStr && tStr < '12:30');
+        const isSell = String(action || '').toUpperCase() === 'SELL';
+
+        if (isOpposingOiUnwind) {
+            return {
+                tier: 'TIER_C', rank: 1, icon: '⚠️', label: 'TIER C',
+                badge: '⚠️ TIER C', recLots: 1, wrHint: '53–58% WR',
+                playbook: 'Small size / skip — opposing OI unwind',
+                reason: 'Opposing OI unwinding detected'
+            };
+        }
+        if ((seq === 2 && sc < 90) || (isMorning1230 && sc >= 80 && sc < 90)) {
+            return {
+                tier: 'TIER_S', rank: 4, icon: '🏆', label: 'TIER S',
+                badge: '🏆 TIER S', recLots: 5, wrHint: '84.6–91.7% WR',
+                playbook: 'Scale up (4–5L) • Hold +30p T1 (-30p SL)',
+                reason: seq === 2 ? '2nd trade of day (91.7% +20/-30 WR)' : 'Before 12:30 + Score 80–89 (84.6% WR)'
+            };
+        }
+        if (isDiamondElite || (opt >= 75 && sc < 90) || (isMorning1230 && isSell && sc < 90)) {
+            return {
+                tier: 'TIER_A', rank: 3, icon: '💎', label: 'TIER A',
+                badge: '💎 TIER A', recLots: 4, wrHint: '75–80% WR',
+                playbook: 'Normal+ (3–4L) • Scale +20p / +30p / +50p',
+                reason: isDiamondElite ? 'Diamond ELITE_81 (100% hit +30p)' : (opt >= 75 ? `Strong Options Flow ${Math.round(opt)}%` : 'Before 12:30 SELL setup')
+            };
+        }
+        if (sc >= 90 || seq === 1) {
+            return {
+                tier: 'TIER_C', rank: 1, icon: '⚠️', label: 'TIER C',
+                badge: '⚠️ TIER C', recLots: 1, wrHint: '53–58% WR',
+                playbook: 'Do NOT scale (1–2L) • Exhaustion / open chop',
+                reason: sc >= 90 ? `Score ${Math.round(sc)} climax/exhaustion zone` : '1st trade opening whip'
+            };
+        }
+        return {
+            tier: 'TIER_B', rank: 2, icon: '🎯', label: 'TIER B',
+            badge: '🎯 TIER B', recLots: 3, wrHint: '74–81% WR',
+            playbook: 'Standard (2–3L) • Quick +15p–20p target',
+            reason: isMorning1230 ? 'Standard morning setup' : 'After 12:30 — book quick +15p–20p'
+        };
+    }
+
     // ── Real Option Snapshot Cache (non-blocking lookup for accurate LTP & Delta) ──
     const v2OptionSnapCache = new Map();
     const v2OptionSnapInFlight = new Set();
@@ -25363,6 +25412,7 @@
             engineVersion: trade.engineVersion || (engineMode === 'V2' ? 'V2-DUAL' : 'V1'),
             structScore: trade.structScore ?? null,
             live30Score: trade.live30Score ?? null,
+            setupTier: trade.setupTier || null,
             direction: trade.direction,
             setupType: trade.setupType,
             setupBadge: trade.setupBadge,
@@ -25744,12 +25794,23 @@
 
                     executedSignalsCount++;
 
+                    const setupTierMeta = classifySetupTier({
+                        tradeSeq: executedSignalsCount,
+                        tStr: candle.time_str || pendingBreakout.time,
+                        totalScore: pendingBreakout.structScore ?? 0,
+                        optVal: pendingBreakout.entrySnapshot?.optVal ?? 0,
+                        action: action,
+                        isDiamondElite: (hpMeta?.tier === 'ELITE_81'),
+                        isOpposingOiUnwind: false
+                    });
+
                     currentTrade = {
                         id: `T_${candle.time_str}`,
                         status: 'ACTIVE',
                         engineVersion: pendingBreakout.engineVersion || 'V1',
                         structScore: pendingBreakout.structScore ?? null,
                         live30Score: pendingBreakout.live30Score ?? null,
+                        setupTier: setupTierMeta,
                         direction: pendingBreakout.direction,
                         setupType: pendingBreakout.setupType,
                         setupBadge: (hpMeta && hpMeta.badge) ? `${hpMeta.badge} • ${pendingBreakout.setupBadge}` : pendingBreakout.setupBadge,
@@ -26586,12 +26647,23 @@
 
                                 executedSignalsCount++;
 
+                                const setupTierMetaImm = classifySetupTier({
+                                    tradeSeq: executedSignalsCount,
+                                    tStr: nextCandle.time_str || tStr,
+                                    totalScore: evalRes.totalScore ?? 0,
+                                    optVal: evalRes.optVal ?? 0,
+                                    action: action,
+                                    isDiamondElite: false,
+                                    isOpposingOiUnwind: false
+                                });
+
                                 currentTrade = {
                                     id: `T_${nextCandle.time_str}`,
                                     status: 'ACTIVE',
                                     engineVersion: triggeredEngineVersion,
                                     structScore: evalRes.totalScore,
                                     live30Score: live30.hasData ? live30.score : null,
+                                    setupTier: setupTierMetaImm,
                                     direction: triggeredDirection,
                                     setupType: setupType,
                                     setupBadge: setupBadge,
@@ -28724,10 +28796,11 @@
 
             if (headerPillText) {
                 const hp = trade.highProbMeta || null;
+                const stBadge = trade.setupTier?.badge ? `${trade.setupTier.badge} | ` : '';
                 const gTxt = hp?.tier === 'ELITE_81' ? '💎 DIAMOND' : (hp?.tier === 'HIGH_72' ? '🥇 GOLD' : '🥈 SILVER');
                 const scTxt = trade.structScore != null ? ` ${trade.structScore}%` : '';
                 const l30Txt = trade.live30Score != null ? ` · 30D:${trade.live30Score}%` : '';
-                headerPillText.textContent = `${gTxt}${scTxt}${l30Txt} | ${trade.action} ${trade.strike} ${trade.optType} @ ${trade.entryTime} [${trade.setupBadge || 'STANDARD'}] | P&L: ${pnlSign}₹${trade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${trade.pnlPoints} pts)`;
+                headerPillText.textContent = `${stBadge}${gTxt}${scTxt}${l30Txt} | ${trade.action} ${trade.strike} ${trade.optType} @ ${trade.entryTime} [${trade.setupBadge || 'STANDARD'}] | P&L: ${pnlSign}₹${trade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${trade.pnlPoints} pts)`;
             }
 
             if (sT1) {
@@ -30969,6 +31042,10 @@
                             candle_time: activeTr.entryTime,
                             engine_version: engVer,
                             setup_type: activeTr.setupType || 'STANDARD',
+                            setup_tier: activeTr.setupTier?.tier || 'TIER_B',
+                            setup_tier_badge: activeTr.setupTier?.badge || '🎯 TIER B',
+                            setup_tier_wr: activeTr.setupTier?.wrHint || '',
+                            setup_tier_reason: activeTr.setupTier?.reason || '',
                             grade: activeTr.highProbMeta?.tier || 'STANDARD',
                             grade_badge: activeTr.highProbMeta?.badge || '🥈 SILVER (1/3)',
                             grade_rank: activeTr.highProbMeta?.tierRank ?? 1,
@@ -31428,13 +31505,18 @@
                                 ${l.category ? `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold border ${String(l.category).endsWith('_AUTO') ? 'bg-teal-950/70 text-teal-300 border-teal-700/70' : 'bg-sky-950/70 text-sky-300 border-sky-700/70'}">${l.category}</span>` : ''}
                                 ${(() => {
                                     const sm = l.payload?.signal_meta || l.payload || {};
-                                    if (!sm.grade && sm.confidence_pct == null) return '';
+                                    if (!sm.setup_tier && !sm.grade && sm.confidence_pct == null) return '';
+                                    const stKey = String(sm.setup_tier || '').toUpperCase();
+                                    const stHtml = stKey ? (() => {
+                                        const stCls = stKey === 'TIER_S' ? 'bg-emerald-950 text-emerald-200 border-emerald-500/80' : (stKey === 'TIER_A' ? 'bg-cyan-950 text-cyan-200 border-cyan-500/70' : (stKey === 'TIER_C' ? 'bg-rose-950 text-rose-200 border-rose-500/70' : 'bg-amber-950 text-amber-200 border-amber-500/60'));
+                                        return `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-black border ${stCls}">${sm.setup_tier_badge || stKey.replace('_', ' ')}</span>`;
+                                    })() : '';
                                     const g = String(sm.grade || 'SILVER').toUpperCase();
                                     const gCls = g === 'DIAMOND' ? 'bg-cyan-950 text-cyan-200 border-cyan-500/70' : (g === 'GOLD' ? 'bg-amber-950 text-amber-200 border-amber-500/70' : 'bg-slate-800 text-slate-200 border-slate-600');
                                     const gIcon = g === 'DIAMOND' ? '💎' : (g === 'GOLD' ? '🥇' : '🥈');
                                     const pct = sm.confidence_pct != null ? ` <span class="text-white font-black">${sm.confidence_pct}%</span>` : '';
                                     const l30 = sm.live30_score != null ? ` <span class="text-sky-300">30D:${sm.live30_score}%</span>` : '';
-                                    return `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-black border ${gCls}">${gIcon} ${g}${pct}${l30}</span>`;
+                                    return `${stHtml}<span class="px-1.5 py-0.5 rounded text-[9.5px] font-black border ${gCls}">${gIcon} ${g}${pct}${l30}</span>`;
                                 })()}
                                 <span class="font-black text-white">${l.action || '--'}</span>
                                 ${lotsVal ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-amber-300 border border-slate-700">${lotsVal}</span>` : ''}
