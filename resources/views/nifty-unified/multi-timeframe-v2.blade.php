@@ -31243,34 +31243,40 @@
             modal.className = 'fixed inset-0 z-[9999] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3';
             modal.innerHTML = `
                 <div class="bg-[#0d121f] border border-cyan-500/40 rounded-xl shadow-2xl w-full max-w-6xl max-h-[85vh] flex flex-col overflow-hidden">
-                    <div class="flex items-center justify-between px-4 py-2.5 border-b border-gray-800 bg-[#13192b]">
-                        <div class="flex items-center gap-2">
-                            <span class="text-base">📋</span>
-                            <span class="text-sm font-black text-cyan-300 tracking-wide">0click.in API Request &amp; Response Logs</span>
-                            <span class="text-[10px] font-mono text-gray-400">(zero_click_alert_logs)</span>
+                    <div class="border-b border-gray-800 bg-[#13192b]">
+                        <div class="flex items-center justify-between gap-3 px-4 py-2 border-b border-gray-800/70">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-base shrink-0">📋</span>
+                                <span class="text-sm font-black text-cyan-300 tracking-wide truncate">0click.in API Request &amp; Response Logs</span>
+                                <span class="text-[10px] font-mono text-gray-400 shrink-0">(zero_click_alert_logs)</span>
+                            </div>
+                            <button type="button" onclick="document.getElementById('zeroclick-v2-logs-modal').classList.add('hidden')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-gray-200 border border-slate-700 text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">✕ Close</button>
                         </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <select id="zc-v2-logs-category" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-teal-200 border border-teal-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-cyan-500" title="Filter logs by category">
-                                <option value="ALL">ALL Categories</option>
-                                <option value="OIOHLC_MTF_V2_AUTO">OIOHLC_MTF_V2_AUTO</option>
-                                <option value="OIOHLC_MTF_V2_MANUAL">OIOHLC_MTF_V2_MANUAL</option>
-                                <option value="OIOHLC_WEIGHTAGE_MANUAL">OIOHLC_WEIGHTAGE_MANUAL</option>
-                                <option value="OIOHLC_MTF_V1_MANUAL">OIOHLC_MTF_V1_MANUAL</option>
-                                <option value="OIOHLC_UNIFIED_MANUAL">OIOHLC_UNIFIED_MANUAL</option>
-                                <option value="OIOHLC_BNF_MTF_MANUAL">OIOHLC_BNF_MTF_MANUAL</option>
-                                <option value="OIOHLC_V2">OIOHLC_V2 (Legacy)</option>
-                                <option value="LOCAL_SERVER">LOCAL_SERVER (Legacy)</option>
-                            </select>
-                            <select id="zc-v2-logs-mode" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-amber-200 border border-amber-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-amber-500" title="Filter logs by execution mode">
-                                <option value="ALL">ALL Modes</option>
-                                <option value="SIMULATION">SIMULATION</option>
-                                <option value="LIVE">LIVE</option>
-                            </select>
-                            <input type="date" id="zc-v2-logs-date" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-cyan-200 border border-cyan-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-cyan-500" title="Filter logs by trade date (IST)">
-                            <button type="button" onclick="setZeroClickLogsToday()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold cursor-pointer" title="Jump to Today">Today</button>
-                            <button type="button" onclick="fetchZeroClickLogs()" class="px-2.5 py-1 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-200 border border-cyan-700 text-xs font-bold cursor-pointer">🔄 Refresh</button>
-                            <button type="button" onclick="clearZeroClickV2Logs()" class="px-2.5 py-1 rounded bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700 text-xs font-bold cursor-pointer">🗑️ Clear V2</button>
-                            <button type="button" onclick="document.getElementById('zeroclick-v2-logs-modal').classList.add('hidden')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-gray-300 text-xs font-bold cursor-pointer">✕ Close</button>
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 flex-wrap">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <select id="zc-v2-logs-category" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-teal-200 border border-teal-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-cyan-500" title="Filter logs by category">
+                                    <option value="ALL">ALL Categories</option>
+                                    <option value="OIOHLC_MTF_V2_AUTO">OIOHLC_MTF_V2_AUTO</option>
+                                    <option value="OIOHLC_MTF_V2_MANUAL">OIOHLC_MTF_V2_MANUAL</option>
+                                    <option value="OIOHLC_WEIGHTAGE_MANUAL">OIOHLC_WEIGHTAGE_MANUAL</option>
+                                    <option value="OIOHLC_MTF_V1_MANUAL">OIOHLC_MTF_V1_MANUAL</option>
+                                    <option value="OIOHLC_UNIFIED_MANUAL">OIOHLC_UNIFIED_MANUAL</option>
+                                    <option value="OIOHLC_BNF_MTF_MANUAL">OIOHLC_BNF_MTF_MANUAL</option>
+                                    <option value="OIOHLC_V2">OIOHLC_V2 (Legacy)</option>
+                                    <option value="LOCAL_SERVER">LOCAL_SERVER (Legacy)</option>
+                                </select>
+                                <select id="zc-v2-logs-mode" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-amber-200 border border-amber-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-amber-500" title="Filter logs by execution mode">
+                                    <option value="ALL">ALL Modes</option>
+                                    <option value="SIMULATION">SIMULATION</option>
+                                    <option value="LIVE">LIVE</option>
+                                </select>
+                                <input type="date" id="zc-v2-logs-date" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-cyan-200 border border-cyan-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-cyan-500" title="Filter logs by trade date (IST)">
+                                <button type="button" onclick="setZeroClickLogsToday()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap" title="Jump to Today">Today</button>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" onclick="fetchZeroClickLogs()" class="px-2.5 py-1 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-200 border border-cyan-700 text-xs font-bold cursor-pointer whitespace-nowrap">🔄 Refresh</button>
+                                <button type="button" onclick="clearZeroClickV2Logs()" class="px-2.5 py-1 rounded bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700 text-xs font-bold cursor-pointer whitespace-nowrap">🗑️ Clear V2</button>
+                            </div>
                         </div>
                     </div>
                     <div id="zc-v2-resend-banner" class="hidden mx-3 mt-2 rounded-lg border px-3 py-2 font-mono text-[11px] flex items-center justify-between gap-2">
@@ -31373,7 +31379,14 @@
         const modeVal = (modeSelect && modeSelect.value) ? modeSelect.value : 'ALL';
         body.innerHTML = `<div class="text-cyan-300 py-4 text-center">Loading 0click.in logs for ${dateVal}...</div>`;
         try {
-            const res = await fetch(`/api/v2/zeroclick/logs?date=${encodeURIComponent(dateVal)}&category=${encodeURIComponent(catVal)}&mode=${encodeURIComponent(modeVal)}&_t=${Date.now()}`).then(r => r.json());
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            const resp = await fetch(`/api/v2/zeroclick/logs?date=${encodeURIComponent(dateVal)}&category=${encodeURIComponent(catVal)}&mode=${encodeURIComponent(modeVal)}&_t=${Date.now()}`, { signal: controller.signal });
+            clearTimeout(timer);
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status}`);
+            }
+            const res = await resp.json();
             const logs = res.logs || [];
             if (logs.length === 0) {
                 body.innerHTML = `<div class="text-gray-400 py-8 text-center">No 0click.in requests logged for ${dateVal}.</div>`;
