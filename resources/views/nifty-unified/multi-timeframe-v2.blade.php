@@ -31266,9 +31266,9 @@
                                     <option value="LOCAL_SERVER">LOCAL_SERVER (Legacy)</option>
                                 </select>
                                 <select id="zc-v2-logs-mode" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-amber-200 border border-amber-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-amber-500" title="Filter logs by execution mode">
-                                    <option value="ALL">ALL Modes</option>
+                                    <option value="LIVE" selected>LIVE</option>
                                     <option value="SIMULATION">SIMULATION</option>
-                                    <option value="LIVE">LIVE</option>
+                                    <option value="ALL">ALL Modes</option>
                                 </select>
                                 <input type="date" id="zc-v2-logs-date" onchange="fetchZeroClickLogs()" class="px-2 py-1 rounded bg-[#0a0f1c] text-cyan-200 border border-cyan-800/80 text-xs font-mono cursor-pointer focus:outline-none focus:border-cyan-500" title="Filter logs by trade date (IST)">
                                 <button type="button" onclick="setZeroClickLogsToday()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap" title="Jump to Today">Today</button>
@@ -31376,7 +31376,7 @@
         const catSelect = document.getElementById('zc-v2-logs-category');
         const catVal = (catSelect && catSelect.value) ? catSelect.value : 'ALL';
         const modeSelect = document.getElementById('zc-v2-logs-mode');
-        const modeVal = (modeSelect && modeSelect.value) ? modeSelect.value : 'ALL';
+        const modeVal = (modeSelect && modeSelect.value) ? modeSelect.value : 'LIVE';
         body.innerHTML = `<div class="text-cyan-300 py-4 text-center">Loading 0click.in logs for ${dateVal}...</div>`;
         try {
             const resp = await fetch(`/api/v2/zeroclick/logs?date=${encodeURIComponent(dateVal)}&category=${encodeURIComponent(catVal)}&mode=${encodeURIComponent(modeVal)}&_t=${Date.now()}`);
