@@ -157,15 +157,6 @@
             </div>
         </div>
 
-        <!-- High-Probability Trade Engine & Dynamic Exit Cockpit -->
-        <div class="flex items-center bg-[#1a1e29] border border-emerald-500/50 hover:border-emerald-400 rounded px-1.5 py-0.5 shadow-inner shrink-0 transition" title="Toggle High-Probability Trade Cockpit & Dynamic Exit Matrix">
-            <button id="btn-toggle-trade-drawer" type="button" onclick="toggleTradeDrawer()" class="px-2 py-0.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1.5 transition shadow-xs cursor-pointer tracking-wide">
-                <span>🎯</span>
-                <span>Trade Cockpit</span>
-                <span id="header-trade-status-badge" class="px-1 py-0.2 rounded text-[8.5px] bg-slate-900/80 text-emerald-300 font-mono">STANDBY (0/2)</span>
-            </button>
-        </div>
-
         <!-- Automated Trading Engine Backtest Link -->
         <div class="flex items-center bg-[#1a1e29] border border-cyan-500/40 hover:border-cyan-400 rounded px-1.5 py-0.5 shadow-inner shrink-0 transition" title="Open Automated Trading Engine Multi-Day Backtest & Performance Analytics">
             <a href="{{ route('automated.trading.backtest') }}" target="_blank" class="px-2 py-0.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition shadow-xs cursor-pointer tracking-wide">
