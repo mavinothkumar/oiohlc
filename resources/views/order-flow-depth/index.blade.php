@@ -14926,7 +14926,7 @@
             const p1Sum = window.phase1MicroEngine?.getMinuteSummary(getIstMinuteStr()) || {};
             const mtf = window.phase1MicroEngine?.getMtfConfluence() || null;
 
-            // Active dynamic S/R zones
+            // Active dynamic S/R zones (enforce >= 15 pt separation between top Support & top Resistance)
             const zonesArr = Array.from(dynamicZones.values()).filter(z => z.status !== 'EXPIRED');
             const supZones = zonesArr
                 .filter(z => z.side === 'SUPPORT' && (ltp <= 0 || z.price_zone <= ltp + 3))
@@ -14934,8 +14934,17 @@
             const resZones = zonesArr
                 .filter(z => z.side === 'RESISTANCE' && (ltp <= 0 || z.price_zone >= ltp - 3))
                 .sort((a, b) => b.score - a.score);
-            const topSup = supZones[0] || null;
-            const topRes = resZones[0] || null;
+            let topSup = supZones[0] || null;
+            let topRes = resZones[0] || null;
+            if (topSup && topRes && Math.abs(topRes.price_zone - topSup.price_zone) < 15) {
+                if (topSup.score >= topRes.score) {
+                    const altRes = resZones.find(z => Math.abs(z.price_zone - topSup.price_zone) >= 15);
+                    if (altRes) topRes = altRes;
+                } else {
+                    const altSup = supZones.find(z => Math.abs(topRes.price_zone - z.price_zone) >= 15);
+                    if (altSup) topSup = altSup;
+                }
+            }
 
             // 1) Compute rolling range, ATR, price change, CVD change, depth median
             let priceDelta15 = 0, cvdDelta15 = 0, range15 = 0, avgAtr = 0;
@@ -14974,24 +14983,27 @@
 
             const regimeLabel = `${trendAxis} | ${volAxis} | ${bookAxis}`;
 
-            // 3) Accumulation / Distribution Phase Detector
+            // 3) Accumulation / Distribution Phase Detector (includes passive absorption at S/R extremes)
             let adPhase = 'NEUTRAL';
             const absPct = Number(state.depthData?.absorptionPct || 0);
+            const iceScore = Number(p1Sum.icebergMaxScore || 0);
+            const nearSupZone = topSup && ltp > 0 && Math.abs(ltp - topSup.price_zone) <= 6;
+            const nearResZone = topRes && ltp > 0 && Math.abs(ltp - topRes.price_zone) <= 6;
             const tightRange = range15 > 0 && range15 <= 22;
             if (recent15.length >= 3) {
-                if (tightRange && priceDelta15 <= 4 && cvdDelta15 > 1000) adPhase = 'ACCUMULATION';
-                else if (tightRange && priceDelta15 >= -4 && cvdDelta15 < -1000) adPhase = 'DISTRIBUTION';
+                if (tightRange && priceDelta15 <= 4 && (cvdDelta15 > 1000 || (cvdDelta15 < -1000 && (absPct >= 55 || iceScore >= 60) && nearSupZone))) adPhase = 'ACCUMULATION';
+                else if (tightRange && priceDelta15 >= -4 && (cvdDelta15 < -1000 || (cvdDelta15 > 1000 && (absPct >= 55 || iceScore >= 60) && nearResZone))) adPhase = 'DISTRIBUTION';
+                else if (priceDelta15 < -5 && (cvdDelta15 > 1500 || (cvdDelta15 < -1500 && nearSupZone && iceScore >= 60)) && absPct >= 50) adPhase = 'ACCUMULATION';
+                else if (priceDelta15 > 5 && (cvdDelta15 < -1500 || (cvdDelta15 > 1500 && nearResZone && iceScore >= 60)) && absPct >= 50) adPhase = 'DISTRIBUTION';
                 else if (priceDelta15 >= 12 && cvdDelta15 > 500) adPhase = 'MARKUP';
                 else if (priceDelta15 <= -12 && cvdDelta15 < -500) adPhase = 'MARKDOWN';
-                else if (priceDelta15 < -5 && cvdDelta15 > 1500 && absPct >= 50) adPhase = 'ACCUMULATION';
-                else if (priceDelta15 > 5 && cvdDelta15 < -1500 && absPct >= 50) adPhase = 'DISTRIBUTION';
             }
 
             // 4) Reversal Probability Engine (0–100%)
             let bullRev = 0;
             let bearRev = 0;
-            const nearSup = topSup && ltp > 0 && Math.abs(ltp - topSup.price_zone) <= 6;
-            const nearRes = topRes && ltp > 0 && Math.abs(ltp - topRes.price_zone) <= 6;
+            const nearSup = nearSupZone;
+            const nearRes = nearResZone;
 
             // Absorption at S/R extreme (0-25)
             if (nearSup && absPct >= 50) bullRev += 25;
@@ -14999,10 +15011,10 @@
             if (nearRes && absPct >= 50) bearRev += 25;
             else if (nearRes) bearRev += 12;
 
-            // CVD / price divergence (0-20)
+            // CVD / price divergence OR passive absorption divergence (0-20)
             const divFlag = state.cvd?.divergence || 'NONE';
-            if (divFlag === 'BULLISH' || (priceDelta15 <= -6 && cvdDelta15 > 1000)) bullRev += 20;
-            if (divFlag === 'BEARISH' || (priceDelta15 >= 6 && cvdDelta15 < -1000)) bearRev += 20;
+            if (divFlag === 'BULLISH' || (priceDelta15 <= -6 && cvdDelta15 > 1000) || (nearSup && cvdDelta15 <= -2000 && absPct >= 55 && Math.abs(priceDelta15) <= 6)) bullRev += 20;
+            if (divFlag === 'BEARISH' || (priceDelta15 >= 6 && cvdDelta15 < -1000) || (nearRes && cvdDelta15 >= 2000 && absPct >= 55 && Math.abs(priceDelta15) <= 6)) bearRev += 20;
 
             // Exhaustion (shrinking recent volume near extreme) (0-20)
             if (recent5.length >= 2) {
@@ -15022,7 +15034,6 @@
             if (whaleTxt.includes('BULL TRAP')) bearRev += 20;
 
             // Opposing iceberg / reload score (0-15)
-            const iceScore = Number(p1Sum.icebergMaxScore || 0);
             if (iceScore >= 60) {
                 if (nearSup || adPhase === 'ACCUMULATION') bullRev += 15;
                 if (nearRes || adPhase === 'DISTRIBUTION') bearRev += 15;
@@ -15706,9 +15717,9 @@
     window.phaseAlertEngine = (() => {
         const STORAGE_KEY = 'dom_predictive_alerts_v1';
         const PRESETS = {
-            normal: { minRevProb: 60, minIcebergScore: 60, minSweepLevels: 3, minReloads: 2, minMtfAlign: 3, cooldownSec: 60 },
-            strict: { minRevProb: 72, minIcebergScore: 72, minSweepLevels: 4, minReloads: 4, minMtfAlign: 4, cooldownSec: 120 },
-            ultra:  { minRevProb: 82, minIcebergScore: 82, minSweepLevels: 5, minReloads: 6, minMtfAlign: 4, cooldownSec: 180 },
+            normal: { minRevProb: 58, minIcebergScore: 60, minSweepLevels: 3, minReloads: 2, minMtfAlign: 3, cooldownSec: 60 },
+            strict: { minRevProb: 70, minIcebergScore: 72, minSweepLevels: 4, minReloads: 4, minMtfAlign: 4, cooldownSec: 120 },
+            ultra:  { minRevProb: 80, minIcebergScore: 82, minSweepLevels: 5, minReloads: 6, minMtfAlign: 4, cooldownSec: 180 },
         };
         const DEFAULTS = {
             enabled: true,
@@ -15716,7 +15727,7 @@
             browserNotify: false,
             cooldownSec: 90,
             enableRevAlert: true,
-            minRevProb: 68,
+            minRevProb: 62,
             enableIcebergAlert: true,
             minIcebergScore: 70,
             enableSweepAlert: true,

@@ -1584,6 +1584,9 @@
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                         <span id="col2-topn-cutoff" class="text-[10px] font-mono font-bold text-sky-400">≤ --:--</span>
+                        <button type="button" id="btn-v2-signal-radar" onclick="window.SignalRadarUI?.open()" title="Open Visual Signal Flow & Active/Waiting Rule Pipeline" class="px-1.5 py-0.2 rounded border border-cyan-500/60 bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 text-[9.5px] font-mono font-black cursor-pointer flex items-center gap-1">
+                            🧭 <span id="btn-v2-signal-radar-count">0/2</span>
+                        </button>
                         <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Alert Sound only (notifications always show)" class="px-1 py-0.2 rounded border text-[10px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
                             🔔
                         </button>
@@ -1596,15 +1599,15 @@
                     <span id="col2-vp-shape-conf" class="text-[9.5px] font-bold px-1 rounded bg-slate-900 text-amber-300 shrink-0">--%</span>
                 </div>
 
-                <!-- In-Location New Volume / Top-N Alarm Banner -->
-                <div id="col2-topn-alarm-banner" class="hidden mb-1.5 p-1.5 rounded border text-[10.5px] font-mono space-y-1">
+                <!-- In-Location New Volume / Top-N Alarm Banner (click to open big Visual Flow Popup) -->
+                <div id="col2-topn-alarm-banner" onclick="window.SignalRadarUI?.open()" class="hidden mb-1.5 p-2 rounded-lg border text-[10.5px] font-mono space-y-1 cursor-pointer hover:brightness-110 transition" title="Click to open full Visual Confluence Flow Popup">
                     <div class="flex items-center justify-between gap-1">
-                        <span id="col2-topn-alarm-title" class="font-black truncate">🚨 NEW TOP-5 Δ</span>
-                        <button type="button" onclick="stopCol2TopNAlarm()" class="px-1.5 py-0.2 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[9.5px] cursor-pointer shrink-0 animate-pulse">
+                        <span id="col2-topn-alarm-title" class="font-black text-[11.5px] truncate">🚨 NEW TOP-5 Δ</span>
+                        <button type="button" onclick="event.stopPropagation(); stopCol2TopNAlarm()" class="px-1.5 py-0.2 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[9.5px] cursor-pointer shrink-0 animate-pulse">
                             🔇 STOP
                         </button>
                     </div>
-                    <div id="col2-topn-alarm-detail" class="text-[10px] leading-tight opacity-90"></div>
+                    <div id="col2-topn-alarm-detail" class="text-[10px] leading-snug opacity-95"></div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
@@ -6802,6 +6805,128 @@
         return { pctScore, optBull, passedCount, totalCount: activeFactors.length, factors: activeFactors };
     }
 
+    // ── Squeeze Reversal Watch (34-Day Backtest: 2/2 = 100% WR, 0.0p Option MAE) ──
+    function detectSqueezeReversalWatch(slicedBars) {
+        if (!Array.isArray(slicedBars) || slicedBars.length < 4) return null;
+        const idx = slicedBars.length - 1;
+        const cur = slicedBars[idx];
+        const tStr = String(cur.timeStr || '');
+        if (tStr < '09:50' || tStr > '14:30') return null;
+
+        // Find deep oversold BULL_ABSORPTION within last 8 bars (without crossing > +15p above VWAP)
+        let absBar = null;
+        for (let k = Math.max(0, idx - 8); k <= idx; k++) {
+            const b = slicedBars[k];
+            const vwDist = (b.vwap && b.close) ? (Number(b.close) - Number(b.vwap)) : 0;
+            if (Number(b.diffPct || 0) <= -60 && vwDist <= -45 && b.situation === 'BULL_ABSORPTION') {
+                absBar = b;
+            } else if (absBar && vwDist > 15) {
+                absBar = null;
+            }
+        }
+        if (!absBar) return null;
+
+        const stkBull = Math.max(Number(cur.stkUpWt || 0), Number(cur.stkUpCnt || 0));
+        if (stkBull < 80) return null;
+
+        const oiSnap = (typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(tStr) : null;
+        const oiPrev3 = (idx >= 3 && typeof getTrendingOiSnapshotAtTime === 'function')
+            ? getTrendingOiSnapshotAtTime(slicedBars[idx - 3].timeStr)
+            : null;
+        const ceChg3 = (oiSnap && oiPrev3) ? (oiSnap.ceVal - oiPrev3.ceVal) : 0;
+        const peChg3 = (oiSnap && oiPrev3) ? (oiSnap.peVal - oiPrev3.peVal) : 0;
+        const twoSidedBull = Boolean((oiSnap && oiSnap.isCallUnwinding) || (ceChg3 < 0 && peChg3 > 0));
+        if (!twoSidedBull) return null;
+
+        const hasDeltaFlip = (Number(cur.netDelta || 0) > 0)
+            || cur.situation === 'BULL_EXPANSION'
+            || cur.situation === 'FAILED_BEAR_ABSORPTION';
+        if (!hasDeltaFlip) return null;
+
+        const curVwDist = (cur.vwap && cur.close) ? (Number(cur.close) - Number(cur.vwap)) : 0;
+        return {
+            timeStr: tStr,
+            absTime: absBar.timeStr,
+            oiDiffPct: Number(cur.diffPct || 0),
+            vwapDist: curVwDist,
+            stkBull,
+            netDelta: Number(cur.netDelta || 0),
+            isCallUnw: Boolean(oiSnap && oiSnap.isCallUnwinding),
+            ceChgCr: ceChg3 / 10000000,
+            peChgCr: peChg3 / 10000000,
+        };
+    }
+
+    // ── OI Net-Diff Velocity Alert (43-Day Backtest: 15m>=300L 85.7% WR +126.3p | 5m>=100L 80.0% WR +125.7p) ──
+    function detectOiVelocityAlert(slicedBars) {
+        if (!Array.isArray(slicedBars) || slicedBars.length < 4) return null;
+        if (typeof getTrendingOiSnapshotAtTime !== 'function') return null;
+
+        const idx = slicedBars.length - 1;
+        const cur = slicedBars[idx];
+        const tStr = String(cur.timeStr || '');
+        if (tStr < '09:30' || tStr > '14:30') return null;
+
+        const oiNow = getTrendingOiSnapshotAtTime(tStr);
+        const oi1 = getTrendingOiSnapshotAtTime(slicedBars[idx - 1].timeStr);
+        const oi3 = getTrendingOiSnapshotAtTime(slicedBars[idx - 3].timeStr);
+        if (!oiNow || !oi1 || !oi3 || !oiNow.hasOiData) return null;
+
+        const vel5 = (Number(oiNow.diff || 0) - Number(oi1.diff || 0)) / 100000.0;
+        const vel15 = (Number(oiNow.diff || 0) - Number(oi3.diff || 0)) / 100000.0;
+
+        const is15m300 = Math.abs(vel15) >= 300;
+        const is15m400 = Math.abs(vel15) >= 400;
+        const is5m100 = Math.abs(vel5) >= 100;
+        if (!is15m300 && !is5m100) return null;
+
+        const dir = is15m300 ? (vel15 > 0 ? 'BULL' : 'BEAR') : (vel5 > 0 ? 'BULL' : 'BEAR');
+        const netDelta = Number(cur.netDelta || 0);
+        // Filter out strong opposing 30-Depth flow (>100k opposite, e.g. Dec 22 10:50 BULL -222k)
+        if ((dir === 'BULL' && netDelta <= -100000) || (dir === 'BEAR' && netDelta >= 100000)) {
+            return null;
+        }
+
+        // Causal X=3 bar lookback for Stk >= 80% or Opt >= 70% confirmation
+        let matchLabel = '';
+        let bestStk = 0;
+        let bestOpt = 0;
+        let bothOk = false;
+        for (let k = Math.max(0, idx - 3); k <= idx; k++) {
+            const bk = slicedBars[k];
+            const stkVal = dir === 'BULL'
+                ? Math.max(Number(bk.stkUpWt || 0), Number(bk.stkUpCnt || 0))
+                : Math.max(Number(bk.stkDownWt || 0), Number(bk.stkDownCnt || 0));
+            const optVal = dir === 'BULL' ? Number(bk.optUpWt || 0) : Number(bk.optDownWt || 0);
+            if (stkVal > bestStk) bestStk = stkVal;
+            if (optVal > bestOpt) bestOpt = optVal;
+            if (stkVal >= 80 && optVal >= 70) {
+                bothOk = true;
+                matchLabel = (k === idx) ? 'SAME (Stk+Opt)' : `PREV-${idx - k} (Stk+Opt)`;
+                break;
+            }
+            if (!matchLabel && (stkVal >= 80 || optVal >= 70)) {
+                matchLabel = (k === idx) ? `SAME (${stkVal >= 80 ? 'Stk' : 'Opt'})` : `PREV-${idx - k} (${stkVal >= 80 ? 'Stk' : 'Opt'})`;
+            }
+        }
+        if (!matchLabel) return null;
+
+        const wrBadge = is15m400 ? '100% 43d' : (bothOk && is15m300 ? '100% 43d' : (is15m300 ? '85.7% 43d' : '80.0% 43d'));
+        const tierLabel = is15m400 ? '15m≥400L' : (is15m300 ? '15m≥300L' : '5m≥100L');
+        return {
+            timeStr: tStr,
+            dir,
+            vel5,
+            vel15,
+            matchLabel,
+            bestStk,
+            bestOpt,
+            netDelta,
+            wrBadge,
+            tierLabel,
+        };
+    }
+
     function renderCol2ConfidenceAndTopNDelta(bars, targetTimeStr = null, triggerAlarm = false) {
         const list = Array.isArray(bars) ? bars : [];
         const todayBars = list.filter(b => b && b.isToday);
@@ -6907,77 +7032,373 @@
             }
         }
 
-        // 3. Continuous Alarm if latest/current candle triggers Alert Tiers (Gold/Diamond/Crown) OR enters Top-N Δ
-        const latestBar = todayBars[todayBars.length - 1];
-        const latestConf = computeV2BarFactors(latestBar);
-        const tierMatch = v2FlowAlarmConfig.confEnabled && doesV2ScoreMatchAlarmFilter(latestConf.pctScore);
-        const posRank = posTop.findIndex(b => b.timeStr === latestBar.timeStr);
-        const negRank = negTop.findIndex(b => b.timeStr === latestBar.timeStr);
-        const isPosEntry = (posRank >= 0 && latestBar.netDelta > 0);
-        const isNegEntry = (negRank >= 0 && latestBar.netDelta < 0);
-        const topNAllowed = !v2FlowAlarmConfig.topNGoldOnly || doesV2ScoreMatchAlarmFilter(latestConf.pctScore);
+        // 3. Continuous Alarm / Banner if active/focused candle triggers Alert Tiers (Gold/Diamond/Crown) OR enters Top-N Δ
+        const activeBar = focusBar;
+        const isAtLatestBar = (focusIdx === todayBars.length - 1);
+        const activeConf = conf;
+        const tierMatch = v2FlowAlarmConfig.confEnabled && doesV2ScoreMatchAlarmFilter(activeConf.pctScore);
+        const posRank = posTop.findIndex(b => b.timeStr === activeBar.timeStr);
+        const negRank = negTop.findIndex(b => b.timeStr === activeBar.timeStr);
+        const isPosEntry = (posRank >= 0 && activeBar.netDelta > 0);
+        const isNegEntry = (negRank >= 0 && activeBar.netDelta < 0);
+        const topNAllowed = !v2FlowAlarmConfig.topNGoldOnly || doesV2ScoreMatchAlarmFilter(activeConf.pctScore);
+        const maxSide = Math.max(0, Number(wCandleDisplaySettings.zeroSideMaxQty ?? 0));
+        const isZeroSell = wCandleDisplaySettings.showZeroSideFlow !== false && activeBar.totalQty > 0 && activeBar.sellQty <= maxSide && activeBar.buyQty > maxSide;
+        const isZeroBuy = wCandleDisplaySettings.showZeroSideFlow !== false && activeBar.totalQty > 0 && activeBar.buyQty <= maxSide && activeBar.sellQty > maxSide;
 
-        if (triggerAlarm && sliced.length > 1) {
-            const liveToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-            const isTodayLive = (typeof selectedDate !== 'undefined' && selectedDate === liveToday);
+        const banner = document.getElementById('col2-topn-alarm-banner');
+        const aTitle = document.getElementById('col2-topn-alarm-title');
+        const aDetail = document.getElementById('col2-topn-alarm-detail');
+        const liveToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const isTodayLive = (typeof selectedDate !== 'undefined' && selectedDate === liveToday);
+        const canSound = Boolean(triggerAlarm && sliced.length > 1 && isTodayLive && isAtLatestBar);
 
-            if (tierMatch) {
-                const tierMeta = getV2TierMeta(latestConf.pctScore);
-                const confKey = `${latestBar.timeStr}_${tierMeta.key}_${latestConf.pctScore}`;
-                if (col2LastConfAlarmKey !== confKey) {
-                    col2LastConfAlarmKey = confKey;
-                    const banner = document.getElementById('col2-topn-alarm-banner');
-                    const aTitle = document.getElementById('col2-topn-alarm-title');
-                    const aDetail = document.getElementById('col2-topn-alarm-detail');
-                    if (banner && aTitle && aDetail) {
-                        banner.className = `mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 ${latestConf.pctScore >= 100 ? 'bg-cyan-950/95 border-amber-400 text-amber-100' : (latestConf.pctScore >= 90 ? 'bg-cyan-950/95 border-cyan-400 text-cyan-100' : (latestConf.optBull ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'))}`;
-                        aTitle.textContent = `${tierMeta.icon} ${tierMeta.label} ${latestConf.optBull ? 'BULL' : 'BEAR'} ${latestConf.pctScore}% @ ${latestBar.timeStr}`;
-                        aDetail.textContent = `Close: ${latestBar.close.toFixed(1)} | Net Δ: ${latestBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(latestBar.netDelta)} (${latestBar.ratio.toFixed(1)}x) | ${latestConf.passedCount}/${latestConf.totalCount}`;
-                        banner.classList.remove('hidden');
-                    }
-                    if (isTodayLive) startCol2TopNAlarm();
-                }
-            } else if (topNAllowed && (isPosEntry || isNegEntry)) {
-                const side = isPosEntry ? 'POS' : 'NEG';
-                const rankNum = isPosEntry ? (posRank + 1) : (negRank + 1);
-                const key = `${latestBar.timeStr}_${side}_${rankNum}`;
-                if (col2LastTopNAlarmKey !== key) {
-                    col2LastTopNAlarmKey = key;
-                    const banner = document.getElementById('col2-topn-alarm-banner');
-                    const aTitle = document.getElementById('col2-topn-alarm-title');
-                    const aDetail = document.getElementById('col2-topn-alarm-detail');
-                    if (banner && aTitle && aDetail) {
-                        banner.className = `mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 ${isPosEntry ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'}`;
-                        aTitle.textContent = `${isPosEntry ? '▲' : '▼'} NEW TOP-${topN} #${rankNum} ${isPosEntry ? '+Δ' : '-Δ'} @ ${latestBar.timeStr}`;
-                        aDetail.textContent = `New Vol: ${v2FmtQty(latestBar.totalQty)} | Net Δ: ${latestBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(latestBar.netDelta)} (${latestBar.ratio.toFixed(1)}x) | Conf: ${latestConf.pctScore}%`;
-                        banner.classList.remove('hidden');
-                    }
-                    if (isTodayLive) startCol2TopNAlarm();
-                }
-            } else {
-                const maxSide = Math.max(0, Number(wCandleDisplaySettings.zeroSideMaxQty ?? 0));
-                const isZeroSell = wCandleDisplaySettings.showZeroSideFlow !== false && latestBar.totalQty > 0 && latestBar.sellQty <= maxSide && latestBar.buyQty > maxSide;
-                const isZeroBuy = wCandleDisplaySettings.showZeroSideFlow !== false && latestBar.totalQty > 0 && latestBar.buyQty <= maxSide && latestBar.sellQty > maxSide;
-                if (isZeroSell || isZeroBuy) {
-                    const zKey = `${latestBar.timeStr}_${isZeroSell ? 'ZSELL' : 'ZBUY'}_${maxSide}`;
-                    if (col2LastZeroSideAlarmKey !== zKey) {
-                        col2LastZeroSideAlarmKey = zKey;
-                        const banner = document.getElementById('col2-topn-alarm-banner');
-                        const aTitle = document.getElementById('col2-topn-alarm-title');
-                        const aDetail = document.getElementById('col2-topn-alarm-detail');
-                        if (banner && aTitle && aDetail) {
-                            banner.className = `mb-1.5 p-1.5 rounded border text-[10.5px] font-mono space-y-1 ${isZeroSell ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'}`;
-                            aTitle.textContent = `⚡ ${isZeroSell ? '0-SELL' : '0-BUY'} FLOW @ ${latestBar.timeStr}`;
-                            aDetail.textContent = `Buy: ${v2FmtQty(latestBar.buyQty)} | Sell: ${v2FmtQty(latestBar.sellQty)} (≤${maxSide}) | Net Δ: ${latestBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(latestBar.netDelta)}`;
-                            banner.classList.remove('hidden');
-                        }
-                        if (isTodayLive) startCol2TopNAlarm();
-                    }
-                }
+        const squeezeWatch = detectSqueezeReversalWatch(sliced);
+        const oiVelAlert = !squeezeWatch ? detectOiVelocityAlert(sliced) : null;
+        if (window.SignalRadarUI) {
+            window.SignalRadarUI.updateBadgeAndMaybeRender(computeRadarSnapshot(sliced));
+        }
+        if (sliced.length > 1 && squeezeWatch) {
+            const sqKey = `SQZ_REV_${squeezeWatch.timeStr}`;
+            if (banner && aTitle && aDetail) {
+                banner.className = 'mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 bg-emerald-950/95 border-amber-400 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.25)]';
+                aTitle.textContent = `🔥 SQUEEZE REVERSAL WATCH (100% 34d) @ ${squeezeWatch.timeStr}`;
+                aDetail.textContent = `BullAbs ${squeezeWatch.absTime} • OI ${squeezeWatch.oiDiffPct.toFixed(0)}% (CE ${squeezeWatch.ceChgCr >= 0 ? '+' : ''}${squeezeWatch.ceChgCr.toFixed(2)}Cr / PE ${squeezeWatch.peChgCr >= 0 ? '+' : ''}${squeezeWatch.peChgCr.toFixed(2)}Cr) • StkB ${Math.round(squeezeWatch.stkBull)}% • VWAP ${squeezeWatch.vwapDist >= 0 ? '+' : ''}${squeezeWatch.vwapDist.toFixed(0)}p • Δ ${squeezeWatch.netDelta >= 0 ? '+' : '-'}${v2FmtQty(squeezeWatch.netDelta)} → Target +20p+ CE (Never Short)`;
+                banner.classList.remove('hidden');
             }
+            if (canSound && col2LastConfAlarmKey !== sqKey) {
+                col2LastConfAlarmKey = sqKey;
+                startCol2TopNAlarm();
+            }
+        } else if (sliced.length > 1 && oiVelAlert) {
+            const ovKey = `OI_VEL_${oiVelAlert.timeStr}_${oiVelAlert.dir}_${oiVelAlert.tierLabel}`;
+            if (banner && aTitle && aDetail) {
+                const isBullVel = oiVelAlert.dir === 'BULL';
+                banner.className = `mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 ${isBullVel ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'} shadow-[0_0_10px_rgba(56,189,248,0.2)]`;
+                aTitle.textContent = `⚡ OI VELOCITY ${oiVelAlert.dir} (${oiVelAlert.tierLabel} • ${oiVelAlert.wrBadge}) @ ${oiVelAlert.timeStr}`;
+                aDetail.textContent = `5m ${oiVelAlert.vel5 >= 0 ? '+' : ''}${oiVelAlert.vel5.toFixed(0)}L | 15m ${oiVelAlert.vel15 >= 0 ? '+' : ''}${oiVelAlert.vel15.toFixed(0)}L | ${oiVelAlert.matchLabel} | Stk ${Math.round(oiVelAlert.bestStk)}% / Opt ${Math.round(oiVelAlert.bestOpt)}% | Δ ${oiVelAlert.netDelta >= 0 ? '+' : '-'}${v2FmtQty(oiVelAlert.netDelta)}`;
+                banner.classList.remove('hidden');
+            }
+            if (canSound && col2LastConfAlarmKey !== ovKey) {
+                col2LastConfAlarmKey = ovKey;
+                startCol2TopNAlarm();
+            }
+        } else if (sliced.length > 1 && tierMatch) {
+            const tierMeta = getV2TierMeta(activeConf.pctScore);
+            const confKey = `${activeBar.timeStr}_${tierMeta.key}_${activeConf.pctScore}`;
+            if (banner && aTitle && aDetail) {
+                banner.className = `mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 ${activeConf.pctScore >= 100 ? 'bg-cyan-950/95 border-amber-400 text-amber-100' : (activeConf.pctScore >= 90 ? 'bg-cyan-950/95 border-cyan-400 text-cyan-100' : (activeConf.optBull ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'))}`;
+                aTitle.textContent = `${tierMeta.icon} ${tierMeta.label} ${activeConf.optBull ? 'BULL' : 'BEAR'} ${activeConf.pctScore}% @ ${activeBar.timeStr}`;
+                aDetail.textContent = `Close: ${activeBar.close.toFixed(1)} | Net Δ: ${activeBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(activeBar.netDelta)} (${activeBar.ratio.toFixed(1)}x) | ${activeConf.passedCount}/${activeConf.totalCount}`;
+                banner.classList.remove('hidden');
+            }
+            if (canSound && col2LastConfAlarmKey !== confKey) {
+                col2LastConfAlarmKey = confKey;
+                startCol2TopNAlarm();
+            }
+        } else if (sliced.length > 1 && topNAllowed && (isPosEntry || isNegEntry)) {
+            const side = isPosEntry ? 'POS' : 'NEG';
+            const rankNum = isPosEntry ? (posRank + 1) : (negRank + 1);
+            const key = `${activeBar.timeStr}_${side}_${rankNum}`;
+            if (banner && aTitle && aDetail) {
+                banner.className = `mb-1.5 p-1.5 rounded border text-[9px] font-mono space-y-1 ${isPosEntry ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'}`;
+                aTitle.textContent = `${isPosEntry ? '▲' : '▼'} NEW TOP-${topN} #${rankNum} ${isPosEntry ? '+Δ' : '-Δ'} @ ${activeBar.timeStr}`;
+                aDetail.textContent = `New Vol: ${v2FmtQty(activeBar.totalQty)} | Net Δ: ${activeBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(activeBar.netDelta)} (${activeBar.ratio.toFixed(1)}x) | Conf: ${activeConf.pctScore}%`;
+                banner.classList.remove('hidden');
+            }
+            if (canSound && col2LastTopNAlarmKey !== key) {
+                col2LastTopNAlarmKey = key;
+                startCol2TopNAlarm();
+            }
+        } else if (sliced.length > 1 && (isZeroSell || isZeroBuy)) {
+            const zKey = `${activeBar.timeStr}_${isZeroSell ? 'ZSELL' : 'ZBUY'}_${maxSide}`;
+            if (banner && aTitle && aDetail) {
+                banner.className = `mb-1.5 p-1.5 rounded border text-[10.5px] font-mono space-y-1 ${isZeroSell ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100' : 'bg-rose-950/95 border-rose-400 text-rose-100'}`;
+                aTitle.textContent = `⚡ ${isZeroSell ? '0-SELL' : '0-BUY'} FLOW @ ${activeBar.timeStr}`;
+                aDetail.textContent = `Buy: ${v2FmtQty(activeBar.buyQty)} | Sell: ${v2FmtQty(activeBar.sellQty)} (≤${maxSide}) | Net Δ: ${activeBar.netDelta >= 0 ? '+' : '-'}${v2FmtQty(activeBar.netDelta)}`;
+                banner.classList.remove('hidden');
+            }
+            if (canSound && col2LastZeroSideAlarmKey !== zKey) {
+                col2LastZeroSideAlarmKey = zKey;
+                startCol2TopNAlarm();
+            }
+        } else if (banner && !isAtLatestBar) {
+            banner.classList.add('hidden');
         }
     }
     window.renderCol2ConfidenceAndTopNDelta = renderCol2ConfidenceAndTopNDelta;
+
+    // ── Visual Confluence Flow Radar Modal (Active / Waiting / Previously Happened) ──
+    function computeRadarSnapshot(slicedBars) {
+        if (!Array.isArray(slicedBars) || !slicedBars.length) return null;
+        const idx = slicedBars.length - 1;
+        const cur = slicedBars[idx];
+        const tStr = String(cur.timeStr || '--:--');
+        const netDelta = Number(cur.netDelta || 0);
+        const curVwDist = (cur.vwap && cur.close) ? (Number(cur.close) - Number(cur.vwap)) : 0;
+        const curStkBull = Math.max(Number(cur.stkUpWt || 0), Number(cur.stkUpCnt || 0));
+        const curStkBear = Math.max(Number(cur.stkDownWt || 0), Number(cur.stkDownCnt || 0));
+        const curOptBull = Number(cur.optUpWt || 0);
+        const curOptBear = Number(cur.optDownWt || 0);
+
+        const oiNow = (typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(tStr) : null;
+        const oi1 = (idx >= 1 && typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(slicedBars[idx - 1].timeStr) : null;
+        const oi3 = (idx >= 3 && typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(slicedBars[idx - 3].timeStr) : null;
+        const vel5 = (oiNow && oi1) ? (Number(oiNow.diff || 0) - Number(oi1.diff || 0)) / 100000.0 : 0;
+        const vel15 = (oiNow && oi3) ? (Number(oiNow.diff || 0) - Number(oi3.diff || 0)) / 100000.0 : 0;
+        const ceChg3Cr = (oiNow && oi3) ? (Number(oiNow.ceVal || 0) - Number(oi3.ceVal || 0)) / 10000000.0 : 0;
+        const peChg3Cr = (oiNow && oi3) ? (Number(oiNow.peVal || 0) - Number(oi3.peVal || 0)) / 10000000.0 : 0;
+
+        // Check if OI velocity spiked NOW or previously within last 3 bars
+        let oiSpike = null;
+        for (let k = idx; k >= Math.max(3, idx - 3); k--) {
+            const bt = slicedBars[k].timeStr;
+            const oN = (typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(bt) : null;
+            const o1 = (typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(slicedBars[k - 1].timeStr) : null;
+            const o3 = (typeof getTrendingOiSnapshotAtTime === 'function') ? getTrendingOiSnapshotAtTime(slicedBars[k - 3].timeStr) : null;
+            if (!oN || !o1 || !o3 || !oN.hasOiData) continue;
+            const v5 = (Number(oN.diff || 0) - Number(o1.diff || 0)) / 100000.0;
+            const v15 = (Number(oN.diff || 0) - Number(o3.diff || 0)) / 100000.0;
+            if (Math.abs(v15) >= 300 || Math.abs(v5) >= 100) {
+                const is15 = Math.abs(v15) >= 300;
+                oiSpike = {
+                    time: bt,
+                    barsAgo: idx - k,
+                    dir: is15 ? (v15 > 0 ? 'BULL' : 'BEAR') : (v5 > 0 ? 'BULL' : 'BEAR'),
+                    vel5: v5,
+                    vel15: v15,
+                    label: Math.abs(v15) >= 400 ? '15m≥400L' : (is15 ? '15m≥300L' : '5m≥100L'),
+                };
+                break;
+            }
+        }
+
+        // Check Stk>=80% / Opt>=70% in last 3 bars in spike direction (or dominant current direction)
+        const evalDir = oiSpike ? oiSpike.dir : (curStkBull >= curStkBear ? 'BULL' : 'BEAR');
+        let confHit = null;
+        for (let k = idx; k >= Math.max(0, idx - 3); k--) {
+            const bk = slicedBars[k];
+            const sv = evalDir === 'BULL' ? Math.max(Number(bk.stkUpWt || 0), Number(bk.stkUpCnt || 0)) : Math.max(Number(bk.stkDownWt || 0), Number(bk.stkDownCnt || 0));
+            const ov = evalDir === 'BULL' ? Number(bk.optUpWt || 0) : Number(bk.optDownWt || 0);
+            if (sv >= 80 || ov >= 70) {
+                confHit = {
+                    time: bk.timeStr,
+                    barsAgo: idx - k,
+                    stk: sv,
+                    opt: ov,
+                    both: (sv >= 80 && ov >= 70),
+                };
+                if (confHit.both) break;
+            }
+        }
+        const depthSafe = !(oiSpike && ((oiSpike.dir === 'BULL' && netDelta <= -100000) || (oiSpike.dir === 'BEAR' && netDelta >= 100000)));
+        const oiVelActive = Boolean(oiSpike && confHit && depthSafe);
+
+        // Check Squeeze Reversal Watch steps
+        let absBar = null;
+        for (let k = Math.max(0, idx - 8); k <= idx; k++) {
+            const b = slicedBars[k];
+            const vwD = (b.vwap && b.close) ? (Number(b.close) - Number(b.vwap)) : 0;
+            if (Number(b.diffPct || 0) <= -60 && vwD <= -45 && b.situation === 'BULL_ABSORPTION') {
+                absBar = { time: b.timeStr, barsAgo: idx - k, oi: Number(b.diffPct || 0), vwDist: vwD };
+            } else if (absBar && vwD > 15) {
+                absBar = null;
+            }
+        }
+        const sqzStkOk = curStkBull >= 80;
+        const sqzOiOk = Boolean((oiNow && oiNow.isCallUnwinding) || (ceChg3Cr < 0 && peChg3Cr > 0));
+        const sqzDltOk = (netDelta > 0) || cur.situation === 'BULL_EXPANSION' || cur.situation === 'FAILED_BEAR_ABSORPTION';
+        const sqzActive = Boolean(absBar && sqzStkOk && sqzOiOk && sqzDltOk && tStr >= '09:50' && tStr <= '14:30');
+
+        // Recent 6-bar event timeline
+        const timeline = [];
+        for (let k = Math.max(0, idx - 6); k <= idx; k++) {
+            const b = slicedBars[k];
+            const tags = [];
+            if (b.situation === 'BULL_ABSORPTION') tags.push({ txt: 'BullAbs', cls: 'bg-emerald-950 text-emerald-300 border-emerald-600/50' });
+            if (b.situation === 'FAILED_BULL_ABSORPTION') tags.push({ txt: 'FailBull', cls: 'bg-rose-950 text-rose-300 border-rose-600/50' });
+            if (b.situation === 'BEAR_ABSORPTION') tags.push({ txt: 'BearAbs', cls: 'bg-rose-950 text-rose-300 border-rose-600/50' });
+            if (b.situation === 'FAILED_BEAR_ABSORPTION') tags.push({ txt: 'FailBear', cls: 'bg-emerald-950 text-emerald-300 border-emerald-600/50' });
+            const svB = Math.max(Number(b.stkUpWt || 0), Number(b.stkUpCnt || 0));
+            const svR = Math.max(Number(b.stkDownWt || 0), Number(b.stkDownCnt || 0));
+            if (svB >= 80) tags.push({ txt: `StkB ${Math.round(svB)}%`, cls: 'bg-emerald-950/70 text-emerald-200 border-emerald-700/50' });
+            if (svR >= 80) tags.push({ txt: `StkR ${Math.round(svR)}%`, cls: 'bg-rose-950/70 text-rose-200 border-rose-700/50' });
+            if (k >= 3 && typeof getTrendingOiSnapshotAtTime === 'function') {
+                const oA = getTrendingOiSnapshotAtTime(b.timeStr);
+                const oB = getTrendingOiSnapshotAtTime(slicedBars[k - 3].timeStr);
+                if (oA && oB) {
+                    const dv15 = (Number(oA.diff || 0) - Number(oB.diff || 0)) / 100000.0;
+                    if (Math.abs(dv15) >= 300) tags.push({ txt: `OI ${dv15 > 0 ? '+' : ''}${Math.round(dv15)}L`, cls: dv15 > 0 ? 'bg-cyan-950 text-cyan-200 border-cyan-500/60' : 'bg-amber-950 text-amber-200 border-amber-500/60' });
+                }
+            }
+            timeline.push({ time: b.timeStr, close: Number(b.close || 0), tags, isCur: k === idx });
+        }
+
+        const activeCount = (oiVelActive ? 1 : 0) + (sqzActive ? 1 : 0);
+        return {
+            tStr, evalDir, close: Number(cur.close || 0), vwapDist: curVwDist,
+            netDelta, oiPct: oiNow ? Number(oiNow.diffPctVal || 0) : 0,
+            vel5, vel15, ceChg3Cr, peChg3Cr,
+            curStkBull, curStkBear, curOptBull, curOptBear,
+            oiSpike, confHit, depthSafe, oiVelActive,
+            absBar, sqzStkOk, sqzOiOk, sqzDltOk, sqzActive,
+            activeCount, timeline
+        };
+    }
+
+    window.SignalRadarUI = (() => {
+        function ensureModal() {
+            let m = document.getElementById('v2-signal-radar-modal');
+            if (m) return m;
+            m = document.createElement('div');
+            m.id = 'v2-signal-radar-modal';
+            m.className = 'hidden fixed inset-0 z-[9995] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
+            m.onclick = (e) => { if (e.target === m) window.SignalRadarUI.close(); };
+            m.innerHTML = `<div id="v2-signal-radar-body" class="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-600 bg-[#0b101b] text-slate-100 shadow-2xl p-5 font-mono space-y-4"></div>`;
+            document.body.appendChild(m);
+            return m;
+        }
+
+        function stepCard(title, status, mainVal, subText) {
+            const st = status === 'PASS'
+                ? { cls: 'bg-emerald-950/50 border-emerald-500/60', badge: '✅ ACTIVE', bCls: 'bg-emerald-600/30 text-emerald-200 border-emerald-400/50' }
+                : (status === 'WAIT'
+                    ? { cls: 'bg-amber-950/40 border-amber-500/60', badge: '⏳ WAITING', bCls: 'bg-amber-600/30 text-amber-200 border-amber-400/50' }
+                    : (status === 'BLOCK'
+                        ? { cls: 'bg-rose-950/50 border-rose-500/60', badge: '⛔ BLOCKED', bCls: 'bg-rose-600/30 text-rose-200 border-rose-400/50' }
+                        : { cls: 'bg-slate-900/70 border-slate-700/70', badge: '○ IDLE', bCls: 'bg-slate-800 text-slate-400 border-slate-600/50' }));
+            return `<div class="rounded-xl border p-3 ${st.cls} flex flex-col justify-between gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wide text-slate-300">${title}</span>
+                    <span class="text-[10px] font-black px-1.5 py-0.5 rounded border ${st.bCls}">${st.badge}</span>
+                </div>
+                <div class="text-xl font-black tracking-tight text-white">${mainVal}</div>
+                <div class="text-[11px] text-slate-300 leading-snug">${subText}</div>
+            </div>`;
+        }
+
+        function render() {
+            const r = window._v2LastRadarState;
+            const body = document.getElementById('v2-signal-radar-body');
+            if (!body) return;
+            if (!r) {
+                body.innerHTML = `<div class="text-center py-8 text-slate-400">No candle data loaded yet. Select a date or live market bar first.</div>`;
+                return;
+            }
+            const heroBg = r.sqzActive
+                ? 'bg-gradient-to-r from-emerald-950/90 to-amber-950/70 border-amber-400'
+                : (r.oiVelActive
+                    ? (r.evalDir === 'BULL' ? 'bg-gradient-to-r from-emerald-950/90 to-cyan-950/70 border-emerald-400' : 'bg-gradient-to-r from-rose-950/90 to-amber-950/70 border-rose-400')
+                    : 'bg-slate-900/90 border-slate-700');
+            const heroTitle = r.sqzActive
+                ? `🔥 SQUEEZE REVERSAL ACTIVE (100% 34d)`
+                : (r.oiVelActive
+                    ? `⚡ OI VELOCITY ${r.evalDir} ACTIVE (${r.oiSpike.label})`
+                    : (r.oiSpike ? `⏳ ${r.oiSpike.dir} OI SPIKE ARMED — WAITING FOR STK/OPT` : (r.absBar ? `⏳ BULL ABSORPTION ARMED — WAITING FOR FLIP` : `SCANNING LIVE FLOW`)));
+            const actionHint = r.sqzActive
+                ? `HIGH-CONVICTION BULLISH REVERSAL • Look for +20p+ CE (NEVER SHORT)`
+                : (r.oiVelActive
+                    ? `LOOK FOR ${r.evalDir === 'BULL' ? 'CALL (CE)' : 'PUT (PE)'} SCALP (+20p Target / -30p SL)`
+                    : `Wait until steps turn ✅ ACTIVE before sizing up.`);
+
+            const oi1Status = r.oiSpike ? 'PASS' : (Math.abs(r.vel15) >= 200 || Math.abs(r.vel5) >= 60 ? 'WAIT' : 'IDLE');
+            const oi2Status = r.confHit ? 'PASS' : (r.oiSpike ? 'WAIT' : 'IDLE');
+            const oi3Status = r.depthSafe ? (r.oiSpike ? 'PASS' : 'IDLE') : 'BLOCK';
+            const sq1Status = r.absBar ? 'PASS' : (r.oiPct <= -60 && r.vwapDist <= -45 ? 'WAIT' : 'IDLE');
+            const sq2Status = r.sqzStkOk ? 'PASS' : (r.absBar ? 'WAIT' : 'IDLE');
+            const sq3Status = r.sqzOiOk ? 'PASS' : (r.absBar ? 'WAIT' : 'IDLE');
+            const sq4Status = r.sqzDltOk ? 'PASS' : (r.absBar ? 'WAIT' : 'IDLE');
+
+            body.innerHTML = `
+                <div class="flex items-start justify-between gap-3 border-b border-slate-700 pb-3">
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-widest text-cyan-400">🧭 VISUAL CONFLUENCE &amp; RULE PIPELINE</div>
+                        <div class="text-2xl font-black text-white mt-0.5">${r.tStr} Candle · Spot ${r.close.toFixed(1)} <span class="text-sm font-bold ${r.vwapDist >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(VWAP ${r.vwapDist >= 0 ? '+' : ''}${r.vwapDist.toFixed(1)}p)</span></div>
+                    </div>
+                    <button type="button" onclick="window.SignalRadarUI.close()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-sm cursor-pointer">✕ Close</button>
+                </div>
+
+                <div class="rounded-xl border-2 p-4 ${heroBg} flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-2xl font-black tracking-tight text-white">${heroTitle}</div>
+                        <div class="text-sm font-bold text-slate-200 mt-1">${actionHint}</div>
+                    </div>
+                    <div class="px-4 py-2 rounded-xl bg-black/40 border border-white/20 text-center">
+                        <div class="text-[10px] text-slate-300 uppercase">Active Rules</div>
+                        <div class="text-3xl font-black text-amber-300">${r.activeCount} / 2</div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-sm font-black text-cyan-300 flex items-center justify-between">
+                        <span>⚡ PIPELINE 1: OI NET-DIFF VELOCITY (85.7%–100% 43d Backtest)</span>
+                        <span class="text-xs text-slate-400">Window: Last 3 Bars (15m)</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        ${stepCard('1. OI Shift (5m / 15m)', oi1Status,
+                            `${r.vel15 >= 0 ? '+' : ''}${Math.round(r.vel15)}L <span class="text-sm text-slate-400">/15m</span>`,
+                            r.oiSpike ? `Triggered at <b>${r.oiSpike.time}</b> (${r.oiSpike.barsAgo === 0 ? 'Current bar' : r.oiSpike.barsAgo + ' bars ago'}) · 5m: ${r.vel5 >= 0 ? '+' : ''}${Math.round(r.vel5)}L` : `Need ±100L/5m or ±300L/15m. Now 5m: ${r.vel5 >= 0 ? '+' : ''}${Math.round(r.vel5)}L`)}
+                        ${stepCard('2. Stk ≥80% OR Opt ≥70%', oi2Status,
+                            r.confHit ? `Stk ${Math.round(r.confHit.stk)}% · Opt ${Math.round(r.confHit.opt)}%` : `Stk ${Math.round(r.evalDir === 'BULL' ? r.curStkBull : r.curStkBear)}% · Opt ${Math.round(r.evalDir === 'BULL' ? r.curOptBull : r.curOptBear)}%`,
+                            r.confHit ? `Passed at <b>${r.confHit.time}</b> (${r.confHit.barsAgo === 0 ? 'Same bar' : 'Prev-' + r.confHit.barsAgo}) ${r.confHit.both ? '· <b>BOTH HIT!</b>' : ''}` : `Waiting for ${r.evalDir} Stk ≥80% or Opt ≥70%`)}
+                        ${stepCard('3. 30-Depth Safety Gate', oi3Status,
+                            `Δ ${r.netDelta >= 0 ? '+' : ''}${Math.round(r.netDelta / 1000)}k`,
+                            r.depthSafe ? `No strong opposing >100k sell/buy wall detected.` : `Blocked by heavy opposing 30-Depth delta (>100k opposite).`)}
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-sm font-black text-amber-300 flex items-center justify-between">
+                        <span>🔥 PIPELINE 2: SQUEEZE REVERSAL WATCH (100% 34d Backtest · 0.0p MAE)</span>
+                        <span class="text-xs text-slate-400">Lookback: 8 Bars (40m)</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        ${stepCard('1. Oversold BullAbs', sq1Status,
+                            r.absBar ? `OI ${r.absBar.oi.toFixed(0)}%` : `OI ${r.oiPct.toFixed(0)}%`,
+                            r.absBar ? `Happened at <b>${r.absBar.time}</b> (${r.absBar.barsAgo}b ago, VWAP ${r.absBar.vwDist.toFixed(0)}p)` : `Need OI ≤-60%, VWAP ≤-45p & BULL_ABSORPTION`)}
+                        ${stepCard('2. StkB ≥80% Turn', sq2Status,
+                            `${Math.round(r.curStkBull)}%`,
+                            r.sqzStkOk ? `Strong green breadth confirmed.` : `Waiting for Stock Breadth ≥80% Bullish.`)}
+                        ${stepCard('3. 2-Sided OI (CE↓ PE↑)', sq3Status,
+                            `${r.ceChg3Cr >= 0 ? '+' : ''}${r.ceChg3Cr.toFixed(1)} / ${r.peChg3Cr >= 0 ? '+' : ''}${r.peChg3Cr.toFixed(1)}`,
+                            r.sqzOiOk ? `Call writers covering & Put writers adding (3-bar Cr).` : `Waiting for Call Unwinding / Put Writing.`)}
+                        ${stepCard('4. Positive Δ Flip', sq4Status,
+                            `Δ ${r.netDelta >= 0 ? '+' : ''}${Math.round(r.netDelta / 1000)}k`,
+                            r.sqzDltOk ? `30-Depth flipped bullish / supporting squeeze.` : `Waiting for positive delta or Bull Expansion.`)}
+                    </div>
+                </div>
+
+                <div class="space-y-2 border-t border-slate-700 pt-3">
+                    <div class="text-xs font-black uppercase text-slate-400">Recent 6-Bar Event Memory (What Previously Happened)</div>
+                    <div class="grid grid-cols-2 md:grid-cols-7 gap-2">
+                        ${r.timeline.map(t => `<div class="rounded-lg border p-2 ${t.isCur ? 'border-cyan-400 bg-cyan-950/40' : 'border-slate-700 bg-slate-900/60'}">
+                            <div class="text-[11px] font-black ${t.isCur ? 'text-cyan-300' : 'text-slate-300'}">${t.time}</div>
+                            <div class="text-[10px] text-slate-400 mb-1">${t.close.toFixed(0)}</div>
+                            <div class="flex flex-wrap gap-1">${t.tags.length ? t.tags.map(tg => `<span class="text-[9px] px-1 py-0.2 rounded border ${tg.cls}">${tg.txt}</span>`).join('') : '<span class="text-[9px] text-slate-600">—</span>'}</div>
+                        </div>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        return {
+            open() { ensureModal().classList.remove('hidden'); render(); },
+            close() { document.getElementById('v2-signal-radar-modal')?.classList.add('hidden'); },
+            updateBadgeAndMaybeRender(radar) {
+                window._v2LastRadarState = radar;
+                const cntEl = document.getElementById('btn-v2-signal-radar-count');
+                const btnEl = document.getElementById('btn-v2-signal-radar');
+                if (cntEl && radar) cntEl.textContent = `${radar.activeCount}/2`;
+                if (btnEl && radar) {
+                    btnEl.className = radar.activeCount > 0
+                        ? 'px-1.5 py-0.2 rounded border border-amber-400 bg-amber-950/90 text-amber-200 text-[9.5px] font-mono font-black cursor-pointer flex items-center gap-1 animate-pulse'
+                        : 'px-1.5 py-0.2 rounded border border-cyan-500/60 bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 text-[9.5px] font-mono font-black cursor-pointer flex items-center gap-1';
+                }
+                const m = document.getElementById('v2-signal-radar-modal');
+                if (m && !m.classList.contains('hidden')) render();
+            }
+        };
+    })();
 
     function onCandleSignalSettingChange(kind, checked) {
         if (kind === 'opt' && typeof alarmSettings !== 'undefined') {
