@@ -47,7 +47,8 @@ class ZeroClickBridgeController extends Controller
     public function entry(Request $request): JsonResponse
     {
         $res = $this->bridge->dispatchEntry($request->all());
-        return response()->json($res, $res['success'] ? 200 : 502);
+        $status = ($res['success'] || !empty($res['skipped'])) ? 200 : 502;
+        return response()->json($res, $status);
     }
 
     public function exit(Request $request): JsonResponse

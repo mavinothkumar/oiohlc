@@ -4271,6 +4271,15 @@
                 <span class="hidden sm:inline">0click Logs</span>
             </button>
 
+            <!-- 0Click.in Allowed Setup Tier Toggles (S / A / B / C) -->
+            <div id="zc-tier-toggle-group" class="flex items-center gap-0.5 px-1 py-0.5 bg-slate-900/90 rounded border border-slate-700/80" title="Toggle which Setup Tiers are allowed to dispatch to 0click.in">
+                <span class="text-[8.5px] font-mono text-gray-400 uppercase px-0.5 hidden md:inline">Tiers:</span>
+                <button type="button" id="btn-zc-tier-TIER_S" onclick="toggleZeroClickTier('TIER_S')" title="Toggle TIER S dispatch to 0click.in" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition">S</button>
+                <button type="button" id="btn-zc-tier-TIER_A" onclick="toggleZeroClickTier('TIER_A')" title="Toggle TIER A dispatch to 0click.in" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition">A</button>
+                <button type="button" id="btn-zc-tier-TIER_B" onclick="toggleZeroClickTier('TIER_B')" title="Toggle TIER B dispatch to 0click.in" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition">B</button>
+                <button type="button" id="btn-zc-tier-TIER_C" onclick="toggleZeroClickTier('TIER_C')" title="Toggle TIER C dispatch to 0click.in" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition">C</button>
+            </div>
+
             <!-- Show All vs Active Only Toggle -->
             <button id="btn-toggle-trade-history-mode" type="button" onclick="toggleTradeHistoryMode()" title="Toggle: Show Recent Active Trade Only vs Show All Trades of the Day" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[9.5px] font-semibold border border-slate-700 flex items-center gap-1 cursor-pointer transition">
                 <span id="trade-history-mode-icon">🔄</span>
@@ -4765,8 +4774,8 @@
                 <!-- Pending Breakout Confirmation Card -->
                 <div id="pending-breakout-card" class="hidden bg-[#131710] border-2 border-amber-500/80 rounded-xl p-3 mb-2 shadow-[0_0_20px_rgba(245,158,11,0.25)]">
                     <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-500/40">
-                        <span class="font-black text-xs sm:text-sm text-amber-300 flex items-center gap-1.5 animate-pulse">
-                            <span>⚡ AWAITING BREAKOUT CONFIRMATION</span>
+                        <span class="font-black text-xs sm:text-sm text-amber-300 flex items-center gap-1.5">
+                            <span>🔒 LOCKED • AWAITING BREAKOUT CONFIRMATION</span>
                         </span>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button" onclick="testBreakoutContinuousAlarm()" title="Test Continuous Sound & Pop-up Alert (also unlocks browser audio)" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/60 cursor-pointer transition">🔔 Test Alarm</button>
@@ -23022,6 +23031,15 @@
                 persistSettingsToDb('nifty_v2_w_candle_settings', wCandleDisplaySettings, 'initial_seed');
             }
             if (typeof syncCandleSettingsUI === 'function') syncCandleSettingsUI();
+
+            const dbZcTiers = json.settings.zeroclick_v2_allowed_tiers?.data;
+            if (Array.isArray(dbZcTiers)) {
+                zeroClickAllowedTiers = dbZcTiers.filter(t => ['TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'].includes(String(t).toUpperCase())).map(t => String(t).toUpperCase());
+                try { localStorage.setItem('v2_zeroclick_allowed_tiers', JSON.stringify(zeroClickAllowedTiers)); } catch (e) {}
+                if (typeof updateZeroClickTierUI === 'function') updateZeroClickTierUI();
+            } else if (typeof zeroClickAllowedTiers !== 'undefined') {
+                persistSettingsToDb('zeroclick_v2_allowed_tiers', zeroClickAllowedTiers, 'initial_seed');
+            }
         } catch (e) {}
     }
     if (document.readyState === 'loading') {
@@ -26394,11 +26412,17 @@
                     verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-emerald-950 text-emerald-300 border border-emerald-500 font-bold">🟢 CONFIRMED BREAKOUT</span>';
                     diagnosticReason = `🟢 Breakout confirmed on candle ${tStr}! High/Low breached trigger ${pendingBreakout.triggerPrice.toFixed(1)}. Entered ${action} ${strike} ${optType} @ ${entrySpot.toFixed(1)}. T1: ${t1.toFixed(1)} (1.0R lock), SL: ${baseSl.toFixed(1)}.`;
                     pendingBreakout = null;
-                } else {
+                } else if (!((i === rawCandles.length - 1) && isLiveMarketOpen())) {
+                    // Option 3: Only invalidate/remove locked pendingBreakout AFTER the confirmation 5m candle closes
                     candleState = 'BREAKOUT_REJECTED';
                     verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-rose-950 text-rose-300 border border-rose-700 font-bold">⚠️ BREAKOUT REJECTED</span>';
                     diagnosticReason = `⚠️ Breakout failed at ${tStr}: ${isBull ? 'High ' + cHigh.toFixed(1) : 'Low ' + cLow.toFixed(1)} failed to break trigger ${pendingBreakout.triggerPrice.toFixed(1)}. Whipsaw trade avoided!`;
                     pendingBreakout = null;
+                } else {
+                    // Keep card locked during the live forming confirmation candle (no flicker!)
+                    candleState = 'AWAITING_BREAKOUT';
+                    verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-600 font-bold">🔒 LOCKED • WATCHING BREAKOUT</span>';
+                    diagnosticReason = `🔒 Locked signal from ${pendingBreakout.time} — watching live ${tStr} candle to break ${pendingBreakout.triggerPrice.toFixed(1)}. Will only clear after candle close if unbroken.`;
                 }
             }
 
@@ -26635,10 +26659,13 @@
 
                 // F1: Signal Candle SL, Trailed SL, or Option-Premium Cap SL
                 // Base SL waits for confirmed candle close; Trailed SL (after T1) exits immediately on breach (even live forming candle or intrabar touch)
+                // Guard: never allow a restored monotonic-lock t1Hit/t2Hit/t3Hit to trigger a retroactive exit on the entry candle itself (i <= entryIndex)
                 let exitOptPointsOverride = null;
-                const canCheckTrailedSl = Boolean(currentTrade.t1Hit);
+                const isAfterEntryBar = (i > currentTrade.entryIndex);
+                const canCheckTrailedSl = Boolean(currentTrade.t1Hit) && isAfterEntryBar;
                 if ((!isLiveFormingCandle || canCheckTrailedSl) && !exitTriggered && useOptExit && barOptClose) {
-                    const optSlLevel = (currentTrade.t1Hit || currentTrade.slType === 'STAGNATION_1TO1_TRAIL') ? (currentTrade.optSlTrailed ?? -optSlPts) : -optSlPts;
+                    const useTrailedOptSl = isAfterEntryBar && (currentTrade.t1Hit || currentTrade.slType === 'STAGNATION_1TO1_TRAIL');
+                    const optSlLevel = useTrailedOptSl ? (currentTrade.optSlTrailed ?? -optSlPts) : -optSlPts;
                     const barOptWorstSpot = isBull ? cLow : cHigh;
                     const barOptWorst = calcOptPriceAndPoints(currentTrade, barOptWorstSpot, i);
                     const hitCloseOptSl = (barOptClose.pointsGain <= optSlLevel);
@@ -27060,6 +27087,12 @@
                                     vetoedSignalAtReplay = { ...lastVetoedSignal };
                                 }
                             } else if (requireBreakout) {
+                                // Option 3: Only arm & lock pendingBreakout on a CONFIRMED CLOSED 5m candle (never on live forming candle ticks)
+                                const isLiveFormingEntry = (i === rawCandles.length - 1) && isLiveMarketOpen();
+                                if (isLiveFormingEntry) {
+                                    candleState = 'SCANNING';
+                                    diagnosticReason = `⏳ Forming ${tStr} candle currently qualifies (${evalRes.totalScore}%), waiting for 5m close before locking breakout setup.`;
+                                } else {
                                 // Rule 1: Awaiting breakout confirmation on candle i+1
                                 const triggerPrice = (triggeredDirection === 'BULL') ? cHigh : cLow;
                                 const baseSl = (triggeredDirection === 'BULL') ? cLow : cHigh;
@@ -27096,8 +27129,9 @@
                                 };
 
                                 candleState = 'AWAITING_BREAKOUT';
-                                verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-600 font-bold animate-pulse">⚡ AWAITING BREAKOUT</span>';
-                                diagnosticReason = `⚡ ${setupBadge} formed at ${tStr}! Awaiting candle i+1 breakout above/below ${triggerPrice.toFixed(1)} to confirm entry. SL anchor: ${baseSl.toFixed(1)}.`;
+                                verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-600 font-bold">🔒 LOCKED • AWAITING BREAKOUT</span>';
+                                diagnosticReason = `🔒 ${setupBadge} locked on closed candle ${tStr}! Awaiting candle i+1 breakout above/below ${triggerPrice.toFixed(1)} to confirm entry. SL anchor: ${baseSl.toFixed(1)}.`;
+                                }
                             } else {
                                 // Immediate entry mode (without waiting for breakout)
                                 const nextCandle = rawCandles[i + 1];
@@ -29770,6 +29804,16 @@
                     const verPill = ver.startsWith('V2')
                         ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-cyan-950 text-cyan-300 border border-cyan-500/60">${ver}</span>`
                         : `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-sky-950 text-sky-300 border border-sky-500/60">${ver}</span>`;
+                    const rawTierKey = String(tr.setupTier?.tier || tr.signalMeta?.setup_tier || '').toUpperCase();
+                    const tierPill = rawTierKey === 'TIER_S'
+                        ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-emerald-950 text-emerald-300 border border-emerald-500/60">🏆 TIER S</span>`
+                        : (rawTierKey === 'TIER_A'
+                            ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-sky-950 text-sky-300 border border-sky-500/60">💎 TIER A</span>`
+                            : (rawTierKey === 'TIER_B'
+                                ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-amber-950 text-amber-300 border border-amber-500/60">🎯 TIER B</span>`
+                                : (rawTierKey === 'TIER_C'
+                                    ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[9.5px] font-black bg-rose-950 text-rose-300 border border-rose-500/60">⚠️ TIER C</span>`
+                                    : '')));
                     let setupPill = '<span class="px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">Standard</span>';
                     if (tr.setupType === 'V2_SCALP_30D') {
                         setupPill = '<span class="px-1.5 py-0.5 rounded text-[11px] bg-cyan-950 text-cyan-300 border border-cyan-600/70 font-bold">⚡ V2-SCALP</span>';
@@ -29781,7 +29825,7 @@
                     return `
                         <tr class="hover:bg-slate-800/40">
                             <td class="py-2 px-1.5 text-gray-400">${tr.id}${verPill}</td>
-                            <td class="py-2 px-1.5 font-bold ${tr.direction === 'BULL' ? 'text-emerald-300' : 'text-rose-300'}">${tr.action} ${tr.optType} (${tr.entryLots}L)</td>
+                            <td class="py-2 px-1.5 font-bold ${tr.direction === 'BULL' ? 'text-emerald-300' : 'text-rose-300'}">${tr.action} ${tr.optType} (${tr.entryLots}L)${tierPill}</td>
                             <td class="py-2 px-1.5">${setupPill} <span class="text-[11px] text-gray-400">(${tr.oiDiffPct >= 0 ? '+' : ''}${Number(tr.oiDiffPct || 0).toFixed(0)}%)</span></td>
                             <td class="py-2 px-1.5 text-white">${tr.strike}</td>
                             <td class="py-2 px-1.5 text-gray-300">${tr.entryTime}</td>
@@ -31400,6 +31444,62 @@
 
     // ── ZeroClick.in V2 Execution Bridge (OFF / SIMULATION / LIVE) ───────────────
     let zeroClickV2Mode = localStorage.getItem('v2_zeroclick_mode') || 'OFF'; // 'OFF' | 'SIMULATION' | 'LIVE'
+    const ZC_ALL_TIERS = ['TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'];
+    const ZC_DEFAULT_ALLOWED_TIERS = ['TIER_S', 'TIER_A'];
+    let zeroClickAllowedTiers = (() => {
+        try {
+            const raw = localStorage.getItem('v2_zeroclick_allowed_tiers');
+            if (raw !== null) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    return parsed.map(t => String(t).toUpperCase()).filter(t => ZC_ALL_TIERS.includes(t));
+                }
+            }
+        } catch (e) {}
+        return [...ZC_DEFAULT_ALLOWED_TIERS];
+    })();
+    const zcSkippedTierLogged = new Set();
+
+    function isZeroClickTierAllowed(tier) {
+        const normalized = String(tier || 'TIER_B').toUpperCase();
+        return zeroClickAllowedTiers.includes(normalized);
+    }
+
+    function updateZeroClickTierUI() {
+        const activeClasses = {
+            TIER_S: 'px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition bg-emerald-950 text-emerald-200 border-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.35)]',
+            TIER_A: 'px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition bg-cyan-950 text-cyan-200 border-cyan-500 shadow-[0_0_6px_rgba(6,182,212,0.3)]',
+            TIER_B: 'px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition bg-amber-950 text-amber-200 border-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.3)]',
+            TIER_C: 'px-1.5 py-0.2 rounded text-[9px] font-mono font-black border cursor-pointer transition bg-rose-950 text-rose-200 border-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.3)]',
+        };
+        const offCls = 'px-1.5 py-0.2 rounded text-[9px] font-mono font-bold border cursor-pointer transition bg-slate-900 text-gray-500 border-slate-700/70 line-through opacity-60 hover:opacity-100';
+        ZC_ALL_TIERS.forEach(t => {
+            const btn = document.getElementById(`btn-zc-tier-${t}`);
+            if (!btn) return;
+            const enabled = zeroClickAllowedTiers.includes(t);
+            btn.className = enabled ? activeClasses[t] : offCls;
+            btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+            btn.title = `${t.replace('_', ' ')}: ${enabled ? 'ALLOWED' : 'BLOCKED'} for 0click.in dispatch (click to toggle)`;
+        });
+    }
+    window.updateZeroClickTierUI = updateZeroClickTierUI;
+
+    function toggleZeroClickTier(tier) {
+        const key = String(tier || '').toUpperCase();
+        if (!ZC_ALL_TIERS.includes(key)) return;
+        if (zeroClickAllowedTiers.includes(key)) {
+            zeroClickAllowedTiers = zeroClickAllowedTiers.filter(t => t !== key);
+        } else {
+            zeroClickAllowedTiers = ZC_ALL_TIERS.filter(t => t === key || zeroClickAllowedTiers.includes(t));
+        }
+        try { localStorage.setItem('v2_zeroclick_allowed_tiers', JSON.stringify(zeroClickAllowedTiers)); } catch (e) {}
+        if (typeof persistSettingsToDb === 'function') {
+            persistSettingsToDb('zeroclick_v2_allowed_tiers', zeroClickAllowedTiers, 'zc_tier_toggle');
+        }
+        updateZeroClickTierUI();
+    }
+    window.toggleZeroClickTier = toggleZeroClickTier;
+    updateZeroClickTierUI();
 
     function updateZeroClickModeUI() {
         const btn = document.getElementById('btn-zeroclick-mode-toggle');
@@ -31796,6 +31896,15 @@
                 if (secInto5mBar < 15 || (sigBreadth && sigBreadth.is_complete === false)) {
                     return;
                 }
+                // Setup Tier allowlist guard (manual S / A / B / C toggle pills)
+                const activeSetupTier = String(activeTr.setupTier?.tier || 'TIER_B').toUpperCase();
+                if (!isZeroClickTierAllowed(activeSetupTier)) {
+                    if (!zcSkippedTierLogged.has(uid)) {
+                        zcSkippedTierLogged.add(uid);
+                        console.info(`[0click] Skipped ${uid}: ${activeSetupTier} is disabled (allowed: ${zeroClickAllowedTiers.join(', ') || 'NONE'}).`);
+                    }
+                    return;
+                }
                 zcInFlightEntries.add(uid);
                 zcInFlightEntries.add(legKey);
                 try {
@@ -31805,6 +31914,7 @@
                         body: JSON.stringify({
                             trade_uid: uid,
                             mode: zeroClickV2Mode,
+                            allowed_tiers: zeroClickAllowedTiers,
                             direction: activeTr.direction,
                             order_side: chosenSide,
                             strike: activeTr.strike,
@@ -31813,6 +31923,7 @@
                             entry_spot: activeTr.entrySpot,
                             sl_spot: activeTr.currentSl,
                             tp_spot: activeTr.t2 || activeTr.t1,
+                            opt_sl_pts: (typeof tradeEngineConfig !== 'undefined' && Number(tradeEngineConfig?.optSlPts) > 0) ? Number(tradeEngineConfig.optSlPts) : 30,
                             lots: activeTr.entryLots || 1,
                             candle_time: activeTr.entryTime,
                             engine_version: engVer,

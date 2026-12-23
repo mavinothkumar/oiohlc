@@ -38,6 +38,32 @@ class ZeroClickBridgeService
         };
         $rawSetupTier = strtoupper((string) ($data['setup_tier'] ?? 'TIER_B'));
         $setupTier = in_array($rawSetupTier, ['TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'], true) ? $rawSetupTier : 'TIER_B';
+
+        // Enforce manual tier allowlist (from UI toggle payload if provided, else optional .env fallback)
+        $validTiers = ['TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'];
+        $allowedTiers = null;
+        if (array_key_exists('allowed_tiers', $data) && is_array($data['allowed_tiers'])) {
+            $allowedTiers = array_values(array_intersect(
+                $validTiers,
+                array_map(fn($t) => strtoupper(trim((string) $t)), $data['allowed_tiers'])
+            ));
+        } elseif (($envTiers = trim((string) env('ZEROCLICK_ALLOWED_TIERS', ''))) !== '') {
+            $allowedTiers = array_values(array_intersect(
+                $validTiers,
+                array_map(fn($t) => strtoupper(trim((string) $t)), explode(',', $envTiers))
+            ));
+        }
+        if ($allowedTiers !== null && !in_array($setupTier, $allowedTiers, true)) {
+            $allowedLabel = empty($allowedTiers) ? 'NONE' : implode(', ', $allowedTiers);
+            return [
+                'success' => false,
+                'skipped' => true,
+                'setup_tier' => $setupTier,
+                'allowed_tiers' => $allowedTiers,
+                'message' => "Skipped 0click.in dispatch: {$setupTier} is disabled (allowed: {$allowedLabel}).",
+            ];
+        }
+
         $setupTierBadge = (string) ($data['setup_tier_badge'] ?? str_replace('_', ' ', $setupTier));
         $signalMeta = [
             'setup_tier'        => $setupTier,
@@ -56,6 +82,10 @@ class ZeroClickBridgeService
             'factors'           => is_array($data['factors'] ?? null) ? $data['factors'] : [],
         ];
 
+        $optSlPts = (isset($data['opt_sl_pts']) && is_numeric($data['opt_sl_pts']) && (float) $data['opt_sl_pts'] > 0)
+            ? round((float) $data['opt_sl_pts'], 2)
+            : 30.0;
+
         $payload = [
             'action'            => $signalAction,
             'order_side'        => strtoupper((string) ($data['order_side'] ?? 'BUY')),
@@ -63,9 +93,11 @@ class ZeroClickBridgeService
             'strike'            => (int) ($data['strike'] ?? 0),
             'opt_type'          => strtoupper((string) ($data['opt_type'] ?? 'CE')),
             'price'             => (float) ($data['entry_spot'] ?? 0),
-            'sl'                => (float) ($data['sl_spot'] ?? 0),
-            'tp'                => (float) ($data['tp_spot'] ?? 0),
-            'protection_basis'  => 'NIFTY',
+            'sl'                => 0,
+            'tp'                => 0,
+            'sl_points'         => $optSlPts,
+            'tp_points'         => 0,
+            'protection_basis'  => 'STRIKE',
             'lots'              => max(1, (int) ($data['lots'] ?? 1)),
             'product'           => (string) ($data['product'] ?? 'MARGIN'),
             'mode'              => $mode,
@@ -233,28 +265,16 @@ class ZeroClickBridgeService
 
     /**
      * Sync trailing Stop Loss to 0click.in when V2 trails SL.
+     * Option A: 0click.in holds a fixed strike-based emergency SL (fill ± opt_sl_pts),
+     * while OIOHLC manages T1/T2 partial exits and trailing exits via CLOSE.
      */
     public function syncTrailingSl(array $data): array
     {
-        $mode = strtoupper((string) ($data['mode'] ?? 'SIMULATION'));
-        $mode = in_array($mode, ['LIVE', 'SIMULATION'], true) ? $mode : 'SIMULATION';
-
-        $payload = [
-            'action'           => 'UPDATE_SL',
-            'symbol'           => 'NIFTY',
-            'strike'           => (int) ($data['strike'] ?? 0),
-            'opt_type'         => strtoupper((string) ($data['opt_type'] ?? '')),
-            'price'            => (float) ($data['current_spot'] ?? 0),
-            'sl'               => (float) ($data['sl_spot'] ?? 0),
-            'trail_peak'       => (float) ($data['peak_spot'] ?? 0),
-            'mode'             => $mode,
-            'category'         => 'OIOHLC_MTF_V2_AUTO',
-            'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
-            'sl_reason'        => (string) ($data['sl_reason'] ?? 'V2 Trailing SL'),
+        return [
+            'success' => true,
+            'skipped' => true,
+            'message' => 'Option A active: 0click.in retains fixed strike SL shield; OIOHLC manages trailing/target exits.',
         ];
-
-        $log = $this->createLog('UPDATE_SL', $data, $payload, $mode);
-        return $this->postToZeroClick($log, $payload);
     }
 
     /**
