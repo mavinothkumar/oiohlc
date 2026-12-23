@@ -25912,6 +25912,54 @@
     }
 
     // ── Persistent Live Trade Locking (localStorage + DB Sync) ──
+    function getLockedPendingStorageKey(tradeDate) {
+        const d = tradeDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        return `nifty_v2_locked_pending_${d}`;
+    }
+
+    function readAllLockedPending(tradeDate = null) {
+        try {
+            const raw = localStorage.getItem(getLockedPendingStorageKey(tradeDate));
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function getLockedPendingMap(engineMode, tradeDate = null) {
+        const all = readAllLockedPending(tradeDate);
+        const out = {};
+        Object.values(all).forEach((item) => {
+            if (!item || !item.time || item.status === 'REJECTED' || item.status === 'CONFIRMED') return;
+            const itemVer = String(item.engineVersion || 'V1');
+            const matchesMode = (engineMode === 'V2') ? itemVer.startsWith('V2') : (itemVer === 'V1');
+            if (matchesMode) out[item.time] = item;
+        });
+        return out;
+    }
+
+    function saveLockedPendingBreakout(engineMode, pb) {
+        if (!pb || !pb.time) return;
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const key = getLockedPendingStorageKey(todayStr);
+        const all = readAllLockedPending(todayStr);
+        const lockId = `${engineMode}_${pb.time}`;
+        if (all[lockId]) return; // Never overwrite locked trigger/SL snapshot
+        all[lockId] = { ...pb, engineVersion: pb.engineVersion || (engineMode === 'V2' ? 'V2-DUAL' : 'V1'), status: 'ARMED' };
+        try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {}
+    }
+
+    function markLockedPendingStatus(engineMode, sigTime, status) {
+        if (!sigTime) return;
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const key = getLockedPendingStorageKey(todayStr);
+        const all = readAllLockedPending(todayStr);
+        const lockId = `${engineMode}_${sigTime}`;
+        if (!all[lockId]) return;
+        all[lockId].status = status;
+        try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {}
+    }
+
     function getLockedLiveTradesStorageKey(tradeDate) {
         const d = tradeDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
         return `nifty_v2_locked_trades_${d}`;
@@ -26168,6 +26216,9 @@
         const lockedTradesMap = (isLiveModeToday && typeof getLockedLiveTradesMap === 'function')
             ? getLockedLiveTradesMap(engineMode)
             : {};
+        const lockedPendingMap = (isLiveModeToday && typeof getLockedPendingMap === 'function')
+            ? getLockedPendingMap(engineMode)
+            : {};
 
         for (let i = 0; i < rawCandles.length; i++) {
             const candle = rawCandles[i];
@@ -26184,6 +26235,14 @@
                 pendingBreakout = null;
                 executedSignalsCount++;
                 currentTrade = buildRestoredLockedTrade(lockedForBar, i);
+            }
+            // Restore locked pendingBreakout if the previous signal bar briefly flickered on a DB/breadth poll
+            if (!currentTrade && !pendingBreakout && i > 0) {
+                const prevTimeStr = rawCandles[i - 1]?.time_str;
+                const lockedPb = prevTimeStr ? lockedPendingMap[prevTimeStr] : null;
+                if (lockedPb && !lockedTradesMap[tStr]) {
+                    pendingBreakout = { ...lockedPb, signalIndex: i - 1 };
+                }
             }
 
             // Cumulative Intraday VWAP Calculation
@@ -26407,8 +26466,11 @@
                         exitSpot: null,
                         exitReason: null,
                     };
-                    if (isLiveSessionToday && isLiveBarNow && typeof saveLockedLiveTrade === 'function') {
+                    if (isLiveSessionToday && (i >= rawCandles.length - 2) && typeof saveLockedLiveTrade === 'function') {
                         saveLockedLiveTrade(engineMode, currentTrade);
+                    }
+                    if (isLiveSessionToday && typeof markLockedPendingStatus === 'function') {
+                        markLockedPendingStatus(engineMode, pendingBreakout.time, 'CONFIRMED');
                     }
 
                     candleState = 'CONFIRMED_BREAKOUT';
@@ -26417,6 +26479,9 @@
                     pendingBreakout = null;
                 } else if (!((i === rawCandles.length - 1) && isLiveMarketOpen())) {
                     // Option 3: Only invalidate/remove locked pendingBreakout AFTER the confirmation 5m candle closes
+                    if (isLiveSessionToday && typeof markLockedPendingStatus === 'function') {
+                        markLockedPendingStatus(engineMode, pendingBreakout.time, 'REJECTED');
+                    }
                     candleState = 'BREAKOUT_REJECTED';
                     verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-rose-950 text-rose-300 border border-rose-700 font-bold">⚠️ BREAKOUT REJECTED</span>';
                     diagnosticReason = `⚠️ Breakout failed at ${tStr}: ${isBull ? 'High ' + cHigh.toFixed(1) : 'Low ' + cLow.toFixed(1)} failed to break trigger ${pendingBreakout.triggerPrice.toFixed(1)}. Whipsaw trade avoided!`;
@@ -27144,6 +27209,9 @@
                                     oiDiffPct: oiDiffPct,
                                     entrySnapshot: entrySnapshot
                                 };
+                                if (isLiveModeToday && (i >= rawCandles.length - 3) && typeof saveLockedPendingBreakout === 'function') {
+                                    saveLockedPendingBreakout(engineMode, pendingBreakout);
+                                }
 
                                 candleState = 'AWAITING_BREAKOUT';
                                 verdictBadgeHtml = '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-950 text-amber-300 border border-amber-600 font-bold">🔒 LOCKED • AWAITING BREAKOUT</span>';
@@ -27287,7 +27355,7 @@
                                     exitSpot: null,
                                     exitReason: null,
                                 };
-                                if (isLiveSessionToday && isLiveBarNow && typeof saveLockedLiveTrade === 'function') {
+                                if (isLiveSessionToday && (i >= rawCandles.length - 2) && typeof saveLockedLiveTrade === 'function') {
                                     saveLockedLiveTrade(engineMode, currentTrade);
                                 }
 
