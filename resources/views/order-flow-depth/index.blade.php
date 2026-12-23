@@ -59,57 +59,47 @@
 <div class="w-full px-2 sm:px-3 py-1 space-y-2 text-slate-100 font-sans" id="order-flow-app">
 
     {{-- ════════════════════════ 1. COMPACT TOP HEADER & CONTROLS ════════════════════════ --}}
-    <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 shadow-lg backdrop-blur-md">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl px-2 py-1 shadow-lg backdrop-blur-md relative z-30">
+        @php
+            $openPriceVal = (float) ($openPrice ?? $spotPrice ?? 0);
+            $dayChange = ($openPriceVal > 0) ? (($spotPrice - $openPriceVal) / $openPriceVal) * 100 : 0.0;
+            $dayChangeSign = $dayChange >= 0 ? '+' : '';
+            $dayChangeColor = $dayChange >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        @endphp
+        <div class="flex items-center justify-between gap-1.5 flex-nowrap">
             
-            {{-- Left: Brand, Underlying & Selectors in one tight line --}}
-            <div class="flex items-center flex-wrap gap-2">
-                <div class="flex items-center gap-1.5 pr-2.5 border-r border-slate-800">
-                    <span class="flex h-2.5 w-2.5 relative">
+            {{-- Left: Logo + Selectors --}}
+            <div class="flex items-center flex-nowrap gap-1 shrink-0">
+                <div class="flex items-center gap-1 pr-1.5 border-r border-slate-800 shrink-0" title="30-Depth Order Flow">
+                    <span class="flex h-2 w-2 relative">
                         <span id="pulse-indicator" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                        <span id="dot-indicator" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                        <span id="dot-indicator" class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                     </span>
-                    <h1 class="text-sm sm:text-base font-black tracking-tight bg-gradient-to-r from-rose-400 via-amber-300 to-emerald-400 bg-clip-text text-transparent">
-                        🌊 30-DEPTH ORDER FLOW
-                    </h1>
-                </div>
-
-                {{-- Underlying (Exclusively NIFTY 50) --}}
-                <div class="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 text-xs">
-                    <span class="text-[10px] text-slate-400 uppercase font-bold">Underlying:</span>
-                    <span class="font-black text-white text-[11px] flex items-center gap-1">
-                        <span>🇮🇳 NIFTY 50</span>
-                        <span class="text-[9px] px-1 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-bold border border-indigo-500/40">FUT</span>
-                    </span>
+                    <span class="text-sm leading-none select-none">🌊</span>
                 </div>
 
                 {{-- Expiry Selector --}}
-                <div class="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 text-xs">
-                    <span class="text-[10px] text-slate-400 uppercase font-bold">Expiry:</span>
-                    <select id="sel-expiry" class="bg-transparent text-[11px] text-emerald-300 font-bold focus:outline-none cursor-pointer">
+                <div class="flex items-center gap-0.5 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-[10px] shrink-0">
+                    <select id="sel-expiry" class="bg-transparent text-[10px] text-emerald-300 font-bold focus:outline-none cursor-pointer" title="Expiry">
                         @foreach($expiries as $exp)
                             <option value="{{ $exp->expiry_date }}" {{ $exp->expiry_date == $selectedExpiry ? 'selected' : '' }}>
-                                {{ \Carbon\Carbon::parse($exp->expiry_date)->format('d M Y') }} {{ $exp->is_current ? '⭐' : '' }}
+                                {{ \Carbon\Carbon::parse($exp->expiry_date)->format('d M') }} {{ $exp->is_current ? '⭐' : '' }}
                             </option>
                         @endforeach
                     </select>
                 </div>
 
-                {{-- Session Date Selector (Supports Historical Day Replay) --}}
-                <div class="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border {{ !empty($isHistorical) ? 'border-cyan-500/60 shadow-sm shadow-cyan-500/20' : 'border-slate-800' }} text-xs">
-                    <span class="text-[10px] {{ !empty($isHistorical) ? 'text-cyan-300 font-black' : 'text-slate-400' }} uppercase font-bold">Date:</span>
-                    <input type="date" id="sel-session-date" value="{{ $workingDate }}" max="{{ $todayDate ?? date('Y-m-d') }}" onchange="switchSessionDate(this.value)" class="bg-transparent text-[11px] {{ !empty($isHistorical) ? 'text-cyan-300 font-black' : 'text-slate-200 font-bold' }} font-mono focus:outline-none cursor-pointer">
+                {{-- Session Date Selector --}}
+                <div class="flex items-center gap-0.5 bg-slate-950 px-1.5 py-0.5 rounded border {{ !empty($isHistorical) ? 'border-cyan-500/60' : 'border-slate-800' }} text-[10px] shrink-0">
+                    <input type="date" id="sel-session-date" value="{{ $workingDate }}" max="{{ $todayDate ?? date('Y-m-d') }}" onchange="switchSessionDate(this.value)" class="bg-transparent text-[10px] {{ !empty($isHistorical) ? 'text-cyan-300 font-black' : 'text-slate-200 font-bold' }} font-mono focus:outline-none cursor-pointer w-[92px]">
                     @if(!empty($isHistorical))
-                        <a href="{{ route('order-flow-depth.index') }}" class="px-1.5 py-0.2 rounded text-[8.5px] font-bold bg-cyan-950 text-cyan-300 hover:text-white border border-cyan-700 shrink-0" title="Click to return to Live Today session">
-                            LIVE ↩
-                        </a>
+                        <a href="{{ route('order-flow-depth.index') }}" class="px-1 py-0.2 rounded text-[8px] font-bold bg-cyan-950 text-cyan-300 hover:text-white border border-cyan-700 shrink-0" title="Return to Live">LIVE ↩</a>
                     @endif
                 </div>
 
-                {{-- Active Instrument to Stream 30-Depth --}}
-                <div class="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 text-xs">
-                    <span class="text-[10px] text-amber-400 uppercase font-bold">Stream Target:</span>
-                    <select id="sel-target-contract" class="bg-transparent text-[11px] text-amber-200 font-bold focus:outline-none cursor-pointer max-w-[200px] truncate">
+                {{-- Active Instrument --}}
+                <div class="flex items-center bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-[10px] shrink-0">
+                    <select id="sel-target-contract" class="bg-transparent text-[10px] text-amber-200 font-bold focus:outline-none cursor-pointer max-w-[140px] truncate" title="Stream Target Contract">
                         @if(!empty($contracts['future']))
                             <option value="{{ $contracts['future']['instrument_key'] }}" data-type="FUT" data-strike="0">
                                 🚀 {{ $contracts['future']['trading_symbol'] }} (Future)
@@ -141,137 +131,100 @@
                 </div>
             </div>
 
-            {{-- Right: Live Feed Connection, Alert Rules & Mode Toggles --}}
-            <div class="flex items-center gap-1.5 text-xs">
-                <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800">
-                    <button id="btn-mode-live" class="px-2 py-0.5 rounded font-bold text-[11px] bg-emerald-600 text-white transition shadow-sm">
-                        🔴 Live Feed
-                    </button>
-                    <button id="btn-mode-sim" class="px-2 py-0.5 rounded font-bold text-[11px] text-slate-400 hover:text-white transition">
-                        🧪 Simulator
-                    </button>
+            {{-- Center: All 6 Live KPI Metrics Inline on the Same Single Line --}}
+            <div class="flex items-center gap-1 flex-nowrap overflow-x-auto no-scrollbar min-w-0">
+                <div class="bg-slate-950/80 px-1.5 py-0.5 rounded border border-slate-800 flex items-baseline gap-1 shrink-0 whitespace-nowrap" title="NIFTY Index Spot">
+                    <span class="text-[8px] uppercase font-bold text-slate-500">SPOT</span>
+                    <span id="val-spot-price" class="font-black text-white text-[10.5px] font-mono">₹{{ number_format($spotPrice, 2) }}</span>
+                    <span id="val-spot-change" class="text-[8px] font-bold {{ $dayChangeColor }} font-mono">{{ $dayChangeSign }}{{ number_format($dayChange, 2) }}%</span>
+                </div>
+                <div class="bg-slate-950/80 px-1.5 py-0.5 rounded border border-slate-800 flex items-baseline gap-1 shrink-0 whitespace-nowrap" title="Target Contract LTP">
+                    <span class="text-[8px] uppercase font-bold text-slate-500">LTP</span>
+                    <span id="val-target-ltp" class="font-black text-amber-300 text-[10.5px] font-mono">₹--</span>
+                    <span id="val-target-tick-dir" class="text-[8px] font-bold text-slate-400 font-mono">--</span>
+                </div>
+                <div class="bg-slate-950/80 px-1.5 py-0.5 rounded border border-slate-800 flex items-baseline gap-0.5 shrink-0 whitespace-nowrap" title="Bid-Ask Spread">
+                    <span class="text-[8px] uppercase font-bold text-slate-500">SPR</span>
+                    <span id="val-spread" class="font-black text-slate-200 text-[10.5px] font-mono">0.05</span>
+                </div>
+                <div class="bg-slate-950/80 px-1.5 py-0.5 rounded border border-slate-800 flex items-baseline gap-1 shrink-0 whitespace-nowrap" title="ATP (VWAP)">
+                    <span class="text-[8px] uppercase font-bold text-slate-500">VWAP</span>
+                    <span id="val-atp" class="font-black text-cyan-300 text-[10.5px] font-mono">₹--</span>
+                    <span id="val-atp-status" class="text-[8px] font-bold text-emerald-400 font-mono">Above</span>
+                </div>
+                <div class="bg-slate-950/80 px-1.5 py-0.5 rounded border border-slate-800 flex items-baseline gap-0.5 shrink-0 whitespace-nowrap" title="Total Buy Qty / Total Sell Qty Ratio">
+                    <span class="text-[8px] uppercase font-bold text-slate-500">TBQ/S</span>
+                    <span id="val-ratio-tbq-tsq" class="font-black text-emerald-400 text-[10.5px] font-mono">--</span>
+                </div>
+                <div class="bg-slate-950/80 px-1.5 py-0.5 rounded border border-slate-800 flex items-baseline gap-1 shrink-0 whitespace-nowrap" title="4-Pillar Confluence Score">
+                    <span class="text-[8px] uppercase font-bold text-slate-500">CONF</span>
+                    <span id="val-hero-confluence" class="font-black text-rose-400 text-[10.5px] font-mono">--%</span>
+                    <span id="val-hero-badge" class="px-1 py-0.2 rounded text-[7.5px] font-bold bg-slate-800 text-slate-300 uppercase">WAIT</span>
+                </div>
+            </div>
+
+            {{-- Right: Live/Sim Toggle, Status, Settings Dropdown Menu & Zen --}}
+            <div class="flex items-center gap-1 text-[10px] flex-nowrap shrink-0">
+                <div class="flex items-center bg-slate-950 p-0.5 rounded border border-slate-800 shrink-0">
+                    <button id="btn-mode-live" class="px-1.5 py-0.5 rounded font-bold text-[10px] bg-emerald-600 text-white transition shadow-sm whitespace-nowrap">🔴 Live</button>
+                    <button id="btn-mode-sim" class="px-1.5 py-0.5 rounded font-bold text-[10px] text-slate-400 hover:text-white transition whitespace-nowrap">🧪 Sim</button>
                 </div>
 
-                {{-- Status Pill --}}
-                <div id="feed-status-pill" class="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-950 border border-slate-800 text-slate-300">
+                <div id="feed-status-pill" class="flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-slate-950 border border-slate-800 text-slate-300 shrink-0 whitespace-nowrap">
                     <span id="feed-status-dot" class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
                     <span id="feed-status-text">Connecting...</span>
                 </div>
 
-                {{-- 1-Minute 30-DOM Snapshot Explorer Link --}}
-                <a href="{{ route('order-flow-depth.dom-1m', ['date' => $workingDate]) }}" target="_blank" title="Open 1-Minute 30-DOM Data Table & Previous Days Filter" class="px-2.5 py-0.5 rounded-lg bg-slate-950 border border-cyan-500/50 hover:border-cyan-400 text-cyan-300 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-md">
-                    <span class="text-xs">🗂️</span>
-                    <span class="hidden sm:inline">1m DOM</span>
-                </a>
-
-                {{-- Dual Nifty ↔ Bank Nifty Confluence Link --}}
-                <a href="{{ route('order-flow-depth.confluence-lab', ['date' => $workingDate]) }}" target="_blank" title="Open Dual 30-DOM Confluence Lab (NIFTY + BNF)" class="px-2.5 py-0.5 rounded-lg bg-indigo-950/70 border border-indigo-500/50 hover:border-indigo-400 text-indigo-200 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-md">
-                    <span class="text-xs">🧪</span>
-                    <span class="hidden sm:inline">BNF Lab</span>
-                </a>
-
-                {{-- Cumulative EOD Institutional Report Button --}}
-                <button id="btn-open-eod-report" onclick="openCumulativeReportModal()" title="View Institutional End-of-Day Cumulative Report & Tomorrow's S/R Levels" class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-indigo-950 via-slate-900 to-amber-950 border border-amber-500/50 hover:border-amber-400 text-amber-300 hover:text-white transition text-[11px] flex items-center gap-1.5 font-bold shadow-md cursor-pointer hover:shadow-amber-500/20 active:scale-95">
-                    <span class="text-xs">📊</span>
-                    <span class="hidden sm:inline">EOD Report</span>
-                    <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                </button>
-
-                {{-- Alert Rules Settings Button --}}
-                <button id="btn-open-settings" onclick="toggleSettingsModal(true)" title="Configure Liquidity Block & Consecutive Stack Alert Rules" class="px-2 py-0.5 rounded-lg bg-slate-950 border border-amber-500/40 hover:bg-slate-800 text-amber-300 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-sm">
-                    <span>⚙️</span>
-                    <span class="hidden sm:inline">Alert Rules</span>
-                </button>
-
-                {{-- Sound Alert Toggle --}}
-                <button id="btn-sound-toggle" title="Toggle audio alert on high confluence signals" class="p-1 rounded-lg bg-slate-950 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition text-xs">
-                    <span id="sound-icon">🔔</span>
-                </button>
-
-                {{-- Screen Orientation Layout Selector (Landscape 🖥️ vs Portrait 📱) --}}
-                <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-bold shrink-0" title="Switch layout orientation for Landscape vs Portrait monitors">
-                    <button type="button" id="btn-layout-landscape" onclick="switchOrderFlowLayout('landscape')" title="Landscape Layout (3 Columns for wide monitors)" class="px-2 py-0.5 rounded transition cursor-pointer flex items-center gap-1 bg-indigo-600 text-white font-bold shadow-xs">
-                        <span>🖥️</span>
-                        <span class="hidden md:inline text-[10.5px]">Landscape</span>
+                {{-- Consolidated Settings Dropdown Menu (1m DOM, BNF Lab, EOD Report, Alert Rules, Sound, Layout) --}}
+                <div class="relative shrink-0" id="of-top-settings-wrap">
+                    <button type="button" onclick="document.getElementById('of-top-settings-menu')?.classList.toggle('hidden')" class="px-2 py-0.5 rounded bg-slate-950 border border-amber-500/40 hover:bg-slate-800 text-amber-300 hover:text-white transition text-[10px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap" title="Open Settings, Reports, Lab & Layout Menu">
+                        <span>⚙️</span><span>Settings</span><span class="text-[8px]">▾</span>
                     </button>
-                    <button type="button" id="btn-layout-portrait" onclick="switchOrderFlowLayout('portrait')" title="Portrait Layout (2 Columns for vertical monitors)" class="px-2 py-0.5 rounded transition cursor-pointer flex items-center gap-1 text-slate-400 hover:text-white">
-                        <span>📱</span>
-                        <span class="hidden md:inline text-[10.5px]">Portrait</span>
-                    </button>
+                    <div id="of-top-settings-menu" class="hidden absolute right-0 mt-1.5 w-52 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-2 space-y-1.5 z-[9999] text-[10.5px]">
+                        <a href="{{ route('order-flow-depth.dom-1m', ['date' => $workingDate]) }}" target="_blank" class="w-full px-2 py-1 rounded-lg bg-slate-950 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 hover:text-white transition flex items-center gap-2 font-bold">
+                            <span>🗂️</span><span>1m DOM Explorer</span>
+                        </a>
+                        <a href="{{ route('order-flow-depth.confluence-lab', ['date' => $workingDate]) }}" target="_blank" class="w-full px-2 py-1 rounded-lg bg-indigo-950/70 border border-indigo-500/40 hover:border-indigo-400 text-indigo-200 hover:text-white transition flex items-center gap-2 font-bold">
+                            <span>🧪</span><span>BNF Confluence Lab</span>
+                        </a>
+                        <button id="btn-open-eod-report" onclick="document.getElementById('of-top-settings-menu')?.classList.add('hidden'); openCumulativeReportModal();" class="w-full px-2 py-1 rounded-lg bg-gradient-to-r from-indigo-950 via-slate-900 to-amber-950 border border-amber-500/40 hover:border-amber-400 text-amber-300 hover:text-white transition flex items-center justify-between font-bold cursor-pointer">
+                            <span class="flex items-center gap-2"><span>📊</span><span>EOD Report</span></span>
+                            <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        </button>
+                        <button id="btn-open-settings" onclick="document.getElementById('of-top-settings-menu')?.classList.add('hidden'); toggleSettingsModal(true);" class="w-full px-2 py-1 rounded-lg bg-slate-950 border border-amber-500/30 hover:bg-slate-800 text-amber-200 hover:text-white transition flex items-center gap-2 font-bold cursor-pointer">
+                            <span>⚙️</span><span>Alert Rules</span>
+                        </button>
+                        <button id="btn-sound-toggle" class="w-full px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 hover:bg-slate-800 text-slate-200 hover:text-white transition flex items-center gap-2 font-bold cursor-pointer">
+                            <span id="sound-icon">🔔</span><span>Toggle Sound Alert</span>
+                        </button>
+                        <div class="pt-1 border-t border-slate-800">
+                            <span class="text-[8.5px] uppercase font-bold text-slate-500 block mb-1 px-1">Layout Orientation</span>
+                            <div class="grid grid-cols-2 gap-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800 font-bold">
+                                <button type="button" id="btn-layout-landscape" onclick="switchOrderFlowLayout('landscape'); document.getElementById('of-top-settings-menu')?.classList.add('hidden');" class="px-1.5 py-0.5 rounded transition cursor-pointer flex items-center justify-center gap-1 bg-indigo-600 text-white text-[10px]">
+                                    <span>🖥️</span><span>Landscape</span>
+                                </button>
+                                <button type="button" id="btn-layout-portrait" onclick="switchOrderFlowLayout('portrait'); document.getElementById('of-top-settings-menu')?.classList.add('hidden');" class="px-1.5 py-0.5 rounded transition cursor-pointer flex items-center justify-center gap-1 text-slate-400 hover:text-white text-[10px]">
+                                    <span>📱</span><span>Portrait</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                {{-- Zen Mode Fullscreen Toggle Button (Seamless in-toolbar control, Esc supported) --}}
-                <button id="btn-zen-mode" onclick="toggleGlobalZenMode()" title="Toggle Zen Mode / Distraction-Free (Esc)" class="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition text-[11px] flex items-center gap-1 font-bold shadow-sm cursor-pointer zen-mode-toggle-btn">
+                <button id="btn-zen-mode" onclick="toggleGlobalZenMode()" title="Toggle Zen Mode (Esc)" class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition text-[10px] flex items-center gap-1 font-bold shadow-sm cursor-pointer zen-mode-toggle-btn shrink-0">
                     <span id="zen-btn-icon" class="zen-btn-icon">⛶</span>
                     <span id="zen-btn-label" class="zen-btn-label hidden sm:inline">Zen</span>
                 </button>
             </div>
         </div>
-
-        @php
-            $openPriceVal = (float) ($openPrice ?? $spotPrice ?? 0);
-            $dayChange = ($openPriceVal > 0) ? (($spotPrice - $openPriceVal) / $openPriceVal) * 100 : 0.0;
-            $dayChangeSign = $dayChange >= 0 ? '+' : '';
-            $dayChangeColor = $dayChange >= 0 ? 'text-emerald-400' : 'text-rose-400';
-        @endphp
-
-        {{-- Single-Row Compact Metrics Bar (Locked Height & Strict Non-Wrapping) --}}
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 mt-1.5 pt-1.5 border-t border-slate-800/80 text-[11px]">
-            {{-- 1. Index Spot --}}
-            <div class="bg-slate-950/70 px-2 py-1 rounded-lg border border-slate-800 flex items-center justify-between gap-1.5 min-w-0 h-[30px] whitespace-nowrap flex-nowrap overflow-hidden shadow-xs">
-                <span class="text-[9px] uppercase font-bold text-slate-400 shrink-0 whitespace-nowrap">Index Spot</span>
-                <div class="flex items-baseline gap-1 shrink-0 whitespace-nowrap flex-nowrap">
-                    <span id="val-spot-price" class="font-black text-white text-[11px] font-mono tracking-tight shrink-0">₹{{ number_format($spotPrice, 2) }}</span>
-                    <span id="val-spot-change" class="text-[8.5px] font-bold {{ $dayChangeColor }} font-mono tracking-tight shrink-0">{{ $dayChangeSign }}{{ number_format($dayChange, 2) }}%</span>
-                </div>
-            </div>
-
-            {{-- 2. Target LTP --}}
-            <div class="bg-slate-950/70 px-2 py-1 rounded-lg border border-slate-800 flex items-center justify-between gap-1.5 min-w-0 h-[30px] whitespace-nowrap flex-nowrap overflow-hidden shadow-xs">
-                <span class="text-[9px] uppercase font-bold text-slate-400 shrink-0 whitespace-nowrap">Target LTP</span>
-                <div class="flex items-baseline gap-1 shrink-0 whitespace-nowrap flex-nowrap">
-                    <span id="val-target-ltp" class="font-black text-amber-300 text-[11px] font-mono tracking-tight shrink-0">₹--</span>
-                    <span id="val-target-tick-dir" class="text-[8.5px] font-bold text-slate-400 font-mono tracking-tight shrink-0">--</span>
-                </div>
-            </div>
-
-            {{-- 3. Spread --}}
-            <div class="bg-slate-950/70 px-2 py-1 rounded-lg border border-slate-800 flex items-center justify-between gap-1.5 min-w-0 h-[30px] whitespace-nowrap flex-nowrap overflow-hidden shadow-xs">
-                <span class="text-[9px] uppercase font-bold text-slate-400 shrink-0 whitespace-nowrap">Spread</span>
-                <div class="flex items-baseline gap-0.5 shrink-0 whitespace-nowrap flex-nowrap">
-                    <span id="val-spread" class="font-black text-slate-200 text-[11px] font-mono tracking-tight shrink-0">0.05</span>
-                    <span class="text-[8.5px] text-slate-500 font-mono tracking-tight shrink-0">pts</span>
-                </div>
-            </div>
-
-            {{-- 4. ATP (VWAP) --}}
-            <div class="bg-slate-950/70 px-2 py-1 rounded-lg border border-slate-800 flex items-center justify-between gap-1.5 min-w-0 h-[30px] whitespace-nowrap flex-nowrap overflow-hidden shadow-xs">
-                <span class="text-[9px] uppercase font-bold text-slate-400 shrink-0 whitespace-nowrap">ATP (VWAP)</span>
-                <div class="flex items-baseline gap-1 shrink-0 whitespace-nowrap flex-nowrap">
-                    <span id="val-atp" class="font-black text-cyan-300 text-[11px] font-mono tracking-tight shrink-0">₹--</span>
-                    <span id="val-atp-status" class="text-[8.5px] font-bold text-emerald-400 font-mono tracking-tight shrink-0">Above</span>
-                </div>
-            </div>
-
-            {{-- 5. TBQ / TSQ --}}
-            <div class="bg-slate-950/70 px-2 py-1 rounded-lg border border-slate-800 flex items-center justify-between gap-1.5 min-w-0 h-[30px] whitespace-nowrap flex-nowrap overflow-hidden shadow-xs">
-                <span class="text-[9px] uppercase font-bold text-slate-400 shrink-0 whitespace-nowrap">TBQ / TSQ</span>
-                <div class="flex items-baseline gap-0.5 shrink-0 whitespace-nowrap flex-nowrap">
-                    <span id="val-ratio-tbq-tsq" class="font-black text-emerald-400 text-[11px] font-mono tracking-tight shrink-0">--</span>
-                    <span class="text-[8.5px] text-slate-400 font-mono tracking-tight shrink-0">Ratio</span>
-                </div>
-            </div>
-
-            {{-- 6. Confluence --}}
-            <div class="bg-slate-950/70 px-2 py-1 rounded-lg border border-slate-800 flex items-center justify-between gap-1.5 min-w-0 h-[30px] whitespace-nowrap flex-nowrap overflow-hidden shadow-xs">
-                <span class="text-[9px] uppercase font-bold text-slate-400 shrink-0 whitespace-nowrap">Confluence</span>
-                <div class="flex items-baseline gap-1 shrink-0 whitespace-nowrap flex-nowrap">
-                    <span id="val-hero-confluence" class="font-black text-rose-400 text-[11px] font-mono tracking-tight shrink-0">--%</span>
-                    <span id="val-hero-badge" class="px-1 py-0.2 rounded text-[8px] font-bold bg-slate-800 text-slate-300 shrink-0 uppercase tracking-tight">WAIT</span>
-                </div>
-            </div>
-        </div>
     </div>
+    <script>
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('of-top-settings-wrap');
+            const menu = document.getElementById('of-top-settings-menu');
+            if (wrap && menu && !wrap.contains(e.target)) menu.classList.add('hidden');
+        });
+    </script>
 
     {{-- ════════════════════════ 2. THREE-COLUMN COMMAND DASHBOARD (NO SCROLL) ════════════════════════ --}}
     <div id="order-flow-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
@@ -804,6 +757,11 @@
                         <span class="text-[8px] font-mono font-normal text-slate-500 hidden sm:inline">(Bid: Green · Ask: Red · LTP: Gold · Dashed: Dyn S/R)</span>
                     </span>
                     <div class="flex items-center gap-1.5 flex-wrap">
+                        {{-- Scroll / Fit Toggle (matches 5-Min Volume & Delta) --}}
+                        <div class="inline-flex items-center bg-slate-950 p-0.5 rounded border border-slate-800 text-[8.5px] font-mono font-bold" id="p3-fit-group">
+                            <button type="button" id="p3-mode-scroll-btn" onclick="window.phase3HeatmapReplayEngine.setViewMode('scroll')" class="px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer" title="Stretch horizontally and scroll through full 09:15–now history">↔ Scroll</button>
+                            <button type="button" id="p3-mode-fit-btn" onclick="window.phase3HeatmapReplayEngine.setViewMode('fit')" class="px-1.5 py-0.2 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 cursor-pointer" title="Fit all data cleanly into screen width">↕ Fit</button>
+                        </div>
                         {{-- Zoom Window Selector --}}
                         <div class="inline-flex items-center bg-slate-950 p-0.5 rounded border border-slate-800 text-[8.5px] font-mono font-bold" id="p3-zoom-group">
                             <button type="button" data-zoom="15" onclick="window.phase3HeatmapReplayEngine.setZoom(15)" class="p3-zoom-btn px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer">15m</button>
@@ -819,10 +777,15 @@
                         <button type="button" id="p3-replay-toggle-btn" onclick="window.phase3HeatmapReplayEngine.toggleReplayToolbar()" class="px-1.5 py-0.5 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[8.5px] font-mono font-bold cursor-pointer" title="Show / Hide Historical Replay Controls">
                             🎬 Replay
                         </button>
+                        <button type="button" id="p3-heatmap-fullscreen-btn" onclick="window.phase3HeatmapReplayEngine.toggleFullscreen()" class="px-1.5 py-0.5 rounded bg-slate-950 hover:bg-slate-800 text-amber-300 border border-amber-500/40 text-[9px] font-mono font-bold cursor-pointer" title="Toggle Fullscreen Heatmap (Esc to close)">
+                            ⛶
+                        </button>
                     </div>
                 </div>
                 <div class="relative w-full h-40 rounded-lg bg-slate-950 border border-slate-800 overflow-hidden" id="p3-heatmap-wrap">
-                    <canvas id="p3-liquidity-heatmap-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+                    <div id="p3-heatmap-scroll-wrap" class="w-full h-full overflow-x-hidden overflow-y-hidden custom-scrollbar">
+                        <canvas id="p3-liquidity-heatmap-canvas" class="h-full block cursor-crosshair" style="width: 100%;"></canvas>
+                    </div>
                     <div id="p3-heatmap-tooltip" class="hidden absolute top-1.5 right-2 pointer-events-none px-2 py-1 rounded bg-slate-900/95 border border-slate-700 text-[9px] font-mono text-slate-200 shadow-xl z-10 whitespace-nowrap"></div>
                     <div id="p3-heatmap-empty" class="absolute inset-0 flex items-center justify-center text-[10px] text-slate-500 font-mono pointer-events-none">
                         Collecting depth frames for heatmap...
@@ -15157,8 +15120,10 @@
     // PHASE-3/4: TIME × PRICE LIQUIDITY HEATMAP & REPLAY PLAYBACK ENGINE
     // ════════════════════════════════════════════════════════════════════════
     window.phase3HeatmapReplayEngine = (() => {
-        const frames = [];            // { ts, label, ltp, bids, asks }
-        const MAX_LIVE_FRAMES = 90;
+        const frames = [];            // { ts, label, ltp, bids, asks } (1 slot per minute from 09:15 → now)
+        const MAX_LIVE_FRAMES = 420;  // Full trading day (09:15–15:45 = 391 mins)
+        let viewMode = 'fit';         // 'fit' | 'scroll'
+        let userScrolledHeatmap = false;
         let lastPushMs = 0;
 
         // Replay state
@@ -15173,19 +15138,28 @@
         function pushLiveFrame(bids, asks, ltp) {
             if (isReplaying) return;
             const now = Date.now();
-            if ((now - lastPushMs) < 2000) return; // throttle to 1 frame / 2s
+            if ((now - lastPushMs) < 2000) return; // throttle updates to 1 / 2s
             const p = Number(ltp || 0);
             if (p <= 0 || (!bids?.length && !asks?.length)) return;
             lastPushMs = now;
 
-            frames.push({
+            const minLabel = getIstMinuteStr();
+            if (minLabel < '09:15' || minLabel > '15:45') return;
+            const frame = {
                 ts: now,
-                label: getIstMinuteStr(),
+                label: minLabel,
                 ltp: p,
                 bids: (bids || []).slice(0, 30).map(lv => ({ price: Number(lv.price), qty: parseInt(lv.qty || 0, 10) })),
                 asks: (asks || []).slice(0, 30).map(lv => ({ price: Number(lv.price), qty: parseInt(lv.qty || 0, 10) })),
-            });
-            while (frames.length > MAX_LIVE_FRAMES) frames.shift();
+            };
+            // Update current minute in-place so earlier 09:15+ session history is NEVER evicted!
+            const last = frames[frames.length - 1];
+            if (last && last.label === minLabel) {
+                frames[frames.length - 1] = frame;
+            } else {
+                frames.push(frame);
+                while (frames.length > MAX_LIVE_FRAMES) frames.shift();
+            }
             drawHeatmap();
         }
 
@@ -15267,12 +15241,29 @@
             if (emptyEl) emptyEl.classList.add('hidden');
 
             const dpr = window.devicePixelRatio || 1;
-            const rect = canvas.getBoundingClientRect();
-            const w = Math.max(120, Math.floor(rect.width));
-            const h = Math.max(80, Math.floor(rect.height));
+            const wrap = document.getElementById('p3-heatmap-scroll-wrap') || canvas.parentElement;
+            const wrapRect = wrap ? wrap.getBoundingClientRect() : canvas.getBoundingClientRect();
+            const minW = Math.max(120, Math.floor(wrapRect.width));
+            const targetW = (viewMode === 'scroll') ? Math.max(minW, src.length * 14 + 52) : minW;
+            const w = targetW;
+            const h = Math.max(80, Math.floor(wrapRect.height));
+            canvas.style.width = `${w}px`;
             if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
                 canvas.width = Math.round(w * dpr);
                 canvas.height = Math.round(h * dpr);
+            }
+            if (wrap) {
+                if (viewMode === 'scroll') {
+                    wrap.classList.remove('overflow-x-hidden');
+                    wrap.classList.add('overflow-x-auto');
+                    if (!userScrolledHeatmap) {
+                        wrap.scrollLeft = wrap.scrollWidth;
+                    }
+                } else {
+                    wrap.classList.add('overflow-x-hidden');
+                    wrap.classList.remove('overflow-x-auto');
+                    wrap.scrollLeft = 0;
+                }
             }
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
@@ -15468,6 +15459,17 @@
             if (!canvas || !tip || canvas.dataset.hoverBound) return;
             canvas.dataset.hoverBound = '1';
 
+            const wrap = document.getElementById('p3-heatmap-scroll-wrap');
+            if (wrap && !wrap.dataset.scrollBound) {
+                wrap.dataset.scrollBound = '1';
+                wrap.addEventListener('scroll', () => {
+                    if (viewMode === 'scroll') {
+                        const nearEnd = (wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft) < 30;
+                        userScrolledHeatmap = !nearEnd;
+                    }
+                });
+            }
+
             canvas.addEventListener('mousemove', (e) => {
                 if (!lastDrawnSlice.length) { tip.classList.add('hidden'); return; }
                 const rect = canvas.getBoundingClientRect();
@@ -15498,6 +15500,24 @@
             });
         }
 
+        function setViewMode(mode) {
+            viewMode = (mode === 'scroll') ? 'scroll' : 'fit';
+            if (viewMode === 'scroll') {
+                userScrolledHeatmap = false;
+                // In scroll mode, default to full day so user can scroll smoothly from 09:15 → now
+                if (zoomMinutes > 0) setZoom(0);
+            }
+            const sBtn = document.getElementById('p3-mode-scroll-btn');
+            const fBtn = document.getElementById('p3-mode-fit-btn');
+            if (sBtn) sBtn.className = viewMode === 'scroll'
+                ? 'px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 cursor-pointer'
+                : 'px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer';
+            if (fBtn) fBtn.className = viewMode === 'fit'
+                ? 'px-1.5 py-0.2 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 cursor-pointer'
+                : 'px-1.5 py-0.2 rounded text-slate-400 hover:text-white cursor-pointer';
+            drawHeatmap();
+        }
+
         function setZoom(mins) {
             zoomMinutes = parseInt(mins || '0', 10);
             document.querySelectorAll('.p3-zoom-btn').forEach(btn => {
@@ -15522,6 +15542,19 @@
         }
 
         setTimeout(bindHover, 800);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const sec = document.getElementById('phase3-heatmap-replay-section');
+                if (sec && sec.dataset.fullscreen === '1' && window.phase3HeatmapReplayEngine) {
+                    window.phase3HeatmapReplayEngine.toggleFullscreen();
+                }
+            }
+        });
+        window.addEventListener('resize', () => {
+            if (document.getElementById('p3-liquidity-heatmap-canvas')) {
+                drawHeatmap();
+            }
+        });
 
         function applyReplayFrame(idx) {
             if (!replayRows.length) return;
@@ -15665,7 +15698,29 @@
                 if (tb) tb.classList.toggle('hidden');
             },
             setZoom,
+            setViewMode,
             toggleWallsOnly,
+            toggleFullscreen() {
+                const sec = document.getElementById('phase3-heatmap-replay-section');
+                const wrap = document.getElementById('p3-heatmap-wrap');
+                const btn = document.getElementById('p3-heatmap-fullscreen-btn');
+                if (!sec || !wrap) return;
+                const isFs = sec.dataset.fullscreen === '1';
+                if (!isFs) {
+                    sec.dataset.fullscreen = '1';
+                    sec.className = 'fixed inset-0 z-[9990] bg-slate-950/98 p-3 flex flex-col gap-2 shadow-2xl';
+                    wrap.className = 'relative w-full flex-1 min-h-[260px] rounded-lg bg-slate-950 border border-slate-800 overflow-hidden';
+                    if (btn) { btn.textContent = '✕ Close'; btn.title = 'Exit Fullscreen (Esc)'; }
+                    document.body.style.overflow = 'hidden';
+                } else {
+                    sec.dataset.fullscreen = '0';
+                    sec.className = 'bg-slate-900 border border-slate-800 rounded-xl p-2 shadow-xl space-y-1.5';
+                    wrap.className = 'relative w-full h-40 rounded-lg bg-slate-950 border border-slate-800 overflow-hidden';
+                    if (btn) { btn.textContent = '⛶'; btn.title = 'Toggle Fullscreen Heatmap (Esc to close)'; }
+                    document.body.style.overflow = '';
+                }
+                setTimeout(() => drawHeatmap(), 30);
+            },
         };
     })();
 

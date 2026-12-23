@@ -512,6 +512,9 @@ Route::post('/api/market-pulse/briefing/send', [\App\Http\Controllers\MarketPuls
 Route::get('/open-high-low', [\App\Http\Controllers\OpenHighLowController::class, 'index'])->name('open-high-low.index');
 Route::get('/api/open-high-low/data', [\App\Http\Controllers\OpenHighLowController::class, 'getData'])->name('api.open-high-low.data');
 
+// NIFTY Trend Level Lab (Flexible 2x2 Breadth Matrix on /trend RES/SUP/EARTH levels)
+Route::get('/labs/nifty-trend-levels', [\App\Http\Controllers\NiftyTrendLevelLabController::class, 'index'])->name('labs.nifty-trend-levels');
+
 
 
 
