@@ -29138,6 +29138,29 @@
             ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/60'
             : 'bg-amber-500/20 text-amber-200 border border-amber-400/60';
         const lotWord = Number(plan.entryLots) === 1 ? 'LOT' : 'LOTS';
+        const popupTier = data.setupTier || null;
+        const popupTierHtml = (() => {
+            if (!popupTier || !popupTier.tier) return '';
+            const tCls = popupTier.tier === 'TIER_S'
+                ? 'bg-emerald-950 text-emerald-200 border-emerald-400'
+                : (popupTier.tier === 'TIER_A'
+                    ? 'bg-cyan-950 text-cyan-200 border-cyan-400'
+                    : (popupTier.tier === 'TIER_C'
+                        ? 'bg-rose-950 text-rose-200 border-rose-400'
+                        : 'bg-amber-950 text-amber-200 border-amber-400'));
+            const zcMode = (typeof zeroClickV2Mode !== 'undefined') ? zeroClickV2Mode : 'OFF';
+            const allowed = (typeof isZeroClickTierAllowed === 'function') ? isZeroClickTierAllowed(popupTier.tier) : true;
+            const zcBadge = zcMode === 'OFF'
+                ? `<span class="px-2 py-0.5 rounded bg-slate-900 text-gray-400 border border-slate-600 text-[10px] font-bold">0click: OFF</span>`
+                : (allowed
+                    ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-400/80 text-[10px] font-black">✅ 0click: SEND</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-rose-950/90 text-rose-300 border border-rose-400/80 text-[10px] font-black">🚫 0click: BLOCKED</span>`);
+            return `<div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded border text-[11px] font-black ${tCls}" title="${popupTier.reason || ''}">${popupTier.badge || popupTier.tier.replace('_', ' ')}${popupTier.wrHint ? ' · ' + popupTier.wrHint : ''}</span>
+                ${zcBadge}
+                ${popupTier.reason ? `<span class="text-[10px] text-gray-300">${popupTier.reason}</span>` : ''}
+            </div>`;
+        })();
 
         popup.className = `fixed top-14 left-1/2 -translate-x-1/2 z-[999999] w-[95vw] max-w-2xl rounded-2xl border-2 p-4 shadow-2xl font-mono transition-all duration-200 ${borderClass}`;
         popup.innerHTML = `
@@ -29148,6 +29171,7 @@
                 <button type="button" onclick="dismissBreakoutAlertPopup()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black tracking-wide cursor-pointer shadow-md">${btnLabel}</button>
             </div>
             <div class="mt-3 space-y-2.5">
+                ${popupTierHtml}
                 <div class="flex items-center justify-between text-xs text-gray-200">
                     <span>Signal: <strong class="text-white">${data.direction} @ ${sigTime}</strong>${spotLine}</span>
                     <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black">${triggerText}</span>
