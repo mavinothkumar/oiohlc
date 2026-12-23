@@ -1095,6 +1095,304 @@
                                 <span>▲ <strong id="w-opt-pos-triggers-count" class="text-emerald-400">0</strong> &bull; ▼ <strong id="w-opt-neg-triggers-count" class="text-rose-400">0</strong></span>
                             </div>
                         </div>
+
+                        <!-- ══ DECK 3: FUTURES FLOW (VOLUME + DELTA + OBI + OI BUILDUP) ══ -->
+                        <div id="w-fut-flow-card" class="bg-[#121620] p-2 rounded border border-emerald-900/50 space-y-1.5 shadow-inner mt-2">
+                            <div class="flex items-center justify-between gap-1 border-b border-gray-800 pb-1">
+                                <a href="{{ route('nifty.volume-delta-profile') }}" target="_blank" class="text-[9.5px] font-black text-emerald-300 hover:text-emerald-200 uppercase tracking-wider flex items-center gap-1" title="Open full Volume & Delta Profile">
+                                    <span>📊</span> <span>FUTURES FLOW</span>
+                                </a>
+                                <span id="w-fut-buildup-pill" class="text-[8px] font-mono font-bold text-slate-300 bg-slate-800/80 border border-slate-700 px-1 py-0.2 rounded truncate max-w-[110px]">LOADING</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-1">
+                                <div class="bg-emerald-950/25 border border-emerald-900/40 rounded px-1.5 py-1">
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="w-fut-buy-pct" class="text-base font-black text-emerald-400 leading-none">--%</span>
+                                        <span class="text-[7.5px] font-bold text-emerald-400/80 bg-emerald-950/80 px-1 rounded">BUY</span>
+                                    </div>
+                                    <div class="text-[8px] font-mono text-gray-300 mt-0.5 truncate" id="w-fut-buy-qty">-- qty</div>
+                                    <div class="text-[7.5px] font-mono text-gray-400 mt-0.5">Prev: <span id="w-fut-prev-buy">--%</span> <span id="w-fut-buy-diff"></span></div>
+                                </div>
+                                <div class="bg-rose-950/25 border border-rose-900/40 rounded px-1.5 py-1">
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="w-fut-sell-pct" class="text-base font-black text-rose-400 leading-none">--%</span>
+                                        <span class="text-[7.5px] font-bold text-rose-400/80 bg-rose-950/80 px-1 rounded">SELL</span>
+                                    </div>
+                                    <div class="text-[8px] font-mono text-gray-300 mt-0.5 truncate" id="w-fut-sell-qty">-- qty</div>
+                                    <div class="text-[7.5px] font-mono text-gray-400 mt-0.5">Prev: <span id="w-fut-prev-sell">--%</span> <span id="w-fut-sell-diff"></span></div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-0.5">
+                                <div class="flex items-center justify-between text-[8px] font-mono text-gray-400">
+                                    <span>Delta Split</span>
+                                    <span id="w-fut-split-lbl" class="font-bold text-gray-200">--% / --%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden flex">
+                                    <div id="w-fut-bar-green" class="h-full bg-emerald-500 transition-all duration-150" style="width: 50%;"></div>
+                                    <div id="w-fut-bar-red" class="h-full bg-rose-500 transition-all duration-150" style="width: 50%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="px-2 py-1 rounded bg-gray-800/50 border border-gray-700/70 text-[9px] flex items-center justify-between gap-1">
+                                <span class="font-bold text-white truncate" id="w-fut-verdict-title">⚖️ Waiting Futures Flow</span>
+                                <span class="text-[8px] font-mono text-sky-300 shrink-0" id="w-fut-bar-time">--:--</span>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-1 text-center font-mono">
+                                <div class="min-w-0 overflow-hidden bg-[#181d2a] p-1 rounded border border-gray-800/80">
+                                    <span class="text-[8px] text-gray-400 block leading-tight">Δ Vol</span>
+                                    <span class="font-bold text-[9px] text-white block truncate" id="w-fut-net-delta">--</span>
+                                </div>
+                                <div class="min-w-0 overflow-hidden bg-[#181d2a] p-1 rounded border border-gray-800/80">
+                                    <span class="text-[8px] text-gray-400 block leading-tight">CVD</span>
+                                    <span class="font-bold text-[9px] text-sky-400 block truncate" id="w-fut-cvd">--</span>
+                                </div>
+                                <div class="bg-[#181d2a] p-1 rounded border border-gray-800/80">
+                                    <span class="text-[8px] text-gray-400 block leading-tight">OBI</span>
+                                    <span class="font-bold text-[9px] text-cyan-300" id="w-fut-obi">--</span>
+                                </div>
+                                <div class="min-w-0 overflow-hidden bg-[#181d2a] p-1 rounded border border-gray-800/80">
+                                    <span class="text-[8px] text-gray-400 block leading-tight">OI Δ</span>
+                                    <span class="font-bold text-[9px] text-amber-300 block truncate" id="w-fut-oi-delta">--</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[8px] font-mono text-gray-400 pt-0.5 border-t border-gray-800/60">
+                                <span id="w-fut-opt-align" class="font-bold text-slate-300">FUT↔OPT: --</span>
+                                <a href="{{ route('nifty.volume-delta-profile') }}" target="_blank" class="text-emerald-400 hover:underline">Profile ↗</a>
+                            </div>
+                        </div>
+
+                        <script>
+                        (() => {
+                            const fmtK = (n) => {
+                                const v = Number(n || 0);
+                                const s = v > 0 ? '+' : '';
+                                if (Math.abs(v) >= 100000) return s + (v / 100000).toFixed(1) + 'L';
+                                if (Math.abs(v) >= 1000) return s + (v / 1000).toFixed(1) + 'k';
+                                return s + v.toLocaleString('en-IN');
+                            };
+                            const fmtQ = (n) => {
+                                const v = Number(n || 0);
+                                if (v >= 1000) return (v / 1000).toFixed(1) + 'k qty';
+                                return v.toLocaleString('en-IN') + ' qty';
+                            };
+
+                            async function refreshMtfFuturesFlow() {
+                                try {
+                                    const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
+                                    const tfEl = document.getElementById('w-tf-select') || document.getElementById('o-tf-select');
+                                    const params = new URLSearchParams({ symbol: 'NIFTY' });
+                                    if (dateEl && dateEl.value) params.set('date', dateEl.value);
+                                    if (tfEl && tfEl.value) params.set('tf', tfEl.value);
+
+                                    const res = await fetch(`/api/multi-timeframe-v2/futures-flow?${params.toString()}`, { headers: { Accept: 'application/json' } });
+                                    const d = await res.json();
+                                    const pill = document.getElementById('w-fut-buildup-pill');
+                                    if (!d || !d.ok || !d.has_data) {
+                                        if (pill) pill.textContent = 'NO DATA';
+                                        return;
+                                    }
+
+                                    document.getElementById('w-fut-buy-pct').textContent = `${d.buy_pct}%`;
+                                    document.getElementById('w-fut-sell-pct').textContent = `${d.sell_pct}%`;
+                                    document.getElementById('w-fut-buy-qty').textContent = fmtQ(d.buy_qty);
+                                    document.getElementById('w-fut-sell-qty').textContent = fmtQ(d.sell_qty);
+                                    document.getElementById('w-fut-prev-buy').textContent = `${d.prev_buy_pct}%`;
+                                    document.getElementById('w-fut-prev-sell').textContent = `${d.prev_sell_pct}%`;
+
+                                    const bd = d.buy_pct_delta || 0;
+                                    const sd = d.sell_pct_delta || 0;
+                                    document.getElementById('w-fut-buy-diff').innerHTML = `<span class="${bd >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${bd >= 0 ? '▲+' : '▼'}${bd}%</span>`;
+                                    document.getElementById('w-fut-sell-diff').innerHTML = `<span class="${sd >= 0 ? 'text-rose-400' : 'text-emerald-400'}">${sd >= 0 ? '▲+' : '▼'}${sd}%</span>`;
+
+                                    document.getElementById('w-fut-split-lbl').textContent = `${d.buy_pct}% / ${d.sell_pct}%`;
+                                    document.getElementById('w-fut-bar-green').style.width = `${d.buy_pct}%`;
+                                    document.getElementById('w-fut-bar-red').style.width = `${d.sell_pct}%`;
+                                    document.getElementById('w-fut-verdict-title').textContent = d.verdict || '⚖️ Balanced';
+                                    document.getElementById('w-fut-bar-time').textContent = d.bar_time || '--:--';
+
+                                    const ndEl = document.getElementById('w-fut-net-delta');
+                                    ndEl.textContent = fmtK(d.net_delta);
+                                    ndEl.className = 'font-bold text-[9px] block truncate ' + (d.net_delta >= 0 ? 'text-emerald-400' : 'text-rose-400');
+
+                                    const cvdEl = document.getElementById('w-fut-cvd');
+                                    cvdEl.textContent = fmtK(d.cvd);
+                                    cvdEl.className = 'font-bold text-[9px] block truncate ' + (d.cvd >= 0 ? 'text-emerald-300' : 'text-rose-300');
+
+                                    document.getElementById('w-fut-obi').textContent = d.obi != null ? Number(d.obi).toFixed(2) : '--';
+
+                                    const oiEl = document.getElementById('w-fut-oi-delta');
+                                    if (d.futures_oi && d.futures_oi.latest_oi > 0) {
+                                        oiEl.textContent = fmtK(d.futures_oi.oi_change);
+                                        pill.textContent = d.futures_oi.buildup;
+                                        pill.className = 'text-[8px] font-mono font-black px-1 py-0.2 rounded truncate max-w-[110px] ' + (
+                                            d.futures_oi.buildup === 'LONG BUILDUP' || d.futures_oi.buildup === 'SHORT COVERING'
+                                                ? 'text-emerald-300 bg-emerald-950/80 border border-emerald-500/50'
+                                                : (d.futures_oi.buildup === 'SHORT BUILDUP' || d.futures_oi.buildup === 'LONG UNWINDING'
+                                                    ? 'text-rose-300 bg-rose-950/80 border border-rose-500/50'
+                                                    : 'text-slate-300 bg-slate-800 border border-slate-700')
+                                        );
+                                    } else {
+                                        oiEl.textContent = 'n/a';
+                                        pill.textContent = (d.instrument || 'FUT').replace('NIFTY ', '');
+                                        pill.className = 'text-[8px] font-mono font-bold text-sky-300 bg-sky-950/60 border border-sky-700/50 px-1 py-0.2 rounded truncate max-w-[110px]';
+                                    }
+
+                                    // Compare Futures Flow vs Options Flow card bias live
+                                    const optBuyTxt = (document.getElementById('w-opt-buy-pct')?.textContent || '').replace(/[^0-9]/g, '');
+                                    const optSellTxt = (document.getElementById('w-opt-sell-pct')?.textContent || '').replace(/[^0-9]/g, '');
+                                    const optBuy = parseInt(optBuyTxt, 10);
+                                    const optSell = parseInt(optSellTxt, 10);
+                                    const alignEl = document.getElementById('w-fut-opt-align');
+                                    if (!isNaN(optBuy) && !isNaN(optSell)) {
+                                        const optBias = optBuy > optSell + 5 ? 'BULL' : (optSell > optBuy + 5 ? 'BEAR' : 'NEUTRAL');
+                                        if (d.bias === 'BULL' && optBias === 'BULL') {
+                                            alignEl.textContent = 'FUT↔OPT: ✅ ALIGNED BULL';
+                                            alignEl.className = 'font-black text-emerald-400';
+                                        } else if (d.bias === 'BEAR' && optBias === 'BEAR') {
+                                            alignEl.textContent = 'FUT↔OPT: ✅ ALIGNED BEAR';
+                                            alignEl.className = 'font-black text-rose-400';
+                                        } else if (d.bias !== 'NEUTRAL' && optBias !== 'NEUTRAL' && d.bias !== optBias) {
+                                            alignEl.textContent = 'FUT↔OPT: ⚠️ DIVERGENT';
+                                            alignEl.className = 'font-black text-amber-300';
+                                        } else {
+                                            alignEl.textContent = 'FUT↔OPT: ⚖️ MIXED';
+                                            alignEl.className = 'font-bold text-slate-300';
+                                        }
+                                    }
+                                } catch (_) {}
+                            }
+
+                            setTimeout(refreshMtfFuturesFlow, 800);
+                            setInterval(refreshMtfFuturesFlow, 10000);
+                        })();
+                        </script>
+
+                        <!-- ══ DECK 4: TESTING ALERTS (UNDER TESTING — STRATEGY & TIER MONITOR) ══ -->
+                        <div id="w-testing-alerts-card" class="bg-[#12131f] p-2 rounded border border-amber-500/40 space-y-1.5 shadow-inner mt-2">
+                            <div class="flex items-center justify-between gap-1 border-b border-gray-800 pb-1">
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <span class="text-[9.5px] font-black text-amber-300 uppercase tracking-wider truncate">🧪 TESTING ALERTS</span>
+                                    <span class="text-[7px] font-mono font-black px-1 py-0.2 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 shrink-0">TIER A ONLY</span>
+                                    <span id="w-testing-badge" class="hidden text-[7px] font-mono font-black px-1 py-0.2 rounded bg-amber-400 text-black shrink-0">0</span>
+                                </div>
+                                <button type="button" onclick="const b=document.getElementById('w-testing-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer">▾</button>
+                            </div>
+
+                            <div id="w-testing-body" class="space-y-1.5 text-[9px] font-mono">
+                                <div class="text-slate-400 text-center py-1">Loading Tier A testing alerts…</div>
+                            </div>
+                        </div>
+
+                        <script>
+                        (() => {
+                            let lastTierAAlertKey = null;
+                            async function refreshTestingAlerts() {
+                                try {
+                                    const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
+                                    const params = new URLSearchParams({ sl: '25', tp: '25', tier: 'A' });
+                                    if (dateEl && dateEl.value) params.set('date', dateEl.value);
+
+                                    const res = await fetch(`/api/multi-timeframe-v2/testing-alerts?${params.toString()}`, { headers: { Accept: 'application/json' } });
+                                    const d = await res.json();
+                                    const body = document.getElementById('w-testing-body');
+                                    const badge = document.getElementById('w-testing-badge');
+                                    if (!body || !d || !d.ok || !Array.isArray(d.strategies) || !d.strategies.length) {
+                                        if (body) body.innerHTML = `<div class="text-slate-400 text-center py-1">No testing alerts data.</div>`;
+                                        return;
+                                    }
+
+                                    const totalA = d.strategies.reduce((s, st) => s + ((st.alerts || []).length), 0);
+                                    if (badge) {
+                                        if (totalA > 0) {
+                                            badge.textContent = `${totalA} A`;
+                                            badge.classList.remove('hidden');
+                                        } else {
+                                            badge.classList.add('hidden');
+                                        }
+                                    }
+
+                                    // Highlight card once if a brand-new Tier A alert arrives live
+                                    const newest = d.strategies[0]?.alerts?.[0];
+                                    if (newest) {
+                                        const key = `${d.date}|${newest.time}|${newest.dir}`;
+                                        if (lastTierAAlertKey !== null && lastTierAAlertKey !== key) {
+                                            const card = document.getElementById('w-testing-alerts-card');
+                                            if (card) {
+                                                card.classList.add('ring-2', 'ring-amber-400');
+                                                setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400'), 6000);
+                                            }
+                                            if (body.classList.contains('hidden')) {
+                                                body.classList.remove('hidden');
+                                            }
+                                        }
+                                        lastTierAAlertKey = key;
+                                    }
+
+                                    body.innerHTML = d.strategies.map((st) => {
+                                        const lv = st.levels || {};
+                                        const ts = st.tier_stats || { A:{wins:0,losses:0,open:0}, B:{wins:0,losses:0,open:0}, C:{wins:0,losses:0,open:0} };
+                                        const zoneCls = String(lv.zone || '').includes('CHOP')
+                                            ? 'bg-amber-950/50 border-amber-500/40 text-amber-300'
+                                            : (String(lv.zone || '').includes('BUY') ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300' : 'bg-rose-950/50 border-rose-500/40 text-rose-300');
+
+                                        const alertsHtml = (st.alerts || []).length
+                                            ? st.alerts.map((a) => {
+                                                const dirCls = a.dir === 'BUY' ? 'text-emerald-300 bg-emerald-950/70 border-emerald-500/50' : 'text-rose-300 bg-rose-950/70 border-rose-500/50';
+                                                const outCls = a.outcome === 'WIN' ? 'text-emerald-400' : (a.outcome === 'LOSS' ? 'text-rose-400' : 'text-slate-400');
+                                                const domHtml = a.dom_confirm
+                                                    ? `<div class="text-[7.5px] text-cyan-300">DOM30: OBI ${a.dom_confirm.obi ?? '--'} • Ice ${a.dom_confirm.iceberg} • Spf ${a.dom_confirm.spoof}</div>`
+                                                    : '';
+                                                return `
+                                                    <div class="p-1.5 rounded bg-[#0c0e18] border border-amber-400/50 space-y-0.5">
+                                                        <div class="flex items-center justify-between gap-1">
+                                                            <div class="flex items-center gap-1">
+                                                                <span class="px-1 py-0.2 rounded font-black text-[8px] bg-amber-400 text-black">TIER A</span>
+                                                                <span class="px-1 py-0.2 rounded border font-black text-[8px] ${dirCls}">${a.dir}</span>
+                                                                <span class="text-sky-300 font-bold text-[8.5px]">${a.time}</span>
+                                                            </div>
+                                                            <span class="font-black text-[8.5px] ${outCls}">${a.outcome}${a.pnl_pts ? ` (${a.pnl_pts > 0 ? '+' : ''}${a.pnl_pts})` : ''}</span>
+                                                        </div>
+                                                        <div class="text-[8.5px] text-slate-200 font-semibold">${a.setup}</div>
+                                                        <div class="text-[8px] text-slate-400">E:${a.entry} | SL:${a.sl} | TP:${a.tp} (50%:${a.tp1_50})</div>
+                                                        ${domHtml}
+                                                    </div>
+                                                `;
+                                            }).join('')
+                                            : `<div class="text-[8.5px] text-slate-400 text-center py-1 bg-[#0c0e18] rounded border border-gray-800/70">No Tier A sweep &amp; reclaim triggered today</div>`;
+
+                                        return `
+                                            <div class="space-y-1.5">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <span class="font-black text-white text-[9.5px] truncate">${st.name}</span>
+                                                    <span class="text-[7.5px] text-slate-400 shrink-0">${st.timeframe}</span>
+                                                </div>
+                                                <div class="grid grid-cols-3 gap-1 text-center text-[8px]">
+                                                    <div class="bg-[#181b2a] rounded px-1 py-0.5 border border-rose-900/40"><span class="text-slate-400 block text-[7px]">PDH</span><span class="font-bold text-rose-300">${lv.pdh ?? '--'}</span></div>
+                                                    <div class="bg-[#181b2a] rounded px-1 py-0.5 border border-amber-700/40"><span class="text-slate-400 block text-[7px]">50%</span><span class="font-bold text-amber-300">${lv.mid_50 ?? '--'}</span></div>
+                                                    <div class="bg-[#181b2a] rounded px-1 py-0.5 border border-emerald-900/40"><span class="text-slate-400 block text-[7px]">PDL</span><span class="font-bold text-emerald-300">${lv.pdl ?? '--'}</span></div>
+                                                </div>
+                                                <div class="px-1.5 py-0.5 rounded border text-center font-bold text-[8px] ${zoneCls}">${lv.zone || '--'}</div>
+                                                <div class="flex items-center justify-between text-[7.5px] text-slate-300 px-0.5">
+                                                    <span><strong>A:</strong> ${ts.A.wins}W/${ts.A.losses}L</span>
+                                                    <span><strong>B:</strong> ${ts.B.wins}W/${ts.B.losses}L</span>
+                                                    <span><strong>C:</strong> ${ts.C.wins}W/${ts.C.losses}L</span>
+                                                    <span class="text-slate-500">BT A:${st.backtest_ref?.tier_a || '--'}</span>
+                                                </div>
+                                                <div class="space-y-1 max-h-[180px] overflow-y-auto">${alertsHtml}</div>
+                                            </div>
+                                        `;
+                                    }).join('');
+                                } catch (_) {}
+                            }
+
+                            setTimeout(refreshTestingAlerts, 1200);
+                            setInterval(refreshTestingAlerts, 30000);
+                        })();
+                        </script>
                     </div>
 
                 </div>
@@ -5728,6 +6026,10 @@
                     </a>
                     <a id="btn-open-candle-audit" href="{{ route('nifty.v2.candle-audit', ['date' => $selectedDate]) }}" target="_blank" class="px-2.5 py-1 rounded bg-sky-950/80 hover:bg-sky-900 text-sky-200 border border-sky-700/60 text-xs font-mono font-bold flex items-center gap-1 transition shadow-xs" title="Open Stored 5M Candle Decision, Level-3 Depth & Why/Why-Not Audit Page">
                         <span>🗄️ 5M Stored Audit</span>
+                        <span>↗</span>
+                    </a>
+                    <a id="btn-open-tier-dashboard" href="{{ route('nifty.v2.tier-dashboard') }}" target="_blank" class="px-2.5 py-1 rounded bg-amber-950/80 hover:bg-amber-900 text-amber-200 border border-amber-600/60 text-xs font-mono font-bold flex items-center gap-1 transition shadow-xs" title="Open Day-by-Day Trades & Tier S/A/B/C Trust Dashboard">
+                        <span>🏆 Tier Dashboard</span>
                         <span>↗</span>
                     </a>
                 </div>

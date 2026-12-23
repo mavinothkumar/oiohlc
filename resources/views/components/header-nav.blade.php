@@ -5,7 +5,7 @@
 
     // Route group active helpers
     $isNiftyMenuActive = request()->routeIs([
-        'nifty.multi.timeframe.monitor.v2', 'order-flow-depth.*'
+        'nifty.multi.timeframe.monitor.v2', 'nifty.volume-delta-profile', 'order-flow-depth.*'
     ]);
     $isBankNiftyMenuActive = request()->routeIs([
         'banknifty-order-flow-depth.*', 'banknifty.multi.timeframe.*'
@@ -495,6 +495,9 @@
                             <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('nifty.multi.timeframe.monitor.v2') ? 'bg-sky-50 text-sky-700' : 'text-slate-700 hover:bg-slate-50 hover:text-sky-700' }}">
                                 <span>🚀</span><span>Multi-TF V2</span>
                             </a>
+                            <a href="{{ route('nifty.volume-delta-profile') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold {{ request()->routeIs('nifty.volume-delta-profile') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
+                                <span>📊</span><span>Volume &amp; Delta Profile</span>
+                            </a>
                             <a href="{{ route('order-flow-depth.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('order-flow-depth.index') ? 'bg-amber-50 text-amber-700' : 'text-slate-700 hover:bg-slate-50 hover:text-amber-700' }}">
                                 <span>🎯</span><span>30-Depth Order Flow</span>
                             </a>
@@ -693,6 +696,7 @@
                     <a href="{{ route('order-flow-depth.index') }}" class="block py-1 text-amber-700 font-semibold">30-Depth Radar</a>
                     <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
                     <a href="{{ route('nifty.future.flow.chart') }}" class="block py-1 text-sky-700 font-bold">🕯️ Future Flow Lab</a>
+                    <a href="{{ route('nifty.volume-delta-profile') }}" class="block py-1 text-emerald-700 font-bold">📊 Volume &amp; Delta Profile</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>
                     <a href="{{ route('nifty.option.trader') }}" class="block py-1 text-emerald-700 font-bold">🎯 Option Trader</a>
                     <a href="{{ route('trading-journal.index') }}" class="block py-1 text-indigo-600 font-bold">⚡ Live Trade &amp; Journal</a>

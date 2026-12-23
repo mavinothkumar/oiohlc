@@ -5118,6 +5118,11 @@
 
     async function syncBatchTradedVolumesToDb(trades) {
         if (!Array.isArray(trades) || trades.length === 0) return;
+        // Headless daemon is the single source of truth for DB raw ticks & DOM 30 snapshots.
+        // Keeping browser DB writes disabled prevents duplicate volume and mixed-contract rows.
+        if (window.ENABLE_BROWSER_ORDER_FLOW_DB_WRITES !== true) {
+            return;
+        }
         isTradedVolumeSyncing = true;
 
         try {
@@ -5152,6 +5157,9 @@
 
     // Flush any pending prints before page unload
     window.addEventListener('beforeunload', () => {
+        if (window.ENABLE_BROWSER_ORDER_FLOW_DB_WRITES !== true) {
+            return;
+        }
         if (pendingTradedVolumeSync.length > 0) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
             const payload = JSON.stringify({
@@ -16026,6 +16034,9 @@
             bear_rev_prob: p2Intel?.bear_rev_prob || 0,
         };
 
+        if (window.ENABLE_BROWSER_ORDER_FLOW_DB_WRITES !== true) {
+            return;
+        }
         try {
             await fetch('/api/order-flow/dom-snapshot-1m', {
                 method: 'POST',

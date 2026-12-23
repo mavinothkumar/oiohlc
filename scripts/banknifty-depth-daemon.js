@@ -96,6 +96,8 @@ const state = {
     prevVtt: 0,
     tbq: 0,
     tsq: 0,
+    oi: 0,
+    prevSnapshotOi: null,
     bestBid: null,
     bestAsk: null,
     bids: [],
@@ -237,32 +239,70 @@ async function getAuthorizedWsUrl(token) {
     });
 }
 
-// 3. Resolve Current Active BANKNIFTY Future Contract from MySQL (auto-rollover on expiry)
-async function resolveActiveInstrument() {
-    try {
-        const [rows] = await pool.execute(
-            `SELECT instrument_key, trading_symbol, expiry FROM instruments 
-             WHERE name = ? AND instrument_type = 'FUT'
-               AND expiry >= (UNIX_TIMESTAMP(CURDATE()) * 1000)
-             ORDER BY expiry ASC LIMIT 1`,
-            [CONFIG.symbol]
-        );
+// 3. Resolve Current Active BANKNIFTY Future Contract from MySQL (auto-rollover + safe against mid-sync instruments table)
+async function resolveActiveInstrument({ isRecheck = false } = {}) {
+    const maxAttempts = isRecheck ? 1 : 4;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const [rows] = await pool.execute(
+                `SELECT instrument_key, trading_symbol, expiry FROM instruments 
+                 WHERE name = ? AND instrument_type = 'FUT'
+                   AND expiry >= (UNIX_TIMESTAMP(CURDATE()) * 1000)
+                 ORDER BY expiry ASC LIMIT 5`,
+                [CONFIG.symbol]
+            );
 
-        if (rows && rows.length > 0) {
-            state.activeInstrumentKey = rows[0].instrument_key;
-            state.activeTradingSymbol = rows[0].trading_symbol;
-            logBnf('INFO', `Active Future Contract: ${state.activeTradingSymbol} (${state.activeInstrumentKey}) | expiry_ms=${rows[0].expiry}`);
-        } else {
-            // Bank Nifty fallback (never fall back to Nifty!)
-            state.activeInstrumentKey = 'NSE_FO|58872';
-            state.activeTradingSymbol = 'BANKNIFTY FUT';
-            logBnf('WARN', `No active BANKNIFTY FUT found in instruments table. Using fallback: ${state.activeInstrumentKey}`);
+            if (rows && rows.length > 0) {
+                const candidate = rows[0];
+                const expiryMs = Number(candidate.expiry);
+                const daysToExpiry = Math.round((expiryMs - Date.now()) / 86400000);
+                const looksIncomplete = !isRecheck && attempt < maxAttempts && (rows.length < 2 || daysToExpiry > 35);
+
+                if (looksIncomplete) {
+                    logBnf('WARN', `[${attempt}/${maxAttempts}] instruments looks mid-sync for ${CONFIG.symbol} (found ${rows.length} FUT row(s), nearest=${candidate.trading_symbol}, ${daysToExpiry}d away). Retrying in 5s...`);
+                    await new Promise(r => setTimeout(r, 5000));
+                    continue;
+                }
+
+                const prevKey = state.activeInstrumentKey;
+                const prevExpiry = state.activeInstrumentExpiry ? Number(state.activeInstrumentExpiry) : null;
+
+                if (isRecheck && prevKey) {
+                    if (candidate.instrument_key === prevKey) {
+                        return false;
+                    }
+                    if (prevExpiry !== null && expiryMs >= prevExpiry) {
+                        return false;
+                    }
+                    logBnf('WARN', `AUTO-CORRECTING CONTRACT: ${state.activeTradingSymbol} (${prevKey}) -> EARLIER EXPIRY ${candidate.trading_symbol} (${candidate.instrument_key}, ${daysToExpiry}d away)! Reconnecting feed...`);
+                }
+
+                state.activeInstrumentKey = candidate.instrument_key;
+                state.activeTradingSymbol = candidate.trading_symbol;
+                state.activeInstrumentExpiry = expiryMs;
+                logBnf('INFO', `Active Future Contract: ${state.activeTradingSymbol} (${state.activeInstrumentKey}) | expiry_ms=${expiryMs} | days=${daysToExpiry} | candidates=${rows.length}`);
+                return true;
+            } else if (!isRecheck && attempt < maxAttempts) {
+                logBnf('WARN', `[${attempt}/${maxAttempts}] No active BANKNIFTY FUT found yet. Retrying in 5s...`);
+                await new Promise(r => setTimeout(r, 5000));
+                continue;
+            } else if (!isRecheck) {
+                // Bank Nifty fallback (never fall back to Nifty!)
+                state.activeInstrumentKey = 'NSE_FO|58872';
+                state.activeTradingSymbol = 'BANKNIFTY FUT';
+                state.activeInstrumentExpiry = null;
+                logBnf('WARN', `No active BANKNIFTY FUT found in instruments table. Using fallback: ${state.activeInstrumentKey}`);
+                return true;
+            }
+        } catch (e) {
+            logBnf('ERROR', `Error resolving active BANKNIFTY contract: ${e.message}`);
+            if (!isRecheck && !state.activeInstrumentKey) {
+                state.activeInstrumentKey = 'NSE_FO|58872';
+                state.activeTradingSymbol = 'BANKNIFTY FUT';
+            }
         }
-    } catch (e) {
-        logBnf('ERROR', `Error resolving active BANKNIFTY contract: ${e.message}`);
-        state.activeInstrumentKey = 'NSE_FO|58872';
-        state.activeTradingSymbol = 'BANKNIFTY FUT';
     }
+    return false;
 }
 
 // 4. Fetch Yesterday's Anchors (Top Ask / Demand & Top Bid / Supply) from MySQL
@@ -445,6 +485,10 @@ function parseTargetFeed(feed) {
     const vtt = mff.vtt ? parseInt(mff.vtt) : state.vtt;
     const tbq = mff.tbq ? parseFloat(mff.tbq) : state.tbq;
     const tsq = mff.tsq ? parseFloat(mff.tsq) : state.tsq;
+    const oi = mff.oi ? Math.round(parseFloat(mff.oi)) : state.oi;
+    if (oi > 0) {
+        state.oi = oi;
+    }
 
     const quotes = mff.marketLevel?.bidAskQuote || [];
     const bids = [];
@@ -1221,9 +1265,15 @@ async function persistDomSnapshot1m() {
             total_bid_depth: totalBidDepth,
             total_ask_depth: totalAskDepth,
         });
+        const minOiDelta = (state.oi > 0 && state.prevSnapshotOi !== null) ? (state.oi - state.prevSnapshotOi) : null;
+        if (state.oi > 0) {
+            state.prevSnapshotOi = state.oi;
+        }
         await pool.execute(
             `UPDATE order_flow_dom_snapshots_1m
-             SET iceberg_max_score = GREATEST(COALESCE(iceberg_max_score, 0), ?),
+             SET oi = IF(? > 0, ?, oi),
+                 min_oi_delta = COALESCE(?, min_oi_delta),
+                 iceberg_max_score = GREATEST(COALESCE(iceberg_max_score, 0), ?),
                  reload_events_count = GREATEST(COALESCE(reload_events_count, 0), ?),
                  sweep_events_count = GREATEST(COALESCE(sweep_events_count, 0), ?),
                  mtf_confluence_json = ?,
@@ -1234,6 +1284,7 @@ async function persistDomSnapshot1m() {
                  bear_rev_prob = GREATEST(COALESCE(bear_rev_prob, 0), ?)
              WHERE symbol = ? AND trade_date = ? AND minute_time = ?`,
             [
+                state.oi || 0, state.oi || 0, minOiDelta,
                 intel.iceberg_max_score, intel.reload_events_count, intel.sweep_events_count,
                 intel.mtf_confluence_json, intel.market_state, intel.regime_label,
                 intel.ad_phase, intel.bull_rev_prob, intel.bear_rev_prob,
@@ -1243,7 +1294,7 @@ async function persistDomSnapshot1m() {
         await microTracker.syncDynamicLevels(pool, today, minuteTime);
         await microTracker.flushEvents(pool);
 
-        logBnf('INFO', `DOM_1M ${today} ${minuteTime} | ltp=${state.ltp} | depth=${totalBidDepth}/${totalAskDepth} | obi=${obiRatio} | minDelta=${b.buyQty - b.sellQty} | ice=${b.icebergCount}/${intel.iceberg_max_score}% spf=${b.spoofCount} rel=${intel.reload_events_count} swp=${intel.sweep_events_count} state=${intel.market_state}`);
+        logBnf('INFO', `DOM_1M ${today} ${minuteTime} | ltp=${state.ltp} | oi=${state.oi || 0} dOi=${minOiDelta ?? 0} | depth=${totalBidDepth}/${totalAskDepth} | obi=${obiRatio} | minDelta=${b.buyQty - b.sellQty} | ice=${b.icebergCount}/${intel.iceberg_max_score}% spf=${b.spoofCount} rel=${intel.reload_events_count} swp=${intel.sweep_events_count} state=${intel.market_state}`);
     } catch (e) {
         logBnf('WARN', `Error saving 1m DOM snapshot: ${e.message}`);
     }
@@ -1256,6 +1307,16 @@ setInterval(() => { if (pool) microTracker.flushEvents(pool); }, 10000);
 
 // Timer for batch flush
 setInterval(flushTradeBatch, CONFIG.tradeBatchFlushMs);
+
+// Periodic contract sanity check every 3m (auto-switches if an earlier active expiry appears after morning instruments sync)
+setInterval(async () => {
+    const switched = await resolveActiveInstrument({ isRecheck: true });
+    if (switched && state.ws) {
+        try {
+            state.ws.close(4001, 'Switching to earlier active future expiry');
+        } catch (_) {}
+    }
+}, 180000);
 
 // Periodic keepalive / status ticker every 30s
 setInterval(() => {

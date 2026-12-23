@@ -403,6 +403,10 @@ Route::get('/nifty-unified-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonito
 // Multi-Timeframe Unified Monitor Version 2 (Backtest Bar Replay & High-Probability Trade Engine)
 Route::get('/nifty-multi-timeframe-monitor-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'index'])->name('nifty.multi.timeframe.monitor.v2');
 Route::get('/nifty-future-flow-chart', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'futureFlowChart'])->name('nifty.future.flow.chart');
+Route::get('/nifty-volume-delta-profile', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'index'])->name('nifty.volume-delta-profile');
+Route::get('/api/volume-delta-profile/data', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'getData'])->name('api.volume-delta-profile.data');
+Route::get('/api/multi-timeframe-v2/futures-flow', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'futuresFlow'])->name('api.multi-timeframe-v2.futures-flow');
+Route::get('/api/multi-timeframe-v2/testing-alerts', [\App\Http\Controllers\OneDayCandleTestingController::class, 'getAlerts'])->name('api.multi-timeframe-v2.testing-alerts');
 Route::post('/api/future-flow-chart/persist', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'persistFutureFlowCandles'])->name('api.future-flow-chart.persist');
 Route::get('/api/future-flow-chart/stored', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getStoredFutureFlowCandles'])->name('api.future-flow-chart.stored');
 Route::get('/nifty-trade-telemetry-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'telemetryReport'])->name('nifty.trade.telemetry.v2');
@@ -422,6 +426,7 @@ Route::get('/api/multi-timeframe-v2/footprint', [\App\Http\Controllers\NiftyMult
 Route::get('/api/multi-timeframe-v2/heatmap', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getHeatMapData'])->name('api.multi-timeframe-v2.heatmap');
 Route::get('/api/multi-timeframe-v2/cycle-top-volumes', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getCycleTopVolumes'])->name('api.multi-timeframe-v2.cycle-top-volumes');
 Route::get('/multi-timeframe-v2/candle-audit', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'candleAudit'])->name('nifty.v2.candle-audit');
+Route::get('/multi-timeframe-v2/tier-dashboard', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'tierDashboard'])->name('nifty.v2.tier-dashboard');
 Route::get('/oi-2candle-research', [\App\Http\Controllers\Oi2CandleResearchController::class, 'index'])->name('oi.2candle.research');
 
 // Automated Trading Engine (V2 Backtest & Multi-Day Performance Analytics)
