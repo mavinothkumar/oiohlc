@@ -4777,7 +4777,9 @@
                         <span class="font-black text-xs sm:text-sm text-amber-300 flex items-center gap-1.5">
                             <span>🔒 LOCKED • AWAITING BREAKOUT CONFIRMATION</span>
                         </span>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                            <span id="pb-tier-badge" class="hidden px-1.5 py-0.5 rounded text-[9.5px] font-mono font-black border">--</span>
+                            <span id="pb-zc-status-badge" class="hidden px-1.5 py-0.5 rounded text-[9.5px] font-mono font-black border">--</span>
                             <button type="button" onclick="testBreakoutContinuousAlarm()" title="Test Continuous Sound & Pop-up Alert (also unlocks browser audio)" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/60 cursor-pointer transition">🔔 Test Alarm</button>
                             <span id="pb-setup-badge" class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700">🚀 SQUEEZE BREAKOUT</span>
                         </div>
@@ -4825,6 +4827,7 @@
                                 🟢 BUY CALL
                             </span>
                             <span id="at-instrument" class="font-mono font-black text-sm sm:text-base tracking-wide text-white">NIFTY 24200 CE</span>
+                            <span id="at-tier-badge" class="hidden px-1.5 py-0.2 rounded text-[9.5px] font-mono font-black border">--</span>
                             <span id="at-setup-badge" class="px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-800">
                                 🎯 STANDARD
                             </span>
@@ -27109,12 +27112,26 @@
                                     baseLots: Number(tradeEngineConfig.entryLots) || 3
                                 });
 
+                                const pbPlanPreview = (typeof getBreakoutTradePlan === 'function')
+                                    ? getBreakoutTradePlan(triggeredDirection, triggerPrice, isConf)
+                                    : null;
+                                const pendingSetupTier = classifySetupTier({
+                                    tradeSeq: executedSignalsCount + 1,
+                                    tStr: tStr,
+                                    totalScore: evalRes.totalScore ?? 0,
+                                    optVal: evalRes.optVal ?? entrySnapshot?.optVal ?? 0,
+                                    action: pbPlanPreview?.action || 'SELL',
+                                    isDiamondElite: (hpMeta?.tier === 'ELITE_81'),
+                                    isOpposingOiUnwind: false
+                                });
+
                                 pendingBreakout = {
                                     signalIndex: i,
                                     direction: triggeredDirection,
                                     engineVersion: triggeredEngineVersion,
                                     structScore: evalRes.totalScore,
                                     live30Score: live30.hasData ? live30.score : null,
+                                    setupTier: pendingSetupTier,
                                     time: tStr,
                                     triggerPrice: triggerPrice,
                                     baseSl: baseSl,
@@ -28218,7 +28235,12 @@
             }
             const headerPillText = document.getElementById('trade-header-pill-text');
             if (headerPillText) {
-                headerPillText.textContent = `${activeTrade.action} ${activeTrade.strike} ${activeTrade.optType} @ ${activeTrade.entryTime} [${activeTrade.setupBadge || 'STANDARD'}] | P&L: ${pnlSign}₹${activeTrade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${activeTrade.pnlPoints} pts)`;
+                const hp = activeTrade.highProbMeta || null;
+                const stBadge = activeTrade.setupTier?.badge ? `${activeTrade.setupTier.badge} | ` : '';
+                const gTxt = hp?.tier === 'ELITE_81' ? '💎 DIAMOND' : (hp?.tier === 'HIGH_72' ? '🥇 GOLD' : '🥈 SILVER');
+                const scTxt = activeTrade.structScore != null ? ` ${activeTrade.structScore}%` : '';
+                const l30Txt = activeTrade.live30Score != null ? ` · 30D:${activeTrade.live30Score}%` : '';
+                headerPillText.textContent = `${stBadge}${gTxt}${scTxt}${l30Txt} | ${activeTrade.action} ${activeTrade.strike} ${activeTrade.optType} @ ${activeTrade.entryTime} | P&L: ${pnlSign}₹${activeTrade.pnlRupees.toLocaleString('en-IN')} (${pnlSign}${activeTrade.pnlPoints} pts)`;
             }
         }
 
@@ -29277,6 +29299,48 @@
                         ? 'px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-700'
                         : 'px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-rose-950 text-rose-300 border border-rose-700';
                 }
+                const pbTier = pendingBreakout.setupTier || null;
+                const pbTierBadge = document.getElementById('pb-tier-badge');
+                const pbZcBadge = document.getElementById('pb-zc-status-badge');
+                const pbTierAllowed = (pbTier && typeof isZeroClickTierAllowed === 'function')
+                    ? isZeroClickTierAllowed(pbTier.tier)
+                    : true;
+                if (pbTierBadge) {
+                    if (pbTier) {
+                        const tCls = pbTier.tier === 'TIER_S'
+                            ? 'bg-emerald-950 text-emerald-200 border-emerald-500'
+                            : (pbTier.tier === 'TIER_A'
+                                ? 'bg-cyan-950 text-cyan-200 border-cyan-500'
+                                : (pbTier.tier === 'TIER_C'
+                                    ? 'bg-rose-950 text-rose-200 border-rose-500'
+                                    : 'bg-amber-950 text-amber-200 border-amber-500'));
+                        pbTierBadge.textContent = `${pbTier.badge}${pbTier.wrHint ? ' · ' + pbTier.wrHint : ''}`;
+                        pbTierBadge.title = `${pbTier.label}: ${pbTier.reason || ''} | ${pbTier.playbook || ''}`;
+                        pbTierBadge.className = `px-1.5 py-0.5 rounded text-[9.5px] font-mono font-black border ${tCls}`;
+                    } else {
+                        pbTierBadge.classList.add('hidden');
+                    }
+                }
+                if (pbZcBadge) {
+                    if (pbTier) {
+                        const zcMode = (typeof zeroClickV2Mode !== 'undefined') ? zeroClickV2Mode : 'OFF';
+                        if (zcMode === 'OFF') {
+                            pbZcBadge.textContent = '0click: OFF';
+                            pbZcBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold border bg-slate-900 text-gray-400 border-slate-600';
+                        } else if (pbTierAllowed) {
+                            pbZcBadge.textContent = `✅ 0click: SEND`;
+                            pbZcBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-mono font-black border bg-emerald-950/90 text-emerald-300 border-emerald-500/80';
+                        } else {
+                            pbZcBadge.textContent = `🚫 0click: BLOCKED`;
+                            pbZcBadge.className = 'px-1.5 py-0.5 rounded text-[9.5px] font-mono font-black border bg-rose-950/90 text-rose-300 border-rose-500/80';
+                        }
+                        pbZcBadge.title = pbTierAllowed
+                            ? `${pbTier.label} is ENABLED in your Tiers S/A/B/C toggle.`
+                            : `${pbTier.label} is BLOCKED in your Tiers S/A/B/C toggle (will NOT send to 0click.in).`;
+                    } else {
+                        pbZcBadge.classList.add('hidden');
+                    }
+                }
                 const pbTrig = document.getElementById('pb-trigger-spot');
                 if (pbTrig) pbTrig.textContent = `${pendingBreakout.triggerPrice.toFixed(2)} (${isBull ? 'High' : 'Low'})`;
                 const pbSl = document.getElementById('pb-base-sl');
@@ -29320,7 +29384,12 @@
                 headerBadge.className = 'px-1 py-0.2 rounded text-[8.5px] bg-amber-950 text-amber-300 font-mono font-bold border border-amber-500/80 animate-pulse';
             }
             if (headerPillText) {
-                headerPillText.textContent = `⚡ PENDING BREAKOUT: ${pendingBreakout.direction} at ${pendingBreakout.signalTime || pendingBreakout.time} | Trigger: ${pendingBreakout.triggerPrice.toFixed(2)} (${isBull ? 'High' : 'Low'}) | SL: ${pendingBreakout.baseSl.toFixed(2)}`;
+                const pbTierObj = pendingBreakout.setupTier || null;
+                const pbTierTxt = pbTierObj ? `${pbTierObj.badge} | ` : '';
+                const pbAllowTxt = (pbTierObj && typeof isZeroClickTierAllowed === 'function')
+                    ? (isZeroClickTierAllowed(pbTierObj.tier) ? '0click:SEND | ' : '0click:BLOCKED | ')
+                    : '';
+                headerPillText.textContent = `${pbTierTxt}${pbAllowTxt}⚡ PENDING BREAKOUT: ${pendingBreakout.direction} at ${pendingBreakout.signalTime || pendingBreakout.time} | Trigger: ${pendingBreakout.triggerPrice.toFixed(2)} (${isBull ? 'High' : 'Low'}) | SL: ${pendingBreakout.baseSl.toFixed(2)}`;
             }
 
             if (sT1) sT1.textContent = 'T1: AWAIT';
@@ -29402,6 +29471,25 @@
 
             const atInst = document.getElementById('at-instrument');
             if (atInst) atInst.textContent = trade.instrument || `NIFTY ${trade.strike} ${trade.optType}`;
+
+            const atTierBadge = document.getElementById('at-tier-badge');
+            if (atTierBadge) {
+                const st = trade.setupTier || null;
+                if (st && st.tier) {
+                    const tCls = st.tier === 'TIER_S'
+                        ? 'bg-emerald-950 text-emerald-200 border-emerald-500'
+                        : (st.tier === 'TIER_A'
+                            ? 'bg-cyan-950 text-cyan-200 border-cyan-500'
+                            : (st.tier === 'TIER_C'
+                                ? 'bg-rose-950 text-rose-200 border-rose-500'
+                                : 'bg-amber-950 text-amber-200 border-amber-500'));
+                    atTierBadge.textContent = `${st.badge || st.tier.replace('_', ' ')}${st.wrHint ? ' · ' + st.wrHint : ''}`;
+                    atTierBadge.title = `${st.label || st.tier}: ${st.reason || ''} | ${st.playbook || ''}`;
+                    atTierBadge.className = `px-1.5 py-0.2 rounded text-[9.5px] font-mono font-black border ${tCls}`;
+                } else {
+                    atTierBadge.classList.add('hidden');
+                }
+            }
 
             const atSetupBadge = document.getElementById('at-setup-badge');
             if (atSetupBadge) {
@@ -31068,7 +31156,8 @@
                 summaryBadge.textContent = `IN ACTIVE TRADE: ${activeTrade.action} ${activeTrade.strike} ${activeTrade.optType}`;
                 summaryBadge.className = 'px-2 py-0.5 rounded font-bold bg-sky-950 text-sky-300 border border-sky-600';
             } else if (pendingBreakout) {
-                summaryBadge.textContent = `⚡ AWAITING BREAKOUT CONFIRMATION: ${pendingBreakout.direction} (${pendingBreakout.triggerPrice.toFixed(2)})`;
+                const pbTierLabel = pendingBreakout.setupTier?.badge ? `${pendingBreakout.setupTier.badge} · ` : '';
+                summaryBadge.textContent = `${pbTierLabel}⚡ AWAITING BREAKOUT CONFIRMATION: ${pendingBreakout.direction} (${pendingBreakout.triggerPrice.toFixed(2)})`;
                 summaryBadge.className = 'px-2 py-0.5 rounded font-bold bg-amber-950 text-amber-300 border border-amber-600 animate-pulse';
             } else if (tradeEngineConfig.entry_f8_daily_cap !== false && maxTrades > 0 && executedTradesCount >= maxTrades) {
                 summaryBadge.textContent = `🛑 SESSION CAP LOCKED: ${executedTradesCount}/${maxTrades} TRADES COMPLETED`;
