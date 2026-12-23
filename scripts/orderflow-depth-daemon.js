@@ -14,6 +14,9 @@ import protobuf from 'protobufjs';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
+import { createMicrostructureTracker } from './lib/microstructure-tracker.js';
+
+const microTracker = createMicrostructureTracker({ symbol: 'NIFTY' });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -438,6 +441,7 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
     state.asks = asks;
     state.prevLtp = state.ltp;
     state.ltp = ltp;
+    microTracker.onDepth(bids, asks, ltp, getTodayDateStr(), getMinuteStr(), state.activeTradingSymbol);
     state.atp = atp;
     state.tbq = tbq;
     state.tsq = tsq;
@@ -540,6 +544,7 @@ function recordTradePrint(side, price, qty) {
 
     // Record 1-minute DOM trade/bubble/whale metrics
     recordDom1mTrade(side, roundP, qty);
+    microTracker.onTrade(side, roundP, qty, getTodayDateStr(), getMinuteStr(), state.activeTradingSymbol);
 
     // Check Whale alert (>= 8000 qty)
     if (qty >= CONFIG.minWhaleQty) {
@@ -1010,6 +1015,8 @@ async function persistDomSnapshot1m() {
     if (!state.ltp || state.ltp <= 0) return;
     const today = getTodayDateStr();
     const minuteTime = getMinuteStr();
+    // Skip pre-market and post-market writes outside 09:00 – 15:45 IST
+    if (minuteTime < '09:00' || minuteTime > '15:45') return;
     ensureDom1mBucket(minuteTime);
     const b = state.dom1m;
 
@@ -1171,6 +1178,43 @@ async function persistDomSnapshot1m() {
             ]
         );
         b.lastFlushedMinute = minuteTime;
+
+        // Compute & persist Phase 1/2 intelligence fields + micro-events + dynamic S/R headless
+        const intel = microTracker.computeMinuteIntel(minuteTime, {
+            minute_time: minuteTime,
+            ltp: state.ltp,
+            open_price: b.open ?? state.ltp,
+            high_price: b.high ?? state.ltp,
+            low_price: b.low ?? state.ltp,
+            close_price: b.close ?? state.ltp,
+            min_buy_qty: b.buyQty,
+            min_sell_qty: b.sellQty,
+            cvd: state.cvd,
+            obi_ratio: obiRatio,
+            total_bid_depth: totalBidDepth,
+            total_ask_depth: totalAskDepth,
+        });
+        await pool.execute(
+            `UPDATE order_flow_dom_snapshots_1m
+             SET iceberg_max_score = GREATEST(COALESCE(iceberg_max_score, 0), ?),
+                 reload_events_count = GREATEST(COALESCE(reload_events_count, 0), ?),
+                 sweep_events_count = GREATEST(COALESCE(sweep_events_count, 0), ?),
+                 mtf_confluence_json = ?,
+                 market_state = ?,
+                 regime_label = ?,
+                 ad_phase = ?,
+                 bull_rev_prob = GREATEST(COALESCE(bull_rev_prob, 0), ?),
+                 bear_rev_prob = GREATEST(COALESCE(bear_rev_prob, 0), ?)
+             WHERE symbol = ? AND trade_date = ? AND minute_time = ?`,
+            [
+                intel.iceberg_max_score, intel.reload_events_count, intel.sweep_events_count,
+                intel.mtf_confluence_json, intel.market_state, intel.regime_label,
+                intel.ad_phase, intel.bull_rev_prob, intel.bear_rev_prob,
+                CONFIG.symbol, today, minuteTime,
+            ]
+        );
+        await microTracker.syncDynamicLevels(pool, today, minuteTime);
+        await microTracker.flushEvents(pool);
     } catch (e) {
         console.warn('Error saving 1m DOM snapshot:', e.message);
     }
@@ -1178,6 +1222,8 @@ async function persistDomSnapshot1m() {
 
 // Timer for 1m DOM snapshot consolidation
 setInterval(persistDomSnapshot1m, 60000);
+// Flush queued micro-events every 10s
+setInterval(() => { if (pool) microTracker.flushEvents(pool); }, 10000);
 
 // Timer for batch flush
 setInterval(flushTradeBatch, CONFIG.tradeBatchFlushMs);

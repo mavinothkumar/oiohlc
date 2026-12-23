@@ -314,3 +314,11 @@ Schedule::command('oi:build-5m-summary --today --symbol=ALL')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/oi-5m-summary.log'));
 
+// 30-DOM Phase 1/2 safety-net backfill & out-of-session pruning for NIFTY & BANKNIFTY
+Schedule::command('orderflow:backfill-dom-intel --date=' . now('Asia/Kolkata')->toDateString() . ' --symbol=ALL --prune')
+        ->weekdays()
+        ->dailyAt('15:50')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/orderflow-backfill.log'));
+

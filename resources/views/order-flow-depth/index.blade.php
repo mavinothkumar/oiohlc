@@ -14285,24 +14285,8 @@
         }
 
         function postMicroEvent(evt) {
-            if (state.isHistorical) return;
-            try {
-                fetch('/api/order-flow/micro-events', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                    },
-                    body: JSON.stringify({
-                        symbol: state.symbol || 'NIFTY',
-                        instrument: state.activeInstrumentKey || null,
-                        trade_date: state.workingDate,
-                        minute_time: getIstMinuteStr(),
-                        event_ms: Date.now(),
-                        ...evt,
-                    }),
-                }).catch(() => {});
-            } catch (_) {}
+            // Single source of truth: headless daemon persists order_flow_micro_events (no browser duplicate writes)
+            return;
         }
 
         function computeIcebergScore(side, price, entry, ltp) {
@@ -14440,7 +14424,8 @@
                         minBucket.lastReloadText = `${side} ${price.toFixed(0)} ×${entry.reloadCount}`;
                         minBucket.reloadedLevels[key] = { price, side, count: entry.reloadCount, qty: entry.totalRefilledQty };
 
-                        if (shouldLogEvent(`RELOAD_${key}`, 8000)) {
+                        // Only persist high-conviction repeated reloads to DB (prevents tick-flicker bloat)
+                        if (entry.reloadCount >= 2 && refillQty >= 600 && shouldLogEvent(`RELOAD_${key}`, 30000)) {
                             postMicroEvent({
                                 event_type: 'RELOAD',
                                 side,
@@ -15153,35 +15138,8 @@
         }
 
         async function syncDynamicLevelsToDb() {
-            if (state.isHistorical || dynamicZones.size === 0) return;
-            const topLevels = Array.from(dynamicZones.values())
-                .sort((a, b) => b.score - a.score)
-                .slice(0, 16)
-                .map(z => ({
-                    price_zone: z.price_zone,
-                    side: z.side,
-                    status: z.status,
-                    score: z.score,
-                    touches: z.touches,
-                    absorptions: z.absorptions,
-                    reloads: z.reloads,
-                    spoof_pulls: z.spoof_pulls,
-                    peak_resting_qty: z.peak_resting_qty,
-                }));
-            try {
-                await fetch('/api/order-flow/dynamic-levels', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                    },
-                    body: JSON.stringify({
-                        symbol: state.symbol || 'NIFTY',
-                        trade_date: state.workingDate,
-                        levels: topLevels,
-                    }),
-                });
-            } catch (_) {}
+            // Single source of truth: headless daemon persists order_flow_dynamic_levels (no browser duplicate writes)
+            return;
         }
 
         setTimeout(loadDynamicLevelsFromDb, 3000);

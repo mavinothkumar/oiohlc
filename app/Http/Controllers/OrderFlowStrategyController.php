@@ -2967,6 +2967,27 @@ class OrderFlowStrategyController extends Controller
             'details_json'       => $request->input('details_json'),
         ]);
 
+        // Keep 1m snapshot counters atomically in sync with micro events (prevents minute-rollover misses)
+        if ($eventType === 'LIQ_SWEEP') {
+            \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->where('minute_time', $minuteTime)
+                ->increment('sweep_events_count');
+        } elseif ($eventType === 'RELOAD') {
+            \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->where('minute_time', $minuteTime)
+                ->increment('reload_events_count');
+        } elseif ($eventType === 'ICEBERG') {
+            \Illuminate\Support\Facades\DB::table('order_flow_dom_snapshots_1m')
+                ->where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->where('minute_time', $minuteTime)
+                ->update([
+                    'iceberg_max_score' => \Illuminate\Support\Facades\DB::raw('GREATEST(COALESCE(iceberg_max_score, 0), ' . (int) $row->score . ')'),
+                ]);
+        }
+
         return response()->json(['success' => true, 'id' => $row->id]);
     }
 
