@@ -2115,4 +2115,50 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             'weekly_burst_top5'   => $weekRanked['burst'],
         ]);
     }
+
+    /**
+     * Evaluate NIFTY /trend E-H & RES Min Afternoon Rejection Testing Alert (Tier S/A/B/C).
+     * Strictly marked TESTING (allow_execution = false) — logs every trigger to DB.
+     */
+    public function getTrendEhTestingSignal(Request $request): JsonResponse
+    {
+        $date = $request->input('date');
+        $evaluator = app(\App\Services\TrendLevelLab\TrendLevelAlertEvaluator::class);
+        return response()->json($evaluator->evaluate($date));
+    }
+
+    /**
+     * Fetch database-logged TESTING alerts for the V2 Testing Logs Modal / Backtesting.
+     */
+    public function getTrendEhTestingAlerts(Request $request): JsonResponse
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('trend_level_testing_alerts')) {
+            return response()->json([
+                'success' => true,
+                'total' => 0,
+                'alerts' => [],
+            ]);
+        }
+
+        $q = \App\Models\TrendLevelTestingAlert::query()->orderByDesc('trade_date')->orderByDesc('id');
+
+        if ($tier = $request->input('tier')) {
+            if ($tier !== 'ALL') {
+                $q->where('tier', $tier);
+            }
+        }
+        if ($date = $request->input('date')) {
+            $q->whereDate('trade_date', $date);
+        }
+
+        $total = (clone $q)->count();
+        $alerts = $q->limit(200)->get();
+
+        return response()->json([
+            'success' => true,
+            'environment' => 'TESTING',
+            'total' => $total,
+            'alerts' => $alerts,
+        ]);
+    }
 }

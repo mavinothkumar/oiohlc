@@ -413,6 +413,8 @@ Route::post('/api/multi-timeframe-v2/persist-session', [\App\Http\Controllers\Ni
 Route::get('/api/multi-timeframe-v2/session-trades', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getSessionTrades'])->name('api.multi-timeframe-v2.session-trades');
 Route::get('/api/multi-timeframe-v2/decision-logs', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'queryDecisionLogs'])->name('api.multi-timeframe-v2.decision-logs');
 Route::get('/api/multi-timeframe-v2/oai-v2-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getOaiV2Signal'])->name('api.multi-timeframe-v2.oai-v2-signal');
+Route::get('/api/multi-timeframe-v2/trend-eh-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getTrendEhTestingSignal'])->name('api.multi-timeframe-v2.trend-eh-signal');
+Route::get('/api/multi-timeframe-v2/trend-eh-alerts', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getTrendEhTestingAlerts'])->name('api.multi-timeframe-v2.trend-eh-alerts');
 Route::get('/api/multi-timeframe-v2/midpoint-cross-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getMidpointCrossSignal'])->name('api.multi-timeframe-v2.midpoint-cross-signal');
 Route::get('/api/multi-timeframe-v2/vp-shape-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getVpShapeSignal'])->name('api.multi-timeframe-v2.vp-shape-signal');
 Route::get('/api/multi-timeframe-v2/candle-micro-anchors', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getCandleMicroAnchors'])->name('api.multi-timeframe-v2.candle-micro-anchors');

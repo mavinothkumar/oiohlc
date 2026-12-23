@@ -4270,6 +4270,11 @@
                 <span>📋</span>
                 <span class="hidden sm:inline">0click Logs</span>
             </button>
+            <button id="btn-trend-eh-test-logs" type="button" onclick="window.TrendEhTesting?.openLogs()" title="TESTING ONLY (NO REAL TRADE): /trend E-H & RES Min Afternoon CE Sell Alerts (Tier S/A/B/C)" class="px-1.5 py-0.5 bg-violet-950/90 hover:bg-violet-900 text-amber-200 rounded text-[9.5px] font-mono font-bold border border-dashed border-amber-400/80 flex items-center gap-1 cursor-pointer transition">
+                <span>🧪</span>
+                <span class="hidden sm:inline">Test E-H</span>
+                <span id="trend-eh-test-badge" class="px-1 rounded bg-amber-500/20 text-amber-300 text-[9px]">0</span>
+            </button>
 
             <!-- 0Click.in Allowed Setup Tier Toggles (S / A / B / C) -->
             <div id="zc-tier-toggle-group" class="flex items-center gap-0.5 px-1 py-0.5 bg-slate-900/90 rounded border border-slate-700/80" title="Toggle which Setup Tiers are allowed to dispatch to 0click.in">
@@ -34708,6 +34713,278 @@
             const date = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : '';
             if (date && date !== lastDate) fetchMicroAnchors();
         }, 800);
+    });
+})();
+</script>
+
+<!-- ════════════ TREND E-H TESTING POPUP (VISUALLY DISTINCT FROM LIVE/PRODUCTION) ════════════ -->
+<div id="trend-eh-test-popup" class="fixed inset-0 z-[99999] bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-3">
+    <div class="max-w-lg w-full rounded-2xl border-2 border-dashed border-amber-400 bg-[#1a1328] text-slate-100 shadow-2xl shadow-violet-950/80 overflow-hidden">
+        <!-- Distinct Striped Testing Header -->
+        <div class="px-4 py-2 bg-gradient-to-r from-amber-500 via-violet-600 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-widest flex items-center justify-between">
+            <span>🧪 TESTING ALERT · PAPER ONLY · NO REAL TRADE</span>
+            <button type="button" onclick="window.TrendEhTesting?.closePopup()" class="text-slate-950 hover:text-white text-lg font-black leading-none px-1 cursor-pointer">&times;</button>
+        </div>
+
+        <div class="p-4 space-y-3 text-xs">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="teh-pop-tier" class="px-2 py-0.5 rounded font-black text-[11px] bg-violet-600 text-white border border-amber-300">TIER A</span>
+                        <span id="teh-pop-action" class="font-bold text-amber-300 uppercase">SELL ATM CE (TEST)</span>
+                    </div>
+                    <div id="teh-pop-grade-label" class="text-[11px] text-violet-200 mt-1">Core Verified Edge</div>
+                </div>
+                <div class="text-right font-mono shrink-0">
+                    <div id="teh-pop-time" class="text-amber-300 font-bold">13:25 IST</div>
+                    <div id="teh-pop-strike" class="text-slate-200 font-semibold">ATM 25500 CE</div>
+                </div>
+            </div>
+
+            <!-- Paper-Trade Reference Levels -->
+            <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-black/40 border border-violet-500/40 font-mono text-center">
+                <div>
+                    <div class="text-[10px] text-slate-400">Entry CE (Ref)</div>
+                    <div id="teh-pop-entry" class="text-sm font-black text-white">—</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-emerald-400">TP 20 / SL 20</div>
+                    <div id="teh-pop-plan1" class="text-[11px] font-bold text-emerald-300">—</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-cyan-400">TP 15 / SL 30</div>
+                    <div id="teh-pop-plan2" class="text-[11px] font-bold text-cyan-300">—</div>
+                </div>
+            </div>
+
+            <!-- Detailed Trigger Reasons Checklist -->
+            <div class="rounded-xl bg-black/30 border border-amber-400/30 p-3 space-y-1.5">
+                <div class="text-[10.5px] font-bold uppercase tracking-wider text-amber-300">Why This Testing Alert Triggered</div>
+                <div id="teh-pop-reasons" class="space-y-1 text-[11px]"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <span id="teh-pop-wr" class="text-[10px] text-violet-300 font-mono"></span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="window.TrendEhTesting?.openLogs()" class="px-3 py-1.5 rounded-lg bg-violet-800 hover:bg-violet-700 text-amber-200 font-bold border border-violet-500 cursor-pointer">
+                        View DB Logs
+                    </button>
+                    <button type="button" onclick="window.TrendEhTesting?.closePopup()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer">
+                        Got It
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════ TREND E-H TESTING LOGS MODAL (100% DATABASE-BACKED) ════════════ -->
+<div id="trend-eh-logs-modal" class="fixed inset-0 z-[99998] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3">
+    <div class="max-w-5xl w-full max-h-[85vh] rounded-2xl border-2 border-dashed border-amber-400/70 bg-[#141021] text-slate-100 shadow-2xl flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-violet-500/30 flex flex-wrap items-center justify-between gap-2 bg-violet-950/60">
+            <div>
+                <h3 class="font-black text-sm text-amber-200 flex items-center gap-2">
+                    <span>🧪 Trend E-H &amp; RES Min Testing Alert Logs (DB)</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/20 border border-amber-400/60 text-amber-300">TESTING · NO TRADES</span>
+                </h3>
+                <p id="teh-logs-subtitle" class="text-[11px] text-violet-300 mt-0.5">All alerts stored directly in database (`trend_level_testing_alerts`) for backtesting.</p>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px]">
+                <button type="button" onclick="window.TrendEhTesting?.previewPopup('TIER_S')" class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer" title="Preview Testing Popup with sample data (does NOT save to DB)">Preview Popup</button>
+                @foreach(['ALL', 'TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'] as $tBtn)
+                    <button type="button" onclick="window.TrendEhTesting?.loadLogs('{{ $tBtn }}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-violet-700 text-slate-200 font-bold border border-violet-500/40 cursor-pointer">{{ str_replace('TIER_', 'Tier ', $tBtn) }}</button>
+                @endforeach
+                <button type="button" onclick="window.TrendEhTesting?.closeLogs()" class="ml-2 text-slate-400 hover:text-white text-xl font-bold px-1 cursor-pointer">&times;</button>
+            </div>
+        </div>
+        <div class="flex-1 overflow-auto p-3">
+            <table class="min-w-full text-[11px] font-mono">
+                <thead class="bg-violet-950/80 text-amber-200 sticky top-0">
+                    <tr>
+                        <th class="px-2 py-2 text-left">Date / Time</th>
+                        <th class="px-2 py-2 text-center">Tier</th>
+                        <th class="px-2 py-2 text-left">Level / Spot</th>
+                        <th class="px-2 py-2 text-right">OI Skew%</th>
+                        <th class="px-2 py-2 text-center">VWAP</th>
+                        <th class="px-2 py-2 text-right">ATM CE</th>
+                        <th class="px-2 py-2 text-left">Detailed Trigger Reasons</th>
+                    </tr>
+                </thead>
+                <tbody id="teh-logs-tbody" class="divide-y divide-violet-500/20"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const SIGNAL_URL = "{{ route('api.multi-timeframe-v2.trend-eh-signal') }}";
+    const LOGS_URL = "{{ route('api.multi-timeframe-v2.trend-eh-alerts') }}";
+    const shownAlertIds = new Set();
+
+    function playTestingChime() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            // Distinct soft 3-note ascending chime (totally different from LIVE alarm loop)
+            [523.25, 659.25, 783.99].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const t0 = ctx.currentTime + i * 0.14;
+                gain.gain.setValueAtTime(0.001, t0);
+                gain.gain.exponentialRampToValueAtTime(0.18, t0 + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t0);
+                osc.stop(t0 + 0.35);
+            });
+        } catch (_) {}
+    }
+
+    function tierBadgeClass(tier) {
+        if (tier === 'TIER_S') return 'bg-amber-400 text-slate-950 border-white';
+        if (tier === 'TIER_A') return 'bg-violet-600 text-white border-amber-300';
+        if (tier === 'TIER_B') return 'bg-cyan-700 text-white border-cyan-300';
+        return 'bg-slate-600 text-slate-100 border-slate-300';
+    }
+
+    function showPopup(alert) {
+        const pop = document.getElementById('trend-eh-test-popup');
+        if (!pop) return;
+
+        const tierEl = document.getElementById('teh-pop-tier');
+        tierEl.textContent = (alert.tier || '').replace('TIER_', 'TIER ');
+        tierEl.className = 'px-2 py-0.5 rounded font-black text-[11px] border ' + tierBadgeClass(alert.tier);
+
+        document.getElementById('teh-pop-grade-label').textContent = alert.grade_label || '';
+        document.getElementById('teh-pop-time').textContent = `${alert.bar_time || ''} IST`;
+        document.getElementById('teh-pop-strike').textContent = alert.atm_strike ? `ATM ${alert.atm_strike} CE` : 'ATM CE';
+        document.getElementById('teh-pop-entry').textContent = alert.entry_ce_ltp !== null ? Number(alert.entry_ce_ltp).toFixed(2) : '—';
+        document.getElementById('teh-pop-plan1').textContent = (alert.tp_20_price !== null && alert.sl_20_price !== null) ? `${alert.tp_20_price} / ${alert.sl_20_price}` : '—';
+        document.getElementById('teh-pop-plan2').textContent = (alert.tp_15_price !== null && alert.sl_30_price !== null) ? `${alert.tp_15_price} / ${alert.sl_30_price}` : '—';
+        document.getElementById('teh-pop-wr').textContent = alert.wr_reference || '';
+
+        const list = document.getElementById('teh-pop-reasons');
+        list.innerHTML = (alert.checklist || []).map(c => {
+            const icon = c.met ? '✅' : 'ℹ️';
+            const cls = c.met ? 'text-emerald-300' : 'text-slate-400';
+            return `<div class="flex items-start justify-between gap-2 ${cls}">
+                <span>${icon} <strong>${c.label}:</strong> ${c.actual}</span>
+                <span class="text-[10px] opacity-75 shrink-0">(${c.required})</span>
+            </div>`;
+        }).join('');
+
+        pop.classList.remove('hidden');
+        playTestingChime();
+    }
+
+    async function pollSignal() {
+        try {
+            const res = await fetch(SIGNAL_URL, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const data = await res.json();
+
+            const badge = document.getElementById('trend-eh-test-badge');
+            if (badge) badge.textContent = data.today_alert_count ?? 0;
+
+            if (Array.isArray(data.alerts) && data.alerts.length > 0) {
+                for (const a of data.alerts) {
+                    const key = a.id || `${a.bar_time}_${a.tier}_${a.level_name}`;
+                    if (a.is_new && !shownAlertIds.has(key)) {
+                        shownAlertIds.add(key);
+                        showPopup(a);
+                        break; // Show highest-priority newly triggered alert first (S > A > B > C)
+                    }
+                }
+            }
+        } catch (_) {}
+    }
+
+    async function loadLogs(tier = 'ALL') {
+        const tbody = document.getElementById('teh-logs-tbody');
+        const sub = document.getElementById('teh-logs-subtitle');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">Loading database logs...</td></tr>';
+
+        try {
+            const url = `${LOGS_URL}?tier=${encodeURIComponent(tier)}`;
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            if (sub) sub.textContent = `Total DB Records (${tier}): ${data.total ?? 0} — stored permanently in trend_level_testing_alerts (NO browser localStorage).`;
+
+            if (!data.alerts || data.alerts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No testing alerts recorded yet for this filter.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.alerts.map(a => {
+                const reasons = (a.reasons_json?.checklist || [])
+                    .map(c => `${c.met ? '✅' : 'ℹ️'} ${c.label}: ${c.actual}`)
+                    .join('<br>');
+                const dt = (a.trade_date || '').toString().slice(0, 10);
+                return `<tr class="hover:bg-violet-900/30 align-top">
+                    <td class="px-2 py-2 whitespace-nowrap text-amber-200">${dt}<div class="text-[10px] text-slate-400">${a.bar_time} (${a.triggered_at_time || ''})</div></td>
+                    <td class="px-2 py-2 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-black border ${tierBadgeClass(a.tier)}">${(a.tier || '').replace('TIER_', '')}</span></td>
+                    <td class="px-2 py-2 whitespace-nowrap">${a.level_label} ${Number(a.level_price).toFixed(2)}<div class="text-[10px] text-slate-400">Spot ${Number(a.spot_ltp).toFixed(2)} (${a.distance_pts >= 0 ? '+' : ''}${Number(a.distance_pts).toFixed(2)})</div></td>
+                    <td class="px-2 py-2 text-right">${a.oisq_diff_pct !== null ? Number(a.oisq_diff_pct).toFixed(2) + '%' : '—'}</td>
+                    <td class="px-2 py-2 text-center uppercase text-[10px]">${a.vwap_side || '—'}</td>
+                    <td class="px-2 py-2 text-right">${a.atm_strike ? a.atm_strike + ' CE' : '—'}<div class="text-[10px] text-emerald-300">${a.entry_ce_ltp !== null ? '₹' + Number(a.entry_ce_ltp).toFixed(2) : ''}</div></td>
+                    <td class="px-2 py-2 text-[10px] text-slate-300 leading-snug">${reasons}</td>
+                </tr>`;
+            }).join('');
+        } catch (_) {
+            tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-6 text-center text-rose-400">Failed to load logs from database.</td></tr>';
+        }
+    }
+
+    function previewPopup(tier = 'TIER_S') {
+        const samples = {
+            TIER_S: { label: 'Tier S — Max Confluence', lvl: 'E-H', lvlPrice: 25504.04, spot: 25498.50, oi: -21.4, vwap: 25518.20, wr: 'Preview · ~78%+ WR (E-H + OI Skew ≤ -15% + Below VWAP)' },
+            TIER_A: { label: 'Tier A — Core Verified Edge', lvl: 'E-H', lvlPrice: 25504.04, spot: 25501.20, oi: -18.2, vwap: 25490.00, wr: 'Preview · 78.4% WR TP15/SL30 (PF 2.53)' },
+            TIER_B: { label: 'Tier B — E-H + Below VWAP', lvl: 'E-H', lvlPrice: 25504.04, spot: 25496.80, oi: -8.5, vwap: 25520.40, wr: 'Preview · 74.3% WR TP15/SL30 (PF 1.60)' },
+            TIER_C: { label: 'Tier C — RES Min + OI Skew', lvl: 'RES Min', lvlPrice: 25648.90, spot: 25642.10, oi: -16.8, vwap: 25610.00, wr: 'Preview · 70.7% WR TP20/SL30 (PF 1.88)' },
+        };
+        const s = samples[tier] || samples.TIER_S;
+        showPopup({
+            tier,
+            grade_label: s.label + ' [PREVIEW]',
+            bar_time: '13:25',
+            atm_strike: 25500,
+            entry_ce_ltp: 124.50,
+            tp_20_price: 104.50,
+            sl_20_price: 144.50,
+            tp_15_price: 109.50,
+            sl_30_price: 154.50,
+            wr_reference: s.wr,
+            checklist: [
+                { label: 'Afternoon Window (12:00–15:15 IST)', met: true, actual: '13:25 IST', required: '12:00–15:15 IST' },
+                { label: `Near ${s.lvl} (±15 pts)`, met: true, actual: `Spot ${s.spot.toFixed(2)} vs ${s.lvl} ${s.lvlPrice.toFixed(2)} (${(s.spot - s.lvlPrice).toFixed(2)} pts)`, required: '|Spot - Level| ≤ 15 pts' },
+                { label: 'Bearish OI Skew (oisq_diff_pct)', met: s.oi <= -15, actual: `${s.oi.toFixed(2)}%`, required: '≤ -15%' },
+                { label: 'Price Below Intraday VWAP', met: s.spot < s.vwap, actual: `${s.spot < s.vwap ? 'BELOW' : 'ABOVE'} (VWAP ${s.vwap.toFixed(2)})`, required: 'BELOW VWAP' },
+                { label: 'DOM / Absorption Context (Info)', met: true, actual: 'SAMPLE ONLY (NOT SAVED TO DB)', required: 'Informational bonus' },
+            ],
+        });
+    }
+
+    window.TrendEhTesting = {
+        closePopup() { document.getElementById('trend-eh-test-popup')?.classList.add('hidden'); },
+        openLogs() {
+            document.getElementById('trend-eh-logs-modal')?.classList.remove('hidden');
+            loadLogs('ALL');
+        },
+        closeLogs() { document.getElementById('trend-eh-logs-modal')?.classList.add('hidden'); },
+        loadLogs,
+        previewPopup,
+        pollNow: pollSignal,
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(pollSignal, 2500);
+        setInterval(pollSignal, 20000);
     });
 })();
 </script>
