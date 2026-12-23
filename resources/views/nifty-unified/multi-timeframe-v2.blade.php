@@ -26519,6 +26519,27 @@
         let runningCumVol = 0;
         let lastCalculatedVwap = 0;
 
+        // Build real volume-weighted Futures VWAP map from 5m Futures order flow buckets
+        // (prevents Spot TWAP vs real Futures VWAP mismatches like 2026-12-23 11:40!)
+        const futVwapMap = {};
+        if (orderFlow5mData && Array.isArray(orderFlow5mData.buckets)) {
+            let fCumPv = 0, fCumV = 0;
+            for (let k = 0; k < orderFlow5mData.buckets.length; k++) {
+                const bk = orderFlow5mData.buckets[k];
+                const bt = bk?.time_bucket || bk?.time || '';
+                if (!bt) continue;
+                const fh = Number(bk.high_price ?? bk.high ?? bk.close_price ?? bk.close ?? 0);
+                const fl = Number(bk.low_price ?? bk.low ?? bk.close_price ?? bk.close ?? 0);
+                const fc = Number(bk.close_price ?? bk.close ?? 0);
+                const fv = Math.max(1, Number(bk.total_qty ?? bk.volume ?? 0));
+                if (fc > 0) {
+                    fCumPv += ((fh + fl + fc) / 3) * fv;
+                    fCumV += fv;
+                    futVwapMap[bt] = { close: fc, vwap: fCumV > 0 ? (fCumPv / fCumV) : fc };
+                }
+            }
+        }
+
         const isLiveModeToday = (typeof selectedDate === 'undefined' || selectedDate === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })) && !(typeof isBarReplayMode !== 'undefined' && isBarReplayMode);
         const lockedTradesMap = (isLiveModeToday && typeof getLockedLiveTradesMap === 'function')
             ? getLockedLiveTradesMap(engineMode)
@@ -27431,6 +27452,21 @@
                                     vetoReason = isOppBullAbs
                                         ? `Blocked by Opposing Bull Absorption (Buyers absorbing supply at ${cClose.toFixed(1)} • Δ ${Math.round(depthSnap.netDelta || 0)})`
                                         : `Blocked by Opposing Bear Absorption (Sellers absorbing demand at ${cClose.toFixed(1)} • Δ ${Math.round(depthSnap.netDelta || 0)})`;
+                                }
+                            }
+
+                            // Factor 6b: Real Futures VWAP Alignment Gate (blocks Spot TWAP vs FUT VWAP mismatches)
+                            if (!isVetoed && tradeEngineConfig.entry_f9_vwap !== false && tradeEngineConfig.vwapMode !== 'off' && evalRes.vwapState !== 'MEAN_REV') {
+                                const futBar = futVwapMap[tStr] || null;
+                                if (futBar && futBar.close > 0 && futBar.vwap > 0) {
+                                    const futGap = futBar.close - futBar.vwap;
+                                    if (triggeredDirection === 'BULL' && futBar.close < futBar.vwap) {
+                                        isVetoed = true;
+                                        vetoReason = `Blocked by Real Futures VWAP: FUT Close (${futBar.close.toFixed(1)}) is ${Math.abs(futGap).toFixed(1)}p BELOW FUT VWAP (${futBar.vwap.toFixed(1)})`;
+                                    } else if (triggeredDirection === 'BEAR' && futBar.close > futBar.vwap) {
+                                        isVetoed = true;
+                                        vetoReason = `Blocked by Real Futures VWAP: FUT Close (${futBar.close.toFixed(1)}) is ${Math.abs(futGap).toFixed(1)}p ABOVE FUT VWAP (${futBar.vwap.toFixed(1)})`;
+                                    }
                                 }
                             }
 

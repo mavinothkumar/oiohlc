@@ -863,6 +863,280 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
     }
 
     /**
+     * Render the Day-by-Day Trades & Tier S/A/B/C Trust Dashboard.
+     */
+    public function tierDashboard(Request $request)
+    {
+        $engineFilter = strtoupper((string) $request->query('engine', 'ALL'));
+        $tierFilter = strtoupper((string) $request->query('tier', 'ALL'));
+        $outcomeFilter = strtoupper((string) $request->query('outcome', 'ALL'));
+        $fromDate = $request->query('from', '');
+        $toDate = $request->query('to', '');
+
+        $query = DB::table('v2_session_trades')
+            ->orderBy('trade_date', 'asc')
+            ->orderBy('entry_time', 'asc')
+            ->orderBy('id', 'asc');
+
+        if ($fromDate !== '') {
+            $query->where('trade_date', '>=', $fromDate);
+        }
+        if ($toDate !== '') {
+            $query->where('trade_date', '<=', $toDate);
+        }
+
+        $rawRows = Schema::hasTable('v2_session_trades') ? $query->get() : collect();
+        $engineVersions = ['ALL', 'V2-DUAL', 'V1', 'V2-SCALP'];
+
+        // Sequence trades per (trade_date, engine_version) so Tier S/A/B/C matches live classifySetupTier()
+        $seqMap = [];
+        $allTrades = [];
+        $allDates = [];
+
+        foreach ($rawRows as $r) {
+            $meta = is_string($r->meta_json) ? (json_decode($r->meta_json, true) ?: []) : [];
+            $engineVer = strtoupper((string) ($meta['engine_version'] ?? (str_contains($r->trade_uid, 'V2-SCALP') ? 'V2-SCALP' : (str_contains($r->trade_uid, 'V2-DUAL') ? 'V2-DUAL' : 'V1'))));
+
+            if (!in_array($engineVer, $engineVersions, true)) {
+                $engineVersions[] = $engineVer;
+            }
+            if ($engineFilter !== 'ALL' && $engineVer !== $engineFilter) {
+                continue;
+            }
+
+            $seqKey = $r->trade_date . '|' . $engineVer;
+            $seqMap[$seqKey] = ($seqMap[$seqKey] ?? 0) + 1;
+            $tradeSeq = $seqMap[$seqKey];
+
+            $hp = $meta['high_prob_meta'] ?? [];
+            $optVal = 0;
+            foreach (($hp['factors'] ?? []) as $fac) {
+                $lbl = (string) ($fac['label'] ?? '');
+                if (stripos($lbl, 'Options') === 0 && preg_match('/(\d+)/', $lbl, $m)) {
+                    $optVal = (float) $m[1];
+                    break;
+                }
+            }
+            $totalScore = (float) ($meta['struct_score'] ?? 0);
+            $isDiamondElite = (($hp['tier'] ?? '') === 'ELITE_81');
+            $setupReason = (string) ($meta['setup_reason'] ?? '');
+            $isOppUnwind = (stripos($setupReason, 'opposing') !== false && stripos($setupReason, 'unwind') !== false);
+
+            $tierInfo = $this->classifySetupTierForDashboard(
+                $tradeSeq,
+                substr((string) $r->entry_time, 0, 5),
+                $totalScore,
+                $optVal,
+                (string) $r->action,
+                $isDiamondElite,
+                $isOppUnwind
+            );
+
+            $pnlRs = (float) ($r->pnl_rupees ?? 0);
+            $pnlPts = (float) ($r->pnl_points ?? 0);
+            $isWin = $pnlRs > 0;
+            $isLoss = $pnlRs < 0;
+
+            if ($tierFilter !== 'ALL' && $tierInfo['tier'] !== $tierFilter) {
+                continue;
+            }
+            if ($outcomeFilter === 'WIN' && !$isWin) {
+                continue;
+            }
+            if ($outcomeFilter === 'LOSS' && !$isLoss) {
+                continue;
+            }
+
+            $allDates[$r->trade_date] = true;
+            $allTrades[] = [
+                'id'           => $r->id,
+                'trade_date'   => $r->trade_date,
+                'trade_uid'    => $r->trade_uid,
+                'engine'       => $engineVer,
+                'seq'          => $tradeSeq,
+                'direction'    => $r->direction,
+                'action'       => $r->action,
+                'instrument'   => $r->instrument,
+                'strike'       => $r->strike,
+                'opt_type'     => $r->opt_type,
+                'setup_type'   => $r->setup_type,
+                'setup_reason' => $setupReason,
+                'entry_time'   => substr((string) $r->entry_time, 0, 5),
+                'exit_time'    => substr((string) ($r->exit_time ?? ''), 0, 5),
+                'entry_spot'   => (float) ($r->entry_spot ?? 0),
+                'exit_spot'    => (float) ($r->exit_spot ?? 0),
+                'entry_lots'   => (int) ($r->entry_lots ?? 0),
+                'pnl_points'   => $pnlPts,
+                'pnl_rupees'   => $pnlRs,
+                'exit_reason'  => (string) ($r->exit_reason ?? ''),
+                'status'       => (string) ($r->status ?? ''),
+                'struct_score' => $totalScore,
+                'live30_score' => $meta['live30_score'] ?? null,
+                'opt_val'      => $optVal,
+                'tier'         => $tierInfo['tier'],
+                'tier_label'   => $tierInfo['label'],
+                'tier_icon'    => $tierInfo['icon'],
+                'tier_reason'  => $tierInfo['reason'],
+                'is_win'       => $isWin,
+                'is_loss'      => $isLoss,
+            ];
+        }
+
+        // Compute Tier S / A / B / C stats
+        $tierOrder = ['TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'];
+        $tierMeta = [
+            'TIER_S' => ['label' => 'TIER S', 'icon' => '🏆', 'desc' => '2nd trade (<90) or Morning <12:30 (Score 80–89)', 'playbook' => 'Scale up (4–5L) • Hold +30p T1'],
+            'TIER_A' => ['label' => 'TIER A', 'icon' => '💎', 'desc' => 'Diamond Elite, Opt ≥75% (<90), or Morning SELL (<90)', 'playbook' => 'Normal+ (3–4L) • +20p / +30p / +50p'],
+            'TIER_B' => ['label' => 'TIER B', 'icon' => '🎯', 'desc' => 'Standard setup (Score <90, Seq ≥2)', 'playbook' => 'Standard (2–3L) • Quick +15p–20p'],
+            'TIER_C' => ['label' => 'TIER C', 'icon' => '⚠️', 'desc' => 'Climax ≥90, 1st opening trade, or opposing OI unwind', 'playbook' => 'Small size (1L) / Skip'],
+        ];
+        $tierStats = [];
+        foreach ($tierOrder as $tk) {
+            $subset = array_filter($allTrades, fn ($t) => $t['tier'] === $tk);
+            $cnt = count($subset);
+            $wins = count(array_filter($subset, fn ($t) => $t['is_win']));
+            $losses = count(array_filter($subset, fn ($t) => $t['is_loss']));
+            $dec = $wins + $losses;
+            $wr = $dec > 0 ? round(($wins / $dec) * 100, 1) : 0.0;
+            $totRs = array_sum(array_column($subset, 'pnl_rupees'));
+            $totPts = round(array_sum(array_column($subset, 'pnl_points')), 1);
+            $avgRs = $cnt > 0 ? round($totRs / $cnt, 0) : 0;
+
+            if ($cnt < 5) {
+                $trustLabel = 'LOW DATA';
+                $trustColor = 'slate';
+            } elseif ($wr >= 75.0 && $totRs > 0) {
+                $trustLabel = 'HIGH TRUST';
+                $trustColor = 'emerald';
+            } elseif ($wr >= 60.0 && $totRs >= 0) {
+                $trustLabel = 'BUILDING';
+                $trustColor = 'amber';
+            } else {
+                $trustLabel = 'CAUTION';
+                $trustColor = 'rose';
+            }
+
+            $tierStats[$tk] = [
+                'key'         => $tk,
+                'label'       => $tierMeta[$tk]['label'],
+                'icon'        => $tierMeta[$tk]['icon'],
+                'desc'        => $tierMeta[$tk]['desc'],
+                'playbook'    => $tierMeta[$tk]['playbook'],
+                'total'       => $cnt,
+                'wins'        => $wins,
+                'losses'      => $losses,
+                'breakeven'   => $cnt - $wins - $losses,
+                'win_rate'    => $wr,
+                'pnl_rupees'  => $totRs,
+                'pnl_points'  => $totPts,
+                'avg_rupees'  => $avgRs,
+                'trust_label' => $trustLabel,
+                'trust_color' => $trustColor,
+            ];
+        }
+
+        // Overall KPI
+        $totalTrades = count($allTrades);
+        $totalWins = count(array_filter($allTrades, fn ($t) => $t['is_win']));
+        $totalLosses = count(array_filter($allTrades, fn ($t) => $t['is_loss']));
+        $totalDec = $totalWins + $totalLosses;
+        $overallWr = $totalDec > 0 ? round(($totalWins / $totalDec) * 100, 1) : 0.0;
+        $totalRs = array_sum(array_column($allTrades, 'pnl_rupees'));
+        $totalPts = round(array_sum(array_column($allTrades, 'pnl_points')), 1);
+
+        // Group day-by-day (newest date first)
+        $grouped = [];
+        foreach ($allTrades as $t) {
+            $d = $t['trade_date'];
+            if (!isset($grouped[$d])) {
+                $grouped[$d] = [
+                    'date'       => $d,
+                    'trades'     => [],
+                    'wins'       => 0,
+                    'losses'     => 0,
+                    'pnl_rupees' => 0.0,
+                    'pnl_points' => 0.0,
+                    'tiers'      => ['TIER_S' => 0, 'TIER_A' => 0, 'TIER_B' => 0, 'TIER_C' => 0],
+                ];
+            }
+            $grouped[$d]['trades'][] = $t;
+            if ($t['is_win']) $grouped[$d]['wins']++;
+            if ($t['is_loss']) $grouped[$d]['losses']++;
+            $grouped[$d]['pnl_rupees'] += $t['pnl_rupees'];
+            $grouped[$d]['pnl_points'] += $t['pnl_points'];
+            $grouped[$d]['tiers'][$t['tier']]++;
+        }
+        krsort($grouped);
+
+        $bestTier = collect($tierStats)->filter(fn ($s) => $s['total'] > 0)->sortByDesc('pnl_rupees')->first();
+        $worstTier = collect($tierStats)->filter(fn ($s) => $s['total'] > 0)->sortBy('pnl_rupees')->first();
+
+        return view('nifty-unified.v2-tier-dashboard', [
+            'engineFilter'   => $engineFilter,
+            'tierFilter'     => $tierFilter,
+            'outcomeFilter'  => $outcomeFilter,
+            'fromDate'       => $fromDate,
+            'toDate'         => $toDate,
+            'engineVersions' => $engineVersions,
+            'tierStats'      => $tierStats,
+            'groupedDays'    => $grouped,
+            'summary'        => [
+                'days'        => count($allDates),
+                'total'       => $totalTrades,
+                'wins'        => $totalWins,
+                'losses'      => $totalLosses,
+                'win_rate'    => $overallWr,
+                'pnl_rupees'  => $totalRs,
+                'pnl_points'  => $totalPts,
+                'best_tier'   => $bestTier,
+                'worst_tier'  => $worstTier,
+            ],
+        ]);
+    }
+
+    /**
+     * Exact PHP mirror of frontend classifySetupTier() in multi-timeframe-v2.blade.php.
+     */
+    private function classifySetupTierForDashboard(
+        int $tradeSeq,
+        string $tStr,
+        float $totalScore,
+        float $optVal,
+        string $action,
+        bool $isDiamondElite,
+        bool $isOpposingOiUnwind
+    ): array {
+        $isMorning1230 = ($tStr !== '' && $tStr < '12:30');
+        $isSell = strtoupper($action) === 'SELL';
+
+        if ($isOpposingOiUnwind) {
+            return ['tier' => 'TIER_C', 'icon' => '⚠️', 'label' => 'TIER C', 'reason' => 'Opposing OI unwinding'];
+        }
+        if (($tradeSeq === 2 && $totalScore < 90) || ($isMorning1230 && $totalScore >= 80 && $totalScore < 90)) {
+            return [
+                'tier' => 'TIER_S', 'icon' => '🏆', 'label' => 'TIER S',
+                'reason' => $tradeSeq === 2 ? '2nd trade (<90)' : 'Morning <12:30 & Score 80–89',
+            ];
+        }
+        if ($isDiamondElite || ($optVal >= 75 && $totalScore < 90) || ($isMorning1230 && $isSell && $totalScore < 90)) {
+            return [
+                'tier' => 'TIER_A', 'icon' => '💎', 'label' => 'TIER A',
+                'reason' => $isDiamondElite ? 'Diamond ELITE_81' : ($optVal >= 75 ? "Strong Opt {$optVal}%" : 'Morning SELL (<90)'),
+            ];
+        }
+        if ($totalScore >= 90 || $tradeSeq === 1) {
+            return [
+                'tier' => 'TIER_C', 'icon' => '⚠️', 'label' => 'TIER C',
+                'reason' => $totalScore >= 90 ? "Climax score {$totalScore}" : '1st opening trade',
+            ];
+        }
+        return [
+            'tier' => 'TIER_B', 'icon' => '🎯', 'label' => 'TIER B',
+            'reason' => $isMorning1230 ? 'Standard morning' : 'Afternoon setup',
+        ];
+    }
+
+    /**
      * Persist pre-computed 5m Future Flow Candle metadata for instant zero-compute backtesting.
      */
     public function persistFutureFlowCandles(Request $request): JsonResponse
