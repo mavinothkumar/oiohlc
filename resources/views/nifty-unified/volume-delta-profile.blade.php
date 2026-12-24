@@ -54,9 +54,9 @@
             </select>
 
             <div class="flex items-center bg-[#060d09] border border-emerald-900/70 rounded p-0.5 text-[11px] font-mono">
-                <button type="button" data-tf="1m" class="vdp-tf-btn vdp-pill-active px-2 py-0.5 rounded border border-transparent font-bold cursor-pointer">1m</button>
+                <button type="button" data-tf="1m" class="vdp-tf-btn px-2 py-0.5 rounded border border-transparent text-slate-400 hover:text-white font-bold cursor-pointer">1m</button>
                 <button type="button" data-tf="3m" class="vdp-tf-btn px-2 py-0.5 rounded border border-transparent text-slate-400 hover:text-white font-bold cursor-pointer">3m</button>
-                <button type="button" data-tf="5m" class="vdp-tf-btn px-2 py-0.5 rounded border border-transparent text-slate-400 hover:text-white font-bold cursor-pointer">5m</button>
+                <button type="button" data-tf="5m" class="vdp-tf-btn vdp-pill-active px-2 py-0.5 rounded border border-transparent font-bold cursor-pointer">5m</button>
                 <button type="button" data-tf="15m" class="vdp-tf-btn px-2 py-0.5 rounded border border-transparent text-slate-400 hover:text-white font-bold cursor-pointer">15m</button>
             </div>
 
@@ -85,9 +85,10 @@
             <label class="flex items-center gap-1 text-[11px] font-mono text-slate-400">
                 Auto
                 <select id="vdp-refresh-interval" class="bg-[#060d09] border border-emerald-900/70 rounded px-1.5 py-1 text-xs font-mono font-bold text-emerald-300 focus:outline-none">
-                    <option value="5000" selected>5s</option>
-                    <option value="15000">15s</option>
+                    <option value="5000">5s</option>
+                    <option value="15000" selected>15s</option>
                     <option value="30000">30s</option>
+                    <option value="60000">1m</option>
                     <option value="0">Off</option>
                 </select>
             </label>
@@ -144,6 +145,10 @@
                     <label class="flex items-center justify-between gap-2 cursor-pointer hover:bg-emerald-950/40 px-1.5 py-1 rounded">
                         <span class="text-slate-200">10. Big Trade Bubbles (○)</span>
                         <input type="checkbox" data-ov="bubbles" class="vdp-ov-chk accent-emerald-400 w-3.5 h-3.5" checked>
+                    </label>
+                    <label class="flex items-center justify-between gap-2 cursor-pointer hover:bg-emerald-950/40 px-1.5 py-1 rounded">
+                        <span class="text-cyan-200 font-bold">11. Limit Absorption (◎)</span>
+                        <input type="checkbox" data-ov="limitAbs" class="vdp-ov-chk accent-cyan-400 w-3.5 h-3.5" checked>
                     </label>
                 </div>
             </div>
@@ -247,6 +252,7 @@
                 <span class="inline-flex items-center gap-1 text-amber-300">◆ Abs</span>
                 <span class="inline-flex items-center gap-1 text-orange-300">E Exh</span>
                 <span class="inline-flex items-center gap-1 text-emerald-300">○ Bubble</span>
+                <span class="inline-flex items-center gap-1 text-cyan-200 font-bold">◎ LimAbs</span>
                 <span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> +Δ</span>
                 <span class="inline-flex items-center gap-1 text-rose-400"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> -Δ</span>
                 <button id="vdp-fullscreen-btn" type="button" class="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-white font-bold cursor-pointer transition" title="Toggle Fullscreen Chart (Esc to exit)">
@@ -393,13 +399,17 @@
     const state = {
         symbol: document.getElementById('vdp-symbol').value,
         date: document.getElementById('vdp-date').value,
-        tf: '1m',
+        tf: '5m',
         step: parseFloat(document.getElementById('vdp-step').value) || 5,
         window: document.getElementById('vdp-window').value || 'all',
-        refreshMs: parseInt(document.getElementById('vdp-refresh-interval').value, 10) || 5000,
+        refreshMs: (() => {
+            const v = parseInt(document.getElementById('vdp-refresh-interval').value, 10);
+            return Number.isFinite(v) ? v : 15000;
+        })(),
         filter: 'ALL',
         alertEnabled: true,
         lastAlertKey: null,
+        lastLimitAbsKey: null,
         replayMode: false,
         replaySlots: [],
         replayIndex: 0,
@@ -418,6 +428,7 @@
                 absorptions: true,
                 exhaustions: true,
                 bubbles: true,
+                limitAbs: true,
             };
             try {
                 const saved = JSON.parse(localStorage.getItem('vdp_overlays_v1') || 'null');
@@ -752,6 +763,31 @@
                 showPopupToast(la);
             }
             state.lastAlertKey = la.key;
+        }
+
+        // Strict LIMIT ABSORPTION pop-up toast (fires once per newly detected candle)
+        const lla = json.latest_limit_abs;
+        if (lla && state.alertEnabled && state.overlays.limitAbs) {
+            const lKey = `${json.date}|${json.symbol}|${json.tf}|${lla.time}|${lla.side}`;
+            if (state.lastLimitAbsKey !== null && state.lastLimitAbsKey !== lKey) {
+                playQualityChime();
+                showPopupToast({
+                    time: lla.time,
+                    end_time: 'DOM30',
+                    score: lla.max_ice_pct || 90,
+                    direction: lla.side === 'BULL' ? 'LONG' : 'SHORT',
+                    command: 'LIMIT ABSORPTION',
+                    close: lla.close,
+                    comment: lla.reason,
+                    reasons: [
+                        `Δ ${lla.delta_pct >= 0 ? '+' : ''}${lla.delta_pct}%`,
+                        `Vol ${lla.rel_vol}x`,
+                        `Ice ${lla.iceberg} / Rel ${lla.reload}`,
+                        lla.stalled_after ? 'Price Stalled 1-2 Bars' : 'Stalled In Bar',
+                    ],
+                });
+            }
+            state.lastLimitAbsKey = lKey;
         }
 
         renderOutcomeStats(json.outcome_stats || null);
@@ -1217,6 +1253,30 @@
             });
             ctx.restore();
         }
+        // Double-ring ◎ marker for strict LIMIT ABSORPTION (Market Δ + DOM30 Iceberg/Reload + Price Stall)
+        if (ov.limitAbs && Array.isArray(fm.limit_absorptions) && fm.limit_absorptions.length) {
+            fm.limit_absorptions.forEach((la) => {
+                const idx = candleIndexByTime[la.time];
+                if (idx === undefined) return;
+                const x = candleX0 + idx * barSpacing + barSpacing / 2;
+                const y = la.side === 'BULL'
+                    ? Math.min(priceBottomY - 10, yOf(la.price) + 14)
+                    : Math.max(padTop + 10, yOf(la.price) - 14);
+                const strokeCol = la.side === 'BULL' ? '#22d3ee' : '#fb923c';
+                ctx.save();
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, 8.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
 
         // 4c. Overlay #6: Per-Candle Delta Strip (synced directly under candles)
         if (ov.candleDelta && stripH > 0) {
@@ -1443,6 +1503,14 @@
 
                 const items = [];
                 const fm = json.flow_markers || {};
+
+                if (ov.limitAbs && Array.isArray(fm.limit_absorptions)) {
+                    const laHit = fm.limit_absorptions.find((x) => x.time === hc.time);
+                    if (laHit) {
+                        const isBull = laHit.side === 'BULL';
+                        items.push(`<div class="${isBull ? 'text-cyan-200' : 'text-orange-200'} leading-tight"><strong>◎ LIMIT ABSORPTION (${isBull ? 'Buy Wall' : 'Sell Wall'})</strong>${viewPill(isBull ? 'BULL' : 'BEAR')}<div class="text-[9.5px] text-slate-200">${escapeHtml(laHit.reason)}</div></div>`);
+                    }
+                }
 
                 if (ov.bubbles && Array.isArray(fm.bubbles)) {
                     const b = fm.bubbles.find((x) => x.time === hc.time);

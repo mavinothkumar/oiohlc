@@ -83,7 +83,7 @@
         @yield('content')
     </div>
 </main>
-@if(!Str::startsWith($routeName, ['test.', 'trading.', 'live.strike.chart', 'straddle.chart', 'delta.neutral', 'matching.', 'strike.', 'nifty.matrix', 'nifty.weightage', 'options.breadth', 'vega.analysis', 'nifty.unified', 'order-flow', 'order.flow', 'banknifty-order-flow-depth', 'banknifty.multi.timeframe', 'banknifty.alarm-settings', 'open-high-low', 'expiry.oi.volume.analysis', 'live.straddle.radar', 'gamma-blast', 'nifty.multi.timeframe.monitor', 'nifty.future.flow', 'nifty.option.trader', 'nifty.participation', 'automated.trading']))
+@if(!Str::startsWith($routeName, ['test.', 'trading.', 'live.strike.chart', 'straddle.chart', 'delta.neutral', 'matching.', 'strike.', 'nifty.matrix', 'nifty.weightage', 'options.breadth', 'vega.analysis', 'nifty.unified', 'order-flow', 'order.flow', 'banknifty-order-flow-depth', 'banknifty.multi.timeframe', 'banknifty.alarm-settings', 'open-high-low', 'expiry.oi.volume.analysis', 'live.straddle.radar', 'gamma-blast', 'nifty.multi.timeframe.monitor', 'nifty.future.flow', 'nifty.volume-delta-profile', 'nifty.option.trader', 'nifty.participation', 'automated.trading']))
 {{--    @if(!request()->has('nr'))--}}
 <script>
     ( function () {
@@ -193,5 +193,156 @@
     })();
 </script>
 @stack('scripts')
+
+{{-- GLOBAL DAEMON HEALTH MONITOR: Loud Emergency Siren + Auto-Failover to Browser Feed --}}
+<div id="daemon-emergency-banner" class="hidden fixed top-0 left-0 right-0 z-[99999] bg-rose-700 border-b-2 border-yellow-300 text-white px-4 py-2 shadow-2xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs animate-pulse">
+    <div class="flex items-center gap-2 min-w-0">
+        <span class="px-2 py-0.5 rounded bg-yellow-300 text-black font-black tracking-wider shrink-0">🚨 EMERGENCY</span>
+        <span id="daemon-emergency-text" class="font-bold truncate">Headless daemon feed stopped!</span>
+        <span id="daemon-failover-badge" class="hidden px-2 py-0.5 rounded bg-emerald-400 text-black text-[10px] font-black shrink-0">BROWSER FAILOVER ACTIVE</span>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+        <button id="daemon-siren-test" type="button" class="px-2 py-0.5 rounded bg-black/30 hover:bg-black/50 border border-white/40 text-white text-[10px] font-bold cursor-pointer">🔊 Test Siren</button>
+        <button id="daemon-siren-mute" type="button" class="px-2.5 py-0.5 rounded bg-yellow-300 hover:bg-yellow-200 text-black text-[10px] font-black cursor-pointer">🔇 Mute 5m</button>
+    </div>
+</div>
+
+<script>
+(() => {
+    let mutedUntil = 0;
+    let consecutiveErrors = 0;
+    let sirenTimer = null;
+    let isEmergencyActive = false;
+
+    function playEmergencySiren() {
+        if (Date.now() < mutedUntil) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            // Loud dual-tone emergency alarm (3 sweeps)
+            for (let i = 0; i < 3; i++) {
+                const t0 = now + i * 0.42;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 620, t0);
+                osc.frequency.linearRampToValueAtTime(i % 2 === 0 ? 1120 : 520, t0 + 0.34);
+                gain.gain.setValueAtTime(0.001, t0);
+                gain.gain.exponentialRampToValueAtTime(0.28, t0 + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.38);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t0);
+                osc.stop(t0 + 0.40);
+            }
+        } catch (_) {}
+    }
+
+    function startSirenLoop() {
+        if (sirenTimer) return;
+        playEmergencySiren();
+        sirenTimer = setInterval(() => {
+            if (!isEmergencyActive) {
+                clearInterval(sirenTimer);
+                sirenTimer = null;
+                return;
+            }
+            playEmergencySiren();
+        }, 4500);
+    }
+
+    function stopSirenLoop() {
+        isEmergencyActive = false;
+        if (sirenTimer) {
+            clearInterval(sirenTimer);
+            sirenTimer = null;
+        }
+    }
+
+    function setEmergencyState(active, message, failoverOn) {
+        const banner = document.getElementById('daemon-emergency-banner');
+        const txt = document.getElementById('daemon-emergency-text');
+        const fo = document.getElementById('daemon-failover-badge');
+
+        // Auto-toggle browser DB writer ONLY when daemon is actually unhealthy
+        window.ENABLE_BROWSER_ORDER_FLOW_DB_WRITES = !!failoverOn;
+
+        if (active) {
+            isEmergencyActive = true;
+            if (txt) txt.textContent = message;
+            if (banner) banner.classList.remove('hidden');
+            if (fo) {
+                if (failoverOn) fo.classList.remove('hidden');
+                else fo.classList.add('hidden');
+            }
+            startSirenLoop();
+        } else {
+            stopSirenLoop();
+            if (banner) banner.classList.add('hidden');
+        }
+    }
+
+    async function checkDaemonHealth() {
+        try {
+            const res = await fetch('/api/order-flow/daemon-health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const d = await res.json();
+            consecutiveErrors = 0;
+
+            if (!d.is_market_hours) {
+                setEmergencyState(false, '', false);
+                return;
+            }
+
+            if (d.any_stale) {
+                const parts = [];
+                Object.values(d.daemons || {}).forEach((dm) => {
+                    if (dm.is_stale) {
+                        const age = dm.tick_age_sec != null ? `${dm.tick_age_sec}s` : (dm.dom_age_sec != null ? `${dm.dom_age_sec}s` : 'NO DATA');
+                        parts.push(`${dm.symbol}: ${dm.status} (${age})`);
+                    }
+                });
+                setEmergencyState(
+                    true,
+                    `DAEMON FEED DOWN/FROZEN [${parts.join(' | ')}] — Restart start-all-dom-daemons.bat!`,
+                    true
+                );
+            } else {
+                setEmergencyState(false, '', false);
+            }
+        } catch (err) {
+            consecutiveErrors++;
+            if (consecutiveErrors >= 2) {
+                setEmergencyState(true, 'SERVER / INTERNET CONNECTION LOST — Unable to verify daemon health!', false);
+            }
+        }
+    }
+
+    document.getElementById('daemon-siren-mute')?.addEventListener('click', () => {
+        mutedUntil = Date.now() + (5 * 60 * 1000);
+        const btn = document.getElementById('daemon-siren-mute');
+        if (btn) {
+            btn.textContent = 'Muted (5m)';
+            setTimeout(() => { btn.textContent = '🔇 Mute 5m'; }, 5 * 60 * 1000);
+        }
+    });
+    document.getElementById('daemon-siren-test')?.addEventListener('click', () => {
+        mutedUntil = 0;
+        playEmergencySiren();
+    });
+
+    // Expose manual helpers
+    window.DaemonHealthGuard = {
+        checkNow: checkDaemonHealth,
+        testSiren: playEmergencySiren,
+    };
+
+    // Start monitoring after short initial delay
+    setTimeout(checkDaemonHealth, 4000);
+    setInterval(checkDaemonHealth, 15000);
+})();
+</script>
 </body>
 </html>

@@ -5104,8 +5104,8 @@
             const payload = {
                 trade_date: "{{ $workingDate }}",
                 symbol: state.symbol || 'NIFTY',
-                instrument: state.depthData?.symbol || null,
-                source: state.feedMode === 'sim' ? 'SIMULATOR' : 'LIVE_TICK',
+                instrument: state.depthData?.symbol || state.activeContract?.trading_symbol || (state.symbol ? `${state.symbol} FUT` : 'NIFTY FUT'),
+                source: state.feedMode === 'sim' ? 'SIMULATOR' : 'BROWSER_FAILOVER',
                 trades: trades.slice(0, 100)
             };
 
@@ -5139,8 +5139,8 @@
             const payload = JSON.stringify({
                 trade_date: "{{ $workingDate }}",
                 symbol: state.symbol || 'NIFTY',
-                instrument: state.depthData?.symbol || null,
-                source: state.feedMode === 'sim' ? 'SIMULATOR' : 'LIVE_TICK',
+                instrument: state.depthData?.symbol || state.activeContract?.trading_symbol || (state.symbol ? `${state.symbol} FUT` : 'NIFTY FUT'),
+                source: state.feedMode === 'sim' ? 'SIMULATOR' : 'BROWSER_FAILOVER',
                 trades: pendingTradedVolumeSync
             });
             try {

@@ -374,10 +374,18 @@ async function connectFeed() {
         state.ws.on('open', () => {
             console.log('🚀 WebSocket Connected to Upstox 30-depth feed!');
             state.isReconnecting = true;
+            state.lastMessageAt = Date.now();
+            state.lastVttChangeAt = Date.now();
+            state.lastPongAt = Date.now();
             subscribeStream();
         });
 
+        state.ws.on('pong', () => {
+            state.lastPongAt = Date.now();
+        });
+
         state.ws.on('message', (data) => {
+            state.lastMessageAt = Date.now();
             handleBinaryFeed(data);
         });
 
@@ -517,6 +525,9 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
 
     // Trade derivation from volume traded today (VTT)
     const deltaV = vtt - state.vtt;
+    if (deltaV !== 0 || (ltp && ltp !== state.prevLtp)) {
+        state.lastVttChangeAt = Date.now();
+    }
     state.prevVtt = state.vtt;
     state.vtt = vtt;
 
@@ -1290,12 +1301,45 @@ setInterval(async () => {
     }
 }, 180000);
 
-// Periodic keepalive / status ticker every 30s
+// Periodic keepalive / status ticker every 30s + Active Stale-Feed Watchdog (prevents silent half-open freezes)
+function isLiquidMarketHoursIST() {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const day = now.getDay();
+    if (day === 0 || day === 6) return false;
+    const mins = now.getHours() * 60 + now.getMinutes();
+    return mins >= (9 * 60 + 16) && mins <= (15 * 60 + 25);
+}
+
 setInterval(() => {
+    const nowMs = Date.now();
+    const isOpen = state.ws && state.ws.readyState === WebSocket.OPEN;
+    if (isOpen) {
+        try { state.ws.ping(); } catch (_) {}
+    }
+
+    const msgAgeSec = state.lastMessageAt ? Math.round((nowMs - state.lastMessageAt) / 1000) : null;
+    const dataAgeSec = state.lastVttChangeAt ? Math.round((nowMs - state.lastVttChangeAt) / 1000) : null;
+
+    if (isOpen && isLiquidMarketHoursIST()) {
+        if (msgAgeSec !== null && msgAgeSec >= 45) {
+            console.error(`🚨 WATCHDOG: No WebSocket message for ${msgAgeSec}s! Terminating stale socket and forcing reconnect...`);
+            try { state.ws.terminate(); } catch (_) {}
+            scheduleReconnect();
+            return;
+        }
+        if (dataAgeSec !== null && dataAgeSec >= 90) {
+            console.error(`🚨 WATCHDOG: No LTP/VTT change for ${dataAgeSec}s during market hours! Terminating frozen feed and forcing reconnect...`);
+            try { state.ws.terminate(); } catch (_) {}
+            scheduleReconnect();
+            return;
+        }
+    }
+
     const timeStr = getTimeStr();
     const ltpStr = state.ltp ? `₹${state.ltp.toFixed(1)}` : 'Waiting for ticks';
-    console.log(`⏱️ [${timeStr}] Status: ${state.ws && state.ws.readyState === WebSocket.OPEN ? 'FEED ONLINE' : 'CONNECTING'} | LTP: ${ltpStr} | Bias: ${state.bias} (${state.dominanceRatio}x) | Conviction: ${state.convictionScore}% | Pending Trades: ${state.pendingTrades.length}`);
-}, 30000);
+    const statusLbl = !isOpen ? 'CONNECTING' : ((msgAgeSec !== null && msgAgeSec > 20) ? `STALE (${msgAgeSec}s)` : 'FEED ONLINE');
+    console.log(`⏱️ [${timeStr}] Status: ${statusLbl} | LTP: ${ltpStr} | OI: ${state.oi || 0} | msgAge=${msgAgeSec ?? '-'}s dataAge=${dataAgeSec ?? '-'}s | Bias: ${state.bias} (${state.dominanceRatio}x) | Pending Trades: ${state.pendingTrades.length}`);
+}, 15000);
 
 // Global Error Boundaries to ensure 100% daemon uptime
 process.on('uncaughtException', (err) => {

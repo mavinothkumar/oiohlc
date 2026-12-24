@@ -92,10 +92,10 @@ class NiftyVolumeDeltaProfileController extends Controller
             $symbol = 'NIFTY';
         }
 
-        $tfRaw = strtolower((string) $request->input('tf', '1m'));
+        $tfRaw = strtolower((string) $request->input('tf', '5m'));
         $tfMin = (int) preg_replace('/[^0-9]/', '', $tfRaw);
         if (!in_array($tfMin, [1, 3, 5, 15], true)) {
-            $tfMin = 1;
+            $tfMin = 5;
         }
 
         $defaultStep = $symbol === 'BANKNIFTY' ? 10.0 : 5.0;
@@ -423,6 +423,10 @@ class NiftyVolumeDeltaProfileController extends Controller
         // 5c. Per-candle Absorptions, Exhaustions & Big Trade Bubbles
         $flowMarkers = $this->detectCandleFlowMarkers($candles, $zones, $step);
 
+        // 5d. Strict LIMIT ABSORPTION (Heavy Market Δ + DOM 30 Iceberg/Reload + Price Stall)
+        $limitAbsorptions = $this->detectLimitAbsorptions($candles, $domEvents, $tfMin, $step);
+        $flowMarkers['limit_absorptions'] = $limitAbsorptions;
+
         // Detect latest / strongest Absorption & Control signal
         $absorption = $this->detectAbsorption($candles, $zones, $profileRows, $step);
 
@@ -485,6 +489,8 @@ class NiftyVolumeDeltaProfileController extends Controller
             'dom_events'         => $domEvents,
             'futures_oi'         => $futuresOi,
             'flow_markers'       => $flowMarkers,
+            'limit_absorptions'  => $limitAbsorptions,
+            'latest_limit_abs'   => !empty($limitAbsorptions) ? end($limitAbsorptions) : null,
             'absorption'         => $absorption,
             'commentary'         => $commentary,
             'outcome_stats'      => $outcomeStats,
@@ -1117,6 +1123,248 @@ class NiftyVolumeDeltaProfileController extends Controller
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Strict LIMIT ABSORPTION detector shared by Volume Delta Profile and MTF v2:
+     * Requires ALL 3:
+     *   1. Aggressive market orders (|delta| >= 30% of bar volume on >= 1.2x avg vol)
+     *   2. Resting limit-order defense from DOM 30 (iceberg_count > 0 or reload_events_count > 0)
+     *   3. Price stall during the candle OR next 1-2 candles failing to break past the absorbed level
+     */
+    private function detectLimitAbsorptions(array $candles, array $domEvents, int $tfMin, float $step): array
+    {
+        $n = count($candles);
+        if ($n < 2 || empty($domEvents)) {
+            return [];
+        }
+
+        $openMins = 9 * 60 + 15;
+        $domByBar = [];
+        foreach ($domEvents as $ev) {
+            $p = explode(':', (string) ($ev['time'] ?? ''));
+            if (count($p) < 2) {
+                continue;
+            }
+            $mm = ((int) $p[0] * 60) + (int) $p[1];
+            $bMins = ($mm >= $openMins && $tfMin > 1)
+                ? $openMins + (int) (floor(($mm - $openMins) / $tfMin) * $tfMin)
+                : (int) (floor($mm / $tfMin) * $tfMin);
+            $bKey = sprintf('%02d:%02d', intdiv($bMins, 60), $bMins % 60);
+
+            if (!isset($domByBar[$bKey])) {
+                $domByBar[$bKey] = ['iceberg' => 0, 'reload' => 0, 'spoof' => 0, 'max_ice_pct' => 0, 'obi' => null];
+            }
+            $domByBar[$bKey]['iceberg'] += (int) ($ev['iceberg'] ?? 0);
+            $domByBar[$bKey]['reload'] += (int) ($ev['reload'] ?? 0);
+            $domByBar[$bKey]['spoof'] += (int) ($ev['spoof'] ?? 0);
+            $domByBar[$bKey]['max_ice_pct'] = max($domByBar[$bKey]['max_ice_pct'], (int) ($ev['ice_pct'] ?? 0));
+            if (isset($ev['obi']) && $ev['obi'] !== null) {
+                $domByBar[$bKey]['obi'] = (float) $ev['obi'];
+            }
+        }
+
+        $totalVol = array_sum(array_column($candles, 'volume'));
+        $avgVol = max(1, $totalVol / $n);
+        $hits = [];
+
+        foreach ($candles as $i => $c) {
+            $dom = $domByBar[$c['time']] ?? null;
+            if (!$dom || ($dom['iceberg'] <= 0 && $dom['reload'] <= 0)) {
+                continue;
+            }
+
+            $vol = (int) ($c['volume'] ?? 0);
+            $delta = (int) ($c['delta'] ?? 0);
+            $relVol = $vol / $avgVol;
+            $deltaPct = $vol > 0 ? ($delta / $vol) * 100 : 0.0;
+            $priceChg = (float) $c['close'] - (float) $c['open'];
+
+            if ($relVol < 1.2 || abs($deltaPct) < 30) {
+                continue;
+            }
+
+            $side = null;
+            $stalledInBar = false;
+            $stalledAfter = false;
+
+            if ($delta < 0) {
+                $stalledInBar = $priceChg >= -($step * 0.5);
+                $nextBars = array_slice($candles, $i + 1, 2);
+                if (!empty($nextBars)) {
+                    $minNextLow = min(array_column($nextBars, 'low'));
+                    $stalledAfter = $minNextLow >= ((float) $c['low'] - ($step * 0.25));
+                }
+                if ($stalledInBar || $stalledAfter) {
+                    $side = 'BULL'; // Aggressive sellers absorbed by resting buy limits
+                }
+            } elseif ($delta > 0) {
+                $stalledInBar = $priceChg <= ($step * 0.5);
+                $nextBars = array_slice($candles, $i + 1, 2);
+                if (!empty($nextBars)) {
+                    $maxNextHigh = max(array_column($nextBars, 'high'));
+                    $stalledAfter = $maxNextHigh <= ((float) $c['high'] + ($step * 0.25));
+                }
+                if ($stalledInBar || $stalledAfter) {
+                    $side = 'BEAR'; // Aggressive buyers absorbed by resting sell limits
+                }
+            }
+
+            if (!$side) {
+                continue;
+            }
+
+            $defenseCnt = $dom['iceberg'] + $dom['reload'];
+            $hits[] = [
+                'time'          => $c['time'],
+                'price'         => $side === 'BULL' ? (float) $c['low'] : (float) $c['high'],
+                'close'         => (float) $c['close'],
+                'side'          => $side,
+                'delta'         => $delta,
+                'delta_pct'     => round($deltaPct, 1),
+                'volume'        => $vol,
+                'rel_vol'       => round($relVol, 1),
+                'iceberg'       => $dom['iceberg'],
+                'reload'        => $dom['reload'],
+                'max_ice_pct'   => $dom['max_ice_pct'],
+                'obi'           => $dom['obi'],
+                'stalled_after' => $stalledAfter,
+                'reason'        => $side === 'BULL'
+                    ? sprintf('Market selling (Δ %s, %.0f%%) absorbed by %dx DOM30 iceberg/reload; price stalled%s.', number_format($delta), $deltaPct, $defenseCnt, $stalledAfter ? ' (held next 1-2 bars)' : '')
+                    : sprintf('Market buying (Δ +%s, +%.0f%%) absorbed by %dx DOM30 iceberg/reload; price stalled%s.', number_format($delta), $deltaPct, $defenseCnt, $stalledAfter ? ' (held next 1-2 bars)' : ''),
+            ];
+        }
+
+        return $hits;
+    }
+
+    /**
+     * Lightweight endpoint for MTF v2 to check LIMIT ABSORPTION candles on any chart timeframe.
+     */
+    public function limitAbsorptionAlerts(Request $request): JsonResponse
+    {
+        $subReq = Request::create('/api/volume-delta-profile/data', 'GET', [
+            'date'   => $request->input('date', Carbon::now('Asia/Kolkata')->toDateString()),
+            'symbol' => $request->input('symbol', 'NIFTY'),
+            'tf'     => $request->input('tf', '5m'),
+            'step'   => $request->input('step', 5),
+        ]);
+        $data = $this->getData($subReq)->getData(true);
+        $hits = $data['limit_absorptions'] ?? [];
+
+        return response()->json([
+            'ok'         => true,
+            'date'       => $data['date'] ?? null,
+            'symbol'     => $data['symbol'] ?? 'NIFTY',
+            'tf'         => $data['tf'] ?? '5m',
+            'instrument' => $data['instrument'] ?? null,
+            'count'      => count($hits),
+            'latest'     => !empty($hits) ? end($hits) : null,
+            'alerts'     => array_reverse($hits),
+        ]);
+    }
+
+    /**
+     * Global Daemon Health Check API for Emergency Siren & Auto-Failover.
+     * Checks both NIFTY & BANKNIFTY headless daemon liveness AND whether data (LTP/VTT) is actually moving.
+     */
+    public function daemonHealth(): JsonResponse
+    {
+        $now = Carbon::now('Asia/Kolkata');
+        $today = $now->toDateString();
+        $dow = (int) $now->dayOfWeek; // 0=Sun, 6=Sat
+        $mins = ($now->hour * 60) + $now->minute;
+        $isMarketHours = ($dow >= 1 && $dow <= 5) && ($mins >= (9 * 60 + 16) && $mins <= (15 * 60 + 26));
+
+        $result = [];
+        $anyStale = false;
+
+        foreach (['NIFTY', 'BANKNIFTY'] as $sym) {
+            $lastTickAt = null;
+            $lastTickTime = null;
+            $tickAgeSec = null;
+            $domAgeSec = null;
+            $isFrozen = false;
+            $instrument = null;
+            $lastLtp = null;
+
+            if (Schema::hasTable('order_flow_traded_volumes')) {
+                $tRow = DB::table('order_flow_traded_volumes')
+                    ->where('trade_date', $today)
+                    ->where('symbol', $sym)
+                    ->where('source', 'HEADLESS_DAEMON')
+                    ->orderByDesc('id')
+                    ->first(['trade_time', 'instrument', 'price', 'created_at']);
+
+                if ($tRow) {
+                    $lastTickTime = substr((string) $tRow->trade_time, 0, 8);
+                    $instrument = $tRow->instrument ?: null;
+                    $lastLtp = (float) $tRow->price;
+                    $tickCarbon = Carbon::createFromFormat('Y-m-d H:i:s', "{$today} {$lastTickTime}", 'Asia/Kolkata');
+                    $tickAgeSec = max(0, (int) $tickCarbon->diffInSeconds($now, false));
+                }
+            }
+
+            if (Schema::hasTable('order_flow_dom_snapshots_1m')) {
+                $recentDom = DB::table('order_flow_dom_snapshots_1m')
+                    ->where('trade_date', $today)
+                    ->where('symbol', $sym)
+                    ->where('source', 'HEADLESS_DAEMON')
+                    ->orderByDesc('minute_time')
+                    ->limit(3)
+                    ->get(['minute_time', 'ltp', 'vtt', 'oi', 'instrument', 'updated_at']);
+
+                if ($recentDom->isNotEmpty()) {
+                    $latest = $recentDom->first();
+                    $instrument = $instrument ?: ($latest->instrument ?: null);
+                    $lastLtp = $lastLtp ?? (float) $latest->ltp;
+                    if (!empty($latest->updated_at)) {
+                        $uCarbon = Carbon::parse((string) $latest->updated_at, 'Asia/Kolkata');
+                        $domAgeSec = max(0, (int) $uCarbon->diffInSeconds($now, false));
+                    }
+
+                    // Detect frozen data: 3 consecutive 1m snapshots with identical VTT and identical LTP
+                    if ($recentDom->count() >= 3) {
+                        $vtts = $recentDom->pluck('vtt')->unique()->count();
+                        $ltps = $recentDom->pluck('ltp')->unique()->count();
+                        if ($vtts === 1 && $ltps === 1) {
+                            $isFrozen = true;
+                        }
+                    }
+                }
+            }
+
+            $effectiveAge = $tickAgeSec !== null ? $tickAgeSec : $domAgeSec;
+            $stale = $isMarketHours && (
+                $effectiveAge === null
+                || $effectiveAge >= 90
+                || $isFrozen
+            );
+
+            if ($stale) {
+                $anyStale = true;
+            }
+
+            $result[$sym] = [
+                'symbol'         => $sym,
+                'instrument'     => $instrument,
+                'last_tick_time' => $lastTickTime,
+                'tick_age_sec'   => $tickAgeSec,
+                'dom_age_sec'    => $domAgeSec,
+                'last_ltp'       => $lastLtp,
+                'is_frozen'      => $isFrozen,
+                'is_stale'       => $stale,
+                'status'         => !$isMarketHours ? 'MARKET_CLOSED' : ($stale ? ($isFrozen ? 'FROZEN' : 'STALE') : 'HEALTHY'),
+            ];
+        }
+
+        return response()->json([
+            'ok'              => true,
+            'checked_at'      => $now->format('H:i:s'),
+            'is_market_hours' => $isMarketHours,
+            'any_stale'       => $anyStale,
+            'daemons'         => $result,
+        ]);
     }
 
     /**

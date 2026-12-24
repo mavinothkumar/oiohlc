@@ -406,6 +406,8 @@ Route::get('/nifty-future-flow-chart', [\App\Http\Controllers\NiftyMultiTimefram
 Route::get('/nifty-volume-delta-profile', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'index'])->name('nifty.volume-delta-profile');
 Route::get('/api/volume-delta-profile/data', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'getData'])->name('api.volume-delta-profile.data');
 Route::get('/api/multi-timeframe-v2/futures-flow', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'futuresFlow'])->name('api.multi-timeframe-v2.futures-flow');
+Route::get('/api/multi-timeframe-v2/limit-absorption', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'limitAbsorptionAlerts'])->name('api.multi-timeframe-v2.limit-absorption');
+Route::get('/api/order-flow/daemon-health', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'daemonHealth'])->name('api.order-flow.daemon-health');
 Route::get('/api/multi-timeframe-v2/testing-alerts', [\App\Http\Controllers\OneDayCandleTestingController::class, 'getAlerts'])->name('api.multi-timeframe-v2.testing-alerts');
 Route::post('/api/future-flow-chart/persist', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'persistFutureFlowCandles'])->name('api.future-flow-chart.persist');
 Route::get('/api/future-flow-chart/stored', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getStoredFutureFlowCandles'])->name('api.future-flow-chart.stored');

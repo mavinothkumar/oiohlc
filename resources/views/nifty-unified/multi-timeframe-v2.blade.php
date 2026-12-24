@@ -776,6 +776,51 @@
                                     class="ml-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#151924] border border-cyan-500/50 text-cyan-300 hover:bg-cyan-950/60 text-[10px] font-mono font-bold transition cursor-pointer shrink-0">
                                     📌 1m Micro: ON
                                 </button>
+
+                                <!-- Unified Volume / Delta / POC / VAH / VAL / HVN Profile Menu (Chart 1) -->
+                                <div class="relative shrink-0 ml-1" id="v2-vd-menu-wrap">
+                                    <button type="button" id="btn-v2-vd-menu" onclick="window.V2RightVdProfile?.toggleMenu(event)"
+                                        title="Volume & Delta Profile Overlay Options (VOL, Δ, POC, VAH, VAL, High Volume Node)"
+                                        class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-950/40 border border-amber-500/60 text-amber-300 hover:bg-amber-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0">
+                                        <span>VOL/Δ</span>
+                                        <span id="v2-vd-menu-badge" class="px-1 rounded bg-amber-900/80 text-amber-100 text-[8.5px]">6</span>
+                                        <span class="text-[8px] text-amber-200/80">▾</span>
+                                    </button>
+                                    <div id="v2-vd-menu-popover" class="hidden fixed w-60 bg-[#0f172a] border border-amber-500/50 rounded-lg shadow-2xl p-2.5 z-[95] text-[10px] font-mono text-gray-200">
+                                        <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-700/80">
+                                            <span class="font-bold text-amber-300">📊 Volume / Delta Profile</span>
+                                            <button type="button" onclick="window.V2RightVdProfile?.refresh()" class="px-1.5 py-0.5 rounded bg-sky-900/70 border border-sky-500/40 text-sky-300 hover:text-white cursor-pointer text-[9px]">↻ Sync</button>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-slate-400"></span>Volume Profile (VOL)</span>
+                                                <input type="checkbox" id="v2-vd-chk-vol" onchange="window.V2RightVdProfile?.setOption('showVol', this.checked)" class="accent-amber-400 cursor-pointer">
+                                            </label>
+                                            <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-emerald-400"></span>Delta Profile (Δ)</span>
+                                                <input type="checkbox" id="v2-vd-chk-delta" onchange="window.V2RightVdProfile?.setOption('showDelta', this.checked)" class="accent-emerald-400 cursor-pointer">
+                                            </label>
+                                            <div class="pt-1.5 mt-1.5 border-t border-slate-800 space-y-1.5">
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>POC (Point of Control)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-poc" onchange="window.V2RightVdProfile?.setOption('showPoc', this.checked)" class="accent-amber-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2.5 border-t border-dashed border-sky-400 inline-block"></span>VAH (Value Area High)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-vah" onchange="window.V2RightVdProfile?.setOption('showVah', this.checked)" class="accent-sky-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2.5 border-t border-dashed border-sky-400 inline-block"></span>VAL (Value Area Low)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-val" onchange="window.V2RightVdProfile?.setOption('showVal', this.checked)" class="accent-sky-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-amber-500/80 border border-amber-400"></span>High Volume Node (HVN)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-hvn" onchange="window.V2RightVdProfile?.setOption('showHvn', this.checked)" class="accent-amber-500 cursor-pointer">
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                             <div class="flex items-center gap-1.5 text-[10px] shrink-0 whitespace-nowrap ml-2">
                                 <span class="text-gray-400">Selected: <strong id="w-chart-time" class="text-sky-400 font-mono">09:15</strong></span>
@@ -789,6 +834,10 @@
 
                         <!-- Candlestick Canvas -->
                         <div id="w-chart-container" class="w-full relative rounded overflow-hidden" style="height: 420px;">
+                            <!-- Transparent Right-Side Volume & Delta Profile Overlay (Chart 1 only, zero click/zoom interference) -->
+                            <canvas id="w-vd-profile-canvas" class="pointer-events-none absolute top-0 left-0 w-full h-full z-[6]"></canvas>
+                            <div id="w-vd-mismatch-pill" class="hidden pointer-events-none absolute top-2 right-[82px] z-[8] px-1.5 py-0.5 rounded bg-amber-950/85 border border-amber-500/60 text-amber-200 text-[9px] font-mono font-bold"></div>
+
                             <!-- Session Break Vertical Line -->
                             <div id="w-day-separator" class="day-separator pointer-events-none absolute top-0 bottom-[26px] z-10 hidden" style="width: 1px;">
                                 <div class="h-full border-l-2 border-dashed border-sky-400/80 shadow-[0_0_8px_rgba(56,189,248,0.5)]"></div>
@@ -1391,6 +1440,88 @@
 
                             setTimeout(refreshTestingAlerts, 1200);
                             setInterval(refreshTestingAlerts, 30000);
+                        })();
+                        </script>
+
+                        <!-- ══ DECK 5: ◎ LIMIT ABSORPTION (MARKET Δ + DOM30 ICEBERG + PRICE STALL) ══ -->
+                        <div id="w-limabs-card" class="bg-[#0e151a] p-2 rounded border border-cyan-500/45 space-y-1.5 shadow-inner mt-2">
+                            <div class="flex items-center justify-between gap-1 border-b border-gray-800 pb-1">
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <span class="text-[9.5px] font-black text-cyan-300 uppercase tracking-wider truncate">◎ LIMIT ABSORPTION</span>
+                                    <span id="w-limabs-badge" class="hidden text-[7px] font-mono font-black px-1 py-0.2 rounded bg-cyan-400 text-black shrink-0">0</span>
+                                </div>
+                                <button type="button" onclick="const b=document.getElementById('w-limabs-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer">▾</button>
+                            </div>
+                            <div id="w-limabs-body" class="space-y-1 text-[8.5px] font-mono max-h-[160px] overflow-y-auto">
+                                <div class="text-slate-400 text-center py-1">Checking DOM 30 limit absorption…</div>
+                            </div>
+                        </div>
+
+                        <script>
+                        (() => {
+                            let lastLimAbsKey = null;
+                            async function refreshLimitAbsorption() {
+                                try {
+                                    const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
+                                    const tfEl = document.getElementById('w-tf-select') || document.getElementById('o-tf-select');
+                                    const params = new URLSearchParams({ symbol: 'NIFTY', tf: tfEl?.value || '5m' });
+                                    if (dateEl && dateEl.value) params.set('date', dateEl.value);
+
+                                    const res = await fetch(`/api/multi-timeframe-v2/limit-absorption?${params.toString()}`, { headers: { Accept: 'application/json' } });
+                                    const d = await res.json();
+                                    const body = document.getElementById('w-limabs-body');
+                                    const badge = document.getElementById('w-limabs-badge');
+                                    if (!body || !d || !d.ok) return;
+
+                                    const alerts = Array.isArray(d.alerts) ? d.alerts : [];
+                                    if (badge) {
+                                        if (alerts.length > 0) {
+                                            badge.textContent = String(alerts.length);
+                                            badge.classList.remove('hidden');
+                                        } else {
+                                            badge.classList.add('hidden');
+                                        }
+                                    }
+
+                                    if (alerts.length > 0) {
+                                        const top = alerts[0];
+                                        const key = `${d.date}|${d.tf}|${top.time}|${top.side}`;
+                                        if (lastLimAbsKey !== null && lastLimAbsKey !== key) {
+                                            const card = document.getElementById('w-limabs-card');
+                                            if (card) {
+                                                card.classList.add('ring-2', 'ring-cyan-400');
+                                                setTimeout(() => card.classList.remove('ring-2', 'ring-cyan-400'), 6000);
+                                            }
+                                            body.classList.remove('hidden');
+                                        }
+                                        lastLimAbsKey = key;
+                                    }
+
+                                    if (!alerts.length) {
+                                        body.innerHTML = `<div class="text-slate-400 text-center py-1">No confirmed limit absorption (${d.tf})</div>`;
+                                        return;
+                                    }
+
+                                    body.innerHTML = alerts.slice(0, 8).map((a) => {
+                                        const isBull = a.side === 'BULL';
+                                        const pill = isBull
+                                            ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                                            : 'bg-rose-500/20 border-rose-400/60 text-rose-300';
+                                        return `
+                                            <div class="p-1.5 rounded bg-[#091115] border ${isBull ? 'border-cyan-500/40' : 'border-orange-500/40'} space-y-0.5">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <span class="font-bold text-sky-300">${a.time} (${d.tf})</span>
+                                                    <span class="px-1 py-0.2 rounded border text-[7.5px] font-black ${pill}">${isBull ? '▲ BULLISH VIEW' : '▼ BEARISH VIEW'}</span>
+                                                </div>
+                                                <div class="text-[8px] text-slate-200 leading-snug">${a.reason}</div>
+                                            </div>
+                                        `;
+                                    }).join('');
+                                } catch (_) {}
+                            }
+
+                            setTimeout(refreshLimitAbsorption, 1500);
+                            setInterval(refreshLimitAbsorption, 15000);
                         })();
                         </script>
                     </div>
@@ -35323,6 +35454,446 @@
     document.addEventListener('DOMContentLoaded', () => {
         setTimeout(pollSignal, 2500);
         setInterval(pollSignal, 20000);
+    });
+})();
+</script>
+
+<script>
+// Transparent Right-Side Volume & Delta Profile Overlay for Chart 1 (NIFTY 50 FUT)
+// Includes POC, VAH, VAL lines and Big Volume Node (HVN) zone highlight matching Nifty Volume Delta Profile.
+// Uses TradingView Lightweight Charts priceToCoordinate() for pixel-exact alignment with zero interaction blocking.
+(() => {
+    const STORAGE_KEY = 'v2_right_vd_profile_v1';
+    const OPTION_KEYS = ['showVol', 'showDelta', 'showPoc', 'showVah', 'showVal', 'showHvn'];
+    const state = {
+        showVol: true,
+        showDelta: true,
+        showPoc: true,
+        showVah: true,
+        showVal: true,
+        showHvn: true,
+        data: null,
+        subscribed: false,
+        lastKey: '',
+    };
+
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+            OPTION_KEYS.forEach((k) => {
+                if (typeof saved[k] === 'boolean') state[k] = saved[k];
+            });
+        }
+    } catch (_) {}
+
+    function fmtNum(v) {
+        if (v == null || isNaN(v)) return '--';
+        return Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function anyEnabled() {
+        return OPTION_KEYS.some((k) => Boolean(state[k]));
+    }
+
+    function save() {
+        try {
+            const payload = {};
+            OPTION_KEYS.forEach((k) => { payload[k] = state[k]; });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+    }
+
+    function syncButtons() {
+        const btn = document.getElementById('btn-v2-vd-menu');
+        const badge = document.getElementById('v2-vd-menu-badge');
+        const activeCount = OPTION_KEYS.filter((k) => state[k]).length;
+
+        if (badge) badge.textContent = String(activeCount);
+        if (btn) {
+            if (activeCount > 0) {
+                btn.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-950/40 border border-amber-500/60 text-amber-300 hover:bg-amber-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+                if (badge) badge.className = 'px-1 rounded bg-amber-900/80 text-amber-100 text-[8.5px]';
+            } else {
+                btn.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#151924] border border-gray-700 text-gray-400 hover:text-white text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+                if (badge) badge.className = 'px-1 rounded bg-gray-800 text-gray-400 text-[8.5px]';
+            }
+        }
+
+        const map = {
+            'v2-vd-chk-vol': 'showVol',
+            'v2-vd-chk-delta': 'showDelta',
+            'v2-vd-chk-poc': 'showPoc',
+            'v2-vd-chk-vah': 'showVah',
+            'v2-vd-chk-val': 'showVal',
+            'v2-vd-chk-hvn': 'showHvn',
+        };
+        Object.entries(map).forEach(([id, key]) => {
+            const el = document.getElementById(id);
+            if (el) el.checked = Boolean(state[key]);
+        });
+    }
+
+    function positionPopover() {
+        const btn = document.getElementById('btn-v2-vd-menu');
+        const pop = document.getElementById('v2-vd-menu-popover');
+        if (!btn || !pop) return;
+        const rect = btn.getBoundingClientRect();
+        const popW = pop.offsetWidth || 240;
+        const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+        const top = Math.min(window.innerHeight - 260, rect.bottom + 6);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(Math.max(8, top))}px`;
+    }
+
+    function closeMenu() {
+        document.getElementById('v2-vd-menu-popover')?.classList.add('hidden');
+    }
+
+    function toggleMenu(e) {
+        if (e) e.stopPropagation();
+        const pop = document.getElementById('v2-vd-menu-popover');
+        if (!pop) return;
+        const isHidden = pop.classList.contains('hidden');
+        if (isHidden) {
+            pop.classList.remove('hidden');
+            positionPopover();
+        } else {
+            pop.classList.add('hidden');
+        }
+    }
+
+    function draw() {
+        const canvas = document.getElementById('w-vd-profile-canvas');
+        const container = document.getElementById('w-chart-container');
+        const pill = document.getElementById('w-vd-mismatch-pill');
+        if (!canvas || !container) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = container.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        if (!anyEnabled() || !state.data || !state.data.has_data) {
+            if (pill) pill.classList.add('hidden');
+            return;
+        }
+
+        if (typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) {
+            return;
+        }
+
+        // Subscribe once to Lightweight Charts pan/zoom events for crisp live resync
+        if (!state.subscribed && wChart.timeScale) {
+            try {
+                wChart.timeScale().subscribeVisibleLogicalRangeChange(() => draw());
+                state.subscribed = true;
+            } catch (_) {}
+        }
+
+        const profile = state.data.profile || [];
+        const step = Number(state.data.step) || 5;
+        if (!profile.length) return;
+
+        // Safety guard: verify profile POC maps inside/near the visible vertical range
+        const plotTop = 8;
+        const plotBottom = Math.max(plotTop + 40, H - 28);
+        const poc = state.data.summary?.poc;
+        let visibleHits = 0;
+        profile.forEach((p) => {
+            const yy = wCandleSeries.priceToCoordinate(p.price);
+            if (yy !== null && yy >= plotTop - 10 && yy <= plotBottom + 10) {
+                visibleHits++;
+            }
+        });
+
+        if (visibleHits === 0) {
+            if (pill) {
+                pill.textContent = `VD: ${state.data.instrument || 'FUT'} out of range (${poc ? 'POC ' + poc : 'EXP mismatch'})`;
+                pill.classList.remove('hidden');
+            }
+            return;
+        }
+        if (pill) pill.classList.add('hidden');
+
+        // Position cleanly in the empty right margin just left of the TradingView price axis (~76px wide)
+        const rightAxisW = 76;
+        const rightEdge = W - rightAxisW - 6;
+        const bothOn = state.showVol && state.showDelta;
+        const stripW = Math.min(220, Math.max(110, Math.floor((W - rightAxisW) * 0.20)));
+        const gap = bothOn ? 10 : 0;
+        const volW = state.showVol ? (bothOn ? Math.floor((stripW - gap) * 0.50) : Math.floor(stripW * 0.65)) : 0;
+        const deltaW = state.showDelta ? (bothOn ? (stripW - gap - volW) : Math.floor(stripW * 0.70)) : 0;
+
+        const deltaX0 = state.showDelta ? (rightEdge - deltaW) : rightEdge;
+        const deltaZeroX = deltaX0 + deltaW / 2;
+        const volX0 = state.showVol ? (state.showDelta ? deltaX0 - gap - volW : rightEdge - volW) : rightEdge;
+        const lineEndX = state.showVol ? (volX0 + volW) : (state.showDelta ? deltaX0 : rightEdge);
+        const labelRightX = (state.showVol ? volX0 : (state.showDelta ? deltaX0 : rightEdge)) - 6;
+
+        // 1. High Volume Node ("BIG VOLUME NODE") translucent amber band across chart to Volume Profile
+        const zones = state.data.zones || [];
+        if (state.showHvn && zones.length > 0) {
+            const z0 = zones[0];
+            const yTopRaw = wCandleSeries.priceToCoordinate(z0.band_high);
+            const yBotRaw = wCandleSeries.priceToCoordinate(z0.band_low);
+            if (yTopRaw !== null && yBotRaw !== null) {
+                const zyTop = Math.min(yTopRaw, yBotRaw);
+                const zyBot = Math.max(yTopRaw, yBotRaw);
+                if (zyBot >= plotTop && zyTop <= plotBottom) {
+                    const drawTop = Math.max(plotTop, zyTop);
+                    const drawBot = Math.min(plotBottom, zyBot);
+                    const zh = Math.max(4, drawBot - drawTop);
+                    const bandEndX = state.showVol ? (volX0 + volW) : rightEdge;
+
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
+                    ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+                    ctx.lineWidth = 1;
+                    ctx.fillRect(0, drawTop, bandEndX, zh);
+                    ctx.strokeRect(0, drawTop, bandEndX, zh);
+
+                    // "BIG VOLUME NODE" amber pill label matching Nifty Volume Delta Profile
+                    const pillW = 108;
+                    const pillH = 15;
+                    const pillY = (drawBot + pillH + 5 <= plotBottom) ? (drawBot + 4) : (drawTop + 4);
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillRect(8, pillY, pillW, pillH);
+                    ctx.fillStyle = '#090d0a';
+                    ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('BIG VOLUME NODE', 14, pillY + pillH / 2 + 0.5);
+                    ctx.restore();
+                }
+            }
+        }
+
+        // 2. Value Area tint & horizontal lines (VAH / VAL / POC)
+        const va = state.data.value_area || {};
+        const vahPrice = va.vah;
+        const valPrice = va.val;
+        const pocPrice = va.poc != null ? va.poc : poc;
+
+        if (state.showVah && state.showVal && vahPrice != null && valPrice != null) {
+            const yVahRaw = wCandleSeries.priceToCoordinate(vahPrice);
+            const yValRaw = wCandleSeries.priceToCoordinate(valPrice);
+            if (yVahRaw !== null && yValRaw !== null) {
+                const topY = Math.max(plotTop, Math.min(yVahRaw, yValRaw));
+                const botY = Math.min(plotBottom, Math.max(yVahRaw, yValRaw));
+                if (botY > topY) {
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.045)';
+                    ctx.fillRect(0, topY, Math.max(0, labelRightX + 6), botY - topY);
+                }
+            }
+        }
+
+        ctx.save();
+        ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        if (state.showVah && vahPrice != null) {
+            const yVah = wCandleSeries.priceToCoordinate(vahPrice);
+            if (yVah !== null && yVah >= plotTop && yVah <= plotBottom) {
+                ctx.setLineDash([5, 4]);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, yVah);
+                ctx.lineTo(lineEndX, yVah);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillText(`VAH ${fmtNum(vahPrice)}`, labelRightX, Math.max(plotTop + 7, yVah - 7));
+            }
+        }
+
+        if (state.showVal && valPrice != null) {
+            const yVal = wCandleSeries.priceToCoordinate(valPrice);
+            if (yVal !== null && yVal >= plotTop && yVal <= plotBottom) {
+                ctx.setLineDash([5, 4]);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, yVal);
+                ctx.lineTo(lineEndX, yVal);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillText(`VAL ${fmtNum(valPrice)}`, labelRightX, Math.min(plotBottom - 7, yVal + 8));
+            }
+        }
+
+        if (state.showPoc && pocPrice != null) {
+            const yPoc = wCandleSeries.priceToCoordinate(pocPrice);
+            if (yPoc !== null && yPoc >= plotTop && yPoc <= plotBottom) {
+                ctx.setLineDash([]);
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.88)';
+                ctx.lineWidth = 1.25;
+                ctx.beginPath();
+                ctx.moveTo(0, yPoc);
+                ctx.lineTo(lineEndX, yPoc);
+                ctx.stroke();
+
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillText(`POC ${fmtNum(pocPrice)}`, labelRightX, Math.max(plotTop + 7, yPoc - 7));
+            }
+        }
+        ctx.restore();
+
+        // 3. Faint column headers for Volume / Delta strips
+        ctx.font = 'bold 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        if (state.showVol) {
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.55)';
+            ctx.fillText('VOL', volX0 + volW / 2, 13);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(volX0, plotTop + 10);
+            ctx.lineTo(volX0, plotBottom);
+            ctx.stroke();
+        }
+        if (state.showDelta) {
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.60)';
+            ctx.fillText('DELTA', deltaZeroX, 13);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(deltaZeroX, plotTop + 10);
+            ctx.lineTo(deltaZeroX, plotBottom);
+            ctx.stroke();
+        }
+
+        // 4. Compute pixel height per step directly from the chart's live Y-scale
+        if (!state.showVol && !state.showDelta) return;
+
+        const sampleP = pocPrice || profile[0].price;
+        const yA = wCandleSeries.priceToCoordinate(sampleP);
+        const yB = wCandleSeries.priceToCoordinate(sampleP + step);
+        const pxPerStep = (yA !== null && yB !== null) ? Math.max(2, Math.abs(yA - yB)) : 4;
+        const rowH = Math.max(1.5, Math.min(18, pxPerStep - 1));
+        const halfDeltaW = (deltaW / 2) - 2;
+
+        profile.forEach((p) => {
+            const y = wCandleSeries.priceToCoordinate(p.price);
+            if (y === null || y < plotTop + 8 || y > plotBottom - 2) return;
+            const yTop = y - rowH / 2;
+
+            if (state.showVol) {
+                const len = Math.max(1, (p.vol_pct / 100) * (volW - 2));
+                if (p.is_poc && state.showPoc) ctx.fillStyle = 'rgba(251, 191, 36, 0.80)';
+                else if (p.is_hvn && state.showHvn) ctx.fillStyle = 'rgba(217, 119, 6, 0.72)';
+                else if (p.is_poc) ctx.fillStyle = 'rgba(251, 191, 36, 0.55)';
+                else if (p.is_hvn) ctx.fillStyle = 'rgba(245, 158, 11, 0.42)';
+                else ctx.fillStyle = 'rgba(148, 163, 184, 0.34)';
+                ctx.fillRect(volX0 + 1, yTop, len, rowH);
+            }
+
+            if (state.showDelta) {
+                const len = Math.max(1, (p.delta_pct / 100) * halfDeltaW);
+                if (p.delta >= 0) {
+                    ctx.fillStyle = p.is_deep_delta ? 'rgba(16, 185, 129, 0.68)' : 'rgba(34, 197, 94, 0.52)';
+                    ctx.fillRect(deltaZeroX + 1, yTop, len, rowH);
+                } else {
+                    ctx.fillStyle = p.is_deep_delta ? 'rgba(239, 68, 68, 0.68)' : 'rgba(220, 38, 38, 0.52)';
+                    ctx.fillRect(deltaZeroX - len - 1, yTop, len, rowH);
+                }
+            }
+        });
+    }
+
+    async function fetchProfile() {
+        if (!anyEnabled()) return;
+        try {
+            const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
+            const tfEl = document.getElementById('w-tf-select');
+            const params = new URLSearchParams({ symbol: 'NIFTY', step: '5' });
+            if (dateEl && dateEl.value) params.set('date', dateEl.value);
+            if (tfEl && tfEl.value) params.set('tf', tfEl.value);
+
+            const res = await fetch(`/api/volume-delta-profile/data?${params.toString()}`, { headers: { Accept: 'application/json' } });
+            state.data = await res.json();
+            draw();
+        } catch (_) {}
+    }
+
+    window.V2RightVdProfile = {
+        toggleMenu,
+        closeMenu,
+        setOption(key, val) {
+            if (!OPTION_KEYS.includes(key)) return;
+            state[key] = Boolean(val);
+            save();
+            syncButtons();
+            if (state[key] && !state.data) fetchProfile();
+            draw();
+        },
+        toggleVol() {
+            state.showVol = !state.showVol;
+            save();
+            syncButtons();
+            if (state.showVol && !state.data) fetchProfile();
+            draw();
+        },
+        toggleDelta() {
+            state.showDelta = !state.showDelta;
+            save();
+            syncButtons();
+            if (state.showDelta && !state.data) fetchProfile();
+            draw();
+        },
+        redraw: draw,
+        refresh: fetchProfile,
+    };
+
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('v2-vd-menu-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+            closeMenu();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+    });
+    window.addEventListener('resize', () => {
+        const pop = document.getElementById('v2-vd-menu-popover');
+        if (pop && !pop.classList.contains('hidden')) positionPopover();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncButtons();
+        const container = document.getElementById('w-chart-container');
+        if (container && typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => draw()).observe(container);
+        }
+        // Gentle sync loop for vertical price-scale auto-fit changes
+        setInterval(() => {
+            if (state.data && anyEnabled() && typeof wCandleSeries !== 'undefined' && wCandleSeries) {
+                const poc = state.data.summary?.poc;
+                if (poc != null) {
+                    const y = wCandleSeries.priceToCoordinate(poc);
+                    const key = `${Math.round(y ?? -999)}`;
+                    if (key !== state.lastKey) {
+                        state.lastKey = key;
+                        draw();
+                    }
+                }
+            }
+        }, 400);
+
+        setTimeout(fetchProfile, 1200);
+        setInterval(fetchProfile, 15000);
     });
 })();
 </script>
