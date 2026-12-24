@@ -1794,10 +1794,30 @@ class NiftyVolumeDeltaProfileController extends Controller
 
         $recentSlice = array_slice($candles, max(0, $n - 6));
         $recentDelta = array_sum(array_column($recentSlice, 'delta'));
+        $recentVol = max(1, array_sum(array_column($recentSlice, 'volume')));
+        $recentDeltaPct = round((abs($recentDelta) / $recentVol) * 100, 1);
         $recentChg = round((float) end($recentSlice)['close'] - (float) $recentSlice[0]['open'], 1);
 
         $pocMoved = ($pastPoc !== null && abs($pocPrice - $pastPoc) >= $step);
         $pocShiftDir = $pocMoved ? ($pocPrice > $pastPoc ? 'UP' : 'DOWN') : 'HELD';
+
+        // Compute dynamic 0-100% strength meters for PAST / CURRENT / FUTURE
+        $avgLvlVol = max(1, array_sum(array_column($profileRows, 'volume')) / max(1, count($profileRows)));
+        $pocDominance = min(1.0, ($pocVol / $avgLvlVol) / 3.5);
+        $rotationCount = count($fadedToGray) + count($turnedOrange);
+        $pastPct = (int) round(min(98, max(25,
+            ($pocDominance * 45)
+            + ($pocMoved ? min(30, (abs($pocPrice - $pastPoc) / max(1, $step)) * 6) : 10)
+            + min(23, $rotationCount * 4)
+        )));
+
+        $curAligned = ($pocRole === 'SUPPORT' && $recentDelta > 0) || ($pocRole === 'RESISTANCE' && $recentDelta < 0);
+        $pocDeltaRatio = $pocVol > 0 ? min(1.0, abs($pocDelta) / $pocVol) : 0;
+        $curPct = (int) round(min(98, max(20,
+            min(55, $recentDeltaPct * 1.35)
+            + ($curAligned ? 25 : ($pocRole === 'BATTLE / COIL' ? 8 : 5))
+            + ($pocDeltaRatio * 18)
+        )));
         $pocShiftText = $pocMoved
             ? sprintf('POC migrated %s from %s → %s.', $pocShiftDir, number_format($pastPoc, 0), number_format($pocPrice, 0))
             : sprintf('POC held steady around %s.', number_format($pocPrice, 0));
@@ -1851,6 +1871,22 @@ class NiftyVolumeDeltaProfileController extends Controller
             $futBias = 'BEARISH LEAN';
         }
 
+        // Future conviction meter (0-100%): Price vs POC + 6-bar Delta + POC Shift + Room to VAH/VAL
+        $futScore = 0;
+        if (str_contains($futBias, 'BULL') || str_contains($futBias, 'BEAR')) {
+            $futScore += 30;
+        } else {
+            $futScore += 12;
+        }
+        $futScore += min(35, $recentDeltaPct * 0.9);
+        $shiftAgrees = ($futBias === 'BULLISH LEAN' && $pocShiftDir === 'UP') || ($futBias === 'BEARISH LEAN' && $pocShiftDir === 'DOWN');
+        $futScore += $shiftAgrees ? 20 : ($pocShiftDir === 'HELD' ? 10 : 5);
+        $hasRoom = ($futBias === 'BULLISH LEAN' && $ltp < $vah - $step) || ($futBias === 'BEARISH LEAN' && $ltp > $val + $step);
+        if ($hasRoom) {
+            $futScore += 13;
+        }
+        $futPct = (int) round(min(98, max(20, $futScore)));
+
         $bullPath = sprintf(
             'If close holds above %s with +Δ → targets %s (VAH).',
             number_format($bullTrig, 0),
@@ -1868,21 +1904,24 @@ class NiftyVolumeDeltaProfileController extends Controller
                 'past_poc'       => $pastPoc,
                 'faded_to_gray'  => array_values($fadedToGray),
                 'turned_orange'  => array_values($turnedOrange),
+                'strength_pct'   => $pastPct,
                 'summary'        => implode(' ', $pastLines),
             ],
             'current' => [
-                'title'     => 'CURRENT • What Is Happening',
-                'poc_role'  => $pocRole,
-                'poc_delta' => $pocDelta,
-                'rec_delta' => $recentDelta,
-                'summary'   => $curRoleText . ' ' . $curFlowText,
+                'title'        => 'CURRENT • What Is Happening',
+                'poc_role'     => $pocRole,
+                'poc_delta'    => $pocDelta,
+                'rec_delta'    => $recentDelta,
+                'strength_pct' => $curPct,
+                'summary'      => $curRoleText . ' ' . $curFlowText,
             ],
             'future' => [
-                'title'     => 'FUTURE • What May Happen',
-                'bias'      => $futBias,
-                'bull_path' => $bullPath,
-                'bear_path' => $bearPath,
-                'summary'   => $bullPath . ' | ' . $bearPath,
+                'title'        => 'FUTURE • What May Happen',
+                'bias'         => $futBias,
+                'bull_path'    => $bullPath,
+                'bear_path'    => $bearPath,
+                'strength_pct' => $futPct,
+                'summary'      => $bullPath . ' | ' . $bearPath,
             ],
             'shift_alert' => ($pocMoved || !empty($turnedOrange) || !empty($fadedToGray)) ? [
                 'key'     => sprintf('SHIFT|%s|%s|%d|%d', (string) $pocPrice, (string) $pastPoc, count($turnedOrange), count($fadedToGray)),

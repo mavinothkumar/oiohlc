@@ -922,8 +922,11 @@
                                     </div>
                                     <div id="v2-story-past-text" class="text-[9.5px] text-slate-300 leading-snug">--</div>
                                     <div id="v2-story-shift-chips" class="flex flex-wrap gap-1"></div>
-                                    <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
-                                        <div id="v2-story-past-meter" class="h-full bg-slate-500 transition-all duration-300" style="width: 50%;"></div>
+                                    <div class="flex items-center gap-2 pt-0.5">
+                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                                            <div id="v2-story-past-meter" class="h-full bg-slate-500 transition-all duration-300" style="width: 50%;"></div>
+                                        </div>
+                                        <span id="v2-story-past-pct" class="text-lg font-black font-mono tabular-nums leading-none text-slate-200 min-w-[3.2rem] text-right shrink-0">--%</span>
                                     </div>
                                 </div>
                                 <div id="v2-story-past-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-slate-700/60 bg-slate-900/70 text-slate-300 font-black text-base select-none">
@@ -940,8 +943,11 @@
                                         <span id="v2-story-cur-pill" class="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-black">--</span>
                                     </div>
                                     <div id="v2-story-cur-text" class="text-[9.5px] text-slate-200 leading-snug">--</div>
-                                    <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
-                                        <div id="v2-story-cur-meter" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%;"></div>
+                                    <div class="flex items-center gap-2 pt-0.5">
+                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                                            <div id="v2-story-cur-meter" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%;"></div>
+                                        </div>
+                                        <span id="v2-story-cur-pct" class="text-lg font-black font-mono tabular-nums leading-none text-amber-300 min-w-[3.2rem] text-right shrink-0">--%</span>
                                     </div>
                                 </div>
                                 <div id="v2-story-cur-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-950/35 text-amber-300 font-black text-base select-none">
@@ -959,8 +965,11 @@
                                     </div>
                                     <div id="v2-story-fut-bull" class="text-[9.5px] text-emerald-300 leading-snug">--</div>
                                     <div id="v2-story-fut-bear" class="text-[9.5px] text-rose-300 leading-snug">--</div>
-                                    <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
-                                        <div id="v2-story-fut-meter" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%;"></div>
+                                    <div class="flex items-center gap-2 pt-0.5">
+                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                                            <div id="v2-story-fut-meter" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%;"></div>
+                                        </div>
+                                        <span id="v2-story-fut-pct" class="text-lg font-black font-mono tabular-nums leading-none text-emerald-300 min-w-[3.2rem] text-right shrink-0">--%</span>
                                     </div>
                                 </div>
                                 <div id="v2-story-fut-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/35 bg-emerald-950/35 text-emerald-300 font-black text-base select-none">
@@ -36083,34 +36092,42 @@
         }
     }
 
-    function applyStoryRail(prefix, dir, label) {
+    function applyStoryRail(prefix, dir, label, pctVal = null) {
         const card = document.getElementById(`${prefix}-card`);
         const arrow = document.getElementById(`${prefix}-arrow`);
         const meter = document.getElementById(`${prefix}-meter`);
+        const pctEl = document.getElementById(`${prefix}-pct`);
         if (!arrow || !meter) return;
+
+        const pct = pctVal !== null && Number.isFinite(Number(pctVal))
+            ? Math.max(0, Math.min(100, Math.round(Number(pctVal))))
+            : (dir === 'FLAT' ? 50 : 80);
 
         const svgUp = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l8 10h-5v8H9v-8H4L12 3z"/></svg>`;
         const svgDn = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l-8-10h5V3h6v8h5l-8 10z"/></svg>`;
         const svgFlat = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 9h16M4 15h16"/></svg>`;
+
+        meter.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
 
         if (dir === 'UP') {
             if (card) card.className = 'flex items-stretch overflow-hidden bg-[#0a1511] border border-emerald-500/55 rounded-lg shadow-md';
             arrow.className = 'w-10 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/40 bg-emerald-500/18 text-emerald-300 font-black select-none';
             arrow.innerHTML = `${svgUp}<span class="text-[7px] tracking-wider mt-0.5">${label}</span>`;
             meter.className = 'h-full bg-emerald-400 transition-all duration-300';
-            meter.style.width = '82%';
+            if (pctEl) pctEl.className = 'text-lg font-black font-mono tabular-nums leading-none text-emerald-300 min-w-[3.2rem] text-right shrink-0';
         } else if (dir === 'DOWN') {
             if (card) card.className = 'flex items-stretch overflow-hidden bg-[#170b0f] border border-rose-500/55 rounded-lg shadow-md';
             arrow.className = 'w-10 shrink-0 flex flex-col items-center justify-center border-l border-rose-500/40 bg-rose-500/18 text-rose-300 font-black select-none';
             arrow.innerHTML = `${svgDn}<span class="text-[7px] tracking-wider mt-0.5">${label}</span>`;
             meter.className = 'h-full bg-rose-400 transition-all duration-300';
-            meter.style.width = '82%';
+            if (pctEl) pctEl.className = 'text-lg font-black font-mono tabular-nums leading-none text-rose-300 min-w-[3.2rem] text-right shrink-0';
         } else {
             if (card) card.className = 'flex items-stretch overflow-hidden bg-[#14120a] border border-amber-500/45 rounded-lg shadow-md';
             arrow.className = 'w-10 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-500/12 text-amber-300 font-black select-none';
             arrow.innerHTML = `${svgFlat}<span class="text-[7px] tracking-wider mt-0.5">${label}</span>`;
             meter.className = 'h-full bg-amber-400 transition-all duration-300';
-            meter.style.width = '50%';
+            if (pctEl) pctEl.className = 'text-lg font-black font-mono tabular-nums leading-none text-amber-300 min-w-[3.2rem] text-right shrink-0';
         }
     }
 
@@ -36127,7 +36144,7 @@
         const pocShift = story.past?.poc_shift || 'HELD';
         document.getElementById('v2-story-past-pill').textContent = `POC: ${pocShift}`;
         document.getElementById('v2-story-past-text').textContent = story.past?.summary || '--';
-        applyStoryRail('v2-story-past', pocShift === 'UP' ? 'UP' : (pocShift === 'DOWN' ? 'DOWN' : 'FLAT'), pocShift);
+        applyStoryRail('v2-story-past', pocShift === 'UP' ? 'UP' : (pocShift === 'DOWN' ? 'DOWN' : 'FLAT'), pocShift, story.past?.strength_pct ?? null);
 
         const chips = [];
         (story.past?.faded_to_gray || []).slice(0, 4).forEach((p) => {
@@ -36147,7 +36164,7 @@
                 ? 'px-1.5 py-0.2 rounded bg-rose-500/20 border border-rose-400/60 text-rose-300 text-[8px] font-black'
                 : 'px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-black');
         document.getElementById('v2-story-cur-text').textContent = story.current?.summary || '--';
-        applyStoryRail('v2-story-cur', role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'FLAT'), role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'COIL'));
+        applyStoryRail('v2-story-cur', role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'FLAT'), role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'COIL'), story.current?.strength_pct ?? null);
 
         const bias = story.future?.bias || 'COIL / WAIT';
         const futPill = document.getElementById('v2-story-fut-pill');
@@ -36159,7 +36176,7 @@
                 : 'px-1.5 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[8px] font-black');
         document.getElementById('v2-story-fut-bull').textContent = `▲ ${story.future?.bull_path || '--'}`;
         document.getElementById('v2-story-fut-bear').textContent = `▼ ${story.future?.bear_path || '--'}`;
-        applyStoryRail('v2-story-fut', bias.includes('BULL') ? 'UP' : (bias.includes('BEAR') ? 'DOWN' : 'FLAT'), bias.includes('BULL') ? 'BULL' : (bias.includes('BEAR') ? 'BEAR' : 'WAIT'));
+        applyStoryRail('v2-story-fut', bias.includes('BULL') ? 'UP' : (bias.includes('BEAR') ? 'DOWN' : 'FLAT'), bias.includes('BULL') ? 'BULL' : (bias.includes('BEAR') ? 'BEAR' : 'WAIT'), story.future?.strength_pct ?? null);
     }
 
     async function fetchProfile() {
