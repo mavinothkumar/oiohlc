@@ -319,6 +319,53 @@
         </div>
     </div>
 
+    {{-- 3-Box Enterprise Live Story: PAST | CURRENT | FUTURE (90% Detail | 10% Direction Meter Rail) --}}
+    <div id="vdp-story-grid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-2 font-mono text-xs">
+        <div id="story-past-card" class="flex items-stretch overflow-hidden bg-[#0b130f] border border-slate-700/70 rounded-xl shadow-lg">
+            <div class="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10.5px] font-black uppercase tracking-wider text-slate-300">⏪ PAST &bull; What Happened</span>
+                    <span id="story-past-pill" class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[9px] font-black">--</span>
+                </div>
+                <div id="story-past-text" class="text-[11px] text-slate-200 leading-relaxed">--</div>
+                <div id="story-shift-chips" class="flex flex-wrap gap-1 pt-0.5"></div>
+                <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                    <div id="story-past-meter" class="h-full bg-slate-500 transition-all duration-300" style="width: 50%;"></div>
+                </div>
+            </div>
+            <div id="story-past-arrow" class="w-12 shrink-0 flex flex-col items-center justify-center border-l border-slate-700/60 bg-slate-900/70 text-slate-300 font-black select-none"></div>
+        </div>
+
+        <div id="story-cur-card" class="flex items-stretch overflow-hidden bg-[#0b130f] border border-amber-500/50 rounded-xl shadow-lg">
+            <div class="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10.5px] font-black uppercase tracking-wider text-amber-300">● CURRENT &bull; What Is Happening</span>
+                    <span id="story-cur-pill" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[9px] font-black">--</span>
+                </div>
+                <div id="story-cur-text" class="text-[11px] text-slate-100 leading-relaxed">--</div>
+                <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                    <div id="story-cur-meter" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%;"></div>
+                </div>
+            </div>
+            <div id="story-cur-arrow" class="w-12 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-950/35 text-amber-300 font-black select-none"></div>
+        </div>
+
+        <div id="story-fut-card" class="flex items-stretch overflow-hidden bg-[#0b130f] border border-emerald-500/45 rounded-xl shadow-lg">
+            <div class="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10.5px] font-black uppercase tracking-wider text-emerald-300">⏩ FUTURE &bull; What May Happen</span>
+                    <span id="story-fut-pill" class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-[9px] font-black">--</span>
+                </div>
+                <div class="text-[11px] text-emerald-300 leading-snug" id="story-fut-bull">--</div>
+                <div class="text-[11px] text-rose-300 leading-snug" id="story-fut-bear">--</div>
+                <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                    <div id="story-fut-meter" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%;"></div>
+                </div>
+            </div>
+            <div id="story-fut-arrow" class="w-12 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/35 bg-emerald-950/35 text-emerald-300 font-black select-none"></div>
+        </div>
+    </div>
+
     {{-- A+ Backtest Outcome Tracker Strip (toggleable via Overlays -> #7) --}}
     <div id="vdp-outcome-strip" class="hidden grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-xs font-mono">
         <div class="bg-[#0b130f] border border-amber-500/40 rounded px-2.5 py-1.5">
@@ -410,6 +457,7 @@
         alertEnabled: true,
         lastAlertKey: null,
         lastLimitAbsKey: null,
+        lastShiftKey: null,
         replayMode: false,
         replaySlots: [],
         replayIndex: 0,
@@ -791,8 +839,109 @@
         }
 
         renderOutcomeStats(json.outcome_stats || null);
+        renderStoryBoxes(json.story || null);
         renderCommentary(json.commentary || []);
         drawChart();
+    }
+
+    function applyVdpStoryRail(prefix, dir, label) {
+        const card = document.getElementById(`${prefix}-card`);
+        const arrow = document.getElementById(`${prefix}-arrow`);
+        const meter = document.getElementById(`${prefix}-meter`);
+        if (!arrow || !meter) return;
+
+        const svgUp = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l8 10h-5v8H9v-8H4L12 3z"/></svg>`;
+        const svgDn = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l-8-10h5V3h6v8h5l-8 10z"/></svg>`;
+        const svgFlat = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 9h16M4 15h16"/></svg>`;
+
+        if (dir === 'UP') {
+            if (card) card.className = 'flex items-stretch overflow-hidden bg-[#0a1511] border border-emerald-500/55 rounded-xl shadow-lg';
+            arrow.className = 'w-12 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/40 bg-emerald-500/18 text-emerald-300 font-black select-none';
+            arrow.innerHTML = `${svgUp}<span class="text-[8px] tracking-wider mt-0.5">${label}</span>`;
+            meter.className = 'h-full bg-emerald-400 transition-all duration-300';
+            meter.style.width = '82%';
+        } else if (dir === 'DOWN') {
+            if (card) card.className = 'flex items-stretch overflow-hidden bg-[#170b0f] border border-rose-500/55 rounded-xl shadow-lg';
+            arrow.className = 'w-12 shrink-0 flex flex-col items-center justify-center border-l border-rose-500/40 bg-rose-500/18 text-rose-300 font-black select-none';
+            arrow.innerHTML = `${svgDn}<span class="text-[8px] tracking-wider mt-0.5">${label}</span>`;
+            meter.className = 'h-full bg-rose-400 transition-all duration-300';
+            meter.style.width = '82%';
+        } else {
+            if (card) card.className = 'flex items-stretch overflow-hidden bg-[#14120a] border border-amber-500/45 rounded-xl shadow-lg';
+            arrow.className = 'w-12 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-500/12 text-amber-300 font-black select-none';
+            arrow.innerHTML = `${svgFlat}<span class="text-[8px] tracking-wider mt-0.5">${label}</span>`;
+            meter.className = 'h-full bg-amber-400 transition-all duration-300';
+            meter.style.width = '50%';
+        }
+    }
+
+    function renderStoryBoxes(story) {
+        const grid = document.getElementById('vdp-story-grid');
+        if (!grid) return;
+        if (!story) {
+            grid.classList.add('hidden');
+            return;
+        }
+        grid.classList.remove('hidden');
+
+        // PAST
+        const pocShift = story.past?.poc_shift || 'HELD';
+        document.getElementById('story-past-pill').textContent = `POC: ${pocShift}`;
+        document.getElementById('story-past-text').textContent = story.past?.summary || '--';
+        applyVdpStoryRail('story-past', pocShift === 'UP' ? 'UP' : (pocShift === 'DOWN' ? 'DOWN' : 'FLAT'), pocShift);
+        const chipsEl = document.getElementById('story-shift-chips');
+        const chips = [];
+        (story.past?.faded_to_gray || []).slice(0, 4).forEach((p) => {
+            chips.push(`<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[9px] font-bold">🟠→⚪ ${fmtNum(p)}</span>`);
+        });
+        (story.past?.turned_orange || []).slice(0, 4).forEach((p) => {
+            chips.push(`<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[9px] font-bold">⚪→🟠 ${fmtNum(p)}</span>`);
+        });
+        chipsEl.innerHTML = chips.join('');
+
+        // CURRENT
+        const role = story.current?.poc_role || 'BATTLE';
+        const curPill = document.getElementById('story-cur-pill');
+        curPill.textContent = `POC = ${role}`;
+        curPill.className = role === 'SUPPORT'
+            ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[9px] font-black'
+            : (role === 'RESISTANCE'
+                ? 'px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/60 text-rose-300 text-[9px] font-black'
+                : 'px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[9px] font-black');
+        document.getElementById('story-cur-text').textContent = story.current?.summary || '--';
+        applyVdpStoryRail('story-cur', role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'FLAT'), role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'COIL'));
+
+        // FUTURE
+        const bias = story.future?.bias || 'COIL / WAIT';
+        const futPill = document.getElementById('story-fut-pill');
+        futPill.textContent = bias;
+        futPill.className = bias.includes('BULL')
+            ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[9px] font-black'
+            : (bias.includes('BEAR')
+                ? 'px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/60 text-rose-300 text-[9px] font-black'
+                : 'px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[9px] font-black');
+        document.getElementById('story-fut-bull').textContent = `▲ ${story.future?.bull_path || '--'}`;
+        document.getElementById('story-fut-bear').textContent = `▼ ${story.future?.bear_path || '--'}`;
+        applyVdpStoryRail('story-fut', bias.includes('BULL') ? 'UP' : (bias.includes('BEAR') ? 'DOWN' : 'FLAT'), bias.includes('BULL') ? 'BULL' : (bias.includes('BEAR') ? 'BEAR' : 'WAIT'));
+
+        // Fire floating pop-up toast + chime when a live POC shift / HVN rotation occurs
+        const sa = story.shift_alert;
+        if (sa && state.alertEnabled) {
+            if (state.lastShiftKey !== null && state.lastShiftKey !== sa.key) {
+                playQualityChime();
+                showPopupToast({
+                    time: 'SHIFT',
+                    end_time: 'VOL+Δ',
+                    score: 80,
+                    direction: sa.is_bull ? 'LONG' : 'SHORT',
+                    command: sa.title,
+                    close: state.data?.summary?.ltp || 0,
+                    comment: sa.detail,
+                    reasons: [`POC = ${role}`, bias],
+                });
+            }
+            state.lastShiftKey = sa.key;
+        }
     }
 
     function renderOutcomeStats(os) {

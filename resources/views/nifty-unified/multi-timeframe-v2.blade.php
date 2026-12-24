@@ -910,6 +910,65 @@
                             <input id="w-slider" type="range" min="0" max="74" value="0" class="w-full h-1 bg-gray-700 rounded appearance-none cursor-pointer accent-blue-400 focus:outline-none">
                             <span class="font-mono text-[9px]" id="w-slider-end">15:25</span>
                         </div>
+
+                        <!-- ══ 3-BOX ENTERPRISE VOLUME+DELTA STORY: PAST | CURRENT | FUTURE (90% Detail | 10% Direction Meter) ══ -->
+                        <div id="v2-vd-story-grid" class="hidden grid grid-cols-1 md:grid-cols-3 gap-1.5 mt-1.5 font-mono text-[10px]">
+                            <!-- PAST -->
+                            <div id="v2-story-past-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-slate-700/70 rounded-lg shadow-md">
+                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[9px] font-black uppercase tracking-wider text-slate-300">⏪ PAST</span>
+                                        <span id="v2-story-past-pill" class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[8px] font-black">--</span>
+                                    </div>
+                                    <div id="v2-story-past-text" class="text-[9.5px] text-slate-300 leading-snug">--</div>
+                                    <div id="v2-story-shift-chips" class="flex flex-wrap gap-1"></div>
+                                    <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
+                                        <div id="v2-story-past-meter" class="h-full bg-slate-500 transition-all duration-300" style="width: 50%;"></div>
+                                    </div>
+                                </div>
+                                <div id="v2-story-past-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-slate-700/60 bg-slate-900/70 text-slate-300 font-black text-base select-none">
+                                    <span>⇄</span>
+                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">HELD</span>
+                                </div>
+                            </div>
+
+                            <!-- CURRENT -->
+                            <div id="v2-story-cur-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-amber-500/45 rounded-lg shadow-md">
+                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[9px] font-black uppercase tracking-wider text-amber-300">● CURRENT</span>
+                                        <span id="v2-story-cur-pill" class="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-black">--</span>
+                                    </div>
+                                    <div id="v2-story-cur-text" class="text-[9.5px] text-slate-200 leading-snug">--</div>
+                                    <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
+                                        <div id="v2-story-cur-meter" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%;"></div>
+                                    </div>
+                                </div>
+                                <div id="v2-story-cur-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-950/35 text-amber-300 font-black text-base select-none">
+                                    <span>⇄</span>
+                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">COIL</span>
+                                </div>
+                            </div>
+
+                            <!-- FUTURE -->
+                            <div id="v2-story-fut-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-emerald-500/45 rounded-lg shadow-md">
+                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[9px] font-black uppercase tracking-wider text-emerald-300">⏩ FUTURE</span>
+                                        <span id="v2-story-fut-pill" class="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-[8px] font-black">--</span>
+                                    </div>
+                                    <div id="v2-story-fut-bull" class="text-[9.5px] text-emerald-300 leading-snug">--</div>
+                                    <div id="v2-story-fut-bear" class="text-[9.5px] text-rose-300 leading-snug">--</div>
+                                    <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
+                                        <div id="v2-story-fut-meter" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%;"></div>
+                                    </div>
+                                </div>
+                                <div id="v2-story-fut-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/35 bg-emerald-950/35 text-emerald-300 font-black text-base select-none">
+                                    <span>⇄</span>
+                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">WAIT</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Right: Selected Candle Mini Cockpit (Stocks & Options for Chart 1 Timeframe) -->
@@ -4744,10 +4803,10 @@
     <div id="engine-version-tab-bar" class="flex items-center justify-between px-3 py-1 bg-[#0b101d] border-b border-gray-800/80 text-[10px] font-mono flex-wrap gap-2">
         <div class="flex items-center gap-1.5">
             <span class="text-gray-400 font-bold uppercase tracking-wider mr-1">ENGINE VIEW:</span>
-            <button type="button" id="btn-tab-v1" onclick="switchEngineVersionTab('v1')" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-sky-950/80 text-sky-300 border-sky-500/60">
+            <button type="button" id="btn-tab-v1" onclick="switchEngineVersionTab('v1', true)" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-sky-950/80 text-sky-300 border-sky-500/60">
                 🛡️ V1 (Current Engine)
             </button>
-            <button type="button" id="btn-tab-v2" onclick="switchEngineVersionTab('v2')" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-gray-400 border-slate-700 hover:text-white">
+            <button type="button" id="btn-tab-v2" onclick="switchEngineVersionTab('v2', true)" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-gray-400 border-slate-700 hover:text-white">
                 ⚡ V2 (Dual-100: Structural + Live 30-Depth)
             </button>
             <span id="active-trade-version-pill" class="hidden px-2 py-0.5 rounded text-[9.5px] font-black border"></span>
@@ -24712,7 +24771,8 @@
     const ENGINE_TAB_STORAGE_KEY = 'nifty_v2_engine_tab';
     let activeEngineVersionTab = localStorage.getItem(ENGINE_TAB_STORAGE_KEY) || 'v1';
 
-    function switchEngineVersionTab(tab) {
+    function switchEngineVersionTab(tab, isUserClick = false) {
+        if (isUserClick) window._userManualEngineTab = true;
         activeEngineVersionTab = (tab === 'v2') ? 'v2' : 'v1';
         try { localStorage.setItem(ENGINE_TAB_STORAGE_KEY, activeEngineVersionTab); } catch (e) {}
         const b1 = document.getElementById('btn-tab-v1');
@@ -24737,7 +24797,11 @@
     window.switchEngineVersionTab = switchEngineVersionTab;
 
     document.addEventListener('DOMContentLoaded', () => {
-        switchEngineVersionTab(activeEngineVersionTab);
+        switchEngineVersionTab(activeEngineVersionTab, false);
+        setTimeout(() => {
+            const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            autoFocusExecutedTradeTab(todayStr, false);
+        }, 600);
     });
 
     // ── Separate 100-Pt Live 30-Depth Microstructure Engine (Spoof Excluded) ──
@@ -26471,7 +26535,66 @@
         try {
             localStorage.setItem(key, JSON.stringify(all));
         } catch (e) {}
+        autoFocusExecutedTradeTab(todayStr, true);
     }
+
+    function autoFocusExecutedTradeTab(tradeDate, force = false) {
+        try {
+            const all = readAllLockedLiveTrades(tradeDate);
+            const entries = Object.values(all || {}).filter((t) => t && t.entryTime);
+            const b1 = document.getElementById('btn-tab-v1');
+            const b2 = document.getElementById('btn-tab-v2');
+            const pill = document.getElementById('active-trade-version-pill');
+
+            let v1Cnt = 0;
+            let v2Cnt = 0;
+            let latestTime = '';
+            entries.forEach((t) => {
+                const isV2 = String(t.engineVersion || '').toUpperCase().startsWith('V2');
+                if (isV2) v2Cnt++;
+                else v1Cnt++;
+                if (String(t.entryTime) > latestTime) latestTime = String(t.entryTime);
+            });
+
+            if (b1) b1.textContent = v1Cnt > 0 ? `🛡️ V1 (Current Engine) [${v1Cnt}]` : '🛡️ V1 (Current Engine)';
+            if (b2) b2.textContent = v2Cnt > 0 ? `⚡ V2 (Dual-100: Structural + Live 30-Depth) [${v2Cnt}]` : '⚡ V2 (Dual-100: Structural + Live 30-Depth)';
+
+            if (!latestTime) {
+                if (pill) pill.classList.add('hidden');
+                return;
+            }
+
+            const hasV1AtLatest = entries.some((t) => String(t.entryTime) === latestTime && !String(t.engineVersion || '').toUpperCase().startsWith('V2'));
+            const hasV2AtLatest = entries.some((t) => String(t.entryTime) === latestTime && String(t.engineVersion || '').toUpperCase().startsWith('V2'));
+
+            let targetTab = 'v2';
+            if (hasV1AtLatest && hasV2AtLatest) {
+                targetTab = 'v2';
+                if (pill) {
+                    pill.textContent = `BOTH V1+V2 @ ${latestTime} → V2`;
+                    pill.className = 'px-2 py-0.5 rounded text-[9.5px] font-black border bg-cyan-950/80 text-cyan-200 border-cyan-400/60';
+                }
+            } else if (hasV2AtLatest) {
+                targetTab = 'v2';
+                if (pill) {
+                    pill.textContent = `⚡ V2 TRADE @ ${latestTime}`;
+                    pill.className = 'px-2 py-0.5 rounded text-[9.5px] font-black border bg-cyan-950/80 text-cyan-200 border-cyan-400/60';
+                }
+            } else if (hasV1AtLatest) {
+                targetTab = 'v1';
+                if (pill) {
+                    pill.textContent = `⚡ V1 ONLY @ ${latestTime}`;
+                    pill.className = 'px-2 py-0.5 rounded text-[9.5px] font-black border bg-amber-500/25 text-amber-200 border-amber-400/70';
+                }
+            }
+
+            if (force) window._userManualEngineTab = false;
+            if (!window._userManualEngineTab && activeEngineVersionTab !== targetTab) {
+                switchEngineVersionTab(targetTab, false);
+            }
+        } catch (_) {}
+    }
+    window.autoFocusExecutedTradeTab = autoFocusExecutedTradeTab;
 
     function hydrateLockedLiveTradesFromDb(tradeDate, dbTrades) {
         if (!tradeDate || !Array.isArray(dbTrades) || dbTrades.length === 0) return;
@@ -26537,6 +26660,7 @@
         if (changed) {
             try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {}
         }
+        autoFocusExecutedTradeTab(tradeDate, false);
     }
 
     function updateLockedLiveTradeProgress(trade) {
@@ -35813,6 +35937,231 @@
         });
     }
 
+    let lastVdAPlusKey = null;
+    let lastVdLimitAbsKey = null;
+    let lastVdShiftKey = null;
+    let vdToastTimer = null;
+    let vdAlertsMutedUntil = 0;
+
+    function playVdAlertChime(isBull) {
+        if (Date.now() < vdAlertsMutedUntil) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            const notes = isBull ? [587.33, 783.99, 987.77] : [783.99, 587.33, 440.0];
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.11);
+                gain.gain.setValueAtTime(0.001, now + i * 0.11);
+                gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.11 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.24);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + i * 0.11);
+                osc.stop(now + i * 0.11 + 0.26);
+            });
+        } catch (_) {}
+    }
+
+    function showVdToast({ badge, title, time, detail, reasons = [], isBull = true, isLimitAbs = false }) {
+        let toast = document.getElementById('v2-vd-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'v2-vd-toast';
+            toast.className = 'hidden fixed bottom-5 right-5 z-[9998] w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border-2 p-3.5 shadow-2xl backdrop-blur font-mono';
+            document.body.appendChild(toast);
+        }
+
+        const borderCls = isLimitAbs
+            ? (isBull ? 'border-cyan-400 bg-[#06151a]/95' : 'border-orange-400 bg-[#1a0f06]/95')
+            : (isBull ? 'border-emerald-400 bg-[#07160f]/95' : 'border-rose-400 bg-[#190a0d]/95');
+        const badgeCls = isLimitAbs
+            ? (isBull ? 'bg-cyan-400 text-black' : 'bg-orange-400 text-black')
+            : (isBull ? 'bg-emerald-400 text-black' : 'bg-rose-400 text-black');
+        const viewPill = isBull
+            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[9px] font-black">▲ BULLISH VIEW</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/60 text-rose-300 text-[9px] font-black">▼ BEARISH VIEW</span>';
+        const reasonHtml = (Array.isArray(reasons) && reasons.length)
+            ? `<div class="mt-2 flex flex-wrap gap-1">${reasons.map((r) => `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/50 text-amber-200 text-[9px] font-bold">${String(r)}</span>`).join('')}</div>`
+            : '';
+
+        toast.className = `fixed bottom-5 right-5 z-[9998] w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border-2 p-3.5 shadow-2xl backdrop-blur font-mono ${borderCls}`;
+        toast.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-black tracking-wide ${badgeCls}">${badge}</span>
+                    ${viewPill}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="window.V2RightVdProfile?.muteAlerts(5)" class="text-[9px] px-1.5 py-0.5 rounded bg-black/40 border border-slate-600 text-slate-300 hover:text-white cursor-pointer" title="Mute VD chimes for 5 min">🔇 5m</button>
+                    <button type="button" onclick="document.getElementById('v2-vd-toast')?.classList.add('hidden')" class="text-slate-400 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <div class="text-xs font-black text-white">${title}</div>
+                <div class="text-[10px] font-bold text-sky-300 shrink-0">${time || ''}</div>
+            </div>
+            <div class="mt-1 text-[10.5px] text-slate-200 leading-snug">${detail || ''}</div>
+            ${reasonHtml}
+        `;
+        toast.classList.remove('hidden');
+
+        if (vdToastTimer) clearTimeout(vdToastTimer);
+        vdToastTimer = setTimeout(() => toast.classList.add('hidden'), 10000);
+    }
+
+    function checkVdAlerts(json) {
+        if (!json || !json.ok || !json.has_data) return;
+
+        // 1. Strict ◎ LIMIT ABSORPTION (Heavy Market Δ + DOM 30 Iceberg/Reload + Price Stall)
+        const lla = json.latest_limit_abs;
+        if (lla) {
+            const lKey = `${json.date}|${json.symbol}|${json.tf}|${lla.time}|${lla.side}`;
+            if (lastVdLimitAbsKey !== null && lastVdLimitAbsKey !== lKey) {
+                const isBull = lla.side === 'BULL';
+                playVdAlertChime(isBull);
+                showVdToast({
+                    badge: '◎ LIMIT ABSORPTION',
+                    title: `${isBull ? 'Buy Wall' : 'Sell Wall'} @ ${Number(lla.close || 0).toFixed(1)}`,
+                    time: `${lla.time} (${json.tf})`,
+                    detail: lla.reason,
+                    reasons: [
+                        `Δ ${lla.delta_pct >= 0 ? '+' : ''}${lla.delta_pct}%`,
+                        `Vol ${lla.rel_vol}x`,
+                        `Ice ${lla.iceberg} / Rel ${lla.reload}`,
+                        lla.stalled_after ? 'Held 1–2 Bars' : 'Stalled In Bar',
+                    ],
+                    isBull,
+                    isLimitAbs: true,
+                });
+            }
+            lastVdLimitAbsKey = lKey;
+        }
+
+        // 2. ★ A+ High-Probability Volume (HVN/POC) + Delta Setup (score >= 75/100)
+        const la = json.latest_alert;
+        if (la) {
+            if (lastVdAPlusKey !== null && lastVdAPlusKey !== la.key) {
+                const isBull = la.direction === 'LONG';
+                playVdAlertChime(isBull);
+                showVdToast({
+                    badge: `★ A+ ${la.score}/100`,
+                    title: `${la.command || 'VD SETUP'} @ ${Number(la.close || 0).toFixed(1)}`,
+                    time: `${la.time}–${la.end_time}`,
+                    detail: la.comment,
+                    reasons: Array.isArray(la.reasons) ? la.reasons : [],
+                    isBull,
+                    isLimitAbs: false,
+                });
+            }
+            lastVdAPlusKey = la.key;
+        }
+        // 3. POC Shift / Orange↔Gray HVN Rotation Alert
+        const sa = json.story?.shift_alert;
+        if (sa) {
+            if (lastVdShiftKey !== null && lastVdShiftKey !== sa.key) {
+                const isBull = Boolean(sa.is_bull);
+                playVdAlertChime(isBull);
+                showVdToast({
+                    badge: 'POC / HVN SHIFT',
+                    title: sa.title,
+                    time: 'VOL+Δ',
+                    detail: sa.detail,
+                    reasons: [
+                        `POC = ${json.story?.current?.poc_role || 'BATTLE'}`,
+                        json.story?.future?.bias || 'COIL',
+                    ],
+                    isBull,
+                    isLimitAbs: false,
+                });
+            }
+            lastVdShiftKey = sa.key;
+        }
+    }
+
+    function applyStoryRail(prefix, dir, label) {
+        const card = document.getElementById(`${prefix}-card`);
+        const arrow = document.getElementById(`${prefix}-arrow`);
+        const meter = document.getElementById(`${prefix}-meter`);
+        if (!arrow || !meter) return;
+
+        const svgUp = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l8 10h-5v8H9v-8H4L12 3z"/></svg>`;
+        const svgDn = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l-8-10h5V3h6v8h5l-8 10z"/></svg>`;
+        const svgFlat = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 9h16M4 15h16"/></svg>`;
+
+        if (dir === 'UP') {
+            if (card) card.className = 'flex items-stretch overflow-hidden bg-[#0a1511] border border-emerald-500/55 rounded-lg shadow-md';
+            arrow.className = 'w-10 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/40 bg-emerald-500/18 text-emerald-300 font-black select-none';
+            arrow.innerHTML = `${svgUp}<span class="text-[7px] tracking-wider mt-0.5">${label}</span>`;
+            meter.className = 'h-full bg-emerald-400 transition-all duration-300';
+            meter.style.width = '82%';
+        } else if (dir === 'DOWN') {
+            if (card) card.className = 'flex items-stretch overflow-hidden bg-[#170b0f] border border-rose-500/55 rounded-lg shadow-md';
+            arrow.className = 'w-10 shrink-0 flex flex-col items-center justify-center border-l border-rose-500/40 bg-rose-500/18 text-rose-300 font-black select-none';
+            arrow.innerHTML = `${svgDn}<span class="text-[7px] tracking-wider mt-0.5">${label}</span>`;
+            meter.className = 'h-full bg-rose-400 transition-all duration-300';
+            meter.style.width = '82%';
+        } else {
+            if (card) card.className = 'flex items-stretch overflow-hidden bg-[#14120a] border border-amber-500/45 rounded-lg shadow-md';
+            arrow.className = 'w-10 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-500/12 text-amber-300 font-black select-none';
+            arrow.innerHTML = `${svgFlat}<span class="text-[7px] tracking-wider mt-0.5">${label}</span>`;
+            meter.className = 'h-full bg-amber-400 transition-all duration-300';
+            meter.style.width = '50%';
+        }
+    }
+
+    function renderV2VdStory(story) {
+        const grid = document.getElementById('v2-vd-story-grid');
+        if (!grid) return;
+        if (!story) {
+            grid.classList.add('hidden');
+            return;
+        }
+        grid.classList.remove('hidden');
+
+        const fmtN = (n) => Number(n || 0).toLocaleString('en-IN');
+        const pocShift = story.past?.poc_shift || 'HELD';
+        document.getElementById('v2-story-past-pill').textContent = `POC: ${pocShift}`;
+        document.getElementById('v2-story-past-text').textContent = story.past?.summary || '--';
+        applyStoryRail('v2-story-past', pocShift === 'UP' ? 'UP' : (pocShift === 'DOWN' ? 'DOWN' : 'FLAT'), pocShift);
+
+        const chips = [];
+        (story.past?.faded_to_gray || []).slice(0, 4).forEach((p) => {
+            chips.push(`<span class="px-1 py-0 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[8px] font-bold">🟠→⚪ ${fmtN(p)}</span>`);
+        });
+        (story.past?.turned_orange || []).slice(0, 4).forEach((p) => {
+            chips.push(`<span class="px-1 py-0 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-bold">⚪→🟠 ${fmtN(p)}</span>`);
+        });
+        document.getElementById('v2-story-shift-chips').innerHTML = chips.join('');
+
+        const role = story.current?.poc_role || 'BATTLE';
+        const curPill = document.getElementById('v2-story-cur-pill');
+        curPill.textContent = `POC = ${role}`;
+        curPill.className = role === 'SUPPORT'
+            ? 'px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[8px] font-black'
+            : (role === 'RESISTANCE'
+                ? 'px-1.5 py-0.2 rounded bg-rose-500/20 border border-rose-400/60 text-rose-300 text-[8px] font-black'
+                : 'px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-black');
+        document.getElementById('v2-story-cur-text').textContent = story.current?.summary || '--';
+        applyStoryRail('v2-story-cur', role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'FLAT'), role === 'SUPPORT' ? 'UP' : (role === 'RESISTANCE' ? 'DOWN' : 'COIL'));
+
+        const bias = story.future?.bias || 'COIL / WAIT';
+        const futPill = document.getElementById('v2-story-fut-pill');
+        futPill.textContent = bias;
+        futPill.className = bias.includes('BULL')
+            ? 'px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[8px] font-black'
+            : (bias.includes('BEAR')
+                ? 'px-1.5 py-0.2 rounded bg-rose-500/20 border border-rose-400/60 text-rose-300 text-[8px] font-black'
+                : 'px-1.5 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[8px] font-black');
+        document.getElementById('v2-story-fut-bull').textContent = `▲ ${story.future?.bull_path || '--'}`;
+        document.getElementById('v2-story-fut-bear').textContent = `▼ ${story.future?.bear_path || '--'}`;
+        applyStoryRail('v2-story-fut', bias.includes('BULL') ? 'UP' : (bias.includes('BEAR') ? 'DOWN' : 'FLAT'), bias.includes('BULL') ? 'BULL' : (bias.includes('BEAR') ? 'BEAR' : 'WAIT'));
+    }
+
     async function fetchProfile() {
         if (!anyEnabled()) return;
         try {
@@ -35824,6 +36173,8 @@
 
             const res = await fetch(`/api/volume-delta-profile/data?${params.toString()}`, { headers: { Accept: 'application/json' } });
             state.data = await res.json();
+            checkVdAlerts(state.data);
+            renderV2VdStory(state.data?.story || null);
             draw();
         } catch (_) {}
     }
@@ -35831,6 +36182,22 @@
     window.V2RightVdProfile = {
         toggleMenu,
         closeMenu,
+        muteAlerts(mins = 5) {
+            vdAlertsMutedUntil = Date.now() + (mins * 60 * 1000);
+            document.getElementById('v2-vd-toast')?.classList.add('hidden');
+        },
+        testAlert(isBull = true) {
+            playVdAlertChime(isBull);
+            showVdToast({
+                badge: '★ A+ 85/100',
+                title: `TEST VD SETUP @ 25340.0`,
+                time: 'LIVE TEST',
+                detail: 'Heavy delta absorbed at POC with DOM 30 iceberg support.',
+                reasons: ['At POC', 'Delta Absorption', 'No Lower Low'],
+                isBull,
+                isLimitAbs: false,
+            });
+        },
         setOption(key, val) {
             if (!OPTION_KEYS.includes(key)) return;
             state[key] = Boolean(val);

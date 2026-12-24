@@ -427,6 +427,9 @@ class NiftyVolumeDeltaProfileController extends Controller
         $limitAbsorptions = $this->detectLimitAbsorptions($candles, $domEvents, $tfMin, $step);
         $flowMarkers['limit_absorptions'] = $limitAbsorptions;
 
+        // 5e. Past / Current / Future Volume+Delta Story & HVN Shift Tracker
+        $story = $this->buildVolumeDeltaStory($candles, $profileRows, $zones, $valueArea, $pocPrice, $step);
+
         // Detect latest / strongest Absorption & Control signal
         $absorption = $this->detectAbsorption($candles, $zones, $profileRows, $step);
 
@@ -492,6 +495,7 @@ class NiftyVolumeDeltaProfileController extends Controller
             'limit_absorptions'  => $limitAbsorptions,
             'latest_limit_abs'   => !empty($limitAbsorptions) ? end($limitAbsorptions) : null,
             'absorption'         => $absorption,
+            'story'              => $story,
             'commentary'         => $commentary,
             'outcome_stats'      => $outcomeStats,
             'latest_alert'       => $latestAlert,
@@ -1716,6 +1720,176 @@ class NiftyVolumeDeltaProfileController extends Controller
             'absorptions' => $absorptions,
             'exhaustions' => $exhaustions,
             'bubbles'     => $bubbles,
+        ];
+    }
+
+    /**
+     * Build a live 3-box narrative (PAST / CURRENT / FUTURE) plus Orange↔Gray HVN shift detection.
+     * Compares the earlier half of the active session against the current profile so it works
+     * immediately on load and step-by-step in Backtest Replay.
+     */
+    private function buildVolumeDeltaStory(array $candles, array $profileRows, array $zones, ?array $valueArea, ?float $pocPrice, float $step): ?array
+    {
+        if (empty($candles) || empty($profileRows) || $pocPrice === null) {
+            return null;
+        }
+
+        $n = count($candles);
+        $last = $candles[$n - 1];
+        $ltp = (float) $last['close'];
+        $decimals = ($step == floor($step)) ? 0 : 1;
+
+        // Compute earlier session profile (excluding last ~20% of candles, min 1 bar) to detect Orange↔Gray & POC shifts
+        $splitIdx = max(1, min($n - 1, (int) floor($n * 0.72)));
+        $pastBuckets = [];
+        $pastVolMax = 0;
+        $pastPoc = null;
+
+        foreach (array_slice($candles, 0, $splitIdx) as $c) {
+            $bp = round(((float) $c['close']) / $step) * $step;
+            $k = number_format($bp, $decimals, '.', '');
+            if (!isset($pastBuckets[$k])) {
+                $pastBuckets[$k] = ['price' => (float) $bp, 'volume' => 0, 'delta' => 0];
+            }
+            $pastBuckets[$k]['volume'] += (int) $c['volume'];
+            $pastBuckets[$k]['delta'] += (int) $c['delta'];
+        }
+        foreach ($pastBuckets as $b) {
+            if ($b['volume'] > $pastVolMax) {
+                $pastVolMax = $b['volume'];
+                $pastPoc = $b['price'];
+            }
+        }
+        $pastHvnTh = $pastVolMax * 0.55;
+        $fadedToGray = [];
+        $turnedOrange = [];
+
+        foreach ($profileRows as $r) {
+            $k = number_format($r['price'], $decimals, '.', '');
+            $wasHvn = isset($pastBuckets[$k]) && $pastVolMax > 0 && $pastBuckets[$k]['volume'] >= $pastHvnTh;
+            $isHvn = !empty($r['is_hvn']);
+            if ($wasHvn && !$isHvn) {
+                $fadedToGray[] = $r['price'];
+            } elseif (!$wasHvn && $isHvn && $n >= 6) {
+                $turnedOrange[] = $r['price'];
+            }
+        }
+
+        // Lookup POC delta & decide whether POC acts as Support, Resistance, or Battle
+        $pocRow = null;
+        foreach ($profileRows as $r) {
+            if ($r['price'] == $pocPrice) {
+                $pocRow = $r;
+                break;
+            }
+        }
+        $pocDelta = (int) ($pocRow['delta'] ?? 0);
+        $pocVol = (int) ($pocRow['volume'] ?? 0);
+        $pocRole = 'BATTLE / COIL';
+        if ($ltp > $pocPrice + ($step * 0.6)) {
+            $pocRole = 'SUPPORT';
+        } elseif ($ltp < $pocPrice - ($step * 0.6)) {
+            $pocRole = 'RESISTANCE';
+        }
+
+        $recentSlice = array_slice($candles, max(0, $n - 6));
+        $recentDelta = array_sum(array_column($recentSlice, 'delta'));
+        $recentChg = round((float) end($recentSlice)['close'] - (float) $recentSlice[0]['open'], 1);
+
+        $pocMoved = ($pastPoc !== null && abs($pocPrice - $pastPoc) >= $step);
+        $pocShiftDir = $pocMoved ? ($pocPrice > $pastPoc ? 'UP' : 'DOWN') : 'HELD';
+        $pocShiftText = $pocMoved
+            ? sprintf('POC migrated %s from %s → %s.', $pocShiftDir, number_format($pastPoc, 0), number_format($pocPrice, 0))
+            : sprintf('POC held steady around %s.', number_format($pocPrice, 0));
+
+        // 1. PAST box
+        $pastLines = [$pocShiftText];
+        if (!empty($fadedToGray)) {
+            sort($fadedToGray);
+            $pastLines[] = sprintf(
+                'Faded Orange → Gray: %s (older zone lost relative dominance).',
+                implode(', ', array_map(fn ($p) => number_format($p, 0), array_slice($fadedToGray, 0, 4)))
+            );
+        }
+        if (!empty($turnedOrange)) {
+            sort($turnedOrange);
+            $pastLines[] = sprintf(
+                'New Orange Nodes: %s (fresh volume piled in).',
+                implode(', ', array_map(fn ($p) => number_format($p, 0), array_slice($turnedOrange, 0, 4)))
+            );
+        }
+        if (empty($fadedToGray) && empty($turnedOrange)) {
+            $pastLines[] = 'No major Orange ↔ Gray rotation yet — volume stayed clustered at existing nodes.';
+        }
+
+        // 2. CURRENT box
+        $curRoleText = sprintf(
+            'POC %s is currently acting as %s (LTP %s, POC Δ %s%s).',
+            number_format($pocPrice, 0),
+            $pocRole,
+            number_format($ltp, 1),
+            $pocDelta >= 0 ? '+' : '',
+            number_format($pocDelta)
+        );
+        $curFlowText = $recentDelta > 0
+            ? sprintf('Recent 6-bar flow is BUY-leaning (Δ +%s, price %s%.1f pts).', number_format($recentDelta), $recentChg >= 0 ? '+' : '', $recentChg)
+            : sprintf('Recent 6-bar flow is SELL-leaning (Δ %s, price %s%.1f pts).', number_format($recentDelta), $recentChg >= 0 ? '+' : '', $recentChg);
+        if (abs($pocPrice - $ltp) <= $step * 1.5 && $pocVol > 0) {
+            $curFlowText .= ' Tight battle/coiling right at POC.';
+        }
+
+        // 3. FUTURE box (conditional roadmap — no blind guessing)
+        $vah = $valueArea['vah'] ?? ($zones[0]['band_high'] ?? $pocPrice + $step * 3);
+        $val = $valueArea['val'] ?? ($zones[0]['band_low'] ?? $pocPrice - $step * 3);
+        $bullTrig = round(max($pocPrice + $step, $ltp + $step), 0);
+        $bearTrig = round(min($val, $pocPrice - $step), 0);
+
+        $futBias = 'COIL / WAIT';
+        if ($ltp > $pocPrice + $step && $recentDelta > 0) {
+            $futBias = 'BULLISH LEAN';
+        } elseif ($ltp < $pocPrice - $step && $recentDelta < 0) {
+            $futBias = 'BEARISH LEAN';
+        }
+
+        $bullPath = sprintf(
+            'If close holds above %s with +Δ → targets %s (VAH).',
+            number_format($bullTrig, 0),
+            number_format($vah, 0)
+        );
+        $bearPath = sprintf(
+            'If close breaks below %s with -Δ → sellers take control / fast move down.',
+            number_format($bearTrig, 0)
+        );
+
+        return [
+            'past' => [
+                'title'          => 'PAST • What Happened',
+                'poc_shift'      => $pocShiftDir,
+                'past_poc'       => $pastPoc,
+                'faded_to_gray'  => array_values($fadedToGray),
+                'turned_orange'  => array_values($turnedOrange),
+                'summary'        => implode(' ', $pastLines),
+            ],
+            'current' => [
+                'title'     => 'CURRENT • What Is Happening',
+                'poc_role'  => $pocRole,
+                'poc_delta' => $pocDelta,
+                'rec_delta' => $recentDelta,
+                'summary'   => $curRoleText . ' ' . $curFlowText,
+            ],
+            'future' => [
+                'title'     => 'FUTURE • What May Happen',
+                'bias'      => $futBias,
+                'bull_path' => $bullPath,
+                'bear_path' => $bearPath,
+                'summary'   => $bullPath . ' | ' . $bearPath,
+            ],
+            'shift_alert' => ($pocMoved || !empty($turnedOrange) || !empty($fadedToGray)) ? [
+                'key'     => sprintf('SHIFT|%s|%s|%d|%d', (string) $pocPrice, (string) $pastPoc, count($turnedOrange), count($fadedToGray)),
+                'title'   => $pocMoved ? "POC SHIFTED {$pocShiftDir}: {$pastPoc} → {$pocPrice}" : 'HVN ROTATION (Orange ↔ Gray)',
+                'detail'  => implode(' ', $pastLines),
+                'is_bull' => $pocShiftDir === 'UP' || ($recentDelta >= 0 && $ltp >= $pocPrice),
+            ] : null,
         ];
     }
 
