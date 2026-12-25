@@ -806,6 +806,10 @@
                                                     <input type="checkbox" id="v2-vd-chk-poc" onchange="window.V2RightVdProfile?.setOption('showPoc', this.checked)" class="accent-amber-400 cursor-pointer">
                                                 </label>
                                                 <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2.5 border-t border-dashed border-orange-300 inline-block"></span>Prev Day POC (PD-POC)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-prev-poc" onchange="window.V2RightVdProfile?.setOption('showPrevPoc', this.checked)" class="accent-orange-300 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
                                                     <span class="flex items-center gap-1.5"><span class="w-2.5 border-t border-dashed border-sky-400 inline-block"></span>VAH (Value Area High)</span>
                                                     <input type="checkbox" id="v2-vd-chk-vah" onchange="window.V2RightVdProfile?.setOption('showVah', this.checked)" class="accent-sky-400 cursor-pointer">
                                                 </label>
@@ -901,6 +905,63 @@
                                     <span id="v2-ind-tray-arrow" class="text-[8px] opacity-80">▾</span>
                                 </button>
                                 <!-- Dedicated Video Testing Alerts (TIER_S · TESTING · VIDEO) -->
+                                <div class="relative shrink-0 ml-1" id="v2-db-menu-wrap">
+                                    <button type="button" id="btn-v2-db-menu" onclick="window.V2DeltaBubbles?.toggleMenu(event)"
+                                        title="5m Delta Bubbles Overlay (Compact K/L delta, Ratio, Top-N Highlight, Divergence Ring & Iceberg/Spoof)"
+                                        class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-950/40 border border-emerald-500/60 text-emerald-200 hover:bg-emerald-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0">
+                                        <span>● Δ Bubbles</span>
+                                        <span id="v2-db-top-badge" class="px-1 rounded bg-emerald-900/80 text-emerald-100 text-[8.5px]">T5</span>
+                                        <span class="text-[8px] opacity-80">▾</span>
+                                    </button>
+                                    <div id="v2-db-menu-popover" class="hidden fixed w-64 bg-[#0f172a] border border-emerald-500/50 rounded-lg shadow-2xl p-2.5 z-[96] text-[10px] font-mono text-gray-200">
+                                        <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-700/80">
+                                            <span class="font-bold text-emerald-300">● 5m Delta Bubbles</span>
+                                            <button type="button" onclick="window.V2DeltaBubbles?.refresh()" class="px-1.5 py-0.5 rounded bg-sky-900/70 border border-sky-500/40 text-sky-300 hover:text-white cursor-pointer text-[9px]">↻ Sync</button>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                <span class="font-bold text-white">Enable Delta Bubbles</span>
+                                                <input type="checkbox" id="v2-db-chk-enabled" onchange="window.V2DeltaBubbles?.setOption('enabled', this.checked)" class="accent-emerald-400 cursor-pointer">
+                                            </label>
+                                            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-800">
+                                                <div>
+                                                    <div class="text-[8.5px] text-slate-400 mb-0.5">Highlight Top</div>
+                                                    <select id="v2-db-sel-topn" onchange="window.V2DeltaBubbles?.setOption('topN', Number(this.value))" class="w-full bg-[#151924] border border-slate-600 rounded px-1 py-0.5 text-[9.5px] text-white">
+                                                        <option value="3">Top 3</option>
+                                                        <option value="5">Top 5</option>
+                                                        <option value="10">Top 10</option>
+                                                        <option value="0">All Bars</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <div class="text-[8.5px] text-slate-400 mb-0.5">Rank By</div>
+                                                    <select id="v2-db-sel-rank" onchange="window.V2DeltaBubbles?.setOption('rankBy', this.value)" class="w-full bg-[#151924] border border-slate-600 rounded px-1 py-0.5 text-[9.5px] text-white">
+                                                        <option value="combined">Combined</option>
+                                                        <option value="delta">Net |Δ|</option>
+                                                        <option value="ratio">Ratio (x)</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="pt-1.5 border-t border-slate-800 space-y-1.5">
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>Show Ratio Pill (5.0x)</span>
+                                                    <input type="checkbox" id="v2-db-chk-ratio" onchange="window.V2DeltaBubbles?.setOption('showRatio', this.checked)" class="accent-emerald-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>Divergence / Absorption Ring</span>
+                                                    <input type="checkbox" id="v2-db-chk-div" onchange="window.V2DeltaBubbles?.setOption('showDivergence', this.checked)" class="accent-amber-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span>Iceberg / Spoof Dots</span>
+                                                    <input type="checkbox" id="v2-db-chk-micro" onchange="window.V2DeltaBubbles?.setOption('showMicroDots', this.checked)" class="accent-cyan-400 cursor-pointer">
+                                                </label>
+                                            </div>
+                                            <div class="pt-1.5 border-t border-slate-800 text-[8.5px] text-slate-400 leading-snug">
+                                                Scale: <strong class="text-white">default = K</strong> (no suffix, e.g. <code>14.9</code>, <code>0.5</code>), <strong class="text-white">1L+ = L</strong> (e.g. <code>1.2L</code>). Green = Buy Δ, Red = Sell Δ. Dashed ring = Δ vs Price divergence!
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="relative shrink-0 ml-1" id="v2-video-alert-wrap">
                                     <button type="button" id="btn-v2-video-alerts" onclick="window.V2VideoAlerts?.toggleMenu(event)"
                                         title="Dedicated Video Testing Alerts (Always TIER_S · TESTING · VIDEO)"
@@ -939,6 +1000,7 @@
                                                 <option value="V1_">V1 · GEX</option>
                                                 <option value="V2_">V2 · Trap / Align</option>
                                                 <option value="V3_">V3 · Top Row</option>
+                                                <option value="V4_">V4 · Inst Algo</option>
                                             </select>
                                         </div>
                                         <div id="v2-video-alert-list" class="overflow-y-auto space-y-1.5 pr-0.5 flex-1 max-h-[390px]">
@@ -968,6 +1030,9 @@
                         <div id="w-chart-container" class="w-full relative rounded overflow-hidden" style="height: 420px;">
                             <!-- Transparent Right-Side Volume & Delta Profile Overlay (Chart 1 only, zero click/zoom interference) -->
                             <canvas id="w-vd-profile-canvas" class="pointer-events-none absolute top-0 left-0 w-full h-full z-[6]"></canvas>
+                            <!-- Transparent 5m Delta Bubbles Overlay (works on top of Heat, Candle, etc.) -->
+                            <canvas id="w-delta-bubble-canvas" class="pointer-events-none absolute top-0 left-0 w-full h-full z-[7]"></canvas>
+                            <div id="w-db-tooltip" class="hidden fixed z-[99] pointer-events-none bg-[#0b1120]/95 border border-emerald-400/60 rounded-lg shadow-2xl px-2.5 py-2 text-[10px] font-mono text-gray-200 min-w-[215px]"></div>
                             <div id="w-vd-mismatch-pill" class="hidden pointer-events-none absolute top-2 right-[82px] z-[8] px-1.5 py-0.5 rounded bg-amber-950/85 border border-amber-500/60 text-amber-200 text-[9px] font-mono font-bold"></div>
 
                             <!-- Session Break Vertical Line -->
@@ -12477,6 +12542,10 @@
         const extraLines = (window.V2CandleMicroSystem && typeof window.V2CandleMicroSystem.getExtraLinesForTimestamp === 'function')
             ? window.V2CandleMicroSystem.getExtraLinesForTimestamp(pTime)
             : [];
+        const dbExtra = (window.V2DeltaBubbles && typeof window.V2DeltaBubbles.getExtraHtmlForTime === 'function')
+            ? window.V2DeltaBubbles.getExtraHtmlForTime(b.timeStr)
+            : '';
+        if (dbExtra) extraLines.push(dbExtra);
         const extraHtml = extraLines.length > 0
             ? `<div class="border-t border-slate-700/80 pt-1.5 mt-1.5 space-y-1 text-[11px] leading-snug">${extraLines.join('')}</div>`
             : '';
@@ -35729,11 +35798,12 @@
 // Uses TradingView Lightweight Charts priceToCoordinate() for pixel-exact alignment with zero interaction blocking.
 (() => {
     const STORAGE_KEY = 'v2_right_vd_profile_v1';
-    const OPTION_KEYS = ['showVol', 'showDelta', 'showPoc', 'showVah', 'showVal', 'showHvn', 'showTpo', 'showSinglePrints', 'showTrap', 'showAligned', 'showAuction'];
+    const OPTION_KEYS = ['showVol', 'showDelta', 'showPoc', 'showPrevPoc', 'showVah', 'showVal', 'showHvn', 'showTpo', 'showSinglePrints', 'showTrap', 'showAligned', 'showAuction'];
     const state = {
         showVol: true,
         showDelta: true,
         showPoc: true,
+        showPrevPoc: false,
         showVah: true,
         showVal: true,
         showHvn: true,
@@ -35793,6 +35863,7 @@
             'v2-vd-chk-vol': 'showVol',
             'v2-vd-chk-delta': 'showDelta',
             'v2-vd-chk-poc': 'showPoc',
+            'v2-vd-chk-prev-poc': 'showPrevPoc',
             'v2-vd-chk-vah': 'showVah',
             'v2-vd-chk-val': 'showVal',
             'v2-vd-chk-hvn': 'showHvn',
@@ -36021,6 +36092,25 @@
 
                 ctx.fillStyle = '#fbbf24';
                 ctx.fillText(`POC ${fmtNum(pocPrice)}`, labelRightX, Math.max(plotTop + 7, yPoc - 7));
+            }
+        }
+
+        // Previous Day POC (standalone toggleable line)
+        const prevPocPrice = state.data.prev_day?.poc;
+        if (state.showPrevPoc && prevPocPrice != null) {
+            const yPrevPoc = wCandleSeries.priceToCoordinate(prevPocPrice);
+            if (yPrevPoc !== null && yPrevPoc >= plotTop && yPrevPoc <= plotBottom) {
+                ctx.setLineDash([6, 4]);
+                ctx.strokeStyle = 'rgba(253, 186, 116, 0.90)';
+                ctx.lineWidth = 1.25;
+                ctx.beginPath();
+                ctx.moveTo(0, yPrevPoc);
+                ctx.lineTo(lineEndX, yPrevPoc);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#fdba74';
+                ctx.fillText(`PD-POC ${fmtNum(prevPocPrice)}`, labelRightX, Math.min(plotBottom - 7, yPrevPoc + 8));
             }
         }
         ctx.restore();
@@ -37113,6 +37203,31 @@
                     { item: 'Two-Sided Trade', value: 'YES (Bid & Ask)', ok: true },
                 ],
             },
+            {
+                id: 'demo-v4-algo',
+                tier: 'TIER_S',
+                environment: 'TESTING',
+                category: 'VIDEO',
+                video_code: 'V4_INSTITUTIONAL_ALGO',
+                video_title: 'V4: TWAP / POV / Iceberg Algos [DEMO]',
+                rule_name: 'Institutional Accumulation (BULLISH)',
+                direction: 'BULLISH',
+                bar_slot: new Date().toTimeString().slice(0, 5),
+                price: 25355.00,
+                sl_price: 25330.00,
+                target_price: 25405.00,
+                target_label: '2R',
+                summary: 'TWAP/Stealth (2b) + Iceberg (3b) + POV 66.4% · 5/6 bars BULLISH · Price +28.5p',
+                why_text: 'Persistent one-sided execution (5/6 5m bars, 66.4% volume share, avg clip 92) with price confirming (+28.5p). Institutional Accumulation bias.',
+                metrics_json: { aligned_bars: '5/6', pov_share: '66.4%', stealth_bars: 2, iceberg_bars: 3, avg_clip: 92, price_chg: 28.5 },
+                checklist_json: [
+                    { item: 'Direction Persistence', value: '5/6 bars BULLISH', ok: true },
+                    { item: 'POV Volume Share', value: '66.4%', ok: true },
+                    { item: 'TWAP / Stealth Slicing', value: '2 bars (avg clip 92)', ok: true },
+                    { item: 'Iceberg Reloads', value: '3 bars', ok: true },
+                    { item: 'Price Confirmation', value: '+28.5 pts (Aligned)', ok: true },
+                ],
+            },
         ];
         const sample = { ...samples[sampleIdx % samples.length], id: `demo-${Date.now()}` };
         sampleIdx++;
@@ -37191,6 +37306,7 @@
             'btn-v2-micro-toggle',
             'v2-vd-menu-wrap',
             'v2-gex-menu-wrap',
+            'v2-db-menu-wrap',
         ];
 
         // Also move Flow Bubbles wrapper (found via its tooltip sibling or button)
@@ -37223,6 +37339,465 @@
     document.addEventListener('DOMContentLoaded', () => {
         relocateControls();
         sync();
+    });
+})();
+</script>
+
+<script>
+// 5m Delta Bubbles Overlay for Chart 1 (works cleanly on top of Heat, Candle, Split Intent, etc.)
+// Compact format: default = thousands (no K suffix, max 3 digits), 1 Lakh+ = L suffix (e.g. 1.2L).
+(() => {
+    const STORAGE_KEY = 'v2_delta_bubbles_v1';
+    const state = {
+        enabled: true,
+        topN: 5,              // 3 | 5 | 10 | 0 (all)
+        rankBy: 'combined',   // 'combined' | 'delta' | 'ratio'
+        showRatio: true,
+        showDivergence: true,
+        showMicroDots: true,
+        buckets: [],
+        hitItems: [],
+        subscribed: false,
+        fetching: false,
+        hoverIdx: -1,
+    };
+
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+            ['enabled', 'showRatio', 'showDivergence', 'showMicroDots'].forEach((k) => {
+                if (typeof saved[k] === 'boolean') state[k] = saved[k];
+            });
+            if ([0, 3, 5, 10].includes(Number(saved.topN))) state.topN = Number(saved.topN);
+            if (['combined', 'delta', 'ratio'].includes(saved.rankBy)) state.rankBy = saved.rankBy;
+        }
+    } catch (_) {}
+
+    function save() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                enabled: state.enabled,
+                topN: state.topN,
+                rankBy: state.rankBy,
+                showRatio: state.showRatio,
+                showDivergence: state.showDivergence,
+                showMicroDots: state.showMicroDots,
+            }));
+        } catch (_) {}
+    }
+
+    // Compact 3-char formatter: default = K (no suffix), 1 Lakh+ = L suffix
+    function fmtCompactDelta(raw) {
+        const abs = Math.abs(Number(raw) || 0);
+        if (abs >= 100000) {
+            const lk = abs / 100000;
+            return (lk >= 10 ? Math.round(lk) : lk.toFixed(1).replace(/\.0$/, '')) + 'L';
+        }
+        const k = abs / 1000;
+        if (k >= 10) return String(Math.round(k));
+        if (k >= 1) return k.toFixed(1).replace(/\.0$/, '');
+        return k.toFixed(1);
+    }
+
+    function fmtFullK(raw) {
+        const v = Number(raw) || 0;
+        const abs = Math.abs(v);
+        if (abs >= 100000) return `${v < 0 ? '-' : ''}${(abs / 100000).toFixed(2)}L`;
+        return `${v < 0 ? '-' : ''}${(abs / 1000).toFixed(1)}k`;
+    }
+
+    function syncUI() {
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+        setChk('v2-db-chk-enabled', state.enabled);
+        setChk('v2-db-chk-ratio', state.showRatio);
+        setChk('v2-db-chk-div', state.showDivergence);
+        setChk('v2-db-chk-micro', state.showMicroDots);
+
+        const topEl = document.getElementById('v2-db-sel-topn');
+        if (topEl) topEl.value = String(state.topN);
+        const rankEl = document.getElementById('v2-db-sel-rank');
+        if (rankEl) rankEl.value = state.rankBy;
+
+        const btn = document.getElementById('btn-v2-db-menu');
+        const badge = document.getElementById('v2-db-top-badge');
+        if (badge) badge.textContent = state.topN > 0 ? `T${state.topN}` : 'ALL';
+        if (btn) {
+            btn.className = state.enabled
+                ? 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-950/40 border border-emerald-500/60 text-emerald-200 hover:bg-emerald-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0'
+                : 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#151924] border border-gray-700 text-gray-400 hover:text-white text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+        }
+    }
+
+    function computeScoredBuckets() {
+        const src = state.buckets || [];
+        if (!src.length) return [];
+
+        let maxAbsD = 1;
+        let maxRatio = 1;
+        src.forEach((b) => {
+            const ad = Math.abs(Number(b.net_delta) || 0);
+            const r = Number(b.dominance_ratio) || 1;
+            if (ad > maxAbsD) maxAbsD = ad;
+            if (r > maxRatio) maxRatio = r;
+        });
+
+        const enriched = src.map((b) => {
+            const netDelta = Number(b.net_delta) || 0;
+            const absD = Math.abs(netDelta);
+            const ratio = Number(b.dominance_ratio) || 1;
+            const ice = Number(b.iceberg_count || b.iceberg || 0);
+            const spoof = Number(b.spoof_count || b.spoof || 0);
+            const priceChg = Number(b.price_change) || 0;
+            const normD = absD / maxAbsD;
+            const normR = Math.max(0, (ratio - 1) / Math.max(0.5, maxRatio - 1));
+            const boost = (ice > 0 ? 0.6 : 0) + (spoof > 0 ? 0.4 : 0);
+
+            let score = normD;
+            if (state.rankBy === 'ratio') score = normR;
+            else if (state.rankBy === 'combined') score = (0.50 * normD) + (0.35 * normR) + (0.15 * Math.min(1, boost));
+
+            const isBullDelta = netDelta >= 0;
+            const isDivBear = (netDelta > 0 && priceChg < -2);   // Buyers absorbed / trapped
+            const isDivBull = (netDelta < 0 && priceChg > 2);    // Sellers absorbed / trapped
+
+            return {
+                raw: b,
+                time: String(b.time || '').slice(0, 5),
+                netDelta,
+                absD,
+                ratio,
+                ice,
+                spoof,
+                priceChg,
+                score,
+                isBullDelta,
+                isDivBear,
+                isDivBull,
+                rank: 0,
+            };
+        });
+
+        const sorted = [...enriched].sort((a, b) => b.score - a.score);
+        sorted.forEach((item, i) => { item.rank = i + 1; });
+        return enriched;
+    }
+
+    function buildTimeMap() {
+        const map = {};
+        if (typeof wCandleSeries === 'undefined' || !wCandleSeries || typeof wCandleSeries.data !== 'function') return map;
+        const rows = wCandleSeries.data() || [];
+        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        rows.forEach((bar) => {
+            const t = bar.time;
+            if (typeof t !== 'number') return;
+            const dt = new Date(t * 1000);
+            const ymd = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+            if (dateVal && ymd !== dateVal) return;
+            const hm = `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}`;
+            map[hm] = { ts: t, mid: ((Number(bar.high) || 0) + (Number(bar.low) || 0)) / 2, close: Number(bar.close) || 0, high: Number(bar.high) || 0, low: Number(bar.low) || 0 };
+        });
+        return map;
+    }
+
+    function draw() {
+        const canvas = document.getElementById('w-delta-bubble-canvas');
+        const container = document.getElementById('w-chart-container');
+        if (!canvas || !container) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = container.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        state.hitItems = [];
+
+        if (!state.enabled || !state.buckets.length || typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) {
+            return;
+        }
+
+        if (!state.subscribed && wChart.timeScale) {
+            try {
+                wChart.timeScale().subscribeVisibleLogicalRangeChange(() => draw());
+                state.subscribed = true;
+            } catch (_) {}
+        }
+
+        const timeMap = buildTimeMap();
+        const items = computeScoredBuckets();
+        const tsApi = wChart.timeScale();
+        const plotTop = 10;
+        const plotBottom = Math.max(plotTop + 40, H - 28);
+
+        items.forEach((it, idx) => {
+            const bar = timeMap[it.time];
+            if (!bar) return;
+            const x = tsApi.timeToCoordinate(bar.ts);
+            const y = wCandleSeries.priceToCoordinate(bar.mid || bar.close);
+            if (x === null || y === null || x < 4 || x > W - 80 || y < plotTop || y > plotBottom) return;
+
+            const isTop = state.topN === 0 || it.rank <= state.topN;
+            const radius = isTop
+                ? Math.max(11, Math.min(24, 11 + (it.score * 13)))
+                : 7;
+
+            state.hitItems.push({ idx, x, y, radius: Math.max(12, radius), it, bar });
+
+            ctx.save();
+            // Divergence / Absorption Dashed Halo
+            if (state.showDivergence && (it.isDivBear || it.isDivBull) && (isTop || it.absD >= 5000)) {
+                ctx.setLineDash([3, 2]);
+                ctx.strokeStyle = it.isDivBear ? '#fbbf24' : '#22d3ee';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, radius + 4, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Bubble Body
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            if (it.isBullDelta) {
+                ctx.fillStyle = isTop ? 'rgba(16, 185, 129, 0.85)' : 'rgba(16, 185, 129, 0.28)';
+                ctx.strokeStyle = isTop ? '#6ee7b7' : 'rgba(52, 211, 153, 0.5)';
+            } else {
+                ctx.fillStyle = isTop ? 'rgba(244, 63, 94, 0.85)' : 'rgba(244, 63, 94, 0.28)';
+                ctx.strokeStyle = isTop ? '#fda4af' : 'rgba(251, 113, 133, 0.5)';
+            }
+            ctx.lineWidth = state.hoverIdx === idx ? 2.2 : (isTop ? 1.5 : 0.8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Compact Net Delta inside bubble (max 3 chars, default K no suffix, L for Lakhs)
+            const txt = fmtCompactDelta(it.netDelta);
+            ctx.fillStyle = isTop ? '#ffffff' : (it.isBullDelta ? '#a7f3d0' : '#fecdd3');
+            ctx.font = `${isTop ? 'bold 9.5px' : 'bold 7.5px'} ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, x, y + 0.5);
+
+            // Top-N Rank crown badge + Ratio pill
+            if (isTop && state.topN > 0) {
+                ctx.fillStyle = '#090d16';
+                ctx.font = 'bold 7px ui-monospace, SFMono-Regular, Menlo, monospace';
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillText(`#${it.rank}`, x, y - radius - 6);
+            }
+
+            if (isTop && state.showRatio && it.ratio >= 1.1) {
+                const rTxt = `${it.ratio.toFixed(1)}x`;
+                const rw = ctx.measureText(rTxt).width + 6;
+                const ry = y + radius + 3;
+                ctx.fillStyle = it.isBullDelta ? 'rgba(6, 78, 59, 0.92)' : 'rgba(136, 19, 55, 0.92)';
+                ctx.strokeStyle = it.isBullDelta ? '#34d399' : '#fb7185';
+                ctx.lineWidth = 0.8;
+                ctx.fillRect(x - rw / 2, ry, rw, 11);
+                ctx.strokeRect(x - rw / 2, ry, rw, 11);
+                ctx.fillStyle = it.isBullDelta ? '#a7f3d0' : '#fecdd3';
+                ctx.font = 'bold 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+                ctx.fillText(rTxt, x, ry + 6);
+            }
+
+            // Micro dots: Iceberg (cyan square) / Spoof (amber dot)
+            if (state.showMicroDots) {
+                if (it.ice > 0) {
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.fillRect(x + radius - 2, y - radius - 2, 5, 5);
+                }
+                if (it.spoof > 0) {
+                    ctx.fillStyle = '#fb923c';
+                    ctx.beginPath();
+                    ctx.arc(x - radius + 1, y - radius + 1, 2.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+        });
+    }
+
+    function handleMouseMove(e) {
+        const tip = document.getElementById('w-db-tooltip');
+        const container = document.getElementById('w-chart-container');
+        if (!tip || !container || !state.enabled || !state.hitItems.length) {
+            if (tip) tip.classList.add('hidden');
+            return;
+        }
+        const rect = container.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        let best = null;
+        let minD = 9999;
+        for (const h of state.hitItems) {
+            const d = Math.hypot(mx - h.x, my - h.y);
+            if (d <= h.radius + 6 && d < minD) {
+                minD = d;
+                best = h;
+            }
+        }
+
+        if (!best) {
+            tip.classList.add('hidden');
+            if (state.hoverIdx !== -1) { state.hoverIdx = -1; draw(); }
+            return;
+        }
+
+        // Never show a second overlapping popup when the main candle tooltip is already visible
+        const mainTip = document.getElementById('w-heat-hover-tooltip');
+        if (mainTip && mainTip.style.display !== 'none' && !mainTip.classList.contains('hidden')) {
+            tip.classList.add('hidden');
+            if (state.hoverIdx !== best.idx) { state.hoverIdx = best.idx; draw(); }
+            return;
+        }
+
+        const it = best.it;
+        const r = it.raw;
+        const divBadge = it.isDivBear
+            ? '<div class="mt-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8.5px] font-black">⚠ BUYERS ABSORBED / TRAPPED</div>'
+            : (it.isDivBull ? '<div class="mt-1 px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-[8.5px] font-black">⚠ SELLERS ABSORBED / TRAPPED</div>' : '');
+        const microLine = (it.ice > 0 || it.spoof > 0)
+            ? `<div class="mt-1 flex gap-1.5 text-[8.5px]">${it.ice > 0 ? `<span class="text-cyan-300">🧊 Iceberg x${it.ice}</span>` : ''}${it.spoof > 0 ? `<span class="text-orange-300">👻 Spoof x${it.spoof}</span>` : ''}</div>`
+            : '';
+
+        tip.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-1">
+                <strong class="text-white">${it.time} IST</strong>
+                <span class="px-1 rounded bg-amber-500/20 text-amber-300 text-[8.5px] font-bold">Rank #${it.rank}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[9px]">
+                <span class="text-slate-400">Buy (ASK):</span><strong class="text-emerald-300 text-right">${fmtFullK(r.buy_qty)}</strong>
+                <span class="text-slate-400">Sell (BID):</span><strong class="text-rose-300 text-right">${fmtFullK(r.sell_qty)}</strong>
+                <span class="text-slate-400">Net Delta:</span><strong class="${it.isBullDelta ? 'text-emerald-400' : 'text-rose-400'} text-right">${fmtFullK(it.netDelta)}</strong>
+                <span class="text-slate-400">Ratio:</span><strong class="${it.isBullDelta ? 'text-emerald-300' : 'text-rose-300'} text-right">${it.ratio.toFixed(2)}x ${it.isBullDelta ? 'BUY' : 'SELL'}</strong>
+                <span class="text-slate-400">Price Move:</span><strong class="${it.priceChg >= 0 ? 'text-emerald-300' : 'text-rose-300'} text-right">${it.priceChg >= 0 ? '+' : ''}${it.priceChg.toFixed(2)}p</strong>
+                <span class="text-slate-400">Score:</span><strong class="text-sky-300 text-right">${(it.score * 100).toFixed(0)}%</strong>
+            </div>
+            ${microLine}
+            ${divBadge}
+        `;
+        tip.classList.remove('hidden');
+        tip.style.left = `${Math.min(window.innerWidth - 235, e.clientX + 14)}px`;
+        tip.style.top = `${Math.max(8, Math.min(window.innerHeight - 165, e.clientY - 12))}px`;
+
+        if (state.hoverIdx !== best.idx) {
+            state.hoverIdx = best.idx;
+            draw();
+        }
+    }
+
+    function positionPopover() {
+        const btn = document.getElementById('btn-v2-db-menu');
+        const pop = document.getElementById('v2-db-menu-popover');
+        if (!btn || !pop) return;
+        const rect = btn.getBoundingClientRect();
+        const popW = pop.offsetWidth || 256;
+        pop.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left)))}px`;
+        pop.style.top = `${Math.round(Math.max(8, Math.min(window.innerHeight - 300, rect.bottom + 6)))}px`;
+    }
+
+    function closeMenu() {
+        document.getElementById('v2-db-menu-popover')?.classList.add('hidden');
+    }
+
+    function toggleMenu(e) {
+        if (e) e.stopPropagation();
+        const pop = document.getElementById('v2-db-menu-popover');
+        if (!pop) return;
+        const hidden = pop.classList.contains('hidden');
+        if (hidden) { pop.classList.remove('hidden'); positionPopover(); }
+        else pop.classList.add('hidden');
+    }
+
+    async function fetchFlow() {
+        if (state.fetching) return;
+        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        if (!dateVal) return;
+
+        state.fetching = true;
+        try {
+            const res = await fetch(`/api/order-flow/5m-volume-flow?symbol=NIFTY&date=${encodeURIComponent(dateVal)}`, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const json = await res.json();
+            if (json && Array.isArray(json.buckets)) {
+                state.buckets = json.buckets;
+                draw();
+            }
+        } catch (_) {
+            // Silent fail
+        } finally {
+            state.fetching = false;
+        }
+    }
+
+    function setOption(key, val) {
+        state[key] = val;
+        save();
+        syncUI();
+        draw();
+        if (state.enabled && !state.buckets.length) fetchFlow();
+    }
+
+    function getExtraHtmlForTime(hhmm) {
+        if (!state.enabled || !state.buckets.length || !hhmm) return '';
+        const target = String(hhmm).slice(0, 5);
+        const items = computeScoredBuckets();
+        const it = items.find((x) => x.time === target);
+        if (!it) return '';
+        const r = it.raw;
+        const micro = (it.ice > 0 || it.spoof > 0)
+            ? `<div class="flex gap-2 mt-0.5 text-[9.5px]">${it.ice > 0 ? `<span class="text-cyan-300">🧊 Iceberg x${it.ice}</span>` : ''}${it.spoof > 0 ? `<span class="text-orange-300">👻 Spoof x${it.spoof}</span>` : ''}</div>`
+            : '';
+        return `<div class="rounded border border-emerald-500/30 bg-slate-900/70 px-2 py-1 mt-1 font-mono text-[10px]">
+            <div class="flex items-center justify-between mb-0.5">
+                <span class="font-bold text-emerald-300">● Δ Bubble</span>
+                <span class="px-1 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">Rank #${it.rank} · ${(it.score * 100).toFixed(0)}%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-x-2 text-[10px]">
+                <span class="text-slate-400">Buy: <strong class="text-emerald-300">${fmtFullK(r.buy_qty)}</strong></span>
+                <span class="text-slate-400">Sell: <strong class="text-rose-300">${fmtFullK(r.sell_qty)}</strong></span>
+                <span class="text-slate-400">Ratio: <strong class="${it.isBullDelta ? 'text-emerald-300' : 'text-rose-300'}">${it.ratio.toFixed(2)}x ${it.isBullDelta ? 'BUY' : 'SELL'}</strong></span>
+                <span class="text-slate-400">Net Δ: <strong class="${it.isBullDelta ? 'text-emerald-400' : 'text-rose-400'}">${fmtFullK(it.netDelta)}</strong></span>
+            </div>
+            ${micro}
+        </div>`;
+    }
+
+    window.V2DeltaBubbles = {
+        toggleMenu,
+        closeMenu,
+        setOption,
+        refresh: fetchFlow,
+        redraw: draw,
+        getExtraHtmlForTime,
+    };
+
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('v2-db-menu-wrap');
+        if (wrap && !wrap.contains(e.target)) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncUI();
+        const container = document.getElementById('w-chart-container');
+        if (container) {
+            container.addEventListener('mousemove', handleMouseMove, { passive: true });
+            container.addEventListener('mouseleave', () => {
+                document.getElementById('w-db-tooltip')?.classList.add('hidden');
+                if (state.hoverIdx !== -1) { state.hoverIdx = -1; draw(); }
+            }, { passive: true });
+            if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => draw()).observe(container);
+        }
+        setTimeout(fetchFlow, 1900);
+        setInterval(() => { if (state.enabled) fetchFlow(); }, 20000);
     });
 })();
 </script>

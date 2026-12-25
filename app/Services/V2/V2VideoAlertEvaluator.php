@@ -3,6 +3,7 @@
 namespace App\Services\V2;
 
 use App\Http\Controllers\NiftyVolumeDeltaProfileController;
+use App\Http\Controllers\OrderFlowStrategyController;
 use App\Models\V2VideoTestingAlert;
 use App\Services\Options\GammaExposureService;
 use Carbon\Carbon;
@@ -31,7 +32,8 @@ class V2VideoAlertEvaluator
 
     public function __construct(
         protected GammaExposureService $gexService,
-        protected NiftyVolumeDeltaProfileController $vdController
+        protected NiftyVolumeDeltaProfileController $vdController,
+        protected OrderFlowStrategyController $ofController
     ) {}
 
     public function evaluate(string $date, ?string $expiry = null, string $symbol = 'NIFTY', ?string $asOf = null): array
@@ -89,6 +91,9 @@ class V2VideoAlertEvaluator
                 $this->evalVideo3AuctionCompletion($candidates, $vd, $price, $poc);
             }
         }
+
+        // Video 4: Institutional Execution Algo Fingerprint (TWAP / POV / Iceberg persistence)
+        $this->evalVideo4InstitutionalAlgo($candidates, $date, $symbol, $price, $poc);
 
         // Persist newly matched alerts (deduplicated per symbol + date + 5m bar + video_code + direction)
         $newlyLogged = [];
@@ -394,6 +399,137 @@ class V2VideoAlertEvaluator
                 ],
             ];
         }
+    }
+
+    /**
+     * VIDEO 4: TWAP, POV, Iceberg, VWAP — Institutional Order Algorithm Fingerprint
+     * Detects persistent one-sided slicing/iceberg/POV share across the last 6 x 5m bars.
+     */
+    private function evalVideo4InstitutionalAlgo(array &$out, string $date, string $symbol, float $fallbackPrice, ?float $poc): void
+    {
+        try {
+            $req = new Request([
+                'date'   => $date,
+                'symbol' => $symbol,
+            ]);
+            $res = $this->ofController->get5mVolumeFlow($req)->getData(true);
+            $buckets = $res['buckets'] ?? [];
+            if (count($buckets) < 3) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            return;
+        }
+
+        $window = array_slice($buckets, -6);
+        $winCount = count($window);
+        $buyDom = 0;
+        $sellDom = 0;
+        $stealthBars = 0;
+        $icebergBars = 0;
+        $buyVolSum = 0;
+        $sellVolSum = 0;
+        $totVolSum = 0;
+        $clipSum = 0;
+        $clipCnt = 0;
+
+        foreach ($window as $b) {
+            $side = strtoupper((string) ($b['dominant_side'] ?? ''));
+            if ($side === 'BUY') {
+                $buyDom++;
+            } elseif ($side === 'SELL') {
+                $sellDom++;
+            }
+            if (!empty($b['is_stealth_slicing'])) {
+                $stealthBars++;
+            }
+            if ((int) ($b['iceberg_count'] ?? 0) > 0) {
+                $icebergBars++;
+            }
+            $buyVolSum += (int) ($b['buy_qty'] ?? 0);
+            $sellVolSum += (int) ($b['sell_qty'] ?? 0);
+            $totVolSum += (int) ($b['total_qty'] ?? 0);
+            if ((int) ($b['avg_clip_qty'] ?? 0) > 0) {
+                $clipSum += (int) $b['avg_clip_qty'];
+                $clipCnt++;
+            }
+        }
+
+        if ($totVolSum <= 0) {
+            return;
+        }
+
+        $isBull = $buyDom >= $sellDom;
+        $alignedBars = $isBull ? $buyDom : $sellDom;
+        $share = $isBull ? ($buyVolSum / $totVolSum) : ($sellVolSum / $totVolSum);
+        $sharePct = round($share * 100, 1);
+        $avgClip = $clipCnt > 0 ? (int) round($clipSum / $clipCnt) : 0;
+
+        // Require persistent one-sided dominance + either slicing/iceberg footprint or elevated POV share
+        $persistent = ($alignedBars / $winCount) >= 0.65;
+        $hasAlgoEvidence = ($stealthBars >= 1 || $icebergBars >= 1 || $share >= 0.62);
+        if (!$persistent || !$hasAlgoEvidence) {
+            return;
+        }
+
+        $first = $window[0];
+        $last = $window[$winCount - 1];
+        $startOpen = (float) ($first['open_price'] ?? $fallbackPrice);
+        $curPrice = (float) ($last['close_price'] ?? $fallbackPrice);
+        if ($curPrice <= 0) {
+            $curPrice = $fallbackPrice;
+        }
+        $priceChg = round($curPrice - $startOpen, 2);
+        $priceConfirmed = $isBull ? ($priceChg >= 0) : ($priceChg <= 0);
+
+        $dir = $isBull ? 'BULLISH' : 'BEARISH';
+        $algoTags = [];
+        if ($stealthBars > 0) {
+            $algoTags[] = "TWAP/Stealth ({$stealthBars}b)";
+        }
+        if ($icebergBars > 0) {
+            $algoTags[] = "Iceberg ({$icebergBars}b)";
+        }
+        if ($share >= 0.60) {
+            $algoTags[] = "POV {$sharePct}%";
+        }
+        $algoLabel = implode(' + ', $algoTags) ?: 'Algo Persistence';
+
+        $risk = 25.0;
+        $sl = $isBull ? round($curPrice - $risk, 2) : round($curPrice + $risk, 2);
+        $tp = $isBull ? round($curPrice + ($risk * 2), 2) : round($curPrice - ($risk * 2), 2);
+        $modeTxt = $isBull ? ($priceConfirmed ? 'Accumulation' : 'Passive Absorption') : ($priceConfirmed ? 'Distribution' : 'Passive Absorption');
+
+        $out[] = [
+            'video_code'   => 'V4_INSTITUTIONAL_ALGO',
+            'video_title'  => 'V4: TWAP / POV / Iceberg Algos',
+            'rule_name'    => "Institutional {$modeTxt} ({$dir})",
+            'direction'    => $dir,
+            'price'        => $curPrice,
+            'sl_price'     => $sl,
+            'target_price' => $tp,
+            'target_label' => '2R',
+            'summary'      => "{$algoLabel} · {$alignedBars}/{$winCount} bars {$dir} · Price " . sprintf('%+.1f', $priceChg) . 'p',
+            'why_text'     => $priceConfirmed
+                ? "Persistent one-sided execution ({$alignedBars}/{$winCount} 5m bars, {$sharePct}% volume share, avg clip {$avgClip}) with price confirming ({$priceChg}p). Institutional {$modeTxt} bias."
+                : "Persistent {$dir} slicing ({$alignedBars}/{$winCount} bars, {$sharePct}% share) detected while price moved against it ({$priceChg}p). Wait for reclaim/confirmation before entry.",
+            'checklist'    => [
+                ['item' => 'Direction Persistence', 'value' => "{$alignedBars}/{$winCount} bars {$dir}", 'ok' => true],
+                ['item' => 'POV Volume Share', 'value' => "{$sharePct}%", 'ok' => $share >= 0.60],
+                ['item' => 'TWAP / Stealth Slicing', 'value' => "{$stealthBars} bars (avg clip {$avgClip})", 'ok' => $stealthBars >= 1],
+                ['item' => 'Iceberg Reloads', 'value' => "{$icebergBars} bars", 'ok' => $icebergBars >= 1],
+                ['item' => 'Price Confirmation', 'value' => sprintf('%+.1f pts (%s)', $priceChg, $priceConfirmed ? 'Aligned' : 'Diverging'), 'ok' => $priceConfirmed],
+            ],
+            'metrics'      => [
+                'aligned_bars' => "{$alignedBars}/{$winCount}",
+                'pov_share'    => "{$sharePct}%",
+                'stealth_bars' => $stealthBars,
+                'iceberg_bars' => $icebergBars,
+                'avg_clip'     => $avgClip,
+                'price_chg'    => $priceChg,
+                'poc'          => $poc,
+            ],
+        ];
     }
 
     private function floorTo5Min(string $hhmm): string
