@@ -524,6 +524,10 @@ Route::get('/api/open-high-low/data', [\App\Http\Controllers\OpenHighLowControll
 // NIFTY Trend Level Lab (Flexible 2x2 Breadth Matrix on /trend RES/SUP/EARTH levels)
 Route::get('/labs/nifty-trend-levels', [\App\Http\Controllers\NiftyTrendLevelLabController::class, 'index'])->name('labs.nifty-trend-levels');
 
+// Market Story Matrix (Isolated 38-Factor x 3-Timeframe Experimental Shadow Engine)
+Route::get('/labs/market-story-matrix', [\App\Http\Controllers\MarketStoryMatrixController::class, 'index'])->name('labs.market-story-matrix');
+Route::get('/api/labs/market-story-matrix/data', [\App\Http\Controllers\MarketStoryMatrixController::class, 'data'])->name('api.labs.market-story-matrix.data');
+
 
 
 

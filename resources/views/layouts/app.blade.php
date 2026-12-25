@@ -83,7 +83,7 @@
         @yield('content')
     </div>
 </main>
-@if(!Str::startsWith($routeName, ['test.', 'trading.', 'live.strike.chart', 'straddle.chart', 'delta.neutral', 'matching.', 'strike.', 'nifty.matrix', 'nifty.weightage', 'options.breadth', 'vega.analysis', 'nifty.unified', 'order-flow', 'order.flow', 'banknifty-order-flow-depth', 'banknifty.multi.timeframe', 'banknifty.alarm-settings', 'open-high-low', 'expiry.oi.volume.analysis', 'live.straddle.radar', 'gamma-blast', 'nifty.multi.timeframe.monitor', 'nifty.future.flow', 'nifty.volume-delta-profile', 'nifty.option.trader', 'nifty.participation', 'automated.trading']))
+@if(!Str::startsWith($routeName, ['test.', 'trading.', 'live.strike.chart', 'straddle.chart', 'delta.neutral', 'matching.', 'strike.', 'nifty.matrix', 'nifty.weightage', 'options.breadth', 'vega.analysis', 'nifty.unified', 'order-flow', 'order.flow', 'banknifty-order-flow-depth', 'banknifty.multi.timeframe', 'banknifty.alarm-settings', 'open-high-low', 'expiry.oi.volume.analysis', 'live.straddle.radar', 'gamma-blast', 'nifty.multi.timeframe.monitor', 'nifty.future.flow', 'nifty.volume-delta-profile', 'nifty.option.trader', 'nifty.participation', 'automated.trading', 'labs.']))
 {{--    @if(!request()->has('nr'))--}}
 <script>
     ( function () {
@@ -291,7 +291,7 @@
             const d = await res.json();
             consecutiveErrors = 0;
 
-            if (!d.is_market_hours) {
+            if (!d.is_market_hours || d.is_market_holiday) {
                 setEmergencyState(false, '', false);
                 return;
             }

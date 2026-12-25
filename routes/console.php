@@ -322,3 +322,20 @@ Schedule::command('orderflow:backfill-dom-intel --date=' . now('Asia/Kolkata')->
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/orderflow-backfill.log'));
 
+// Market Story Matrix (Experimental Shadow Lab): update every 5m during live hours + final EOD grade after 15:50 DOM backfill
+Schedule::command('story:backfill --days=1 --symbol=NIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:15', '15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/market-story.log'));
+
+Schedule::command('story:backfill --days=1 --symbol=NIFTY')
+        ->weekdays()
+        ->dailyAt('15:55')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/market-story.log'));
+
