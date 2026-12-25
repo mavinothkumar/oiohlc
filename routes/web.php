@@ -473,6 +473,11 @@ Route::post('/api/gamma-blast/alerts/log', [\App\Http\Controllers\GammaBlastRada
 Route::get('/api/gamma-blast/alerts', [\App\Http\Controllers\GammaBlastRadarController::class, 'getAlertLogs'])->name('api.gamma-blast.alerts');
 Route::delete('/api/gamma-blast/alerts', [\App\Http\Controllers\GammaBlastRadarController::class, 'clearAlertLogs'])->name('api.gamma-blast.alerts.clear');
 
+// V2 Dedicated Video Alert System (TESTING · VIDEO · TIER_S)
+Route::get('/api/v2/video-alerts/evaluate', [\App\Http\Controllers\V2VideoAlertController::class, 'evaluate'])->name('v2.video-alerts.evaluate');
+Route::get('/api/v2/video-alerts', [\App\Http\Controllers\V2VideoAlertController::class, 'index'])->name('v2.video-alerts.index');
+Route::delete('/api/v2/video-alerts', [\App\Http\Controllers\V2VideoAlertController::class, 'clear'])->name('v2.video-alerts.clear');
+
 Route::get('/nifty-weightage-monitor', [\App\Http\Controllers\NiftyWeightageMonitorController::class, 'index'])->name('nifty.weightage.monitor');
 Route::get('/api/nifty-weightage-monitor/data', [\App\Http\Controllers\NiftyWeightageMonitorController::class, 'getData'])->name('api.nifty.weightage.monitor.data');
 

@@ -286,11 +286,12 @@ class NiftyVolumeDeltaProfileController extends Controller
 
             if (!isset($profileBuckets[$pKey])) {
                 $profileBuckets[$pKey] = [
-                    'price'    => (float) $pBucket,
-                    'buy_vol'  => 0,
-                    'sell_vol' => 0,
-                    'volume'   => 0,
-                    'delta'    => 0,
+                    'price'     => (float) $pBucket,
+                    'buy_vol'   => 0,
+                    'sell_vol'  => 0,
+                    'volume'    => 0,
+                    'delta'     => 0,
+                    'tpo_slots' => [],
                 ];
             }
             $profileBuckets[$pKey]['volume'] += $qty;
@@ -301,6 +302,10 @@ class NiftyVolumeDeltaProfileController extends Controller
                 $profileBuckets[$pKey]['sell_vol'] += $qty;
                 $profileBuckets[$pKey]['delta'] -= $qty;
             }
+            // 30-minute TPO slot from 09:15 IST (A=09:15, B=09:45, ..., M=15:15)
+            $tpoIdx = $mins >= $openMins ? (int) floor(($mins - $openMins) / 30) : 0;
+            $tpoIdx = max(0, min(25, $tpoIdx));
+            $profileBuckets[$pKey]['tpo_slots'][$tpoIdx] = true;
 
             // 3. Dedicated 5-minute Commentary Bucket
             if ($mins >= $openMins) {
@@ -375,8 +380,12 @@ class NiftyVolumeDeltaProfileController extends Controller
 
         $maxVol = 0;
         $maxAbsDelta = 0;
+        $maxTpoCount = 0;
+        $tpoPocPrice = null;
         $pocPrice = null;
+        $sumLevelVol = 0;
         foreach ($profileRows as $r) {
+            $sumLevelVol += $r['volume'];
             if ($r['volume'] > $maxVol) {
                 $maxVol = $r['volume'];
                 $pocPrice = $r['price'];
@@ -385,17 +394,56 @@ class NiftyVolumeDeltaProfileController extends Controller
             if ($absD > $maxAbsDelta) {
                 $maxAbsDelta = $absD;
             }
+            $tCnt = isset($r['tpo_slots']) ? count($r['tpo_slots']) : 0;
+            if ($tCnt > $maxTpoCount) {
+                $maxTpoCount = $tCnt;
+                $tpoPocPrice = $r['price'];
+            }
         }
 
+        $avgLevelVol = count($profileRows) > 0 ? ($sumLevelVol / count($profileRows)) : 0;
         $hvnThreshold = $maxVol * 0.55;
+        $lvnThreshold = $avgLevelVol * 0.55;
         $deepDeltaThreshold = $maxAbsDelta * 0.45;
         $hvnLevels = [];
+        $singlePrintCount = 0;
+        $trapCount = 0;
+        $alignedRejectionCount = 0;
         foreach ($profileRows as &$r) {
+            $slots = isset($r['tpo_slots']) ? array_keys($r['tpo_slots']) : [];
+            sort($slots);
+            $tCnt = count($slots);
+            $letters = '';
+            foreach ($slots as $si) {
+                $letters .= chr(65 + max(0, min(25, (int) $si)));
+            }
+            unset($r['tpo_slots']);
+
             $r['vol_pct'] = $maxVol > 0 ? round(($r['volume'] / $maxVol) * 100, 1) : 0;
             $r['delta_pct'] = $maxAbsDelta > 0 ? round((abs($r['delta']) / $maxAbsDelta) * 100, 1) : 0;
+            $r['tpo_count'] = $tCnt;
+            $r['tpo_letters'] = $letters;
+            $r['tpo_pct'] = $maxTpoCount > 0 ? round(($tCnt / $maxTpoCount) * 100, 1) : 0;
+            $r['is_tpo_poc'] = ($tpoPocPrice !== null && $r['price'] == $tpoPocPrice);
             $r['is_poc'] = ($pocPrice !== null && $r['price'] == $pocPrice);
             $r['is_hvn'] = ($maxVol > 0 && $r['volume'] >= $hvnThreshold);
+            $r['is_lvn'] = ($avgLevelVol > 0 && $r['volume'] <= $lvnThreshold);
             $r['is_deep_delta'] = ($maxAbsDelta > 0 && abs($r['delta']) >= $deepDeltaThreshold);
+            $r['is_single_print'] = ($tCnt === 1);
+            // Trap: Heavy volume + barely any time (size passing through, not acceptance)
+            $r['is_trap'] = ($r['is_hvn'] && $r['is_single_print']);
+            // Aligned 3-way rejection: LVN + Single Print + Delta Outlier at one price
+            $r['is_aligned_rejection'] = ($r['is_lvn'] && $r['is_single_print'] && $r['is_deep_delta']);
+
+            if ($r['is_single_print']) {
+                $singlePrintCount++;
+            }
+            if ($r['is_trap']) {
+                $trapCount++;
+            }
+            if ($r['is_aligned_rejection']) {
+                $alignedRejectionCount++;
+            }
             if ($r['is_hvn']) {
                 $hvnLevels[] = $r;
             }
@@ -404,6 +452,9 @@ class NiftyVolumeDeltaProfileController extends Controller
 
         // Build contiguous HVN zones (amber highlight boxes like the video)
         $zones = $this->buildHvnZones($hvnLevels, $step);
+
+        // 1b. Top/Bottom Row Auction Quality (Finished Tail vs Unfinished Flat High/Low)
+        $auctionQuality = $this->computeAuctionQuality($profileRows, $candles, $avgLevelVol, $step);
 
         // 2. Session Value Area (70% of volume centered around POC)
         $valueArea = $this->computeValueArea($profileRows, $pocPrice, $totalVol);
@@ -486,6 +537,7 @@ class NiftyVolumeDeltaProfileController extends Controller
             'candles'            => $candles,
             'profile'            => $profileRows,
             'zones'              => $zones,
+            'auction_quality'    => $auctionQuality,
             'value_area'         => $valueArea,
             'prev_day'           => $prevDay,
             'lvns'               => $lvns,
@@ -513,10 +565,17 @@ class NiftyVolumeDeltaProfileController extends Controller
                 'sell_volume'      => $totalSell,
                 'net_delta'        => $netDelta,
                 'delta_ratio_pct'  => $deltaRatio,
-                'poc'              => $pocPrice,
-                'max_level_volume' => $maxVol,
-                'max_abs_delta'    => $maxAbsDelta,
-                'hvn_count'        => count($zones),
+                'poc'                     => $pocPrice,
+                'tpo_poc'                 => $tpoPocPrice,
+                'max_tpo_count'           => $maxTpoCount,
+                'single_print_count'      => $singlePrintCount,
+                'trap_count'              => $trapCount,
+                'aligned_rejection_count' => $alignedRejectionCount,
+                'high_auction_type'       => $auctionQuality['high']['type'] ?? 'NEUTRAL',
+                'low_auction_type'        => $auctionQuality['low']['type'] ?? 'NEUTRAL',
+                'max_level_volume'        => $maxVol,
+                'max_abs_delta'           => $maxAbsDelta,
+                'hvn_count'               => count($zones),
             ],
             'updated_at'         => Carbon::now('Asia/Kolkata')->format('H:i:s'),
         ]);
@@ -525,6 +584,85 @@ class NiftyVolumeDeltaProfileController extends Controller
     /**
      * Group adjacent HVN price buckets into clean horizontal Volume Node zones.
      */
+    /**
+     * Evaluate Top & Bottom row auction completion (Finished Tail vs Unfinished Flat).
+     * High volume + multi-tap two-sided trade at the extreme = UNFINISHED_FLAT (real demand/breakout fuel).
+     * Low volume (<=15% of avg row) + <=2 taps = FINISHED_TAIL (exhaustion/trap risk).
+     */
+    private function computeAuctionQuality(array $profileRows, array $candles, float $avgLevelVol, float $step): array
+    {
+        if (empty($profileRows) || $avgLevelVol <= 0) {
+            return ['high' => null, 'low' => null];
+        }
+
+        // $profileRows is sorted high -> low price
+        $topRow = $profileRows[0];
+        $botRow = $profileRows[count($profileRows) - 1];
+
+        $evalRow = function (array $row, bool $isHigh) use ($candles, $avgLevelVol, $step): array {
+            $p = (float) $row['price'];
+            $buy = (int) $row['buy_vol'];
+            $sell = (int) $row['sell_vol'];
+            $tot = (int) $row['volume'];
+            $ratio = round($tot / $avgLevelVol, 2);
+            $twoSided = ($buy > 0 && $sell > 0);
+
+            $taps = 0;
+            foreach ($candles as $c) {
+                $edge = $isHigh ? (float) $c['high'] : (float) $c['low'];
+                if (abs($edge - $p) <= $step) {
+                    $taps++;
+                }
+            }
+
+            $type = 'NEUTRAL';
+            if (($twoSided && $ratio >= 0.45) || ($taps >= 3 && $ratio >= 0.25)) {
+                $type = 'UNFINISHED_FLAT';
+            } elseif ($ratio <= 0.15 && $taps <= 2) {
+                $type = 'FINISHED_TAIL';
+            }
+
+            if ($isHigh) {
+                $label = $type === 'UNFINISHED_FLAT'
+                    ? 'FLAT HIGH · DEMAND'
+                    : ($type === 'FINISHED_TAIL' ? 'TAIL HIGH · NO DEMAND' : 'NORMAL HIGH');
+                $desc = $type === 'UNFINISHED_FLAT'
+                    ? "Unfinished high ({$taps} taps, {$ratio}x avg vol). Active demand waiting — breakout likely continues."
+                    : ($type === 'FINISHED_TAIL'
+                        ? "Finished tail high ({$taps} taps, {$ratio}x avg vol). Thin top row — avoid buying breakout (trap risk)."
+                        : "Balanced top row ({$taps} taps, {$ratio}x avg vol).");
+            } else {
+                $label = $type === 'UNFINISHED_FLAT'
+                    ? 'FLAT LOW · SUPPLY'
+                    : ($type === 'FINISHED_TAIL' ? 'TAIL LOW · NO SUPPLY' : 'NORMAL LOW');
+                $desc = $type === 'UNFINISHED_FLAT'
+                    ? "Unfinished low ({$taps} taps, {$ratio}x avg vol). Active supply waiting — breakdown likely continues."
+                    : ($type === 'FINISHED_TAIL'
+                        ? "Finished tail low ({$taps} taps, {$ratio}x avg vol). Thin bottom row — avoid selling breakdown (trap risk)."
+                        : "Balanced bottom row ({$taps} taps, {$ratio}x avg vol).");
+            }
+
+            return [
+                'price'     => $p,
+                'buy_vol'   => $buy,
+                'sell_vol'  => $sell,
+                'total_vol' => $tot,
+                'avg_vol'   => round($avgLevelVol, 0),
+                'ratio'     => $ratio,
+                'taps'      => $taps,
+                'two_sided' => $twoSided,
+                'type'      => $type,
+                'label'     => $label,
+                'desc'      => $desc,
+            ];
+        };
+
+        return [
+            'high' => $evalRow($topRow, true),
+            'low'  => $evalRow($botRow, false),
+        ];
+    }
+
     private function buildHvnZones(array $hvnLevels, float $step): array
     {
         if (empty($hvnLevels)) {
@@ -1278,7 +1416,16 @@ class NiftyVolumeDeltaProfileController extends Controller
         $today = $now->toDateString();
         $dow = (int) $now->dayOfWeek; // 0=Sun, 6=Sat
         $mins = ($now->hour * 60) + $now->minute;
-        $isMarketHours = ($dow >= 1 && $dow <= 5) && ($mins >= (9 * 60 + 16) && $mins <= (15 * 60 + 26));
+        $isWeekday = ($dow >= 1 && $dow <= 5);
+
+        // Check real NSE trading calendar (handles weekends AND weekday market holidays)
+        $hasWorkingDaysTable = Schema::hasTable('nse_working_days');
+        $isTodayInCalendar = $hasWorkingDaysTable
+            ? DB::table('nse_working_days')->where('working_date', $today)->exists()
+            : $isWeekday;
+        $isTradingDay = $isWeekday && $isTodayInCalendar;
+        $isMarketHoliday = !$isTradingDay;
+        $isMarketHours = $isTradingDay && ($mins >= (9 * 60 + 16) && $mins <= (15 * 60 + 26));
 
         $result = [];
         $anyStale = false;
@@ -1358,16 +1505,18 @@ class NiftyVolumeDeltaProfileController extends Controller
                 'last_ltp'       => $lastLtp,
                 'is_frozen'      => $isFrozen,
                 'is_stale'       => $stale,
-                'status'         => !$isMarketHours ? 'MARKET_CLOSED' : ($stale ? ($isFrozen ? 'FROZEN' : 'STALE') : 'HEALTHY'),
+                'status'         => $isMarketHoliday ? 'MARKET_HOLIDAY' : (!$isMarketHours ? 'MARKET_CLOSED' : ($stale ? ($isFrozen ? 'FROZEN' : 'STALE') : 'HEALTHY')),
             ];
         }
 
         return response()->json([
-            'ok'              => true,
-            'checked_at'      => $now->format('H:i:s'),
-            'is_market_hours' => $isMarketHours,
-            'any_stale'       => $anyStale,
-            'daemons'         => $result,
+            'ok'                => true,
+            'checked_at'        => $now->format('H:i:s'),
+            'is_trading_day'    => $isTradingDay,
+            'is_market_holiday' => $isMarketHoliday,
+            'is_market_hours'   => $isMarketHours,
+            'any_stale'         => $anyStale,
+            'daemons'           => $result,
         ]);
     }
 

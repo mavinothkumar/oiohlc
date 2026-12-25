@@ -818,6 +818,135 @@
                                                     <input type="checkbox" id="v2-vd-chk-hvn" onchange="window.V2RightVdProfile?.setOption('showHvn', this.checked)" class="accent-amber-500 cursor-pointer">
                                                 </label>
                                             </div>
+                                            <div class="pt-1.5 mt-1.5 border-t border-slate-800 space-y-1.5">
+                                                <div class="text-[8.5px] uppercase tracking-wider text-purple-300/80 font-bold">TPO &amp; Trap Confluence</div>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-purple-400/80"></span>TPO Profile (30m)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-tpo" onchange="window.V2RightVdProfile?.setOption('showTpo', this.checked)" class="accent-purple-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-fuchsia-400/80"></span>Single Prints (1T)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-sp" onchange="window.V2RightVdProfile?.setOption('showSinglePrints', this.checked)" class="accent-fuchsia-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-orange-400"></span>Trap (HVN + 1T)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-trap" onchange="window.V2RightVdProfile?.setOption('showTrap', this.checked)" class="accent-orange-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-cyan-400"></span>Aligned (LVN+1T+Δ)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-aligned" onchange="window.V2RightVdProfile?.setOption('showAligned', this.checked)" class="accent-cyan-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-emerald-400 border border-rose-400"></span>Auction Top/Bot (Tail/Flat)</span>
+                                                    <input type="checkbox" id="v2-vd-chk-auction" onchange="window.V2RightVdProfile?.setOption('showAuction', this.checked)" class="accent-emerald-400 cursor-pointer">
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Gamma Exposure (GEX) Overlay Menu & Regime Pill (Chart 1) -->
+                                <div class="relative shrink-0 ml-1" id="v2-gex-menu-wrap">
+                                    <button type="button" id="btn-v2-gex-menu" onclick="window.V2GexOverlay?.toggleMenu(event)"
+                                        title="Gamma Exposure (GEX) Regime & Key Levels (Call Wall, Put Wall, Zero Gamma Flip)"
+                                        class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#151924] border border-gray-700 text-gray-300 hover:bg-slate-800 text-[10px] font-mono font-bold transition cursor-pointer shrink-0">
+                                        <span id="v2-gex-btn-label">GEX</span>
+                                        <span id="v2-gex-regime-pill" class="hidden px-1 rounded text-[8.5px] font-black"></span>
+                                        <span class="text-[8px] opacity-80">▾</span>
+                                    </button>
+                                    <div id="v2-gex-menu-popover" class="hidden fixed w-64 bg-[#0f172a] border border-indigo-500/50 rounded-lg shadow-2xl p-2.5 z-[95] text-[10px] font-mono text-gray-200">
+                                        <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-700/80">
+                                            <span class="font-bold text-indigo-300">⚡ Gamma Exposure (GEX)</span>
+                                            <button type="button" onclick="window.V2GexOverlay?.refresh()" class="px-1.5 py-0.5 rounded bg-sky-900/70 border border-sky-500/40 text-sky-300 hover:text-white cursor-pointer text-[9px]">↻ Sync</button>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                <span class="font-bold text-white">Enable GEX Overlay</span>
+                                                <input type="checkbox" id="v2-gex-chk-master" onchange="window.V2GexOverlay?.setOption('enabled', this.checked)" class="accent-indigo-400 cursor-pointer">
+                                            </label>
+                                            <div class="pt-1.5 mt-1.5 border-t border-slate-800 space-y-1.5">
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2.5 border-t border-dashed border-rose-400 inline-block"></span>Call Wall (Resistance)</span>
+                                                    <input type="checkbox" id="v2-gex-chk-cw" onchange="window.V2GexOverlay?.setOption('showCallWall', this.checked)" class="accent-rose-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2.5 border-t border-dotted border-amber-400 inline-block"></span>Zero Gamma Flip</span>
+                                                    <input type="checkbox" id="v2-gex-chk-flip" onchange="window.V2GexOverlay?.setOption('showZeroFlip', this.checked)" class="accent-amber-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2.5 border-t border-dashed border-emerald-400 inline-block"></span>Put Wall (Support)</span>
+                                                    <input type="checkbox" id="v2-gex-chk-pw" onchange="window.V2GexOverlay?.setOption('showPutWall', this.checked)" class="accent-emerald-400 cursor-pointer">
+                                                </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white">
+                                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-indigo-400"></span>Toolbar Regime Pill</span>
+                                                    <input type="checkbox" id="v2-gex-chk-pill" onchange="window.V2GexOverlay?.setOption('showRegimePill', this.checked)" class="accent-indigo-400 cursor-pointer">
+                                                </label>
+                                            </div>
+                                            <div id="v2-gex-stats-box" class="mt-2 pt-2 border-t border-slate-800 grid grid-cols-2 gap-1 text-[9px] text-slate-300">
+                                                <div>Net GEX: <strong id="v2-gex-val-net" class="text-white">--</strong></div>
+                                                <div>Regime: <strong id="v2-gex-val-regime" class="text-white">--</strong></div>
+                                                <div>CW: <strong id="v2-gex-val-cw" class="text-rose-300">--</strong></div>
+                                                <div>PW: <strong id="v2-gex-val-pw" class="text-emerald-300">--</strong></div>
+                                                <div class="col-span-2">γ-Flip: <strong id="v2-gex-val-flip" class="text-amber-300">--</strong></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Chart 1 History Range -->
+                                <button type="button" id="btn-v2-indicators-tray" onclick="window.V2IndicatorsTray?.toggle()"
+                                    title="Show / Hide all Chart 1 indicator controls (VWAP, Chart Type, Flow Bubbles, OF, VP Shape, 1m Micro, VOL/Δ, TPO, GEX)"
+                                    class="ml-1 flex items-center gap-1 px-2 py-0.5 rounded bg-[#151924] border border-slate-500/60 text-slate-200 hover:bg-slate-800 hover:text-white text-[10px] font-mono font-bold transition cursor-pointer shrink-0">
+                                    <span>⚙️ Indicators</span>
+                                    <span id="v2-ind-tray-arrow" class="text-[8px] opacity-80">▾</span>
+                                </button>
+                                <!-- Dedicated Video Testing Alerts (TIER_S · TESTING · VIDEO) -->
+                                <div class="relative shrink-0 ml-1" id="v2-video-alert-wrap">
+                                    <button type="button" id="btn-v2-video-alerts" onclick="window.V2VideoAlerts?.toggleMenu(event)"
+                                        title="Dedicated Video Testing Alerts (Always TIER_S · TESTING · VIDEO)"
+                                        class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-fuchsia-950/40 border border-fuchsia-500/60 text-fuchsia-200 hover:bg-fuchsia-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0">
+                                        <span>🎬 VID·S</span>
+                                        <span id="v2-video-alert-count" class="px-1 rounded bg-fuchsia-900/90 text-fuchsia-100 text-[8.5px]">0</span>
+                                        <span class="text-[8px] opacity-80">▾</span>
+                                    </button>
+                                    <div id="v2-video-alert-popover" class="hidden fixed w-[410px] max-w-[calc(100vw-1rem)] max-h-[540px] flex flex-col bg-[#0b1020] border border-fuchsia-500/60 rounded-xl shadow-2xl p-2.5 z-[96] text-[10px] font-mono text-gray-200">
+                                        <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700/80">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-black text-fuchsia-300">🎬 Video Alerts</span>
+                                                <span class="px-1 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-black">TIER S</span>
+                                                <span class="px-1 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-[8px] font-black">TESTING</span>
+                                                <span class="px-1 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/60 text-fuchsia-200 text-[8px] font-black">VIDEO</span>
+                                            </div>
+                                            <div class="flex items-center gap-1">
+                                                <button type="button" onclick="window.V2VideoAlerts?.triggerSample()" title="Fire a sample TIER_S · TESTING · VIDEO alert (no DB write) to preview toast, sound & card UI" class="px-1.5 py-0.5 rounded bg-amber-900/70 border border-amber-500/50 text-amber-200 hover:text-white cursor-pointer text-[9px]">🧪 Test</button>
+                                                <button type="button" onclick="window.V2VideoAlerts?.refresh()" class="px-1.5 py-0.5 rounded bg-sky-900/70 border border-sky-500/40 text-sky-300 hover:text-white cursor-pointer text-[9px]">↻ Scan</button>
+                                                <button type="button" onclick="window.V2VideoAlerts?.clearToday()" class="px-1.5 py-0.5 rounded bg-rose-950/70 border border-rose-500/40 text-rose-300 hover:text-white cursor-pointer text-[9px]">Clear</button>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-800 text-[9px]">
+                                            <div class="flex items-center gap-2">
+                                                <label class="flex items-center gap-1 cursor-pointer">
+                                                    <input type="checkbox" id="v2-vid-chk-enabled" onchange="window.V2VideoAlerts?.setOption('enabled', this.checked)" class="accent-fuchsia-400 cursor-pointer">
+                                                    <span>Auto-Scan</span>
+                                                </label>
+                                                <label class="flex items-center gap-1 cursor-pointer">
+                                                    <input type="checkbox" id="v2-vid-chk-sound" onchange="window.V2VideoAlerts?.setOption('sound', this.checked)" class="accent-amber-400 cursor-pointer">
+                                                    <span>Sound</span>
+                                                </label>
+                                            </div>
+                                            <select id="v2-vid-filter" onchange="window.V2VideoAlerts?.setFilter(this.value)" class="bg-[#0f172a] border border-slate-700 rounded px-1 py-0.5 text-[9px] text-gray-200">
+                                                <option value="">All Videos</option>
+                                                <option value="V1_">V1 · GEX</option>
+                                                <option value="V2_">V2 · Trap / Align</option>
+                                                <option value="V3_">V3 · Top Row</option>
+                                            </select>
+                                        </div>
+                                        <div id="v2-video-alert-list" class="overflow-y-auto space-y-1.5 pr-0.5 flex-1 max-h-[390px]">
+                                            <div class="text-center text-slate-500 py-6 text-[9.5px]">No TIER_S · TESTING · VIDEO alerts yet today. Click ↻ Scan.</div>
+                                        </div>
+                                        <div class="pt-1.5 mt-1.5 border-t border-slate-800 flex items-center justify-between text-[8.5px] text-slate-400">
+                                            <span id="v2-video-alert-status">Read-only testing log (no live execution)</span>
+                                            <span id="v2-video-alert-time">--:--:--</span>
                                         </div>
                                     </div>
                                 </div>
@@ -831,6 +960,9 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Collapsible Chart 1 Indicators & Overlays Tray (keeps top bar uncluttered) -->
+                        <div id="v2-indicators-tray" class="hidden flex flex-wrap items-center gap-1.5 px-2 py-1.5 mb-1 rounded-md bg-[#0f1422]/95 border border-slate-700/70 shadow-lg"></div>
 
                         <!-- Candlestick Canvas -->
                         <div id="w-chart-container" class="w-full relative rounded overflow-hidden" style="height: 420px;">
@@ -35597,7 +35729,7 @@
 // Uses TradingView Lightweight Charts priceToCoordinate() for pixel-exact alignment with zero interaction blocking.
 (() => {
     const STORAGE_KEY = 'v2_right_vd_profile_v1';
-    const OPTION_KEYS = ['showVol', 'showDelta', 'showPoc', 'showVah', 'showVal', 'showHvn'];
+    const OPTION_KEYS = ['showVol', 'showDelta', 'showPoc', 'showVah', 'showVal', 'showHvn', 'showTpo', 'showSinglePrints', 'showTrap', 'showAligned', 'showAuction'];
     const state = {
         showVol: true,
         showDelta: true,
@@ -35605,6 +35737,11 @@
         showVah: true,
         showVal: true,
         showHvn: true,
+        showTpo: false,
+        showSinglePrints: false,
+        showTrap: false,
+        showAligned: false,
+        showAuction: true,
         data: null,
         subscribed: false,
         lastKey: '',
@@ -35659,6 +35796,11 @@
             'v2-vd-chk-vah': 'showVah',
             'v2-vd-chk-val': 'showVal',
             'v2-vd-chk-hvn': 'showHvn',
+            'v2-vd-chk-tpo': 'showTpo',
+            'v2-vd-chk-sp': 'showSinglePrints',
+            'v2-vd-chk-trap': 'showTrap',
+            'v2-vd-chk-aligned': 'showAligned',
+            'v2-vd-chk-auction': 'showAuction',
         };
         Object.entries(map).forEach(([id, key]) => {
             const el = document.getElementById(id);
@@ -35883,6 +36025,48 @@
         }
         ctx.restore();
 
+        // 2b. Top/Bottom Row Auction Completion (Finished Tail vs Unfinished Flat High/Low)
+        const auc = state.data.auction_quality || {};
+        if (state.showAuction && (auc.high || auc.low)) {
+            const drawAuctionTag = (item, isHigh) => {
+                if (!item || !item.price || item.type === 'NEUTRAL') return;
+                const y = wCandleSeries.priceToCoordinate(item.price);
+                if (y === null || y < plotTop || y > plotBottom) return;
+                const isUnfinished = item.type === 'UNFINISHED_FLAT';
+                const strokeCol = isUnfinished ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 113, 133, 0.85)';
+                const bgCol = isUnfinished ? 'rgba(6, 78, 59, 0.90)' : 'rgba(136, 19, 55, 0.90)';
+                const txtCol = isUnfinished ? '#6ee7b7' : '#fda4af';
+                const text = `${item.label} (${item.ratio}x · ${item.taps}t)`;
+
+                ctx.save();
+                ctx.setLineDash([3, 3]);
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(lineEndX, y);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.font = 'bold 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+                const tw = ctx.measureText(text).width + 10;
+                const th = 14;
+                const tx = 8;
+                const ty = isHigh ? Math.min(plotBottom - th - 2, y + 3) : Math.max(plotTop + 2, y - th - 3);
+                ctx.fillStyle = bgCol;
+                ctx.fillRect(tx, ty, tw, th);
+                ctx.strokeStyle = strokeCol;
+                ctx.strokeRect(tx, ty, tw, th);
+                ctx.fillStyle = txtCol;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, tx + 5, ty + th / 2 + 0.5);
+                ctx.restore();
+            };
+            drawAuctionTag(auc.high, true);
+            drawAuctionTag(auc.low, false);
+        }
+
         // 3. Faint column headers for Volume / Delta strips
         ctx.font = 'bold 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
@@ -35909,7 +36093,26 @@
         }
 
         // 4. Compute pixel height per step directly from the chart's live Y-scale
-        if (!state.showVol && !state.showDelta) return;
+        const anyRightStrip = state.showVol || state.showDelta || state.showTpo || state.showSinglePrints || state.showTrap || state.showAligned;
+        if (!anyRightStrip) return;
+
+        const tpoW = state.showTpo ? 46 : 0;
+        const tpoGap = (state.showTpo && (state.showVol || state.showDelta)) ? 6 : 0;
+        const tpoX0 = (state.showVol ? volX0 : (state.showDelta ? deltaX0 : rightEdge)) - tpoGap - tpoW;
+
+        if (state.showTpo) {
+            ctx.font = 'bold 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.75)';
+            ctx.fillText('TPO', tpoX0 + tpoW / 2, 13);
+            ctx.strokeStyle = 'rgba(192, 132, 252, 0.16)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(tpoX0, plotTop + 10);
+            ctx.lineTo(tpoX0, plotBottom);
+            ctx.stroke();
+        }
 
         const sampleP = pocPrice || profile[0].price;
         const yA = wCandleSeries.priceToCoordinate(sampleP);
@@ -35917,11 +36120,62 @@
         const pxPerStep = (yA !== null && yB !== null) ? Math.max(2, Math.abs(yA - yB)) : 4;
         const rowH = Math.max(1.5, Math.min(18, pxPerStep - 1));
         const halfDeltaW = (deltaW / 2) - 2;
+        const markerRightX = state.showTpo ? (tpoX0 - 4) : (labelRightX - 2);
 
         profile.forEach((p) => {
             const y = wCandleSeries.priceToCoordinate(p.price);
             if (y === null || y < plotTop + 8 || y > plotBottom - 2) return;
             const yTop = y - rowH / 2;
+
+            // Single prints faint band marker
+            if (state.showSinglePrints && p.is_single_print) {
+                ctx.fillStyle = 'rgba(217, 70, 239, 0.08)';
+                ctx.fillRect(0, yTop, Math.max(0, markerRightX + 4), Math.max(2, rowH));
+                ctx.fillStyle = 'rgba(232, 121, 249, 0.80)';
+                ctx.fillRect(Math.max(0, markerRightX - 2), yTop, 3, Math.max(2, rowH));
+            }
+
+            // Trap (HVN + 1T) highlight
+            if (state.showTrap && p.is_trap) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.16)';
+                ctx.fillRect(0, yTop, Math.max(0, lineEndX), Math.max(3, rowH));
+                ctx.strokeStyle = 'rgba(249, 115, 22, 0.72)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(markerRightX, y);
+                ctx.stroke();
+                ctx.fillStyle = '#fb923c';
+                ctx.font = 'bold 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`TRAP ${fmtNum(p.price)}`, markerRightX - 4, y - 5);
+                ctx.restore();
+            }
+
+            // Aligned 3-way rejection (LVN + 1T + Delta outlier)
+            if (state.showAligned && p.is_aligned_rejection) {
+                ctx.save();
+                ctx.fillStyle = p.delta >= 0 ? '#22d3ee' : '#fb7185';
+                ctx.beginPath();
+                ctx.arc(Math.max(10, markerRightX - 6), y, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = 'bold 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`ALIGN ${p.delta >= 0 ? '+' : '-'}`, markerRightX - 12, y);
+                ctx.restore();
+            }
+
+            // 30m TPO strip
+            if (state.showTpo && (p.tpo_count || 0) > 0) {
+                const tLen = Math.max(2, ((p.tpo_pct || 0) / 100) * (tpoW - 2));
+                if (p.is_tpo_poc) ctx.fillStyle = 'rgba(192, 132, 252, 0.90)';
+                else if (p.is_single_print) ctx.fillStyle = 'rgba(232, 121, 249, 0.65)';
+                else ctx.fillStyle = 'rgba(168, 85, 247, 0.42)';
+                ctx.fillRect(tpoX0 + 1, yTop, tLen, rowH);
+            }
 
             if (state.showVol) {
                 const len = Math.max(1, (p.vol_pct / 100) * (volW - 2));
@@ -36278,6 +36532,697 @@
 
         setTimeout(fetchProfile, 1200);
         setInterval(fetchProfile, 15000);
+    });
+})();
+</script>
+
+<script>
+// Gamma Exposure (GEX) Overlay Module for Chart 1 (Call Wall, Put Wall, Zero Gamma Flip + Regime Pill)
+// Uses existing /api/gamma-blast/data endpoint and TradingView Lightweight Charts createPriceLine().
+(() => {
+    const STORAGE_KEY = 'v2_gex_overlay_v1';
+    const state = {
+        enabled: true,
+        showCallWall: true,
+        showPutWall: true,
+        showZeroFlip: true,
+        showRegimePill: true,
+        data: null,
+        lines: [],
+        fetching: false,
+    };
+
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+            ['enabled', 'showCallWall', 'showPutWall', 'showZeroFlip', 'showRegimePill'].forEach((k) => {
+                if (typeof saved[k] === 'boolean') state[k] = saved[k];
+            });
+        }
+    } catch (_) {}
+
+    function save() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                enabled: state.enabled,
+                showCallWall: state.showCallWall,
+                showPutWall: state.showPutWall,
+                showZeroFlip: state.showZeroFlip,
+                showRegimePill: state.showRegimePill,
+            }));
+        } catch (_) {}
+    }
+
+    function fmtStrike(v) {
+        if (!v || isNaN(v)) return '--';
+        return Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function clearLines() {
+        if (typeof wCandleSeries === 'undefined' || !wCandleSeries) {
+            state.lines = [];
+            return;
+        }
+        state.lines.forEach((line) => {
+            try { wCandleSeries.removePriceLine(line); } catch (_) {}
+        });
+        state.lines = [];
+    }
+
+    function syncUI() {
+        const map = {
+            'v2-gex-chk-master': 'enabled',
+            'v2-gex-chk-cw': 'showCallWall',
+            'v2-gex-chk-flip': 'showZeroFlip',
+            'v2-gex-chk-pw': 'showPutWall',
+            'v2-gex-chk-pill': 'showRegimePill',
+        };
+        Object.entries(map).forEach(([id, key]) => {
+            const el = document.getElementById(id);
+            if (el) el.checked = Boolean(state[key]);
+        });
+
+        const btn = document.getElementById('btn-v2-gex-menu');
+        const pill = document.getElementById('v2-gex-regime-pill');
+        const sum = state.data?.summary || null;
+        const net = sum ? Number(sum.total_net_gex_cr || 0) : null;
+        const isPos = net !== null && net >= 0;
+
+        if (btn) {
+            if (!state.enabled) {
+                btn.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#151924] border border-gray-700 text-gray-400 hover:text-white text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+            } else if (sum && isPos) {
+                btn.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-950/40 border border-emerald-500/60 text-emerald-300 hover:bg-emerald-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+            } else if (sum && !isPos) {
+                btn.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-950/40 border border-rose-500/60 text-rose-300 hover:bg-rose-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+            } else {
+                btn.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-950/40 border border-indigo-500/60 text-indigo-300 hover:bg-indigo-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+            }
+        }
+
+        if (pill) {
+            if (state.enabled && state.showRegimePill && sum && state.data?.success) {
+                pill.textContent = isPos ? '+GEX' : '-GEX';
+                pill.className = isPos
+                    ? 'px-1 rounded bg-emerald-900/80 text-emerald-100 text-[8.5px] font-black'
+                    : 'px-1 rounded bg-rose-900/80 text-rose-100 text-[8.5px] font-black';
+            } else {
+                pill.classList.add('hidden');
+            }
+        }
+
+        const setTxt = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
+        if (sum && state.data?.success) {
+            setTxt('v2-gex-val-net', `${net >= 0 ? '+' : ''}${net.toFixed(1)} Cr`);
+            setTxt('v2-gex-val-regime', isPos ? '+GEX (Pin)' : '-GEX (Trend)');
+            setTxt('v2-gex-val-cw', fmtStrike(sum.call_wall?.strike));
+            setTxt('v2-gex-val-pw', fmtStrike(sum.put_wall?.strike));
+            setTxt('v2-gex-val-flip', fmtStrike(sum.zero_gamma_flip));
+        } else {
+            setTxt('v2-gex-val-net', '--');
+            setTxt('v2-gex-val-regime', '--');
+            setTxt('v2-gex-val-cw', '--');
+            setTxt('v2-gex-val-pw', '--');
+            setTxt('v2-gex-val-flip', '--');
+        }
+    }
+
+    function renderLines() {
+        clearLines();
+        if (!state.enabled || !state.data?.success || typeof wCandleSeries === 'undefined' || !wCandleSeries) {
+            return;
+        }
+        const sum = state.data.summary || {};
+        const cw = Number(sum.call_wall?.strike || 0);
+        const pw = Number(sum.put_wall?.strike || 0);
+        const flip = Number(sum.zero_gamma_flip || 0);
+
+        if (state.showCallWall && cw > 0) {
+            try {
+                state.lines.push(wCandleSeries.createPriceLine({
+                    price: cw,
+                    color: 'rgba(251, 113, 133, 0.85)',
+                    lineWidth: 1,
+                    lineStyle: 2, // Dashed
+                    axisLabelVisible: true,
+                    title: `CW ${fmtStrike(cw)}`,
+                }));
+            } catch (_) {}
+        }
+
+        if (state.showZeroFlip && flip > 0) {
+            try {
+                state.lines.push(wCandleSeries.createPriceLine({
+                    price: flip,
+                    color: 'rgba(251, 191, 36, 0.90)',
+                    lineWidth: 1,
+                    lineStyle: 1, // Dotted
+                    axisLabelVisible: true,
+                    title: `γ-Flip ${fmtStrike(flip)}`,
+                }));
+            } catch (_) {}
+        }
+
+        if (state.showPutWall && pw > 0) {
+            try {
+                state.lines.push(wCandleSeries.createPriceLine({
+                    price: pw,
+                    color: 'rgba(52, 211, 153, 0.85)',
+                    lineWidth: 1,
+                    lineStyle: 2, // Dashed
+                    axisLabelVisible: true,
+                    title: `PW ${fmtStrike(pw)}`,
+                }));
+            } catch (_) {}
+        }
+    }
+
+    function positionPopover() {
+        const btn = document.getElementById('btn-v2-gex-menu');
+        const pop = document.getElementById('v2-gex-menu-popover');
+        if (!btn || !pop) return;
+        const rect = btn.getBoundingClientRect();
+        const popW = pop.offsetWidth || 256;
+        const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+        const top = Math.min(window.innerHeight - 280, rect.bottom + 6);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(Math.max(8, top))}px`;
+    }
+
+    function closeMenu() {
+        document.getElementById('v2-gex-menu-popover')?.classList.add('hidden');
+    }
+
+    function toggleMenu(e) {
+        if (e) e.stopPropagation();
+        const pop = document.getElementById('v2-gex-menu-popover');
+        if (!pop) return;
+        const isHidden = pop.classList.contains('hidden');
+        if (isHidden) {
+            pop.classList.remove('hidden');
+            positionPopover();
+        } else {
+            pop.classList.add('hidden');
+        }
+    }
+
+    async function fetchGex() {
+        if (state.fetching) return;
+        const dateEl = document.getElementById('date-selector');
+        const expEl = document.getElementById('expiry-selector');
+        const dateVal = dateEl?.value || @json($selectedDate ?? '');
+        const expVal = expEl?.value || @json($selectedExpiry ?? '');
+        if (!dateVal) return;
+
+        state.fetching = true;
+        try {
+            const url = `/api/gamma-blast/data?symbol=NIFTY&date=${encodeURIComponent(dateVal)}${expVal ? '&expiry=' + encodeURIComponent(expVal) : ''}`;
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const json = await res.json();
+            state.data = json;
+            syncUI();
+            renderLines();
+        } catch (_) {
+            // Silent fail if endpoint unavailable
+        } finally {
+            state.fetching = false;
+        }
+    }
+
+    function setOption(key, value) {
+        state[key] = Boolean(value);
+        save();
+        syncUI();
+        renderLines();
+        if (state.enabled && !state.data) {
+            fetchGex();
+        }
+    }
+
+    window.V2GexOverlay = {
+        toggleMenu,
+        closeMenu,
+        setOption,
+        refresh: fetchGex,
+        redraw: renderLines,
+    };
+
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('v2-gex-menu-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+            closeMenu();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+    });
+    window.addEventListener('resize', () => {
+        const pop = document.getElementById('v2-gex-menu-popover');
+        if (pop && !pop.classList.contains('hidden')) positionPopover();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncUI();
+        setTimeout(fetchGex, 1600);
+        setInterval(() => {
+            if (state.enabled) fetchGex();
+        }, 60000);
+    });
+})();
+</script>
+
+<script>
+// Dedicated Extensible Video Alert System for NIFTY MTF Monitor V2
+// Every alert is tagged: TIER_S | TESTING | VIDEO | allow_execution=false
+(() => {
+    const STORAGE_KEY = 'v2_video_alerts_v1';
+    const state = {
+        enabled: true,
+        sound: true,
+        filter: '',
+        alerts: [],
+        seenIds: new Set(),
+        firstLoad: true,
+        fetching: false,
+    };
+
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+            if (typeof saved.enabled === 'boolean') state.enabled = saved.enabled;
+            if (typeof saved.sound === 'boolean') state.sound = saved.sound;
+        }
+    } catch (_) {}
+
+    function save() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled: state.enabled, sound: state.sound }));
+        } catch (_) {}
+    }
+
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function fmtPx(v) {
+        if (v == null || isNaN(v)) return '--';
+        return Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+
+    function playChime(isBull) {
+        if (!state.sound) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            (isBull ? [660, 880, 1100] : [880, 660, 440]).forEach((f, i) => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(f, now + i * 0.1);
+                g.gain.setValueAtTime(0.001, now + i * 0.1);
+                g.gain.exponentialRampToValueAtTime(0.14, now + i * 0.1 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.22);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.24);
+            });
+        } catch (_) {}
+    }
+
+    function showToast(a) {
+        let el = document.getElementById('v2-video-alert-toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'v2-video-alert-toast';
+            el.className = 'hidden fixed bottom-5 left-5 z-[9998] w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border-2 p-3 shadow-2xl backdrop-blur font-mono text-[10px]';
+            document.body.appendChild(el);
+        }
+        const isBull = a.direction === 'BULLISH';
+        el.className = `fixed bottom-5 left-5 z-[9998] w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border-2 p-3 shadow-2xl backdrop-blur font-mono text-[10px] ${isBull ? 'border-emerald-400 bg-[#061710]/95' : 'border-rose-400 bg-[#1a0a0e]/95'}`;
+        el.innerHTML = `
+            <div class="flex items-center justify-between gap-1 mb-1">
+                <div class="flex items-center gap-1">
+                    <span class="px-1 py-0.5 rounded bg-amber-400 text-black font-black text-[8.5px]">TIER_S</span>
+                    <span class="px-1 py-0.5 rounded bg-cyan-400 text-black font-black text-[8.5px]">TESTING</span>
+                    <span class="px-1 py-0.5 rounded bg-fuchsia-400 text-black font-black text-[8.5px]">VIDEO</span>
+                </div>
+                <button type="button" onclick="this.closest('#v2-video-alert-toast').classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="font-bold text-white">${esc(a.rule_name)} (${esc(a.direction)})</div>
+            <div class="text-slate-300 mt-0.5">${esc(a.summary)}</div>
+            <div class="flex items-center gap-2 mt-1.5 text-[9px] text-slate-300">
+                <span>PX: <strong class="text-white">${fmtPx(a.price)}</strong></span>
+                <span>SL: <strong class="text-rose-300">${fmtPx(a.sl_price)}</strong></span>
+                <span>${esc(a.target_label || 'TP')}: <strong class="text-emerald-300">${fmtPx(a.target_price)}</strong></span>
+            </div>
+        `;
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 12000);
+    }
+
+    function renderList() {
+        const listEl = document.getElementById('v2-video-alert-list');
+        const cntEl = document.getElementById('v2-video-alert-count');
+        const btn = document.getElementById('btn-v2-video-alerts');
+        const chkEn = document.getElementById('v2-vid-chk-enabled');
+        const chkSn = document.getElementById('v2-vid-chk-sound');
+
+        if (chkEn) chkEn.checked = state.enabled;
+        if (chkSn) chkSn.checked = state.sound;
+        if (cntEl) cntEl.textContent = String(state.alerts.length);
+        if (btn) {
+            btn.className = state.enabled
+                ? 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-fuchsia-950/40 border border-fuchsia-500/60 text-fuchsia-200 hover:bg-fuchsia-900/50 text-[10px] font-mono font-bold transition cursor-pointer shrink-0'
+                : 'flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#151924] border border-gray-700 text-gray-400 hover:text-white text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+        }
+        if (!listEl) return;
+
+        const filtered = state.filter
+            ? state.alerts.filter((a) => String(a.video_code || '').startsWith(state.filter))
+            : state.alerts;
+
+        if (!filtered.length) {
+            listEl.innerHTML = '<div class="text-center text-slate-500 py-6 text-[9.5px]">No TIER_S · TESTING · VIDEO alerts matching filter.</div>';
+            return;
+        }
+
+        listEl.innerHTML = filtered.map((a) => {
+            const isBull = a.direction === 'BULLISH';
+            const dirCls = isBull ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+            const metricsHtml = a.metrics_json
+                ? Object.entries(a.metrics_json).filter(([, v]) => v !== null && v !== '').slice(0, 6)
+                    .map(([k, v]) => `<span class="px-1 rounded bg-slate-900 border border-slate-700 text-[8.5px] text-slate-300">${esc(k)}: <strong class="text-white">${esc(v)}</strong></span>`).join('')
+                : '';
+            const checklistHtml = Array.isArray(a.checklist_json)
+                ? a.checklist_json.map((c) => `<div class="flex items-center justify-between text-[8.5px]"><span>${c.ok ? '✅' : '⏳'} ${esc(c.item)}</span><strong class="text-slate-200">${esc(c.value)}</strong></div>`).join('')
+                : '';
+
+            return `<div class="rounded-lg border border-slate-700/80 bg-[#0f172a]/90 p-2 space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1 flex-wrap">
+                        <span class="px-1 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[8px] font-black">${esc(a.tier || 'TIER_S')}</span>
+                        <span class="px-1 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[8px] font-black">${esc(a.environment || 'TESTING')}</span>
+                        <span class="px-1 rounded bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-[8px] font-black">${esc(a.category || 'VIDEO')}</span>
+                        <span class="px-1 rounded border text-[8px] font-black ${dirCls}">${esc(a.direction)}</span>
+                    </div>
+                    <span class="text-[8.5px] text-slate-400 shrink-0">${esc(a.bar_slot || a.alert_time)}</span>
+                </div>
+                <div class="font-bold text-white text-[10px]">${esc(a.rule_name)}</div>
+                <div class="text-[8.5px] text-fuchsia-300/90">${esc(a.video_title)}</div>
+                <div class="text-[9px] text-slate-300">${esc(a.summary)}</div>
+                <div class="text-[8.5px] text-slate-400 leading-snug">${esc(a.why_text)}</div>
+                <div class="flex items-center gap-2 text-[9px] pt-0.5">
+                    <span>PX: <strong class="text-white">${fmtPx(a.price)}</strong></span>
+                    <span>SL: <strong class="text-rose-300">${fmtPx(a.sl_price)}</strong></span>
+                    <span>${esc(a.target_label || 'TP')}: <strong class="text-emerald-300">${fmtPx(a.target_price)}</strong></span>
+                </div>
+                ${metricsHtml ? `<div class="flex flex-wrap gap-1 pt-0.5">${metricsHtml}</div>` : ''}
+                ${checklistHtml ? `<details class="pt-1"><summary class="cursor-pointer text-[8.5px] text-sky-300 hover:text-white">Details &amp; Checklist</summary><div class="mt-1 space-y-0.5 pl-1 border-l border-slate-700">${checklistHtml}</div></details>` : ''}
+            </div>`;
+        }).join('');
+    }
+
+    function positionPopover() {
+        const btn = document.getElementById('btn-v2-video-alerts');
+        const pop = document.getElementById('v2-video-alert-popover');
+        if (!btn || !pop) return;
+        const rect = btn.getBoundingClientRect();
+        const popW = pop.offsetWidth || 410;
+        const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+        const top = Math.min(window.innerHeight - 540, rect.bottom + 6);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(Math.max(8, top))}px`;
+    }
+
+    function closeMenu() {
+        document.getElementById('v2-video-alert-popover')?.classList.add('hidden');
+    }
+
+    function toggleMenu(e) {
+        if (e) e.stopPropagation();
+        const pop = document.getElementById('v2-video-alert-popover');
+        if (!pop) return;
+        const hidden = pop.classList.contains('hidden');
+        if (hidden) {
+            pop.classList.remove('hidden');
+            positionPopover();
+        } else {
+            pop.classList.add('hidden');
+        }
+    }
+
+    async function evaluateNow() {
+        if (state.fetching) return;
+        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        const expVal = document.getElementById('expiry-selector')?.value || @json($selectedExpiry ?? '');
+        if (!dateVal) return;
+
+        state.fetching = true;
+        try {
+            const url = `/api/v2/video-alerts/evaluate?symbol=NIFTY&date=${encodeURIComponent(dateVal)}${expVal ? '&expiry=' + encodeURIComponent(expVal) : ''}`;
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const json = await res.json();
+            if (!json.success) return;
+
+            state.alerts = Array.isArray(json.alerts) ? json.alerts : [];
+            const timeEl = document.getElementById('v2-video-alert-time');
+            const statusEl = document.getElementById('v2-video-alert-status');
+            if (timeEl) timeEl.textContent = json.checked_at || '--:--:--';
+            if (statusEl) statusEl.textContent = `Matched ${json.matched_now || 0} now · New ${json.newly_logged || 0}`;
+
+            if (!state.firstLoad && Array.isArray(json.new_alerts) && json.new_alerts.length > 0) {
+                const newest = json.new_alerts[0];
+                if (!state.seenIds.has(newest.id)) {
+                    showToast(newest);
+                    playChime(newest.direction === 'BULLISH');
+                }
+            }
+            state.alerts.forEach((a) => state.seenIds.add(a.id));
+            state.firstLoad = false;
+            renderList();
+        } catch (_) {
+            // Silent fail
+        } finally {
+            state.fetching = false;
+        }
+    }
+
+    async function clearToday() {
+        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        try {
+            await fetch(`/api/v2/video-alerts?symbol=NIFTY&date=${encodeURIComponent(dateVal)}`, {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+            });
+            state.alerts = [];
+            state.seenIds.clear();
+            renderList();
+        } catch (_) {}
+    }
+
+    function setOption(k, v) {
+        state[k] = Boolean(v);
+        save();
+        renderList();
+    }
+
+    function setFilter(val) {
+        state.filter = val || '';
+        renderList();
+    }
+
+    let sampleIdx = 0;
+    function triggerSample() {
+        const samples = [
+            {
+                id: 'demo-v2-align',
+                tier: 'TIER_S',
+                environment: 'TESTING',
+                category: 'VIDEO',
+                video_code: 'V2_ALIGNED_REJECTION',
+                video_title: 'V2: Volume + Delta + TPO [DEMO]',
+                rule_name: 'Aligned LVN + 1T + Delta Outlier',
+                direction: 'BEARISH',
+                bar_slot: new Date().toTimeString().slice(0, 5),
+                price: 25320.00,
+                sl_price: 25340.00,
+                target_price: 25275.00,
+                target_label: 'POC',
+                summary: '3-Way alignment (LVN+1T+Δ) at 25320 — delta -14,250',
+                why_text: 'Volume (LVN), Time (Single Print), and Aggression (Delta Outlier) all line up at 25320. Check heatmap/DOM for resting wall absorption before entry; target POC.',
+                metrics_json: { aligned_price: 25320, volume: 2150, delta: -14250, tpo_letters: 'D', poc: 25275 },
+                checklist_json: [
+                    { item: 'LVN (Low Volume)', value: '2,150', ok: true },
+                    { item: 'Single Print (1T)', value: 'D', ok: true },
+                    { item: 'Delta Outlier', value: '-14,250', ok: true },
+                    { item: 'Target POC', value: '25275', ok: true },
+                ],
+            },
+            {
+                id: 'demo-v1-gex',
+                tier: 'TIER_S',
+                environment: 'TESTING',
+                category: 'VIDEO',
+                video_code: 'V1_GEX_CONFLUENCE',
+                video_title: 'V1: VWAP + Options Flow + Heatmap [DEMO]',
+                rule_name: 'GEX Level Test: Zero Gamma Flip',
+                direction: 'BULLISH',
+                bar_slot: new Date().toTimeString().slice(0, 5),
+                price: 25310.00,
+                sl_price: 25285.00,
+                target_price: 25360.00,
+                target_label: '2R',
+                summary: 'Price testing Zero Gamma Flip (25305) in -GEX (Trend/Amplify) regime',
+                why_text: 'Negative gamma (-185.4 Cr) causes dealers to amplify moves. Watch for absorption at a resting DOM wall before taking continuation (2R target).',
+                metrics_json: { net_gex_cr: -185.4, level: 'Zero Gamma Flip', level_px: 25305, distance: '+5.0', call_wall: 25500, put_wall: 25200 },
+                checklist_json: [
+                    { item: 'GEX Regime', value: '-GEX (Trend/Amplify)', ok: true },
+                    { item: 'Near Zero Gamma Flip', value: '+5.0 pts', ok: true },
+                    { item: 'VAH Context', value: 'VAH 25290 (Above)', ok: true },
+                    { item: 'Confirm on 30-DOM', value: 'Verify bid wall + absorbed volume', ok: false },
+                ],
+            },
+            {
+                id: 'demo-v3-auc',
+                tier: 'TIER_S',
+                environment: 'TESTING',
+                category: 'VIDEO',
+                video_code: 'V3_UNFINISHED_AUCTION',
+                video_title: 'V3: Read The Top Row First [DEMO]',
+                rule_name: 'FLAT HIGH · DEMAND',
+                direction: 'BULLISH',
+                bar_slot: new Date().toTimeString().slice(0, 5),
+                price: 25345.00,
+                sl_price: 25325.00,
+                target_price: 25385.00,
+                target_label: '2R',
+                summary: 'FLAT HIGH · DEMAND at 25345 (0.68x avg · 4 taps)',
+                why_text: 'Unfinished high (4 taps, 0.68x avg vol). Active demand waiting — breakout likely continues.',
+                metrics_json: { side: 'HIGH', level_px: 25345, ratio: 0.68, taps: 4, two_sided: true, poc: 25295 },
+                checklist_json: [
+                    { item: 'Extreme Type', value: 'UNFINISHED_FLAT', ok: true },
+                    { item: 'Row Vol Ratio', value: '0.68x avg row vol', ok: true },
+                    { item: 'Candle Taps', value: '4 taps', ok: true },
+                    { item: 'Two-Sided Trade', value: 'YES (Bid & Ask)', ok: true },
+                ],
+            },
+        ];
+        const sample = { ...samples[sampleIdx % samples.length], id: `demo-${Date.now()}` };
+        sampleIdx++;
+        // Remove previous demo items so testing stays tidy, then prepend new sample (no DB write)
+        state.alerts = [sample, ...state.alerts.filter((a) => !String(a.id).startsWith('demo-'))];
+        showToast(sample);
+        playChime(sample.direction === 'BULLISH');
+        renderList();
+        const statusEl = document.getElementById('v2-video-alert-status');
+        if (statusEl) statusEl.textContent = `DEMO preview: ${sample.video_code} (not saved to DB)`;
+    }
+
+    window.V2VideoAlerts = {
+        toggleMenu,
+        closeMenu,
+        setOption,
+        setFilter,
+        refresh: evaluateNow,
+        clearToday,
+        triggerSample,
+    };
+
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('v2-video-alert-wrap');
+        if (wrap && !wrap.contains(e.target)) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        renderList();
+        setTimeout(evaluateNow, 2200);
+        setInterval(() => {
+            if (state.enabled) evaluateNow();
+        }, 30000);
+    });
+})();
+</script>
+
+<script>
+// Clean Collapsible Tray for Chart 1 Secondary Indicators & Overlays
+// Moves existing controls by DOM reference on load -> zero broken IDs, handlers, or popovers.
+(() => {
+    const STORAGE_KEY = 'v2_indicators_tray_open_v1';
+    let isOpen = false;
+    try {
+        isOpen = localStorage.getItem(STORAGE_KEY) === '1';
+    } catch (_) {}
+
+    function sync() {
+        const tray = document.getElementById('v2-indicators-tray');
+        const btn = document.getElementById('btn-v2-indicators-tray');
+        const arrow = document.getElementById('v2-ind-tray-arrow');
+        if (!tray) return;
+        tray.classList.toggle('hidden', !isOpen);
+        if (arrow) arrow.textContent = isOpen ? '▴' : '▾';
+        if (btn) {
+            btn.className = isOpen
+                ? 'ml-1 flex items-center gap-1 px-2 py-0.5 rounded bg-sky-950/60 border border-sky-500/60 text-sky-200 hover:bg-sky-900/60 text-[10px] font-mono font-bold transition cursor-pointer shrink-0'
+                : 'ml-1 flex items-center gap-1 px-2 py-0.5 rounded bg-[#151924] border border-slate-500/60 text-slate-200 hover:bg-slate-800 hover:text-white text-[10px] font-mono font-bold transition cursor-pointer shrink-0';
+        }
+    }
+
+    function relocateControls() {
+        const tray = document.getElementById('v2-indicators-tray');
+        if (!tray || tray.dataset.populated === '1') return;
+        tray.dataset.populated = '1';
+
+        const ids = [
+            'w-vwap-menu-wrap',
+            'w-chart-type-select',
+            'w-fp-settings-wrap',
+            'w-of-menu-btn',
+            'vp-shape-pill-wrap',
+            'btn-v2-micro-toggle',
+            'v2-vd-menu-wrap',
+            'v2-gex-menu-wrap',
+        ];
+
+        // Also move Flow Bubbles wrapper (found via its tooltip sibling or button)
+        const fbTooltip = document.getElementById('w-fb-tooltip');
+        const fbWrap = fbTooltip?.parentElement;
+        const alignWrap = document.getElementById('chart-align-left-btn')?.parentElement;
+
+        const append = (el) => {
+            if (el && el.parentElement && el.parentElement !== tray) {
+                tray.appendChild(el);
+            }
+        };
+
+        ids.forEach((id) => {
+            const el = document.getElementById(id);
+            if (id === 'w-of-menu-btn' && fbWrap) append(fbWrap);
+            append(el);
+            if (id === 'w-of-menu-btn' && alignWrap) append(alignWrap);
+        });
+    }
+
+    function toggle() {
+        isOpen = !isOpen;
+        try { localStorage.setItem(STORAGE_KEY, isOpen ? '1' : '0'); } catch (_) {}
+        sync();
+    }
+
+    window.V2IndicatorsTray = { toggle, sync };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        relocateControls();
+        sync();
     });
 })();
 </script>

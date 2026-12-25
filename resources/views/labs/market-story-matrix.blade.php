@@ -150,14 +150,14 @@
         <div id="msm-prev-strip" class="hidden md:flex items-center gap-1.5 text-[9.5px] text-slate-400"></div>
     </div>
 
-    {{-- ── 7 FACTOR GROUP CARDS WITH DIVERGING MINI SPARK-BARS ── --}}
-    <div id="msm-groups" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-1.5"></div>
+    {{-- ── 8 FACTOR GROUP CARDS WITH DIVERGING MINI SPARK-BARS (SINGLE ROW A–H) ── --}}
+    <div id="msm-groups" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1"></div>
 
-    {{-- ── 38-FACTOR × 5-MIN TIMELINE HEATMAP MATRIX ── --}}
+    {{-- ── 44-FACTOR × 5-MIN TIMELINE HEATMAP MATRIX ── --}}
     <div class="msm-panel rounded-xl p-2 space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-[11px] font-black uppercase tracking-widest text-slate-200">38-Factor × 5-Min Heatmap</h2>
+                <h2 class="text-[11px] font-black uppercase tracking-widest text-slate-200"><span id="msm-factor-title-count">44</span>-Factor × 5-Min Heatmap</h2>
                 <div class="hidden sm:flex items-center gap-1.5 text-[9px] font-mono text-slate-400">
                     <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-800 inline-block" style="outline:1.5px solid rgba(251,191,36,0.95)"></span>#1 Peak</span>
                     <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-800 inline-block" style="outline:1px solid rgba(56,189,248,0.8)"></span>#2</span>
@@ -460,27 +460,41 @@
         const hzLabel = horizon === 's5' ? '5M' : (horizon === 's15' ? '15M' : 'DAY');
         $('msm-top3-cutoff').textContent = `(${hzLabel} ≤ ${b.bar_time})`;
 
-        // 7 Group cards with mini diverging spark-bars (highlighting active horizon row)
+        // 8 Group cards (A–H) in a single compact horizontal row
         const gData = b.groups_json || {};
+        const compactNames = {
+            A: 'Prior-Day',
+            B: 'VWAP/Struct',
+            C: 'VP Shape',
+            D: 'Breadth',
+            E: 'Options/OI',
+            F: 'Order Flow',
+            G: '30-DOM',
+            H: 'Gamma/TPO',
+        };
+        const titleCntEl = $('msm-factor-title-count');
+        if (titleCntEl && Array.isArray(b.factors_json) && b.factors_json.length > 0) {
+            titleCntEl.textContent = String(b.factors_json.length);
+        }
         $('msm-groups').innerHTML = Object.entries(groupsMeta).map(([gk, label]) => {
             const g = gData[gk] || { pct_5m: 0, pct_15m: 0, pct_day: 0, active: 0 };
-            const shortLbl = label.split(' ').slice(0, 2).join(' ');
+            const shortLbl = compactNames[gk] || label.split(' ').slice(0, 2).join(' ');
             const miniBar = (val) => {
                 const w = Math.min(50, Math.abs(val) / 2);
                 const ml = val >= 0 ? 50 : 50 - w;
                 const bg = val >= 0 ? 'bg-emerald-400' : 'bg-rose-500';
                 return `<div class="h-1 bg-[#060a14] rounded-full relative overflow-hidden flex-1"><div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate-700"></div><div class="h-full ${bg}" style="width:${w}%;margin-left:${ml}%"></div></div>`;
             };
-            const rowCls = key => horizon === key ? 'bg-cyan-500/10 rounded px-1 -mx-1 font-bold' : 'opacity-65 px-1 -mx-1';
-            return `<div class="msm-panel rounded-lg px-2 py-1.5">
-                <div class="flex items-center justify-between text-[9.5px]">
-                    <span class="font-bold text-slate-200 truncate"><span class="text-cyan-400 font-black mr-1">${gk}</span>${shortLbl}</span>
-                    <span class="text-[8.5px] text-slate-500">${g.active}</span>
+            const rowCls = key => horizon === key ? 'bg-cyan-500/10 rounded px-0.5 font-bold' : 'opacity-65 px-0.5';
+            return `<div class="msm-panel rounded-lg px-1.5 py-1 min-w-0">
+                <div class="flex items-center justify-between text-[9px] gap-1">
+                    <span class="font-bold text-slate-200 truncate" title="${label}"><span class="text-cyan-400 font-black mr-0.5">${gk}</span>${shortLbl}</span>
+                    <span class="text-[8px] text-slate-500 shrink-0">${g.active}</span>
                 </div>
-                <div class="space-y-0.5 mt-1 text-[8.5px]">
-                    <div class="flex items-center gap-1 ${rowCls('s5')}"><span class="w-4 text-slate-400">5m</span>${miniBar(g.pct_5m)}<strong class="w-7 text-right ${scoreColor(g.pct_5m)}">${g.pct_5m > 0 ? '+' : ''}${Number(g.pct_5m).toFixed(0)}</strong></div>
-                    <div class="flex items-center gap-1 ${rowCls('s15')}"><span class="w-4 text-slate-400">15m</span>${miniBar(g.pct_15m)}<strong class="w-7 text-right ${scoreColor(g.pct_15m)}">${g.pct_15m > 0 ? '+' : ''}${Number(g.pct_15m).toFixed(0)}</strong></div>
-                    <div class="flex items-center gap-1 ${rowCls('sd')}"><span class="w-4 text-slate-400">D</span>${miniBar(g.pct_day)}<strong class="w-7 text-right ${scoreColor(g.pct_day)}">${g.pct_day > 0 ? '+' : ''}${Number(g.pct_day).toFixed(0)}</strong></div>
+                <div class="space-y-0.5 mt-0.5 text-[8px]">
+                    <div class="flex items-center gap-0.5 ${rowCls('s5')}"><span class="w-3.5 text-slate-400 shrink-0">5m</span>${miniBar(g.pct_5m)}<strong class="w-6 text-right shrink-0 ${scoreColor(g.pct_5m)}">${g.pct_5m > 0 ? '+' : ''}${Number(g.pct_5m).toFixed(0)}</strong></div>
+                    <div class="flex items-center gap-0.5 ${rowCls('s15')}"><span class="w-3.5 text-slate-400 shrink-0">15m</span>${miniBar(g.pct_15m)}<strong class="w-6 text-right shrink-0 ${scoreColor(g.pct_15m)}">${g.pct_15m > 0 ? '+' : ''}${Number(g.pct_15m).toFixed(0)}</strong></div>
+                    <div class="flex items-center gap-0.5 ${rowCls('sd')}"><span class="w-3.5 text-slate-400 shrink-0">D</span>${miniBar(g.pct_day)}<strong class="w-6 text-right shrink-0 ${scoreColor(g.pct_day)}">${g.pct_day > 0 ? '+' : ''}${Number(g.pct_day).toFixed(0)}</strong></div>
                 </div>
             </div>`;
         }).join('');

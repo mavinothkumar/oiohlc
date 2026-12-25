@@ -27,6 +27,7 @@ class MarketStoryEngineService
         'E' => 'Options Flow & OI',
         'F' => 'Order Flow & Delta',
         'G' => '30-DOM Microstructure',
+        'H' => 'Gamma & TPO Context',
     ];
 
     /**
@@ -162,6 +163,12 @@ class MarketStoryEngineService
 
         // 2. Load Prior-Day Anchor Snapshot (strictly < $date, strictly $symbol)
         $prevDay = $this->loadPrevDayContext($date, $symbol);
+
+        // 2b. Pre-load Gamma Exposure (GEX) snapshots by 5m bar (read-only, cached per day)
+        $gexBy5m = $this->loadGexTimeline($date, $symbol);
+
+        // 2c. Pre-load 30m TPO + Trap + Aligned Rejection state per 5m bar (no lookahead)
+        $tpoBy5m = $this->loadTpoTimeline($date, $symbol, $symbol === 'BANKNIFTY' ? 10.0 : 5.0);
 
         // Rolling state across the session
         $openSpot = null;
@@ -413,6 +420,93 @@ class MarketStoryEngineService
             $domFlowS = $dm ? (($dm['swp_sum'] >= 1 || $relSpike) ? ($dm['min_delta_sum'] > 0 ? 1.5 : ($dm['min_delta_sum'] < 0 ? -1.5 : 0)) : 0) : null;
             $add(38, 'G', 'DOM Reloads / Sweeps', $domFlowS !== null ? (float) $domFlowS : null,
                 $dm ? sprintf('Rel:%d Swp:%d', $dm['rel_sum'], $dm['swp_sum']) : 'N/A');
+
+            // ── GROUP H: Gamma Exposure (GEX) & TPO Context ────────────────────
+            $gx = $gexBy5m[$bt] ?? null;
+            $gexRegimeS = null;
+            $gexFlipS = null;
+            $gexWallS = null;
+            if ($gx) {
+                $netGex = (float) $gx['net_gex_cr'];
+                // +GEX pins/dampens (neutral 0), -GEX amplifies moves in direction of bar/day momentum
+                $gexRegimeS = $netGex >= 0 ? 0.0 : (($prevBarClose !== null && $close >= $prevBarClose) ? 1.5 : -1.5);
+                if ($gx['zero_gamma_flip'] > 0) {
+                    $gexFlipS = $close > $gx['zero_gamma_flip'] ? 1.0 : ($close < $gx['zero_gamma_flip'] ? -1.0 : 0.0);
+                }
+                if ($gx['call_wall'] > 0 && $gx['put_wall'] > 0) {
+                    if ($close > $gx['call_wall']) $gexWallS = 1.5;
+                    elseif ($close < $gx['put_wall']) $gexWallS = -1.5;
+                    elseif (abs($close - $gx['put_wall']) <= 25) $gexWallS = 1.0;
+                    elseif (abs($close - $gx['call_wall']) <= 25) $gexWallS = -1.0;
+                    else $gexWallS = 0.0;
+                }
+            }
+            $add(39, 'H', 'GEX Regime (+Pin / -Trend)', $gexRegimeS,
+                $gx ? sprintf('%s (%.1fCr)', $gx['net_gex_cr'] >= 0 ? '+GEX' : '-GEX', $gx['net_gex_cr']) : 'N/A');
+            $add(40, 'H', 'vs Zero Gamma Flip', $gexFlipS,
+                ($gx && $gx['zero_gamma_flip'] > 0) ? sprintf('Flip %.0f (%+.0f)', $gx['zero_gamma_flip'], $close - $gx['zero_gamma_flip']) : 'N/A');
+            $add(41, 'H', 'vs Call / Put Wall', $gexWallS,
+                ($gx && $gx['call_wall'] > 0) ? sprintf('PW %.0f / CW %.0f', $gx['put_wall'], $gx['call_wall']) : 'N/A');
+
+            $tp = $tpoBy5m[$bt] ?? null;
+            $tpoSpS = null;
+            $tpoTrapS = null;
+            $tpoAlignedS = null;
+            if ($tp) {
+                $nearSp = false;
+                foreach ($tp['single_prints'] as $spP) {
+                    if (abs($close - $spP) <= 10) {
+                        $nearSp = true;
+                        break;
+                    }
+                }
+                $tpoSpS = $nearSp ? ($prevBarClose !== null && $close >= $prevBarClose ? 1.0 : -1.0) : 0.0;
+
+                $nearTrap = false;
+                foreach ($tp['traps'] as $trP) {
+                    if (abs($close - $trP) <= 10) {
+                        $nearTrap = true;
+                        break;
+                    }
+                }
+                $tpoTrapS = $nearTrap ? ($prevBarClose !== null && $close >= $prevBarClose ? -1.0 : 1.0) : 0.0;
+
+                $nearAligned = null;
+                foreach ($tp['aligned'] as $al) {
+                    if (abs($close - $al['price']) <= 10) {
+                        $nearAligned = $al;
+                        break;
+                    }
+                }
+                $tpoAlignedS = $nearAligned ? ($nearAligned['delta'] >= 0 ? 1.5 : -1.5) : 0.0;
+            }
+            $add(42, 'H', 'TPO Single Print Zone', $tpoSpS,
+                $tp ? sprintf('%d 1T lvls%s', count($tp['single_prints']), $tpoSpS ? ' (NEAR)' : '') : 'N/A');
+            $add(43, 'H', 'Vol-TPO Trap (HVN+1T)', $tpoTrapS,
+                $tp ? sprintf('%d traps%s', count($tp['traps']), $tpoTrapS ? ' (AT TRAP)' : '') : 'N/A');
+            $add(44, 'H', 'Aligned LVN+1T+Δ', $tpoAlignedS,
+                $tp ? sprintf('%d zones%s', count($tp['aligned']), $tpoAlignedS ? ' (ALIGNED)' : '') : 'N/A');
+
+            $aucS = null;
+            $aucRaw = 'N/A';
+            if ($tp && isset($tp['auction'])) {
+                $auc = $tp['auction'];
+                $hiT = $auc['high_type'] ?? 'NEUTRAL';
+                $loT = $auc['low_type'] ?? 'NEUTRAL';
+                $nearHi = abs($close - ($auc['high_price'] ?? 0)) <= 15;
+                $nearLo = abs($close - ($auc['low_price'] ?? 0)) <= 15;
+                if ($nearHi) {
+                    $aucS = $hiT === 'UNFINISHED_FLAT' ? 1.5 : ($hiT === 'FINISHED_TAIL' ? -1.5 : 0.0);
+                    $aucRaw = "HI:{$hiT} ({$auc['high_ratio']}x)";
+                } elseif ($nearLo) {
+                    $aucS = $loT === 'UNFINISHED_FLAT' ? -1.5 : ($loT === 'FINISHED_TAIL' ? 1.5 : 0.0);
+                    $aucRaw = "LO:{$loT} ({$auc['low_ratio']}x)";
+                } else {
+                    $aucS = 0.0;
+                    $aucRaw = "H:{$hiT[0]} L:{$loT[0]}";
+                }
+            }
+            $add(45, 'H', 'Top/Bot Row Auction', $aucS, $aucRaw);
 
             // ── Compute 3-Timeframe Scores (5m, 15m, Day) per factor ───────────
             $activeCnt = 0; $bullCnt = 0; $bearCnt = 0;
@@ -679,5 +773,252 @@ class MarketStoryEngineService
             }
         }
         return 0.0;
+    }
+
+    /**
+     * Pre-load nearest-expiry Gamma Exposure (GEX) summary keyed by 5m bar time.
+     * Strictly read-only on option_chains / option_chains_history.
+     *
+     * @return array<string, array{net_gex_cr: float, call_wall: float, put_wall: float, zero_gamma_flip: float}>
+     */
+    private function loadGexTimeline(string $date, string $symbol): array
+    {
+        try {
+            $lotSize = $symbol === 'BANKNIFTY' ? 30 : 75;
+            $today = now('Asia/Kolkata')->toDateString();
+            $table = ($date === $today && Schema::hasTable('option_chains')
+                && DB::table('option_chains')->where('trading_symbol', $symbol)->exists())
+                ? 'option_chains'
+                : 'option_chains_history';
+
+            if (!Schema::hasTable($table)) {
+                return [];
+            }
+
+            $expiry = DB::table($table)
+                ->where('trading_symbol', $symbol)
+                ->where('captured_at', '>=', "{$date} 09:00:00")
+                ->where('captured_at', '<=', "{$date} 15:35:00")
+                ->where('expiry', '>=', $date)
+                ->orderBy('expiry')
+                ->value('expiry');
+
+            if (!$expiry) {
+                return [];
+            }
+
+            $rows = DB::table($table)
+                ->where('trading_symbol', $symbol)
+                ->where('expiry', $expiry)
+                ->where('captured_at', '>=', "{$date} 09:15:00")
+                ->where('captured_at', '<=', "{$date} 15:30:00")
+                ->get(['captured_at', 'strike_price', 'option_type', 'oi', 'gamma', 'underlying_spot_price']);
+
+            if ($rows->isEmpty()) {
+                return [];
+            }
+
+            $byTs = [];
+            foreach ($rows as $r) {
+                $ts = substr((string) $r->captured_at, 11, 5);
+                $byTs[$ts][] = $r;
+            }
+            ksort($byTs);
+
+            $out = [];
+            foreach ($byTs as $ts => $snap) {
+                $spot = 0.0;
+                $byStrike = [];
+                foreach ($snap as $r) {
+                    if ($spot <= 0 && (float) ($r->underlying_spot_price ?? 0) > 0) {
+                        $spot = (float) $r->underlying_spot_price;
+                    }
+                    $k = (float) $r->strike_price;
+                    $g = (float) ($r->gamma ?? 0);
+                    $oi = (int) ($r->oi ?? 0);
+                    $isCe = strtoupper((string) $r->option_type) === 'CE';
+                    if (!isset($byStrike[$k])) {
+                        $byStrike[$k] = ['ce' => 0.0, 'pe' => 0.0];
+                    }
+                    $gexCr = ($oi * $g * $spot * $lotSize) / 10000000.0;
+                    if ($isCe) {
+                        $byStrike[$k]['ce'] += $gexCr;
+                    } else {
+                        $byStrike[$k]['pe'] -= $gexCr;
+                    }
+                }
+                if ($spot <= 0 || empty($byStrike)) {
+                    continue;
+                }
+                ksort($byStrike);
+                $netGex = 0.0;
+                $cwStrike = 0.0; $cwVal = -PHP_FLOAT_MAX;
+                $pwStrike = 0.0; $pwVal = -PHP_FLOAT_MAX;
+                $prevK = null; $prevNet = null; $flip = 0.0; $minFlipDist = PHP_FLOAT_MAX;
+
+                foreach ($byStrike as $k => $v) {
+                    $sNet = $v['ce'] + $v['pe'];
+                    $netGex += $sNet;
+                    if ($v['ce'] > $cwVal) { $cwVal = $v['ce']; $cwStrike = (float) $k; }
+                    if (abs($v['pe']) > $pwVal) { $pwVal = abs($v['pe']); $pwStrike = (float) $k; }
+                    if ($prevK !== null && (($prevNet < 0 && $sNet >= 0) || ($prevNet >= 0 && $sNet < 0))) {
+                        $denom = abs($sNet - $prevNet);
+                        $interp = $denom > 0 ? $prevK + ((0 - $prevNet) / ($sNet - $prevNet)) * ($k - $prevK) : $k;
+                        $dist = abs($interp - $spot);
+                        if ($dist < $minFlipDist) {
+                            $minFlipDist = $dist;
+                            $flip = round($interp, 2);
+                        }
+                    }
+                    $prevK = (float) $k;
+                    $prevNet = $sNet;
+                }
+
+                $m5 = sprintf('%02d:%02d', (int) substr($ts, 0, 2), intdiv((int) substr($ts, 3, 2), 5) * 5);
+                $out[$m5] = [
+                    'net_gex_cr'      => round($netGex, 2),
+                    'call_wall'       => $cwStrike,
+                    'put_wall'        => $pwStrike,
+                    'zero_gamma_flip' => $flip,
+                ];
+            }
+
+            // Forward-fill 5m gaps cleanly
+            $filled = [];
+            $last = null;
+            for ($m = 9 * 60 + 15; $m <= 15 * 60 + 25; $m += 5) {
+                $slot = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+                if (isset($out[$slot])) {
+                    $last = $out[$slot];
+                }
+                if ($last !== null) {
+                    $filled[$slot] = $last;
+                }
+            }
+            return $filled;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Pre-load developing 30m TPO single prints, HVN+1T traps, and LVN+1T+Delta aligned zones per 5m bar.
+     * Strictly read-only on order_flow_traded_volumes with zero lookahead.
+     *
+     * @return array<string, array{single_prints: float[], traps: float[], aligned: array<int, array{price: float, delta: int}>}>
+     */
+    private function loadTpoTimeline(string $date, string $symbol, float $step = 5.0): array
+    {
+        try {
+            if (!Schema::hasTable('order_flow_traded_volumes')) {
+                return [];
+            }
+
+            $primaryInstrument = DB::table('order_flow_traded_volumes')
+                ->where('trade_date', $date)
+                ->where('symbol', $symbol)
+                ->whereNotNull('instrument')
+                ->where('instrument', '!=', '')
+                ->select('instrument', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('instrument')
+                ->orderByDesc('cnt')
+                ->value('instrument');
+
+            $q = DB::table('order_flow_traded_volumes')
+                ->where('trade_date', $date)
+                ->where('symbol', $symbol)
+                ->where('quantity', '<=', 50000);
+            if ($primaryInstrument) {
+                $q->where('instrument', $primaryInstrument);
+            }
+
+            $ticks = $q->orderBy('trade_time')
+                ->get(['trade_time', 'side', 'price', 'quantity']);
+
+            if ($ticks->isEmpty()) {
+                return [];
+            }
+
+            $openMins = 9 * 60 + 15;
+            $bins = [];
+            $slotTicks = [];
+            foreach ($ticks as $t) {
+                $tt = substr((string) $t->trade_time, 0, 5);
+                if (strlen($tt) < 5) continue;
+                $mins = ((int) substr($tt, 0, 2)) * 60 + ((int) substr($tt, 3, 2));
+                if ($mins < $openMins || $mins > 15 * 60 + 29) continue;
+                $m5 = $openMins + (int) (floor(($mins - $openMins) / 5) * 5);
+                $m5Key = sprintf('%02d:%02d', intdiv($m5, 60), $m5 % 60);
+                $tpoIdx = (int) floor(($mins - $openMins) / 30);
+                $pBin = round(((float) $t->price) / $step) * $step;
+                $qty = (int) $t->quantity;
+                $signed = strtoupper((string) $t->side) === 'ASK' ? $qty : -$qty;
+                $slotTicks[$m5Key][] = [$pBin, $qty, $signed, $tpoIdx];
+            }
+
+            ksort($slotTicks);
+            $out = [];
+            foreach ($slotTicks as $m5Key => $items) {
+                foreach ($items as [$pBin, $qty, $signed, $tpoIdx]) {
+                    $k = (string) $pBin;
+                    if (!isset($bins[$k])) {
+                        $bins[$k] = ['p' => $pBin, 'v' => 0, 'd' => 0, 'tpo' => []];
+                    }
+                    $bins[$k]['v'] += $qty;
+                    $bins[$k]['d'] += $signed;
+                    $bins[$k]['tpo'][$tpoIdx] = true;
+                }
+
+                $cnt = count($bins);
+                if ($cnt === 0) continue;
+                $sumV = 0; $maxV = 0; $maxAbsD = 0;
+                foreach ($bins as $b) {
+                    $sumV += $b['v'];
+                    if ($b['v'] > $maxV) $maxV = $b['v'];
+                    $ad = abs($b['d']);
+                    if ($ad > $maxAbsD) $maxAbsD = $ad;
+                }
+                $avgV = $sumV / $cnt;
+                $hvnThr = $maxV * 0.55;
+                $lvnThr = $avgV * 0.55;
+                $deltaThr = $maxAbsD * 0.45;
+
+                $sp = []; $traps = []; $aligned = [];
+                $topBin = null; $botBin = null;
+                foreach ($bins as $b) {
+                    $tCnt = count($b['tpo']);
+                    $isSp = ($tCnt === 1);
+                    if ($isSp) $sp[] = (float) $b['p'];
+                    if ($isSp && $maxV > 0 && $b['v'] >= $hvnThr) $traps[] = (float) $b['p'];
+                    if ($isSp && $avgV > 0 && $b['v'] <= $lvnThr && $maxAbsD > 0 && abs($b['d']) >= $deltaThr) {
+                        $aligned[] = ['price' => (float) $b['p'], 'delta' => (int) $b['d']];
+                    }
+                    if ($topBin === null || $b['p'] > $topBin['p']) $topBin = $b;
+                    if ($botBin === null || $b['p'] < $botBin['p']) $botBin = $b;
+                }
+                $hiRatio = ($topBin && $avgV > 0) ? round($topBin['v'] / $avgV, 2) : 0.0;
+                $loRatio = ($botBin && $avgV > 0) ? round($botBin['v'] / $avgV, 2) : 0.0;
+                $hiType = $hiRatio >= 0.45 ? 'UNFINISHED_FLAT' : ($hiRatio <= 0.15 ? 'FINISHED_TAIL' : 'NEUTRAL');
+                $loType = $loRatio >= 0.45 ? 'UNFINISHED_FLAT' : ($loRatio <= 0.15 ? 'FINISHED_TAIL' : 'NEUTRAL');
+
+                $out[$m5Key] = [
+                    'single_prints' => $sp,
+                    'traps'         => $traps,
+                    'aligned'       => $aligned,
+                    'auction'       => [
+                        'high_price' => $topBin ? (float) $topBin['p'] : 0.0,
+                        'high_ratio' => $hiRatio,
+                        'high_type'  => $hiType,
+                        'low_price'  => $botBin ? (float) $botBin['p'] : 0.0,
+                        'low_ratio'  => $loRatio,
+                        'low_type'   => $loType,
+                    ],
+                ];
+            }
+
+            return $out;
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 }
