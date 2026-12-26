@@ -132,67 +132,30 @@
 @section('content')
 <div class="w-full flex flex-col p-1.5 space-y-1.5 select-none" id="nifty-unified-root">
 
-    <!-- ════════════ TOP UNIFIED COMMAND BAR (COMPACT SINGLE ROW) ════════════ -->
-    <div class="cockpit-card px-2.5 py-1 shadow-md flex items-center justify-between gap-1.5 shrink-0 border-gray-800 text-xs flex-nowrap overflow-x-auto scrollbar-none min-h-[38px]">
-        
-        <!-- Left: Brand Icon & Spot Price -->
-        <div class="flex items-center gap-1.5 shrink-0">
+    @php
+        $lvlR3 = $quantPlaybook['levels'][0]['price'] ?? null;
+        $lvlR2 = $quantPlaybook['levels'][1]['price'] ?? null;
+        $lvlR1 = $quantPlaybook['levels'][2]['price'] ?? null;
+        $lvlP  = $quantPlaybook['levels'][3]['price'] ?? $quantPlaybook['central_pivot'] ?? null;
+        $lvlS1 = $quantPlaybook['levels'][4]['price'] ?? null;
+        $lvlS2 = $quantPlaybook['levels'][5]['price'] ?? null;
+        $lvlS3 = $quantPlaybook['levels'][6]['price'] ?? null;
+        $hasQuant = !empty($quantPlaybook) && !empty($quantPlaybook['levels']);
+    @endphp
+    <!-- ════════════ TOP UNIFIED SINGLE-ROW COMMAND BAR ════════════ -->
+    <div id="quant-strip-container" class="cockpit-card px-2.5 py-1 shadow-md flex items-center justify-between gap-2 shrink-0 border-gray-800 bg-[#0d121f] text-xs flex-nowrap overflow-x-auto scrollbar-none min-h-[42px]">
+        <!-- Left: Brand, Spot, Date, Expiry & Replay Controls -->
+        <div class="flex items-center gap-1.5 shrink-0 flex-nowrap">
             <span class="px-1.5 py-0.5 bg-gradient-to-r from-cyan-600 to-blue-600 rounded text-white font-extrabold text-[11px] flex items-center gap-1 shadow-xs tracking-wide">
                 ⚡ <span>NIFTY 50</span>
             </span>
 
-            <!-- Spot price pill -->
             <div class="flex items-center gap-1 bg-[#1a1e29] border border-gray-700/80 px-1.5 py-0.5 rounded text-[11px] font-mono">
                 <span class="text-gray-400 text-[10px]">SPOT:</span>
                 <span id="spot-price-display" class="font-bold text-cyan-400">---</span>
                 <span id="spot-change-display" class="font-semibold text-gray-400 text-[10px]"></span>
             </div>
 
-
-
-            <!-- Real-Time Institutional Driver Diagnosis Pill (Resolving Stock vs Options Conflicts) -->
-            <div id="driver-diagnosis-pill" class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10.5px] font-black tracking-wider transition-all duration-200 cursor-help bg-slate-900 text-slate-400 border-slate-700 shrink-0 shadow-xs" title="Institutional Driver Diagnosis: Resolving conflicts between Options Flow, Heavyweight Cash Breadth, and Futures">
-                <span id="driver-diagnosis-icon">⚖️</span>
-                <span id="driver-diagnosis-text">CALCULATING DRIVER...</span>
-            </div>
-        </div>
-
-        <!-- Automated Trading Engine Backtest Link -->
-        <div class="flex items-center bg-[#1a1e29] border border-cyan-500/40 hover:border-cyan-400 rounded px-1.5 py-0.5 shadow-inner shrink-0 transition" title="Open Automated Trading Engine Multi-Day Backtest & Performance Analytics">
-            <a href="{{ route('automated.trading.backtest') }}" target="_blank" class="px-2 py-0.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition shadow-xs cursor-pointer tracking-wide">
-                <span>🤖</span>
-                <span>Auto Backtest</span>
-            </a>
-        </div>
-
-        <!-- Default Settings Reset Section -->
-        <div class="flex items-center bg-[#1a1e29] border border-indigo-500/40 hover:border-indigo-500/70 rounded px-1.5 py-0.5 shadow-inner shrink-0 transition" title="Default Cockpit Layout & Thresholds">
-            <button id="btn-reset-default" type="button" onclick="resetToDefaultSettings()" title="Reset to Default Settings (5m Stocks, 15m Options HA, OF Fut Sup/Rest, Breach, Wick Off, Live)" class="px-2 py-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition shadow-xs cursor-pointer tracking-wide">
-                <span id="btn-reset-default-icon">🔄</span>
-                <span id="btn-reset-default-text">Default</span>
-            </button>
-        </div>
-
-        <!-- Whole Day AI Diagnosis Download Section -->
-        <div class="relative flex items-center bg-[#1a1e29] border border-purple-500/50 hover:border-purple-400 rounded px-1 py-0.5 shadow-inner shrink-0 transition" title="Download Whole Day Market Data & Forensic Diagnosis for AI (ChatGPT / Claude / Gemini)">
-            <button id="btn-day-ai-download" type="button" onclick="downloadWholeDayAiData('md')" title="Download Whole Day Market Autopsy (.md) for AI Analysis" class="px-2 py-0.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-95 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition shadow-xs cursor-pointer tracking-wide">
-                <span id="btn-day-ai-icon">📥</span>
-                <span id="btn-day-ai-text">Day AI Data</span>
-            </button>
-            <button id="btn-day-ai-dropdown" type="button" onclick="toggleDayAiMenu(event)" title="Options: AI Snapshot, Markdown (.md), JSON (.json), Copy to Clipboard, or On-Screen Preview" class="px-1.5 py-0.5 text-purple-300 hover:text-white border-l border-purple-500/40 text-[9px] font-bold cursor-pointer">
-                ▼
-            </button>
-        </div>
-
-        <!-- Print / Screenshot Export Icon -->
-        <div class="flex items-center bg-[#1a1e29] border border-amber-500/40 hover:border-amber-500/70 rounded px-1 py-0.5 shadow-inner shrink-0 transition" title="Save full page screenshot (PNG) to D:\OneDrive - Buffercode\0iohlc">
-            <button id="btn-print-page" type="button" onclick="captureAndSavePageScreenshot()" title="Take full page screenshot & save to D:\OneDrive - Buffercode\0iohlc" class="px-1.5 py-0.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 active:scale-95 text-white font-bold rounded text-[10px] flex items-center justify-center transition shadow-xs cursor-pointer">
-                <span id="btn-print-page-icon">📸</span>
-            </button>
-        </div>
-
-        <!-- Right: Date, Expiry, Chart Height, Alarm, Auto-Refresh & Controls (Strict 1-Row) -->
-        <div class="flex items-center gap-1.5 shrink-0 flex-nowrap">
             <!-- Calendar Date Picker -->
             <div class="flex items-center bg-[#1a1e29] border border-gray-700 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0">
                 <button id="btn-prev-day" type="button" title="Previous Trading Day" class="p-0.5 hover:bg-gray-700 rounded text-gray-400 hover:text-white transition cursor-pointer">
@@ -218,74 +181,182 @@
                 </select>
             </div>
 
-            <!-- Confluence & Alarm Controls -->
-            <div class="flex items-center bg-[#1a1e29] border border-gray-700 rounded text-xs overflow-hidden shrink-0">
-                <button id="btn-quick-alarm" title="Click to Toggle Alarm On/Off" class="flex items-center gap-1 px-1.5 py-0.5 text-amber-400 hover:bg-amber-950/50 font-bold transition cursor-pointer">
-                    <span id="alarm-bell-icon">🔔</span>
-                    <span id="alarm-toolbar-label" class="text-[11px]">80%</span>
-                </button>
-                <button id="btn-open-alarm-settings" title="Configure NIFTY Breadth Extreme, Font Scale & 0Click.in Webhook" class="px-1 py-0.5 border-l border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
-                    ⚙️
-                </button>
+            <!-- Master Unified Timeline Dropdown & Replay Controller -->
+            <div class="flex items-center gap-1 bg-[#141b2d] border border-sky-500/40 rounded px-1.5 py-0.5 shadow-inner shrink-0">
+                <div class="flex items-center bg-sky-950/90 border border-sky-500/60 rounded px-1.5 py-0.5 text-xs gap-1 shrink-0" title="Select Candle Time">
+                    <span class="text-sky-400 font-bold text-xs">⏰</span>
+                    <select id="master-time-select" onchange="syncActiveCandleIndex(parseInt(this.value, 10))" class="bg-transparent text-sky-300 font-mono font-bold text-xs focus:outline-none cursor-pointer">
+                        <option value="0">09:15</option>
+                    </select>
+                    <span id="master-time-badge" class="hidden">09:15</span>
+                    <input id="master-slider" type="range" min="0" max="74" value="0" class="hidden">
+                </div>
+
+                <div class="flex items-center border-l border-gray-700/80 pl-1 gap-1">
+                    <button id="btn-step-start" title="First candle (09:15)" class="p-1 hover:bg-gray-700 rounded text-gray-400 hover:text-white transition cursor-pointer">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+                    </button>
+                    <button id="btn-step-prev" title="Previous 5m candle (← Key)" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-300 hover:text-white font-bold rounded border border-slate-600/90 shadow-xs flex items-center gap-1 transition cursor-pointer text-[11px] select-none">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                        <span class="hidden sm:inline font-mono">Prev</span>
+                    </button>
+                    <button id="btn-play-pause" title="Play / Pause Replay (Spacebar)" class="px-2.5 py-0.5 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold rounded shadow-xs flex items-center gap-1 transition cursor-pointer text-[11px] select-none">
+                        <span id="play-icon">▶</span>
+                        <span id="play-text">Play</span>
+                    </button>
+                    <button id="btn-step-next" title="Next 5m candle (→ Key)" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-300 hover:text-white font-bold rounded border border-slate-600/90 shadow-xs flex items-center gap-1 transition cursor-pointer text-[11px] select-none">
+                        <span class="hidden sm:inline font-mono">Next</span>
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                    <button id="btn-snap-live" title="Snap to Latest Live Candle" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold rounded text-[10px] flex items-center gap-1 transition cursor-pointer shadow-xs">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>
+                        <span>LIVE</span>
+                    </button>
+                    <button id="btn-toggle-bar-replay" type="button" onclick="toggleBarReplayMode()" title="Toggle True Bar Replay: Hides future candles and steps bar-by-bar [Hotkey: B]" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold rounded text-[10px] flex items-center gap-1 transition cursor-pointer border border-slate-600 shadow-xs">
+                        <span id="bar-replay-icon">⏪</span>
+                        <span class="hidden lg:inline">Replay:</span>
+                        <span id="bar-replay-badge" class="font-mono text-gray-400">OFF</span>
+                    </button>
+                </div>
             </div>
+        </div>
 
-            <!-- Standalone Daily OAI V2 Alarm System (Isolated) -->
-            <div class="flex items-center bg-[#141a29] border border-emerald-500/40 rounded text-xs overflow-hidden shrink-0">
-                <button type="button" id="oai-v2-quick-btn" onclick="window.OaiV2AlarmSystem?.toggleMaster()" title="Toggle Standalone Daily OAI V2 Alarm On/Off" class="flex items-center gap-1 px-1.5 py-0.5 text-emerald-300 hover:bg-emerald-950/60 font-bold transition cursor-pointer">
-                    <span>⚡</span>
-                    <span class="text-[10.5px]">OAI V2</span>
-                    <span id="oai-v2-quick-badge" class="px-1 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300">ON</span>
-                </button>
-                <button type="button" id="oai-v2-settings-btn" onclick="window.OaiV2AlarmSystem?.openModal()" title="Configure Daily OAI V2 Separate Alarm & Test" class="px-1.5 py-0.5 border-l border-emerald-500/30 text-gray-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
-                    ⚙️
-                </button>
+        <!-- Center: Big Prominent IST Clock (exact same large size; C1/C2 hidden but preserved for JS) -->
+        <div id="candle-timer-container" class="flex items-center gap-2 px-1 shrink-0 cursor-default" title="Current IST Time">
+            <span class="flex h-2 w-2 relative shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <div class="hidden">
+                <span id="candle-timer-tf-label">C1 (5M):</span>
+                <span id="candle-timer-countdown">--:--</span>
+                <span id="candle-timer-divider">|</span>
+                <span id="candle-timer-tf2-label">C2 (15M):</span>
+                <span id="candle-timer-countdown2">--:--</span>
+                <span id="candle-timer-divider2">|</span>
+                <span id="quant-last-sync-time">{{ \Carbon\Carbon::now('Asia/Kolkata')->format('H:i:s') }}</span>
             </div>
-
-            <!-- Midpoint Cross 70/70 Final Gate Pill (MID_CROSS_70 / MID_CROSS_GD) -->
-            <div class="flex items-center bg-[#141a29] border border-cyan-500/50 rounded text-xs overflow-hidden shrink-0">
-                <button type="button" id="mid-cross-quick-btn" onclick="window.MidpointCrossSystem?.toggleEnabled()" title="Toggle Midpoint Cross 70/70 Final Entry Gate" class="flex items-center gap-1 px-1.5 py-0.5 text-cyan-300 hover:bg-cyan-950/60 font-bold transition cursor-pointer">
-                    <span>📐</span>
-                    <span class="text-[10.5px]">MidCross</span>
-                    <span id="mid-cross-quick-badge" class="px-1 rounded text-[9px] font-mono bg-cyan-500/20 text-cyan-300">70/70</span>
-                </button>
-                <button type="button" onclick="window.MidpointCrossSystem?.openInfo()" title="View Midpoint Cross 70/70 Strategy Rules & 6M Backtest Stats" class="px-1.5 py-0.5 border-l border-cyan-500/30 text-sky-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
-                    ℹ️
-                </button>
-                <button type="button" onclick="window.MidpointCrossSystem?.openSettings()" title="Configure Midpoint Cross 70/70 Gate & Test" class="px-1.5 py-0.5 border-l border-cyan-500/30 text-gray-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">
-                    ⚙️
-                </button>
+            <div class="flex items-baseline gap-1.5 whitespace-nowrap">
+                <span class="text-amber-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">TIME:</span>
+                <span id="candle-timer-current-time" class="font-mono font-black text-amber-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--:--</span>
             </div>
+        </div>
 
-            <!-- 09:15 Open = High / Low Regime Pill -->
-            <a id="v2-ohl-pill" href="{{ route('open-high-low.index') }}" target="_blank"
-               title="09:15 NIFTY Open = High / Low Regime • Click to open full O=H/O=L Monitor"
-               class="hidden md:flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60 transition shrink-0">
-                <span id="v2-ohl-pill-icon">⏳</span>
-                <span id="v2-ohl-pill-text">O=H/L: Loading</span>
-            </a>
+        <!-- Right: Cogwheel Settings/Tools Menu + Auto-Refresh Sync + Reload + Zen -->
+        <div class="flex items-center gap-1.5 shrink-0 flex-nowrap">
+            <!-- Unified Cogwheel Menu Button -->
+            <div class="relative shrink-0" id="v2-top-tools-wrap">
+                <button type="button" id="btn-v2-top-tools" onclick="(function(e){e.stopPropagation();const p=document.getElementById('v2-top-tools-popover');if(!p)return;const r=e.currentTarget.getBoundingClientRect();p.classList.toggle('hidden');if(!p.classList.contains('hidden')){p.style.top=Math.round(r.bottom+6)+'px';p.style.right=Math.round(Math.max(8,window.innerWidth-r.right))+'px';}})(event)"
+                        title="Tools, Alarms, AI Data, Quant Levels, Mid Lines & Logs"
+                        class="flex items-center gap-1 px-2 py-1 bg-[#1a1e29] hover:bg-slate-800 border border-amber-500/50 hover:border-amber-400 text-amber-200 rounded text-[11px] font-bold transition cursor-pointer shadow-xs">
+                    <span>⚙️</span>
+                    <span class="hidden sm:inline">Settings</span>
+                    <span class="text-[8px] opacity-80">▾</span>
+                </button>
+                <div id="v2-top-tools-popover" class="hidden fixed z-[99] w-[360px] max-w-[calc(100vw-1rem)] bg-[#0b1020] border border-slate-600/80 rounded-xl shadow-2xl p-3 space-y-2.5 text-[10.5px] font-mono">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-slate-800">
+                        <span class="font-black text-amber-300 tracking-wide uppercase">⚙️ Cockpit Tools &amp; Alarms</span>
+                        <button type="button" onclick="document.getElementById('v2-top-tools-popover').classList.add('hidden')" class="text-slate-400 hover:text-white font-bold cursor-pointer">✕</button>
+                    </div>
 
-            <!-- Separate 30-DOM Top-N Delta Alert Pill (Quick Toggle + Settings Popover) -->
-            <div class="flex items-center bg-[#1a1e29] border border-violet-500/60 rounded text-[10px] font-mono overflow-hidden shrink-0" id="topn-dom-delta-wrap">
-                <button type="button" id="btn-topn-dom-delta-toggle" onclick="quickToggleTopNDomDelta()"
-                    title="Click to Toggle 30-DOM Top-N Delta Alert ON / OFF"
-                    class="flex items-center gap-1 px-1.5 py-0.5 text-violet-200 hover:bg-violet-900/70 font-bold transition cursor-pointer">
-                    <span>📡</span>
-                    <span id="topn-dom-delta-pill-text">30D Top5 70%: ON</span>
-                    <span id="topn-dom-delta-count" class="px-1 rounded-full bg-violet-800/90 text-violet-100 text-[9px]">0</span>
-                </button>
-                <button type="button" id="btn-topn-dom-delta" onclick="toggleTopNDomDeltaPopover()"
-                    title="Configure 30-DOM Top-N Delta Alert & View Triggers"
-                    class="px-1.5 py-0.5 border-l border-violet-500/40 text-violet-300 hover:text-white hover:bg-violet-900/70 transition cursor-pointer font-bold">
-                    ⚙️
-                </button>
+                    <!-- Driver Diagnosis -->
+                    <div id="driver-diagnosis-pill" class="flex items-center gap-1.5 px-2 py-1 rounded border text-[10.5px] font-black tracking-wider transition-all duration-200 cursor-help bg-slate-900 text-slate-400 border-slate-700 shadow-xs" title="Institutional Driver Diagnosis: Resolving conflicts between Options Flow, Heavyweight Cash Breadth, and Futures">
+                        <span id="driver-diagnosis-icon">⚖️</span>
+                        <span id="driver-diagnosis-text">CALCULATING DRIVER...</span>
+                    </div>
+
+                    <!-- Quick Actions Row -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <div class="flex items-center bg-[#1a1e29] border border-cyan-500/40 hover:border-cyan-400 rounded px-1.5 py-0.5 transition">
+                            <a href="{{ route('automated.trading.backtest') }}" target="_blank" class="px-2 py-0.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition cursor-pointer">
+                                <span>🤖</span><span>Auto Backtest</span>
+                            </a>
+                        </div>
+                        <div class="flex items-center bg-[#1a1e29] border border-indigo-500/40 hover:border-indigo-500/70 rounded px-1.5 py-0.5 transition">
+                            <button id="btn-reset-default" type="button" onclick="resetToDefaultSettings()" class="px-2 py-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition cursor-pointer">
+                                <span id="btn-reset-default-icon">🔄</span><span id="btn-reset-default-text">Default</span>
+                            </button>
+                        </div>
+                        <div class="relative flex items-center bg-[#1a1e29] border border-purple-500/50 hover:border-purple-400 rounded px-1 py-0.5 transition">
+                            <button id="btn-day-ai-download" type="button" onclick="downloadWholeDayAiData('md')" class="px-2 py-0.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded text-[9.5px] flex items-center gap-1 transition cursor-pointer">
+                                <span id="btn-day-ai-icon">📥</span><span id="btn-day-ai-text">Day AI Data</span>
+                            </button>
+                            <button id="btn-day-ai-dropdown" type="button" onclick="toggleDayAiMenu(event)" class="px-1.5 py-0.5 text-purple-300 hover:text-white border-l border-purple-500/40 text-[9px] font-bold cursor-pointer">▼</button>
+                        </div>
+                        <div class="flex items-center bg-[#1a1e29] border border-amber-500/40 hover:border-amber-500/70 rounded px-1 py-0.5 transition" title="Save full page screenshot (PNG)">
+                            <button id="btn-print-page" type="button" onclick="captureAndSavePageScreenshot()" class="px-1.5 py-0.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold rounded text-[10px] cursor-pointer">
+                                <span id="btn-print-page-icon">📸</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Alarms & Monitors -->
+                    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800">
+                        <div class="flex items-center bg-[#1a1e29] border border-gray-700 rounded text-xs overflow-hidden">
+                            <button id="btn-quick-alarm" title="Click to Toggle Alarm On/Off" class="flex items-center gap-1 px-1.5 py-0.5 text-amber-400 hover:bg-amber-950/50 font-bold transition cursor-pointer">
+                                <span id="alarm-bell-icon">🔔</span>
+                                <span id="alarm-toolbar-label" class="text-[11px]">80%</span>
+                            </button>
+                            <button id="btn-open-alarm-settings" title="Configure Alarm Settings" class="px-1.5 py-0.5 border-l border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">⚙️</button>
+                        </div>
+                        <div class="flex items-center bg-[#141a29] border border-emerald-500/40 rounded text-xs overflow-hidden">
+                            <button type="button" id="oai-v2-quick-btn" onclick="window.OaiV2AlarmSystem?.toggleMaster()" class="flex items-center gap-1 px-1.5 py-0.5 text-emerald-300 hover:bg-emerald-950/60 font-bold transition cursor-pointer">
+                                <span>⚡</span><span class="text-[10.5px]">OAI V2</span>
+                                <span id="oai-v2-quick-badge" class="px-1 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300">ON</span>
+                            </button>
+                            <button type="button" id="oai-v2-settings-btn" onclick="window.OaiV2AlarmSystem?.openModal()" class="px-1.5 py-0.5 border-l border-emerald-500/30 text-gray-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">⚙️</button>
+                        </div>
+                        <div class="flex items-center bg-[#141a29] border border-cyan-500/50 rounded text-xs overflow-hidden">
+                            <button type="button" id="mid-cross-quick-btn" onclick="window.MidpointCrossSystem?.toggleEnabled()" class="flex items-center gap-1 px-1.5 py-0.5 text-cyan-300 hover:bg-cyan-950/60 font-bold transition cursor-pointer">
+                                <span>📐</span><span class="text-[10.5px]">MidCross</span>
+                                <span id="mid-cross-quick-badge" class="px-1 rounded text-[9px] font-mono bg-cyan-500/20 text-cyan-300">70/70</span>
+                            </button>
+                            <button type="button" onclick="window.MidpointCrossSystem?.openInfo()" class="px-1.5 py-0.5 border-l border-cyan-500/30 text-sky-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">ℹ️</button>
+                            <button type="button" onclick="window.MidpointCrossSystem?.openSettings()" class="px-1.5 py-0.5 border-l border-cyan-500/30 text-gray-300 hover:text-white hover:bg-gray-800 transition cursor-pointer font-bold">⚙️</button>
+                        </div>
+                        <a id="v2-ohl-pill" href="{{ route('open-high-low.index') }}" target="_blank" class="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60 transition">
+                            <span id="v2-ohl-pill-icon">⏳</span>
+                            <span id="v2-ohl-pill-text">O=H/L: Loading</span>
+                        </a>
+                        <div class="flex items-center bg-[#1a1e29] border border-violet-500/60 rounded text-[10px] font-mono overflow-hidden" id="topn-dom-delta-wrap">
+                            <button type="button" id="btn-topn-dom-delta-toggle" onclick="quickToggleTopNDomDelta()" class="flex items-center gap-1 px-1.5 py-0.5 text-violet-200 hover:bg-violet-900/70 font-bold transition cursor-pointer">
+                                <span>📡</span>
+                                <span id="topn-dom-delta-pill-text">30D Top5 70%: ON</span>
+                                <span id="topn-dom-delta-count" class="px-1 rounded-full bg-violet-800/90 text-violet-100 text-[9px]">0</span>
+                            </button>
+                            <button type="button" id="btn-topn-dom-delta" onclick="toggleTopNDomDeltaPopover()" class="px-1.5 py-0.5 border-l border-violet-500/40 text-violet-300 hover:text-white hover:bg-violet-900/70 transition cursor-pointer font-bold">⚙️</button>
+                        </div>
+                        <button id="btn-open-logs" title="View 0Click.in Signal Execution & Internal Audit Logs" class="flex items-center gap-1 px-1.5 py-0.5 bg-[#1a1e29] hover:bg-gray-800 border border-gray-700 text-sky-400 hover:text-sky-300 rounded text-xs font-semibold transition cursor-pointer">
+                            <span>📋</span><span class="text-[11px]">Logs</span>
+                            <span id="log-count-badge" class="ml-0.5 px-1 py-0.2 bg-sky-950/90 border border-sky-500/50 text-sky-300 font-mono text-[9.5px] rounded-full">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Mid Lines & Quant Levels -->
+                    <div class="pt-2 border-t border-slate-800 space-y-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button id="btn-or-mid-dropdown" type="button" onclick="toggleOrMidDropdown(event)" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-[#141b2d] border-amber-500/50 hover:border-amber-400 cursor-pointer text-amber-200">
+                                <span>📏</span><span class="text-slate-300">Mid:</span>
+                                <span id="or-mid-btn-badge" class="font-extrabold text-gray-400">OFF</span>
+                                <span class="text-[8px] text-slate-400">▼</span>
+                            </button>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-black uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 tracking-wider">📐 QUANT LEVELS (SPOT)</span>
+                            <button type="button" onclick="toggleQuantPriceLines()" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1 bg-indigo-950/90 border-indigo-500/60 hover:bg-indigo-900 cursor-pointer text-indigo-200">
+                                <span class="text-[9.5px]">Chart Lines:</span>
+                                <span id="strip-quant-lines-status-badge" class="font-mono text-emerald-400 font-extrabold">ON</span>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <span id="quant-lbl-bull-above" class="text-emerald-300 font-semibold">Bull Above {{ $lvlP ? '₹' . number_format($lvlP, 0) : '--' }}</span>
+                            <span class="text-slate-600">·</span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            <span id="quant-lbl-bear-below" class="text-rose-300 font-semibold">Bear Below {{ $lvlP ? '₹' . number_format($lvlP, 0) : '--' }}</span>
+                            <a id="quant-link-report" href="{{ route('order-flow-depth.report', ['date' => $selectedDate]) }}" target="_blank" class="ml-auto text-sky-400 hover:text-sky-300 underline font-mono text-[9.5px]">Full Report &rarr;</a>
+                        </div>
+                    </div>
+                </div>
             </div>
-
-            <!-- 0Click Signal Logs Button -->
-            <button id="btn-open-logs" title="View 0Click.in Signal Execution & Internal Audit Logs" class="flex items-center gap-1 px-1.5 py-0.5 bg-[#1a1e29] hover:bg-gray-800 border border-gray-700 text-sky-400 hover:text-sky-300 rounded text-xs font-semibold transition cursor-pointer shrink-0">
-                <span>📋</span>
-                <span class="hidden xl:inline text-[11px]">Logs</span>
-                <span id="log-count-badge" class="ml-0.5 px-1 py-0.2 bg-sky-950/90 border border-sky-500/50 text-sky-300 font-mono text-[9.5px] rounded-full">0</span>
-            </button>
 
             <!-- Auto-Refresh Selector -->
             <div class="flex items-center bg-[#1a1e29] border border-gray-700 rounded px-1.5 py-0.5 text-xs gap-1 shrink-0" title="Smart Candle Sync & Auto-Refresh">
@@ -304,14 +375,11 @@
                 </select>
                 <div class="flex items-center gap-0.5 border-l border-gray-700/80 pl-1">
                     <span id="countdown-badge" class="px-1.5 py-0.2 bg-gray-800 text-sky-300 font-mono text-[10px] rounded font-bold cursor-pointer transition hover:bg-gray-700 select-none" title="Next 5m Candle Sync (Click to Hide)">04:52</span>
-                    <button type="button" id="btn-toggle-timer-vis" class="text-gray-400 hover:text-white text-[11px] px-0.5 rounded cursor-pointer transition leading-none" title="Toggle Candle Timer Display">
-                        👁️
-                    </button>
+                    <button type="button" id="btn-toggle-timer-vis" class="text-gray-400 hover:text-white text-[11px] px-0.5 rounded cursor-pointer transition leading-none" title="Toggle Candle Timer Display">👁️</button>
                 </div>
-                <!-- Last Sync Time Badge (Only Time: HH:mm:ss) -->
-                <div class="flex items-center gap-1 border-l border-gray-700/80 pl-1" title="Last Synchronized Time (Only Time)">
+                <div class="flex items-center gap-1 border-l border-gray-700/80 pl-1" title="Last Synchronized Time">
                     <span class="text-gray-400 text-[10px] font-bold hidden md:inline">Synced:</span>
-                    <span id="last-sync-time-badge" class="px-1.5 py-0.2 bg-gray-800 text-emerald-300 font-mono text-[10px] rounded font-bold select-none cursor-default" title="Last Synchronized Time">{{ \Carbon\Carbon::now('Asia/Kolkata')->format('H:i:s') }}</span>
+                    <span id="last-sync-time-badge" class="px-1.5 py-0.2 bg-gray-800 text-emerald-300 font-mono text-[10px] rounded font-bold select-none cursor-default">{{ \Carbon\Carbon::now('Asia/Kolkata')->format('H:i:s') }}</span>
                 </div>
             </div>
 
@@ -330,140 +398,13 @@
             </button>
         </div>
     </div>
-
-    {{-- ════════════ INSTITUTIONAL QUANT LEVELS (NIFTY 50 SPOT BENCHMARK) ════════════ --}}
-    @php
-        $lvlR3 = $quantPlaybook['levels'][0]['price'] ?? null;
-        $lvlR2 = $quantPlaybook['levels'][1]['price'] ?? null;
-        $lvlR1 = $quantPlaybook['levels'][2]['price'] ?? null;
-        $lvlP  = $quantPlaybook['levels'][3]['price'] ?? $quantPlaybook['central_pivot'] ?? null;
-        $lvlS1 = $quantPlaybook['levels'][4]['price'] ?? null;
-        $lvlS2 = $quantPlaybook['levels'][5]['price'] ?? null;
-        $lvlS3 = $quantPlaybook['levels'][6]['price'] ?? null;
-        $hasQuant = !empty($quantPlaybook) && !empty($quantPlaybook['levels']);
-    @endphp
-    <div id="quant-strip-container" class="cockpit-card px-2.5 py-1 shadow-md flex items-center justify-between gap-3 overflow-x-auto custom-scrollbar border-indigo-900/40 bg-[#0d121f] text-[11px] font-mono shrink-0 min-h-[40px]">
-        <!-- 1. Left: Master Unified Timeline Dropdown & Replay Controller (Anchored to Left) -->
-        <div class="flex items-center gap-1.5 bg-[#141b2d] border border-sky-500/40 rounded px-2 py-0.5 shadow-inner shrink-0">
-            <!-- Timeline Candle Time Dropdown -->
-            <div class="flex items-center bg-sky-950/90 border border-sky-500/60 rounded px-2 py-0.5 text-xs gap-1 shrink-0" title="Select Candle Time">
-                <span class="text-sky-400 font-bold text-xs">⏰</span>
-                <select id="master-time-select" onchange="syncActiveCandleIndex(parseInt(this.value, 10))" class="bg-transparent text-sky-300 font-mono font-bold text-xs focus:outline-none cursor-pointer">
-                    <option value="0">09:15</option>
-                </select>
-                <span id="master-time-badge" class="hidden">09:15</span>
-                <input id="master-slider" type="range" min="0" max="74" value="0" class="hidden">
-            </div>
-
-            <!-- Stepper Navigation Controls with Safe Margins & Sizing -->
-            <div class="flex items-center border-l border-gray-700/80 pl-1.5 gap-1.5">
-                <!-- Jump to First Candle (09:15) -->
-                <button id="btn-step-start" title="First candle (09:15)" class="p-1 hover:bg-gray-700 rounded text-gray-400 hover:text-white transition cursor-pointer border border-transparent hover:border-gray-600">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
-                </button>
-
-                <!-- Backward Button (Comfortable size, clear separation) -->
-                <button id="btn-step-prev" title="Previous 5m candle (← Key)" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-300 hover:text-white font-bold rounded border border-slate-600/90 shadow-xs flex items-center gap-1 transition cursor-pointer text-xs select-none">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
-                    <span class="hidden sm:inline font-mono">Prev</span>
-                </button>
-
-                <!-- Dedicated Buffer Gap to Prevent Accidental Play Clicks (12px) -->
-                <div class="w-3"></div>
-
-                <!-- Play / Pause Button (Centrally isolated) -->
-                <button id="btn-play-pause" title="Play / Pause Replay (Spacebar)" class="px-3.5 py-1 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold rounded shadow-xs flex items-center gap-1.5 transition cursor-pointer text-xs select-none">
-                    <span id="play-icon">▶</span>
-                    <span id="play-text">Play</span>
-                </button>
-
-                <!-- Dedicated Buffer Gap to Prevent Accidental Play Clicks (12px) -->
-                <div class="w-3"></div>
-
-                <!-- Forward Button (Comfortable size, clear separation) -->
-                <button id="btn-step-next" title="Next 5m candle (→ Key)" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-300 hover:text-white font-bold rounded border border-slate-600/90 shadow-xs flex items-center gap-1 transition cursor-pointer text-xs select-none">
-                    <span class="hidden sm:inline font-mono">Next</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
-                </button>
-
-                <!-- Divider -->
-                <div class="border-l border-gray-700/80 h-5 mx-1"></div>
-
-                <!-- Snap to Live -->
-                <button id="btn-snap-live" title="Snap to Latest Live Candle" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold rounded text-[10px] flex items-center gap-1.5 transition cursor-pointer shadow-xs">
-                    <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
-                    <span>LIVE</span>
-                </button>
-
-                <!-- Bar Replay Toggle -->
-                <button id="btn-toggle-bar-replay" type="button" onclick="toggleBarReplayMode()" title="Toggle True Bar Replay: Hides future candles and steps bar-by-bar [Hotkey: B]" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold rounded text-[10px] flex items-center gap-1 transition cursor-pointer border border-slate-600 shadow-xs">
-                    <span id="bar-replay-icon">⏪</span>
-                    <span class="hidden md:inline">Bar Replay:</span>
-                    <span id="bar-replay-badge" class="font-mono text-gray-400">OFF</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- 2. Center: Candle Close Remaining Time Countdown Badge (Dual Chart 1 & Chart 2 Remaining Time) -->
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0 flex-nowrap">
-            <div id="candle-timer-container" class="flex items-center gap-2 px-1 py-0 shrink-0 cursor-default" title="Time remaining until active candle closes for Chart 1 & Chart 2">
-                <span class="flex h-2 w-2 relative shrink-0">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                </span>
-                <div class="flex items-center gap-2.5 whitespace-nowrap">
-                    <div class="flex items-baseline gap-1.5" title="Chart 1 (Top) Active Candle Countdown">
-                        <span id="candle-timer-tf-label" class="text-sky-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">C1 (5M):</span>
-                        <span id="candle-timer-countdown" class="font-mono font-black text-sky-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--</span>
-                    </div>
-                    <span id="candle-timer-divider" class="text-slate-600 font-bold text-base leading-none">|</span>
-                    <div class="flex items-baseline gap-1.5" title="Chart 2 (Bottom) Active Candle Countdown">
-                        <span id="candle-timer-tf2-label" class="text-purple-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">C2 (15M):</span>
-                        <span id="candle-timer-countdown2" class="font-mono font-black text-purple-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--</span>
-                    </div>
-                    <span id="candle-timer-divider2" class="text-slate-600 font-bold text-base leading-none">|</span>
-                    <div class="flex items-baseline gap-1.5" title="Current IST Time">
-                        <span class="text-amber-400 font-black text-[10px] sm:text-[11px] tracking-wider uppercase whitespace-nowrap leading-none">TIME:</span>
-                        <span id="candle-timer-current-time" class="font-mono font-black text-amber-200 text-2xl sm:text-[28px] tracking-wider leading-none select-none drop-shadow">--:--:--</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2.5 Common 30m Opening Range Mid-Price Lines Dropdown (Before Quant Levels) -->
-        <div class="flex items-center shrink-0">
-            <button id="btn-or-mid-dropdown" type="button" onclick="toggleOrMidDropdown(event)"
-                    title="Common 30m Opening Range Mid-Price Lines (09:15–09:45 & 09:30–10:00) applied to both charts"
-                    class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1.5 bg-[#141b2d] border-amber-500/50 hover:border-amber-400 hover:bg-amber-950/30 cursor-pointer text-amber-200 shadow-xs">
-                <span>📏</span>
-                <span class="text-slate-300">Mid:</span>
-                <span id="or-mid-btn-badge" class="font-extrabold text-gray-400">OFF</span>
-                <span class="text-[8px] text-slate-400">▼</span>
-            </button>
-        </div>
-
-        <!-- 3. Right: Institutional Quant Levels -->
-        <div class="flex items-center gap-2 shrink-0">
-            <span class="px-1.5 py-0.2 rounded text-[10px] font-black uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 tracking-wider">
-                📐 QUANT LEVELS (SPOT)
-            </span>
-            <button type="button" onclick="toggleQuantPriceLines()" class="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold border transition flex items-center gap-1 bg-indigo-950/90 border-indigo-500/60 hover:bg-indigo-900 cursor-pointer text-indigo-200" title="Toggle Quant Price Lines on both Charts">
-                <span class="text-[9.5px]">Chart Lines:</span>
-                <span id="strip-quant-lines-status-badge" class="font-mono text-emerald-400 font-extrabold">ON</span>
-            </button>
-            <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-sans hidden lg:flex">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span id="quant-lbl-bull-above" class="text-emerald-300 font-semibold">Bull Above {{ $lvlP ? '₹' . number_format($lvlP, 0) : '--' }}</span>
-                <span class="text-slate-600">·</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
-                <span id="quant-lbl-bear-below" class="text-rose-300 font-semibold">Bear Below {{ $lvlP ? '₹' . number_format($lvlP, 0) : '--' }}</span>
-                <span class="text-slate-600">·</span>
-                <span class="text-slate-400 text-[10px]">Sync:</span>
-                <span id="quant-last-sync-time" class="font-mono text-sky-300 font-bold text-[10px]" title="Quant Levels Last Sync Time">{{ \Carbon\Carbon::now('Asia/Kolkata')->format('H:i:s') }}</span>
-                <a id="quant-link-report" href="{{ route('order-flow-depth.report', ['date' => $selectedDate]) }}" target="_blank" class="ml-1 text-sky-400 hover:text-sky-300 underline font-mono text-[9.5px]">Full Report &rarr;</a>
-            </div>
-        </div>
-    </div>
+    <script>
+        document.addEventListener('click', (e) => {
+            const w = document.getElementById('v2-top-tools-wrap');
+            const p = document.getElementById('v2-top-tools-popover');
+            if (p && !p.classList.contains('hidden') && w && !w.contains(e.target)) p.classList.add('hidden');
+        });
+    </script>
 
     <!-- ════════════ MAIN LAYOUT: COL 1 (CHARTS) | COL 2 (TOP-8 OI SLOTS) | COL 3 (TRENDING OI) ════════════ -->
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_268px_415px] gap-2 w-full items-start">
@@ -30601,7 +30542,9 @@
         if (pendingBreakout && (!trade || trade.status !== 'ACTIVE')) {
             const isBull = (pendingBreakout.direction === 'BULL');
             if (pendingCard) {
-                pendingCard.classList.remove('hidden');
+                if (typeof activeEngineVersionTab === 'undefined' || activeEngineVersionTab !== 'v3') {
+                    pendingCard.classList.remove('hidden');
+                }
                 const pbSetup = document.getElementById('pb-setup-badge');
                 if (pbSetup) {
                     pbSetup.textContent = pendingBreakout.setupBadge || (pendingBreakout.setupType === 'SQUEEZE_BREAKOUT' ? '🚀 SQUEEZE BREAKOUT' : '🌟 GRADE A+');
@@ -31052,7 +30995,7 @@
         else {
             if (pendingCard) pendingCard.classList.add('hidden');
             if (activeCard) activeCard.classList.add('hidden');
-            if (noActiveCard) noActiveCard.classList.remove('hidden');
+            if (noActiveCard && (typeof activeEngineVersionTab === 'undefined' || activeEngineVersionTab !== 'v3')) noActiveCard.classList.remove('hidden');
 
             // Populate Enterprise Standby Alert Box (#nat-last-alert-box) so it's never a dead empty box
             const natAlertBox = document.getElementById('nat-last-alert-box');
