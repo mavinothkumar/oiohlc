@@ -6,6 +6,7 @@ use App\Models\OrderFlowTradedVolume;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -127,31 +128,43 @@ class NiftyVolumeDeltaProfileController extends Controller
             ]);
         }
 
-        // Pick the single primary futures instrument (prevents mixing HEADLESS_DAEMON futures
-        // prints with blank-instrument LIVE_TICK spot/strike prints that cause 150-200pt spikes).
-        $primaryInstrument = DB::table('order_flow_traded_volumes')
-            ->where('trade_date', $date)
-            ->where('symbol', $symbol)
-            ->whereNotNull('instrument')
-            ->where('instrument', '!=', '')
-            ->select('instrument', DB::raw('COUNT(*) as cnt'))
-            ->groupBy('instrument')
-            ->orderByDesc('cnt')
-            ->value('instrument');
+        // Cache primary instrument + raw day ticks to avoid re-scanning MySQL on every candle scrub
+        $isToday = ($date === $todayStr);
+        $rawCacheKey = "vd_raw_ticks_v1_{$symbol}_{$date}_{$maxQty}";
+        $rawCacheTtl = $isToday ? 15 : 3600;
+        $rawPayload = Cache::store('file')->remember($rawCacheKey, $rawCacheTtl, function () use ($date, $symbol, $maxQty) {
+            $primaryInstrument = DB::table('order_flow_traded_volumes')
+                ->where('trade_date', $date)
+                ->where('symbol', $symbol)
+                ->whereNotNull('instrument')
+                ->where('instrument', '!=', '')
+                ->select('instrument', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('instrument')
+                ->orderByDesc('cnt')
+                ->value('instrument');
 
-        $ticksQuery = OrderFlowTradedVolume::query()
-            ->where('trade_date', $date)
-            ->where('symbol', $symbol)
-            ->where('quantity', '<=', $maxQty);
+            $ticksQuery = DB::table('order_flow_traded_volumes')
+                ->where('trade_date', $date)
+                ->where('symbol', $symbol)
+                ->where('quantity', '<=', $maxQty);
 
-        if ($primaryInstrument) {
-            $ticksQuery->where('instrument', $primaryInstrument);
-        }
+            if ($primaryInstrument) {
+                $ticksQuery->where('instrument', $primaryInstrument);
+            }
 
-        $ticks = $ticksQuery
-            ->orderBy('trade_time')
-            ->orderBy('id')
-            ->get(['trade_time', 'side', 'price', 'quantity', 'instrument', 'source']);
+            $rows = $ticksQuery
+                ->orderBy('trade_time')
+                ->orderBy('id')
+                ->get(['trade_time', 'side', 'price', 'quantity', 'instrument', 'source']);
+
+            return [
+                'primaryInstrument' => $primaryInstrument,
+                'ticks' => $rows,
+            ];
+        });
+
+        $primaryInstrument = $rawPayload['primaryInstrument'];
+        $ticks = $rawPayload['ticks'];
 
         if ($ticks->isEmpty()) {
             return response()->json([
@@ -199,8 +212,8 @@ class NiftyVolumeDeltaProfileController extends Controller
         // Determine cutoff time if a rolling window or backtest as_of is requested
         $effectiveEndMins = null;
         if ($asOfMins !== null) {
-            // Include the full 5-minute bucket ending at as_of + 4:59
-            $effectiveEndMins = $asOfMins + 4;
+            // Include the full active timeframe bucket ending at as_of + (tfMin - 1):59
+            $effectiveEndMins = $asOfMins + max(0, $tfMin - 1);
             $lastTickTime = sprintf('%02d:%02d:59', intdiv($effectiveEndMins, 60), $effectiveEndMins % 60);
         } elseif ($lastTickTime !== '') {
             $lp = explode(':', substr($lastTickTime, 0, 5));

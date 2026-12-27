@@ -1558,7 +1558,7 @@
                             }
 
                             setTimeout(refreshMtfFuturesFlow, 800);
-                            setInterval(refreshMtfFuturesFlow, 10000);
+                            setInterval(() => { if (!document.hidden) refreshMtfFuturesFlow(); }, 10000);
                         })();
                         </script>
 
@@ -1681,7 +1681,7 @@
                             }
 
                             setTimeout(refreshTestingAlerts, 1200);
-                            setInterval(refreshTestingAlerts, 30000);
+                            setInterval(() => { if (!document.hidden) refreshTestingAlerts(); }, 30000);
                         })();
                         </script>
 
@@ -1763,7 +1763,7 @@
                             }
 
                             setTimeout(refreshLimitAbsorption, 1500);
-                            setInterval(refreshLimitAbsorption, 15000);
+                            setInterval(() => { if (!document.hidden) refreshLimitAbsorption(); }, 15000);
                         })();
                         </script>
                     </div>
@@ -13457,7 +13457,7 @@
                 });
 
                 // One-shot dismissible high-priority alert banner inside Chart 1
-                const curDate = document.getElementById('date-selector')?.value || '';
+                const curDate = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
                 const alertKey = `${curDate}_${b.timeStr}_M${bestM}_W${bestW}`;
                 window._v2DualCycleAlerted = window._v2DualCycleAlerted || new Set();
                 if (!window._v2DualCycleAlerted.has(alertKey)) {
@@ -13930,6 +13930,28 @@
                                                 ctx.lineTo(cx - r, dy);
                                                 ctx.closePath();
                                                 ctx.fill();
+                                                ctx.restore();
+                                            } else if (ma.stacked_imb) {
+                                                const isBull = ma.stacked_imb === 'BULL';
+                                                const cnt = Number(ma.stacked_imb_cnt || 3);
+                                                const label = (isBull ? '▲' : '▼') + cnt;
+                                                const sy = (isBull ? yLCoord + 13 : yHCoord - 13) * vR;
+                                                ctx.save();
+                                                ctx.font = `700 ${Math.round(9 * scale)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+                                                const tw = ctx.measureText(label).width;
+                                                const pw = tw + 6 * scale;
+                                                const ph = 12 * scale;
+                                                ctx.fillStyle = isBull ? 'rgba(6, 78, 59, 0.92)' : 'rgba(136, 19, 55, 0.92)';
+                                                ctx.strokeStyle = isBull ? '#34d399' : '#fb7185';
+                                                ctx.lineWidth = 1 * scale;
+                                                ctx.beginPath();
+                                                ctx.roundRect(cx - pw / 2, sy - ph / 2, pw, ph, 3 * scale);
+                                                ctx.fill();
+                                                ctx.stroke();
+                                                ctx.fillStyle = isBull ? '#a7f3d0' : '#fecdd3';
+                                                ctx.textAlign = 'center';
+                                                ctx.textBaseline = 'middle';
+                                                ctx.fillText(label, cx, sy + 0.5 * scale);
                                                 ctx.restore();
                                             }
                                         }
@@ -17716,23 +17738,31 @@
         if (spinner) spinner.classList.add('animate-spin');
     }
 
-    async function fetchJsonSafe(url, options = {}, retries = 2, delay = 800) {
+    async function fetchJsonSafe(url, options = {}, retries = 2, delay = 800, timeoutMs = 25000) {
+        const controller = (typeof AbortController !== 'undefined' && !options.signal) ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        const reqOpts = controller ? { ...options, signal: controller.signal } : options;
         try {
-            const res = await fetch(url, options);
+            const res = await fetch(url, reqOpts);
             if (!res.ok) {
                 if ((res.status === 502 || res.status === 503 || res.status === 504) && retries > 0) {
                     await new Promise(r => setTimeout(r, delay));
-                    return fetchJsonSafe(url, options, retries - 1, delay * 1.5);
+                    return fetchJsonSafe(url, options, retries - 1, delay * 1.5, timeoutMs);
                 }
                 throw new Error(`HTTP ${res.status}: ${res.statusText || 'Server Error'}`);
             }
             return await res.json();
         } catch (err) {
+            if (err && err.name === 'AbortError') {
+                throw new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+            }
             if (retries > 0 && (err.name === 'TypeError' || String(err.message).includes('fetch') || String(err.message).includes('503'))) {
                 await new Promise(r => setTimeout(r, delay));
-                return fetchJsonSafe(url, options, retries - 1, delay * 1.5);
+                return fetchJsonSafe(url, options, retries - 1, delay * 1.5, timeoutMs);
             }
             throw err;
+        } finally {
+            if (timer) clearTimeout(timer);
         }
     }
 
@@ -21955,6 +21985,11 @@
             renderFlowSynergy();
         }
 
+        // Update PAST / CURRENT / FUTURE Volume+Delta Story for the selected candle
+        if (window.V2RightVdProfile && typeof window.V2RightVdProfile.syncAsOf === 'function') {
+            window.V2RightVdProfile.syncAsOf(timeStr);
+        }
+
         // True Bar Replay Slicing in v2
         if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode) {
             applyBarReplaySlice(index, timeStr);
@@ -23220,7 +23255,11 @@
             }
 
             try {
-                const expRes = await fetch(`/api/trending-oi/expiries?date=${dStr}&mode=history&underlying=NSE_INDEX|Nifty 50`).then(r => r.json());
+                const expCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                const expTimer = expCtrl ? setTimeout(() => expCtrl.abort(), 10000) : null;
+                const expRes = await fetch(`/api/trending-oi/expiries?date=${dStr}&mode=history&underlying=NSE_INDEX|Nifty 50`, expCtrl ? { signal: expCtrl.signal } : {})
+                    .then(r => r.json())
+                    .finally(() => { if (expTimer) clearTimeout(expTimer); });
                 if (expRes.expiries && expRes.expiries.length > 0) {
                     // Pick nearest expiry >= dStr
                     let matchedExp = expRes.expiries.find(x => x >= dStr) || expRes.expiries[0];
@@ -35760,7 +35799,7 @@
                 const hhmm = new Date(tsNum * 1000).toISOString().slice(11, 16);
                 a = window._v2MicroAnchorsMap[hhmm] || null;
             }
-            if (a && a.peak_price === null && !a.absorption && !a.exhaustion && !a.triple_agree) {
+            if (a && a.peak_price === null && !a.absorption && !a.exhaustion && !a.triple_agree && !a.stacked_imb) {
                 a = null;
             }
         }
@@ -35780,6 +35819,10 @@
             if (a.triple_agree) {
                 const isBull = a.triple_agree === 'BULL';
                 lines.push(`<div class="${isBull ? 'text-emerald-300' : 'text-rose-300'} font-bold">◆ 3/3 Triple Agree (${a.triple_agree}): Absorption + 3x Stack + Delta Flip</div>`);
+            } else if (a.stacked_imb) {
+                const isBull = a.stacked_imb === 'BULL';
+                const cnt = a.stacked_imb_cnt || 3;
+                lines.push(`<div class="${isBull ? 'text-emerald-300' : 'text-rose-300'} font-bold">${isBull ? '▲' : '▼'}${cnt} Stacked ${a.stacked_imb} Imbalance (≥3 consecutive diagonals)</div>`);
             }
             if (a.absorption) {
                 lines.push(`<div class="text-amber-300">◎ Absorption (${a.absorption}): Heavy volume stalled at ${a.absorption === 'TOP' ? 'high' : 'low'}</div>`);
@@ -36914,21 +36957,65 @@
         applyStoryRail('v2-story-fut', bias.includes('BULL') ? 'UP' : (bias.includes('BEAR') ? 'DOWN' : 'FLAT'), bias.includes('BULL') ? 'BULL' : (bias.includes('BEAR') ? 'BEAR' : 'WAIT'), story.future?.strength_pct ?? null);
     }
 
-    async function fetchProfile() {
+    let vdFetchSeq = 0;
+    let vdLastFetchKey = '';
+    let vdAsOfTimer = null;
+
+    function getSelectedCandleAsOf(explicitAsOf = null) {
+        if (explicitAsOf && /^\d{1,2}:\d{2}/.test(String(explicitAsOf))) {
+            return String(explicitAsOf).slice(0, 5);
+        }
+        if (typeof timestampsList !== 'undefined' && Array.isArray(timestampsList) && timestampsList.length > 0) {
+            const idx = (typeof activeCandleIndex === 'number' && activeCandleIndex >= 0 && activeCandleIndex < timestampsList.length)
+                ? activeCandleIndex
+                : (timestampsList.length - 1);
+            const t = timestampsList[idx];
+            if (t && /^\d{1,2}:\d{2}/.test(String(t))) {
+                return String(t).slice(0, 5);
+            }
+        }
+        return '';
+    }
+
+    async function fetchProfile(asOfOverride = null, force = false) {
         if (!anyEnabled()) return;
+        const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
+        const tfEl = document.getElementById('w-tf-select');
+        const dateVal = (dateEl && dateEl.value) ? dateEl.value : (typeof selectedDate !== 'undefined' ? selectedDate : '');
+        const tfVal = (tfEl && tfEl.value) ? tfEl.value : (typeof wTimeframe !== 'undefined' ? wTimeframe : '5m');
+        const asOfVal = getSelectedCandleAsOf(asOfOverride);
+        const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+        const isHistoricalDate = Boolean(dateVal && dateVal !== todayStr);
+        const fetchKey = `${dateVal}|${tfVal}|${asOfVal}`;
+
+        if (!force && vdLastFetchKey === fetchKey && isHistoricalDate && state.data) {
+            return;
+        }
+
+        const seq = ++vdFetchSeq;
         try {
-            const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
-            const tfEl = document.getElementById('w-tf-select');
             const params = new URLSearchParams({ symbol: 'NIFTY', step: '5' });
-            if (dateEl && dateEl.value) params.set('date', dateEl.value);
-            if (tfEl && tfEl.value) params.set('tf', tfEl.value);
+            if (dateVal) params.set('date', dateVal);
+            if (tfVal) params.set('tf', tfVal);
+            if (asOfVal) params.set('as_of', asOfVal);
 
             const res = await fetch(`/api/volume-delta-profile/data?${params.toString()}`, { headers: { Accept: 'application/json' } });
-            state.data = await res.json();
+            const json = await res.json();
+            if (seq !== vdFetchSeq) return; // Discard stale out-of-order response
+            vdLastFetchKey = fetchKey;
+            state.data = json;
             checkVdAlerts(state.data);
             renderV2VdStory(state.data?.story || null);
             draw();
         } catch (_) {}
+    }
+
+    function syncAsOf(timeStr) {
+        if (!timeStr) return;
+        if (vdAsOfTimer) clearTimeout(vdAsOfTimer);
+        vdAsOfTimer = setTimeout(() => {
+            fetchProfile(timeStr, false);
+        }, 150);
     }
 
     window.V2RightVdProfile = {
@@ -36974,7 +37061,8 @@
             draw();
         },
         redraw: draw,
-        refresh: fetchProfile,
+        refresh: (force = true) => fetchProfile(null, force),
+        syncAsOf,
     };
 
     document.addEventListener('click', (e) => {
@@ -37012,8 +37100,15 @@
             }
         }, 400);
 
-        setTimeout(fetchProfile, 1200);
-        setInterval(fetchProfile, 15000);
+        setTimeout(() => fetchProfile(null, true), 1200);
+        setInterval(() => {
+            if (document.hidden) return;
+            const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            const dateVal = (dateEl && dateEl.value) ? dateEl.value : (typeof selectedDate !== 'undefined' ? selectedDate : '');
+            if (dateVal && dateVal !== todayStr && state.data) return;
+            fetchProfile(null, false);
+        }, 15000);
     });
 })();
 </script>
@@ -37213,7 +37308,7 @@
 
     async function fetchGex() {
         if (state.fetching) return;
-        const dateEl = document.getElementById('date-selector');
+        const dateEl = document.getElementById('date-select');
         const expEl = document.getElementById('expiry-selector');
         const dateVal = dateEl?.value || @json($selectedDate ?? '');
         const expVal = expEl?.value || @json($selectedExpiry ?? '');
@@ -37460,7 +37555,7 @@
 
     async function evaluateNow() {
         if (state.fetching) return;
-        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        const dateVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : @json($selectedDate ?? ''));
         const expVal = document.getElementById('expiry-selector')?.value || @json($selectedExpiry ?? '');
         if (!dateVal) return;
 
@@ -37496,7 +37591,7 @@
     }
 
     async function clearToday() {
-        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        const dateVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : @json($selectedDate ?? ''));
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         try {
             await fetch(`/api/v2/video-alerts?symbol=NIFTY&date=${encodeURIComponent(dateVal)}`, {
@@ -37923,7 +38018,7 @@
         const map = {};
         if (typeof wCandleSeries === 'undefined' || !wCandleSeries || typeof wCandleSeries.data !== 'function') return map;
         const rows = wCandleSeries.data() || [];
-        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        const dateVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : @json($selectedDate ?? ''));
         rows.forEach((bar) => {
             const t = bar.time;
             if (typeof t !== 'number') return;
@@ -38538,7 +38633,7 @@
 
     async function fetchFlow() {
         if (state.fetching) return;
-        const dateVal = document.getElementById('date-selector')?.value || @json($selectedDate ?? '');
+        const dateVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : @json($selectedDate ?? ''));
         if (!dateVal) return;
 
         state.fetching = true;
@@ -38640,7 +38735,7 @@
             }, { passive: true });
             if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => drawStrip()).observe(stripWrap);
         }
-        const dateSel = document.getElementById('date-selector');
+        const dateSel = document.getElementById('date-select');
         if (dateSel) {
             dateSel.addEventListener('change', () => {
                 state.buckets = [];
@@ -38651,8 +38746,9 @@
         }
         setTimeout(fetchFlow, 1900);
         setInterval(() => {
+            if (document.hidden) return;
             if (!state.enabled && !state.showStrip) return;
-            const curDate = document.getElementById('date-selector')?.value || '';
+            const curDate = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
             if (curDate && curDate !== state.lastDate) state.buckets = [];
             fetchFlow();
         }, 20000);
@@ -39011,7 +39107,7 @@
             }
         }
 
-        const tradeDate = document.getElementById('date-selector')?.value || '';
+        const tradeDate = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
         return {
             key: `${tradeDate}_${b.timeStr}`,
             date: tradeDate,
