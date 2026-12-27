@@ -164,10 +164,10 @@ class NiftyWeightageMonitorController extends Controller
             : "nifty_weightage_data_{$date}_{$interval}_{$basis}{$rangeSuffix}";
 
         if ($request->boolean('refresh')) {
-            Cache::store('file')->forget($cacheKey);
+            Cache::forget($cacheKey);
         }
 
-        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days, $historyDays, $historyRange) {
+        $data = Cache::remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days, $historyDays, $historyRange) {
             // Multi-Day Day-wise view (1D / 375m): Load historical daily candles with daily stock breadth
             if ($interval === 375) {
                 return $this->getDailyMultiDayWeightageData($date, $basis, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $days);
@@ -400,7 +400,7 @@ class NiftyWeightageMonitorController extends Controller
         });
 
         if ($isToday && $interval !== 375 && (empty($data['nifty_candles']) || ($basis === 'future' && ($data['effective_basis'] ?? 'spot') !== 'future'))) {
-            Cache::store('file')->forget($cacheKey);
+            Cache::forget($cacheKey);
         }
 
         return response()->json($data);
@@ -1551,7 +1551,7 @@ class NiftyWeightageMonitorController extends Controller
         $stockDaily = collect([]);
         if ($histEndDay !== null) {
             $histCacheKey = "nifty_weightage_daily_stock_hist_{$tradingDays[0]}_{$histEndDay}";
-            $histRows = Cache::store('file')->remember($histCacheKey, 86400 * 7, function () use ($tradingDays, $histEndDay) {
+            $histRows = Cache::remember($histCacheKey, 86400 * 7, function () use ($tradingDays, $histEndDay) {
                 return DB::table('ohlc_5m_quotes')
                     ->where('instrument_type', 'EQ')
                     ->where('ts_at', '>=', "{$tradingDays[0]} 00:00:00")

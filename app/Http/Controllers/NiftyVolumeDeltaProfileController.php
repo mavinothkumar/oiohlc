@@ -132,7 +132,7 @@ class NiftyVolumeDeltaProfileController extends Controller
         $isToday = ($date === $todayStr);
         $rawCacheKey = "vd_raw_ticks_v1_{$symbol}_{$date}_{$maxQty}";
         $rawCacheTtl = $isToday ? 15 : 3600;
-        $rawPayload = Cache::store('file')->remember($rawCacheKey, $rawCacheTtl, function () use ($date, $symbol, $maxQty) {
+        $rawPayload = Cache::remember($rawCacheKey, $rawCacheTtl, function () use ($date, $symbol, $maxQty) {
             $primaryInstrument = DB::table('order_flow_traded_volumes')
                 ->where('trade_date', $date)
                 ->where('symbol', $symbol)
