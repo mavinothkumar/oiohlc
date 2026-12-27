@@ -366,7 +366,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         $data = $request->input('settings');
         $source = substr((string) $request->input('source', 'ui'), 0, 32);
 
-        if (!in_array($key, ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings', 'nifty_v2_w_candle_settings'], true) || !is_array($data)) {
+        if (!in_array($key, ['trade_engine_v2_cfg', 'nifty_unified_alarm_settings', 'nifty_v2_w_candle_settings', 'zeroclick_v2_allowed_tiers'], true) || !is_array($data)) {
             return response()->json(['success' => false, 'message' => 'Invalid setting payload'], 422);
         }
 
@@ -1772,16 +1772,16 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 }
             }
 
-            // 4. 3/3 Triple Agree (Prev bar absorption + >=3 diagonal stacked imbalances + Delta flip)
+            // 4. Stacked diagonal imbalances (>=3 levels) + 3/3 Triple Agree
             $tripleAgree = null;
+            $maxBullStack = 0;
+            $maxBearStack = 0;
             $fp = $fpBy5m[$bt] ?? [];
-            if ($prevBar && count($fp) >= 4) {
+            if (count($fp) >= 4) {
                 ksort($fp);
                 $prices = array_keys($fp);
                 $bullStack = 0;
-                $maxBullStack = 0;
                 $bearStack = 0;
-                $maxBearStack = 0;
                 for ($k = 1; $k < count($prices); $k++) {
                     $pL = $prices[$k - 1];
                     $pH = $prices[$k];
@@ -1806,34 +1806,45 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                     }
                 }
 
-                $prevD = $deltaBy5m[$prevBar['time_str']] ?? 0;
-                $curD = $deltaBy5m[$bt] ?? 0;
-                $pRange = max(1.0, (float) $prevBar['high'] - (float) $prevBar['low']);
-                $bullAbsPrev = ($prevD <= -1000 && ((float) $prevBar['close'] - (float) $prevBar['low']) >= $pRange * 0.35);
-                $bearAbsPrev = ($prevD >= 1000 && ((float) $prevBar['high'] - (float) $prevBar['close']) >= $pRange * 0.35);
+                if ($prevBar) {
+                    $prevD = $deltaBy5m[$prevBar['time_str']] ?? 0;
+                    $curD = $deltaBy5m[$bt] ?? 0;
+                    $pRange = max(1.0, (float) $prevBar['high'] - (float) $prevBar['low']);
+                    $bullAbsPrev = ($prevD <= -1000 && ((float) $prevBar['close'] - (float) $prevBar['low']) >= $pRange * 0.35);
+                    $bearAbsPrev = ($prevD >= 1000 && ((float) $prevBar['high'] - (float) $prevBar['close']) >= $pRange * 0.35);
 
-                if ($bullAbsPrev && $maxBullStack >= 3 && $curD > 0 && $close > $open) {
-                    $tripleAgree = 'BULL';
-                } elseif ($bearAbsPrev && $maxBearStack >= 3 && $curD < 0 && $close < $open) {
-                    $tripleAgree = 'BEAR';
+                    if ($bullAbsPrev && $maxBullStack >= 3 && $curD > 0 && $close > $open) {
+                        $tripleAgree = 'BULL';
+                    } elseif ($bearAbsPrev && $maxBearStack >= 3 && $curD < 0 && $close < $open) {
+                        $tripleAgree = 'BEAR';
+                    }
                 }
             }
 
+            $stackedImb = ($maxBullStack >= 3 && $maxBullStack >= $maxBearStack)
+                ? 'BULL'
+                : ($maxBearStack >= 3 ? 'BEAR' : null);
+            $stackedImbCnt = max($maxBullStack, $maxBearStack);
+
             $anchors[$bt] = [
-                'bar_time'     => $bt,
-                'timestamp'    => $bar['timestamp'] ?? null,
-                'high'         => $high,
-                'low'          => $low,
-                'close'        => $close,
-                'peak_min'     => $peakMin,
-                'peak_price'   => $peakPrice,
-                'peak_side'    => $peakSide,
-                'peak_qty'     => $peakQty,
-                'peak_broken'  => $peakBroken,
-                'net_delta'    => $deltaBy5m[$bt] ?? 0,
-                'absorption'   => $absorption,
-                'exhaustion'   => $exhaustion,
-                'triple_agree' => $tripleAgree,
+                'bar_time'        => $bt,
+                'timestamp'       => $bar['timestamp'] ?? null,
+                'high'            => $high,
+                'low'             => $low,
+                'close'           => $close,
+                'peak_min'        => $peakMin,
+                'peak_price'      => $peakPrice,
+                'peak_side'       => $peakSide,
+                'peak_qty'        => $peakQty,
+                'peak_broken'     => $peakBroken,
+                'net_delta'       => $deltaBy5m[$bt] ?? 0,
+                'absorption'      => $absorption,
+                'exhaustion'      => $exhaustion,
+                'triple_agree'    => $tripleAgree,
+                'max_bull_stack'  => $maxBullStack,
+                'max_bear_stack'  => $maxBearStack,
+                'stacked_imb'     => $stackedImb,
+                'stacked_imb_cnt' => $stackedImbCnt,
             ];
         }
 

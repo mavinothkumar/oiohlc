@@ -508,6 +508,89 @@ class MarketStoryEngineService
             }
             $add(45, 'H', 'Top/Bot Row Auction', $aucS, $aucRaw);
 
+            // ── GROUP F additions: Footprint Imbalance, 3/3 Triple Agree, Exhaustion & Peak 1m Anchor ──
+            $fpA = $tp['fp'] ?? null;
+            $imbScore = null;
+            $imbRaw = 'N/A';
+            $stackScore = null;
+            $stackRaw = 'N/A';
+            $exhScore = null;
+            $exhRaw = 'N/A';
+            $dExhScore = null;
+            $dExhRaw = 'N/A';
+            $peakScore = null;
+            $peakRaw = 'N/A';
+
+            if ($fpA) {
+                $ib = (int) ($fpA['imb_buy'] ?? 0);
+                $is = (int) ($fpA['imb_sell'] ?? 0);
+                $mBullS = (int) ($fpA['max_bull_stack'] ?? 0);
+                $mBearS = (int) ($fpA['max_bear_stack'] ?? 0);
+                $netImb = $ib - $is;
+                $imbScore = $netImb >= 3 ? 1.5 : ($netImb >= 1 ? 1.0 : ($netImb <= -3 ? -1.5 : ($netImb <= -1 ? -1.0 : 0.0)));
+                $imbRaw = sprintf('B:%d S:%d (Δ%+d)', $ib, $is, $netImb);
+
+                $tri = $fpA['triple_agree'] ?? null;
+                if ($tri === 'BULL') {
+                    $stackScore = 2.0;
+                    $stackRaw = sprintf('3/3 BULL (%dx)', $mBullS);
+                } elseif ($tri === 'BEAR') {
+                    $stackScore = -2.0;
+                    $stackRaw = sprintf('3/3 BEAR (%dx)', $mBearS);
+                } elseif ($mBullS >= 3 && $mBullS >= $mBearS) {
+                    $stackScore = 1.5;
+                    $stackRaw = sprintf('STACK BUY %dx', $mBullS);
+                } elseif ($mBearS >= 3) {
+                    $stackScore = -1.5;
+                    $stackRaw = sprintf('STACK SELL %dx', $mBearS);
+                } else {
+                    $stackScore = 0.0;
+                    $stackRaw = sprintf('Max B:%d S:%d', $mBullS, $mBearS);
+                }
+
+                $exh = $fpA['exhaustion'] ?? null;
+                if ($exh === 'TOP') {
+                    $exhScore = -1.5;
+                    $exhRaw = 'EXH TOP';
+                } elseif ($exh === 'BOT') {
+                    $exhScore = 1.5;
+                    $exhRaw = 'EXH BOT';
+                } else {
+                    $exhScore = 0.0;
+                    $exhRaw = 'None';
+                }
+
+                $dExh = $fpA['delta_exhaustion'] ?? null;
+                if ($dExh && !empty($dExh['rank'])) {
+                    $dr = (int) $dExh['rank'];
+                    $dSide = (string) ($dExh['side'] ?? '');
+                    $mag = $dr === 1 ? 2.0 : ($dr <= 3 ? 1.5 : 1.0);
+                    $dExhScore = $dSide === 'TOP' ? -$mag : $mag;
+                    $dExhRaw = sprintf('EX#%d %s (%s)', $dr, $dSide, $dExh['reason'] ?? '');
+                } else {
+                    $dExhScore = 0.0;
+                    $dExhRaw = 'None';
+                }
+
+                $pkPrice = $fpA['peak_price'] ?? null;
+                $pkSide = $fpA['peak_side'] ?? null;
+                $pkMin = $fpA['peak_min'] ?? '';
+                $pkQty = (int) ($fpA['peak_qty'] ?? 0);
+                if ($pkPrice !== null && $pkQty > 0) {
+                    $pkBroken = (bool) ($fpA['peak_broken'] ?? false);
+                    $peakScore = $pkSide === 'BUY' ? ($pkBroken ? -1.0 : 1.0) : ($pkBroken ? 1.0 : -1.0);
+                    $peakRaw = sprintf('%s %.0f @%s %s', $pkSide, $pkPrice, $pkMin, $pkBroken ? '(BRK)' : '');
+                } else {
+                    $peakScore = 0.0;
+                    $peakRaw = 'None';
+                }
+            }
+            $add(46, 'F', 'Footprint Diagonal Imb', $imbScore, $imbRaw);
+            $add(47, 'F', 'Stacked Imb (3+) / 3/3', $stackScore, $stackRaw);
+            $add(48, 'F', 'True Exhaustion', $exhScore, $exhRaw);
+            $add(49, 'F', 'Peak 1m Anchor', $peakScore, $peakRaw);
+            $add(50, 'F', 'Top 5 Δ Exhaustion', $dExhScore, $dExhRaw);
+
             // ── Compute 3-Timeframe Scores (5m, 15m, Day) per factor ───────────
             $activeCnt = 0; $bullCnt = 0; $bearCnt = 0;
             $sum5 = 0.0; $sum15 = 0.0; $sumD = 0.0; $maxMag = 0.0;
@@ -942,6 +1025,10 @@ class MarketStoryEngineService
             $openMins = 9 * 60 + 15;
             $bins = [];
             $slotTicks = [];
+            $barFootprint = [];
+            $bar1mPrice = [];
+            $barVol = [];
+            $barDelta = [];
             foreach ($ticks as $t) {
                 $tt = substr((string) $t->trade_time, 0, 5);
                 if (strlen($tt) < 5) continue;
@@ -952,8 +1039,51 @@ class MarketStoryEngineService
                 $tpoIdx = (int) floor(($mins - $openMins) / 30);
                 $pBin = round(((float) $t->price) / $step) * $step;
                 $qty = (int) $t->quantity;
-                $signed = strtoupper((string) $t->side) === 'ASK' ? $qty : -$qty;
+                $isAsk = strtoupper((string) $t->side) === 'ASK';
+                $signed = $isAsk ? $qty : -$qty;
                 $slotTicks[$m5Key][] = [$pBin, $qty, $signed, $tpoIdx];
+
+                $pk = (string) $pBin;
+                if (!isset($barFootprint[$m5Key][$pk])) {
+                    $barFootprint[$m5Key][$pk] = ['p' => $pBin, 'ask' => 0, 'bid' => 0];
+                }
+                if ($isAsk) {
+                    $barFootprint[$m5Key][$pk]['ask'] += $qty;
+                } else {
+                    $barFootprint[$m5Key][$pk]['bid'] += $qty;
+                }
+
+                if (!isset($bar1mPrice[$m5Key][$tt][$pk])) {
+                    $bar1mPrice[$m5Key][$tt][$pk] = ['p' => $pBin, 'ask' => 0, 'bid' => 0, 'tot' => 0];
+                }
+                $bar1mPrice[$m5Key][$tt][$pk]['tot'] += $qty;
+                if ($isAsk) {
+                    $bar1mPrice[$m5Key][$tt][$pk]['ask'] += $qty;
+                } else {
+                    $bar1mPrice[$m5Key][$tt][$pk]['bid'] += $qty;
+                }
+
+                $barVol[$m5Key] = ($barVol[$m5Key] ?? 0) + $qty;
+                $barDelta[$m5Key] = ($barDelta[$m5Key] ?? 0) + $signed;
+            }
+
+            $avg5mVol = count($barVol) > 0 ? array_sum($barVol) / count($barVol) : 0.0;
+            $prevM5Key = null;
+            $prevBarHighFp = null;
+            $prevBarLowFp = null;
+            $prevPeakInfo = null;
+            $barOhlcFp = [];
+            foreach ($slotTicks as $mk => $items) {
+                $fOpen = $items[0][0] ?? 0.0;
+                $fHigh = $fOpen;
+                $fLow = $fOpen;
+                $fClose = $fOpen;
+                foreach ($items as [$pBin]) {
+                    if ($pBin > $fHigh) $fHigh = $pBin;
+                    if ($pBin < $fLow) $fLow = $pBin;
+                    $fClose = $pBin;
+                }
+                $barOhlcFp[$mk] = ['o' => $fOpen, 'h' => $fHigh, 'l' => $fLow, 'c' => $fClose];
             }
 
             ksort($slotTicks);
@@ -1001,6 +1131,164 @@ class MarketStoryEngineService
                 $hiType = $hiRatio >= 0.45 ? 'UNFINISHED_FLAT' : ($hiRatio <= 0.15 ? 'FINISHED_TAIL' : 'NEUTRAL');
                 $loType = $loRatio >= 0.45 ? 'UNFINISHED_FLAT' : ($loRatio <= 0.15 ? 'FINISHED_TAIL' : 'NEUTRAL');
 
+                // Footprint Diagonal & Stacked Imbalances + 3/3 Triple Agree + Exhaustion + Peak 1m Anchor
+                $fpLevels = $barFootprint[$m5Key] ?? [];
+                usort($fpLevels, fn ($a, $b) => $a['p'] <=> $b['p']);
+                $imbBuyCnt = 0; $imbSellCnt = 0;
+                $bullStack = 0; $maxBullStack = 0;
+                $bearStack = 0; $maxBearStack = 0;
+                $maxStepGap = $step * 2.0;
+                for ($k = 1; $k < count($fpLevels); $k++) {
+                    $lvlL = $fpLevels[$k - 1];
+                    $lvlH = $fpLevels[$k];
+                    if (($lvlH['p'] - $lvlL['p']) > $maxStepGap) {
+                        $bullStack = 0;
+                        $bearStack = 0;
+                        continue;
+                    }
+                    $askAbove = (int) $lvlH['ask'];
+                    $bidBelow = (int) $lvlL['bid'];
+                    if ($askAbove >= 100 && $askAbove >= max(50, $bidBelow * 2.5)) {
+                        $imbBuyCnt++;
+                        $bullStack++;
+                        if ($bullStack > $maxBullStack) $maxBullStack = $bullStack;
+                    } else {
+                        $bullStack = 0;
+                    }
+                    if ($bidBelow >= 100 && $bidBelow >= max(50, $askAbove * 2.5)) {
+                        $imbSellCnt++;
+                        $bearStack++;
+                        if ($bearStack > $maxBearStack) $maxBearStack = $bearStack;
+                    } else {
+                        $bearStack = 0;
+                    }
+                }
+
+                $curOhlc = $barOhlcFp[$m5Key] ?? ['o' => 0, 'h' => 0, 'l' => 0, 'c' => 0];
+                $curV = $barVol[$m5Key] ?? 0;
+                $curD = $barDelta[$m5Key] ?? 0;
+
+                // Exhaustion (push volume < 65% of prior bar at equal/new high or low)
+                $exhaustion = null;
+                if ($prevM5Key !== null) {
+                    $pV = $barVol[$prevM5Key] ?? 0;
+                    if ($pV >= $avg5mVol * 0.7 && $curV > 0 && $curV < $pV * 0.65) {
+                        if ($curOhlc['h'] >= $prevBarHighFp - 3 && $curOhlc['c'] > $curOhlc['o']) {
+                            $exhaustion = 'TOP';
+                        } elseif ($curOhlc['l'] <= $prevBarLowFp + 3 && $curOhlc['c'] < $curOhlc['o']) {
+                            $exhaustion = 'BOT';
+                        }
+                    }
+                }
+
+                // Delta Exhaustion (Top 5 rolling up to current bar — zero lookahead, auto-shifts on stronger bar)
+                static $deltaExhPoolByDate = [];
+                $poolKey = $symbol . '|' . $date;
+                if ($prevM5Key === null) {
+                    $deltaExhPoolByDate[$poolKey] = [];
+                }
+                $deltaExhInfo = null;
+                if ($prevM5Key !== null) {
+                    $pDEx = $barDelta[$prevM5Key] ?? 0;
+                    $pOhlcEx = $barOhlcFp[$prevM5Key] ?? ['o' => 0, 'h' => 0, 'l' => 0, 'c' => 0];
+                    if ($curD !== 0 || $pDEx !== 0) {
+                        $exRange = max(0.5, $curOhlc['h'] - $curOhlc['l']);
+                        $upWick = max(0.0, $curOhlc['h'] - max($curOhlc['o'], $curOhlc['c']));
+                        $dnWick = max(0.0, min($curOhlc['o'], $curOhlc['c']) - $curOhlc['l']);
+                        $isGreenEx = $curOhlc['c'] >= $curOhlc['o'];
+
+                        // TOP (Buying Exhaustion)
+                        $pushHiEx = ($curOhlc['h'] >= $prevBarHighFp - 2) || ($isGreenEx && $curOhlc['c'] >= $pOhlcEx['c']);
+                        $topDropEx = ($pDEx > 0 && $curD < $pDEx * 0.65);
+                        $topFlipEx = ($isGreenEx && $curD < 0);
+                        if ($pushHiEx && ($topDropEx || $topFlipEx)) {
+                            $swing = max(0, $pDEx - $curD);
+                            $divMag = $topFlipEx ? abs($curD) : 0;
+                            $score = ($swing * 0.75 + $divMag * 1.1) * (1 + ($upWick / $exRange) * 0.6) * ($curOhlc['h'] > $prevBarHighFp ? 1.2 : 1.0);
+                            if ($score > 0) {
+                                $deltaExhPoolByDate[$poolKey][] = [
+                                    'time'   => $m5Key,
+                                    'side'   => 'TOP',
+                                    'reason' => $topFlipEx ? 'G/−Δ' : ($curD <= 0 ? '+Δ→−Δ' : 'Δ Weak'),
+                                    'score'  => $score,
+                                ];
+                            }
+                        }
+
+                        // BOT (Selling Exhaustion)
+                        $pushLoEx = ($curOhlc['l'] <= $prevBarLowFp + 2) || (!$isGreenEx && $curOhlc['c'] <= $pOhlcEx['c']);
+                        $botDropEx = ($pDEx < 0 && $curD > $pDEx * 0.65);
+                        $botFlipEx = (!$isGreenEx && $curD > 0);
+                        if ($pushLoEx && ($botDropEx || $botFlipEx)) {
+                            $swing = max(0, $curD - $pDEx);
+                            $divMag = $botFlipEx ? abs($curD) : 0;
+                            $score = ($swing * 0.75 + $divMag * 1.1) * (1 + ($dnWick / $exRange) * 0.6) * ($curOhlc['l'] < $prevBarLowFp ? 1.2 : 1.0);
+                            if ($score > 0) {
+                                $deltaExhPoolByDate[$poolKey][] = [
+                                    'time'   => $m5Key,
+                                    'side'   => 'BOT',
+                                    'reason' => $botFlipEx ? 'R/+Δ' : ($curD >= 0 ? '−Δ→+Δ' : 'Δ Weak'),
+                                    'score'  => $score,
+                                ];
+                            }
+                        }
+
+                        // Keep only Top 5 seen so far (shifts out weakest)
+                        if (!empty($deltaExhPoolByDate[$poolKey])) {
+                            usort($deltaExhPoolByDate[$poolKey], fn ($a, $b) => $b['score'] <=> $a['score']);
+                            $deltaExhPoolByDate[$poolKey] = array_slice($deltaExhPoolByDate[$poolKey], 0, 5);
+                            foreach ($deltaExhPoolByDate[$poolKey] as $ri => $entry) {
+                                if ($entry['time'] === $m5Key) {
+                                    $deltaExhInfo = [
+                                        'rank'   => $ri + 1,
+                                        'side'   => $entry['side'],
+                                        'reason' => $entry['reason'],
+                                        'score'  => round($entry['score'], 1),
+                                    ];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3/3 Triple Agree (prev bar absorption + >=3 diagonal stacked imbalances + delta flip)
+                $tripleAgree = null;
+                if ($prevM5Key !== null) {
+                    $pD = $barDelta[$prevM5Key] ?? 0;
+                    $pO = $barOhlcFp[$prevM5Key] ?? ['o' => 0, 'h' => 0, 'l' => 0, 'c' => 0];
+                    $pRange = max(1.0, $pO['h'] - $pO['l']);
+                    $bullAbsPrev = ($pD <= -1000 && ($pO['c'] - $pO['l']) >= $pRange * 0.35);
+                    $bearAbsPrev = ($pD >= 1000 && ($pO['h'] - $pO['c']) >= $pRange * 0.35);
+                    if ($bullAbsPrev && $maxBullStack >= 3 && $curD > 0 && $curOhlc['c'] > $curOhlc['o']) {
+                        $tripleAgree = 'BULL';
+                    } elseif ($bearAbsPrev && $maxBearStack >= 3 && $curD < 0 && $curOhlc['c'] < $curOhlc['o']) {
+                        $tripleAgree = 'BEAR';
+                    }
+                }
+
+                // Peak 1m anchor inside this 5m bar
+                $pkMin = null; $pkPrice = null; $pkQty = 0; $pkAsk = 0; $pkBid = 0;
+                foreach (($bar1mPrice[$m5Key] ?? []) as $mStr => $pMap) {
+                    foreach ($pMap as $ps) {
+                        if ($ps['tot'] > $pkQty) {
+                            $pkQty = $ps['tot'];
+                            $pkMin = $mStr;
+                            $pkPrice = (float) $ps['p'];
+                            $pkAsk = $ps['ask'];
+                            $pkBid = $ps['bid'];
+                        }
+                    }
+                }
+                $pkSide = $pkAsk >= $pkBid ? 'BUY' : 'SELL';
+                // No lookahead: report whether the *previous* bar's peak was broken by this bar's close
+                $pkBrokenPrev = false;
+                if ($prevPeakInfo !== null && $prevPeakInfo['price'] !== null) {
+                    $pkBrokenPrev = ($prevPeakInfo['side'] === 'BUY')
+                        ? ($curOhlc['c'] < $prevPeakInfo['price'])
+                        : ($curOhlc['c'] > $prevPeakInfo['price']);
+                }
+
                 $out[$m5Key] = [
                     'single_prints' => $sp,
                     'traps'         => $traps,
@@ -1013,7 +1301,26 @@ class MarketStoryEngineService
                         'low_ratio'  => $loRatio,
                         'low_type'   => $loType,
                     ],
+                    'fp'            => [
+                        'imb_buy'        => $imbBuyCnt,
+                        'imb_sell'       => $imbSellCnt,
+                        'max_bull_stack' => $maxBullStack,
+                        'max_bear_stack' => $maxBearStack,
+                        'triple_agree'     => $tripleAgree,
+                        'exhaustion'       => $exhaustion,
+                        'delta_exhaustion' => $deltaExhInfo,
+                        'peak_min'         => $pkMin,
+                        'peak_price'     => $pkPrice,
+                        'peak_side'      => $pkSide,
+                        'peak_qty'       => $pkQty,
+                        'peak_broken'    => $pkBrokenPrev,
+                    ],
                 ];
+
+                $prevM5Key = $m5Key;
+                $prevBarHighFp = $curOhlc['h'];
+                $prevBarLowFp = $curOhlc['l'];
+                $prevPeakInfo = ['price' => $pkPrice, 'side' => $pkSide];
             }
 
             return $out;

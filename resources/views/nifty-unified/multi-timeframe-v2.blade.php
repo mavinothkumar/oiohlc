@@ -908,9 +908,13 @@
                                                     <span>Iceberg / Spoof Dots</span>
                                                     <input type="checkbox" id="v2-db-chk-micro" onchange="window.V2DeltaBubbles?.setOption('showMicroDots', this.checked)" class="accent-cyan-400 cursor-pointer">
                                                 </label>
+                                                <label class="flex items-center justify-between cursor-pointer hover:text-white pt-1 border-t border-slate-800/80">
+                                                    <span class="font-bold text-rose-300">Top 5 Δ Exhaustion (Shift)</span>
+                                                    <input type="checkbox" id="v2-db-chk-dexh" onchange="window.V2DeltaBubbles?.setOption('showDeltaExhaustion', this.checked)" class="accent-rose-400 cursor-pointer">
+                                                </label>
                                             </div>
                                             <div class="pt-1.5 border-t border-slate-800 text-[8.5px] text-slate-400 leading-snug">
-                                                Scale: <strong class="text-white">default = K</strong> (no suffix, e.g. <code>14.9</code>, <code>0.5</code>), <strong class="text-white">1L+ = L</strong> (e.g. <code>1.2L</code>). Green = Buy Δ, Red = Sell Δ. Dashed ring = Δ vs Price divergence!
+                                                Scale: <strong class="text-white">default = K</strong> (no suffix, e.g. <code>14.9</code>, <code>0.5</code>), <strong class="text-white">1L+ = L</strong> (e.g. <code>1.2L</code>). Green = Buy Δ, Red = Sell Δ. <strong class="text-rose-300">EX1–EX5</strong> = Top 5 Δ Exhaustion (auto-shifts as new stronger ones arrive).
                                             </div>
                                         </div>
                                     </div>
@@ -12616,7 +12620,17 @@
             ctx.closePath();
             ctx.fill();
             ctx.restore();
+            nextY = tcy - r - (trap.isExtreme ? 2.8 * scale : 0) - 2 * vR;
         }
+
+        // Record true topmost occupied edge in CSS px so overlay canvases (e.g. Top 5 Δ Exhaustion) stack strictly above with zero overlap
+        if (!window._v2BarStackBounds) window._v2BarStackBounds = {};
+        const topEdgeCss = nextY / (vR || 1);
+        const prevB = window._v2BarStackBounds[b.timeStr] || {};
+        window._v2BarStackBounds[b.timeStr] = {
+            topEdgeCss: Number.isFinite(topEdgeCss) ? topEdgeCss : prevB.topEdgeCss,
+            botEdgeCss: prevB.botEdgeCss,
+        };
     }
 
     function updateHeatCandleHoverTooltip(param) {
@@ -37847,20 +37861,24 @@
         showRatio: true,
         showDivergence: true,
         showMicroDots: true,
+        showDeltaExhaustion: true,
         buckets: [],
         hitItems: [],
+        exhaustionHits: [],
         stripHits: [],
         stripHoverIdx: -1,
+        stripHoverExIdx: -1,
         lastDate: '',
         subscribed: false,
         fetching: false,
         hoverIdx: -1,
+        hoverExIdx: -1,
     };
 
     try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (saved && typeof saved === 'object') {
-            ['enabled', 'showStrip', 'showRatio', 'showDivergence', 'showMicroDots'].forEach((k) => {
+            ['enabled', 'showStrip', 'showRatio', 'showDivergence', 'showMicroDots', 'showDeltaExhaustion'].forEach((k) => {
                 if (typeof saved[k] === 'boolean') state[k] = saved[k];
             });
             if ([0, 3, 5, 10].includes(Number(saved.topN))) state.topN = Number(saved.topN);
@@ -37878,6 +37896,7 @@
                 showRatio: state.showRatio,
                 showDivergence: state.showDivergence,
                 showMicroDots: state.showMicroDots,
+                showDeltaExhaustion: state.showDeltaExhaustion,
             }));
         } catch (_) {}
     }
@@ -37909,6 +37928,7 @@
         setChk('v2-db-chk-ratio', state.showRatio);
         setChk('v2-db-chk-div', state.showDivergence);
         setChk('v2-db-chk-micro', state.showMicroDots);
+        setChk('v2-db-chk-dexh', state.showDeltaExhaustion);
 
         const stripWrap = document.getElementById('w-delta-strip-wrap');
         if (stripWrap) stripWrap.classList.toggle('hidden', !state.showStrip);
@@ -38213,6 +38233,9 @@
 
         // Gather EVERY visible candle in the current date (no blank gaps!)
         const selHm = state.selectedTime || String(document.getElementById('w-chart-time')?.textContent || '').trim().slice(0, 5);
+        const topExList = state.showDeltaExhaustion ? computeTopDeltaExhaustions(timeMap, deltaMap, 5) : [];
+        const topExMap = {};
+        topExList.forEach((ex) => { topExMap[ex.time] = ex; });
         const pts = [];
         const absList = [];
         let divCount = 0;
@@ -38309,6 +38332,27 @@
                 ctx.fill();
             }
 
+            // Top 5 Delta Exhaustion pip on strip
+            const exItem = topExMap[p.hm];
+            if (exItem) {
+                const isTopEx = exItem.side === 'TOP';
+                const pyEx = isTopEx ? 5.5 : (H - 5.5);
+                ctx.save();
+                ctx.fillStyle = isTopEx ? '#fb7185' : '#38bdf8';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.arc(p.x, pyEx, 4.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 6.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(exItem.rank), p.x, pyEx + 0.3);
+                ctx.restore();
+            }
+
             // Value label — always force on selected / hovered / divergent / large bars
             const forceLbl = p.isSelected || state.stripHoverIdx === idx;
             const shouldLabel = forceLbl || (step >= 10 && ((idx % showEvery === 0) || isOutlier || p.isDivergent));
@@ -38393,6 +38437,222 @@
         }
     }
 
+    function computeTopDeltaExhaustions(timeMap, deltaMap, limit = 5) {
+        const keys = Object.keys(timeMap).sort();
+        if (keys.length < 2) return [];
+        const candidates = [];
+
+        for (let i = 1; i < keys.length; i++) {
+            const hm = keys[i];
+            const prevHm = keys[i - 1];
+            const cur = timeMap[hm];
+            const prev = timeMap[prevHm];
+            if (!cur || !prev) continue;
+
+            const curRec = deltaMap[hm];
+            const prevRec = deltaMap[prevHm];
+            const curD = Number(curRec?.net_delta) || 0;
+            const prevD = Number(prevRec?.net_delta) || 0;
+            if (curD === 0 && prevD === 0) continue;
+
+            const range = Math.max(0.5, cur.high - cur.low);
+            const upperWick = Math.max(0, cur.high - Math.max(cur.open, cur.close));
+            const lowerWick = Math.max(0, Math.min(cur.open, cur.close) - cur.low);
+            const upperWickRatio = upperWick / range;
+            const lowerWickRatio = lowerWick / range;
+
+            // TOP (Buying Exhaustion): equal/higher high or green push while delta weakens sharply (<65%) or flips negative
+            const pushHigh = cur.high >= (prev.high - 2) || (cur.isGreen && cur.close >= prev.close);
+            const topDrop = prevD > 0 && curD < (prevD * 0.65);
+            const topFlip = cur.isGreen && curD < 0;
+            if (pushHigh && (topDrop || topFlip)) {
+                const swing = Math.max(0, prevD - curD);
+                const divMag = topFlip ? Math.abs(curD) : 0;
+                const wickBonus = 1 + (upperWickRatio * 0.6);
+                const newHighBonus = cur.high > prev.high ? 1.2 : 1.0;
+                const score = (swing * 0.75 + divMag * 1.1) * wickBonus * newHighBonus;
+                if (score > 0) {
+                    candidates.push({
+                        time: hm,
+                        bar: cur,
+                        side: 'TOP',
+                        reason: topFlip ? 'Green / −Δ Flip' : (curD <= 0 ? '+Δ → −Δ Drop' : 'Δ Weakening'),
+                        prevDelta: prevD,
+                        netDelta: curD,
+                        deltaSwing: curD - prevD,
+                        wickPct: Math.round(upperWickRatio * 100),
+                        score,
+                        rank: 0,
+                    });
+                }
+            }
+
+            // BOT (Selling Exhaustion): equal/lower low or red push while delta weakens sharply (<65% magnitude) or flips positive
+            const pushLow = cur.low <= (prev.low + 2) || (!cur.isGreen && cur.close <= prev.close);
+            const botDrop = prevD < 0 && curD > (prevD * 0.65);
+            const botFlip = !cur.isGreen && curD > 0;
+            if (pushLow && (botDrop || botFlip)) {
+                const swing = Math.max(0, curD - prevD);
+                const divMag = botFlip ? Math.abs(curD) : 0;
+                const wickBonus = 1 + (lowerWickRatio * 0.6);
+                const newLowBonus = cur.low < prev.low ? 1.2 : 1.0;
+                const score = (swing * 0.75 + divMag * 1.1) * wickBonus * newLowBonus;
+                if (score > 0) {
+                    candidates.push({
+                        time: hm,
+                        bar: cur,
+                        side: 'BOT',
+                        reason: botFlip ? 'Red / +Δ Flip' : (curD >= 0 ? '−Δ → +Δ Drop' : 'Δ Weakening'),
+                        prevDelta: prevD,
+                        netDelta: curD,
+                        deltaSwing: curD - prevD,
+                        wickPct: Math.round(lowerWickRatio * 100),
+                        score,
+                        rank: 0,
+                    });
+                }
+            }
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        const top = candidates.slice(0, limit);
+        top.forEach((item, i) => { item.rank = i + 1; });
+        return top;
+    }
+
+    function drawDeltaExhaustions(ctx, tsApi, timeMap, deltaMap, W, H) {
+        state.exhaustionHits = [];
+        if (!state.showDeltaExhaustion) return;
+        const topList = computeTopDeltaExhaustions(timeMap, deltaMap, 5);
+        if (!topList.length) return;
+
+        const fbHitsAll = Array.isArray(window._v2FlowBubbleHits) ? window._v2FlowBubbleHits : [];
+        const microMap = window._v2MicroAnchorsMap || {};
+        const stackBounds = window._v2BarStackBounds || {};
+        const placedBoxes = [];
+
+        topList.forEach((ex, idx) => {
+            const x = tsApi.timeToCoordinate(ex.bar.ts);
+            const yPrice = ex.side === 'TOP' ? ex.bar.high : ex.bar.low;
+            const yRaw = wCandleSeries.priceToCoordinate(yPrice);
+            if (x === null || yRaw === null || x < -28 || x > W + 28) return;
+
+            const isTop = ex.side === 'TOP';
+            const isHovered = state.hoverExIdx === idx;
+            const r = (ex.rank === 1 ? 10 : (ex.rank <= 3 ? 8.8 : 7.8)) + (isHovered ? 1.5 : 0);
+            const outerR = ex.rank === 1 ? (r + 4) : (r + 1);
+
+            // Start clear of the candle extreme and stack cleanly away from EVERY existing symbol on the same side
+            let y = yRaw + (isTop ? -22 : 22);
+
+            // 0. Clear main-canvas stacked pills / TOP3Δ / ABS / Trap circles (recorded by drawV2CandleSignalShapes)
+            const sb = stackBounds[ex.time];
+            if (sb) {
+                if (isTop && Number.isFinite(sb.topEdgeCss)) {
+                    // Place strictly above the topmost existing badge with a clear 8px gap
+                    y = Math.min(y, sb.topEdgeCss - outerR - 8);
+                } else if (!isTop && Number.isFinite(sb.botEdgeCss)) {
+                    y = Math.max(y, sb.botEdgeCss + outerR + 8);
+                }
+            }
+
+            // 1. Clear Micro-Dots (◎ Absorption, ○ Exhaustion, ◆ 3/3 Triple / Stacked Imb) on this candle
+            const ma = microMap[ex.time];
+            if (ma) {
+                const hasTopMicro = (ma.absorption === 'TOP') || (ma.exhaustion === 'TOP') || (ma.triple_agree === 'BEAR') || (ma.stacked_imb === 'BEAR');
+                const hasBotMicro = (ma.absorption === 'BOT') || (ma.exhaustion === 'BOT') || (ma.triple_agree === 'BULL') || (ma.stacked_imb === 'BULL');
+                if (isTop && hasTopMicro) y = Math.min(y, yRaw - 26 - outerR);
+                if (!isTop && hasBotMicro) y = Math.max(y, yRaw + 26 + outerR);
+            }
+
+            // 2. Clear any Flow Bubble / Absorption / Cycle Crown hits on this candle (stack one above/below another)
+            for (let j = 0; j < fbHitsAll.length; j++) {
+                const fh = fbHitsAll[j];
+                if (!fh) continue;
+                const sameBar = (fh.timeStr && fh.timeStr === ex.time) || Math.abs((Number(fh.x) || 0) - x) < 16;
+                if (!sameBar) continue;
+                const fhY = Number(fh.y);
+                const fhR = Number(fh.r) || 10;
+                if (!Number.isFinite(fhY)) continue;
+                if (isTop && fhY <= yRaw + 6) {
+                    y = Math.min(y, fhY - fhR - outerR - 12);
+                } else if (!isTop && fhY >= yRaw - 6) {
+                    y = Math.max(y, fhY + fhR + outerR + 12);
+                }
+            }
+
+            // 3. Avoid overlapping any previously placed EX# diamond
+            for (let p = 0; p < placedBoxes.length; p++) {
+                const pb = placedBoxes[p];
+                if (pb.isTop !== isTop) continue;
+                if (Math.abs(pb.x - x) < 28 && Math.abs(pb.y - y) < (outerR + pb.r + 18)) {
+                    y = isTop ? (pb.y - pb.r - outerR - 18) : (pb.y + pb.r + outerR + 18);
+                }
+            }
+
+            y = Math.max(24, Math.min(H - 24, y));
+            placedBoxes.push({ x, y, r: outerR, isTop });
+
+            state.exhaustionHits.push({ idx, x, y, r: r + 4, ex });
+
+            ctx.save();
+            // Connector stem to candle extreme
+            ctx.strokeStyle = isTop ? 'rgba(251, 113, 133, 0.7)' : 'rgba(56, 189, 248, 0.7)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(x, yRaw);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Outer glow ring for #1 strongest exhaustion
+            if (ex.rank === 1) {
+                ctx.strokeStyle = isTop ? 'rgba(251, 191, 36, 0.85)' : 'rgba(52, 211, 153, 0.85)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(x, y, r + 3.5, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Diamond marker
+            ctx.fillStyle = isTop ? 'rgba(136, 19, 55, 0.94)' : 'rgba(12, 74, 110, 0.94)';
+            ctx.strokeStyle = isTop ? '#fb7185' : '#38bdf8';
+            ctx.lineWidth = isHovered ? 2.2 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x, y - r);
+            ctx.lineTo(x + r, y);
+            ctx.lineTo(x, y + r);
+            ctx.lineTo(x - r, y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Rank label inside diamond (1..5)
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `900 ${ex.rank === 1 ? '8.5px' : '7.5px'} ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(ex.rank), x, y + 0.4);
+
+            // Compact tag (EX1..EX5)
+            const tag = `EX${ex.rank} ${isTop ? '▼' : '▲'}`;
+            ctx.font = '900 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const tw = ctx.measureText(tag).width + 6;
+            const ty = isTop ? (y - r - 12) : (y + r + 2);
+            if (ty >= 2 && ty + 10 <= H - 2) {
+                ctx.fillStyle = isTop ? 'rgba(136, 19, 55, 0.92)' : 'rgba(6, 78, 59, 0.92)';
+                ctx.strokeStyle = isTop ? '#fbbf24' : '#34d399';
+                ctx.lineWidth = 0.7;
+                ctx.fillRect(x - tw / 2, ty, tw, 10);
+                ctx.strokeRect(x - tw / 2, ty, tw, 10);
+                ctx.fillStyle = isTop ? '#fde68a' : '#a7f3d0';
+                ctx.fillText(tag, x, ty + 5.2);
+            }
+            ctx.restore();
+        });
+    }
+
     function draw() {
         const canvas = document.getElementById('w-delta-bubble-canvas');
         const container = document.getElementById('w-chart-container');
@@ -38410,8 +38670,9 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
         state.hitItems = [];
+        state.exhaustionHits = [];
 
-        if (!state.enabled || !state.buckets.length || typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) {
+        if ((!state.enabled && !state.showDeltaExhaustion) || typeof wChart === 'undefined' || !wChart || typeof wCandleSeries === 'undefined' || !wCandleSeries) {
             return;
         }
 
@@ -38426,8 +38687,19 @@
         }
 
         const timeMap = buildTimeMap();
-        const items = computeScoredBuckets();
+        const deltaMap = getUnifiedDeltaMap();
         const tsApi = wChart.timeScale();
+
+        // Always draw Top 5 Delta Exhaustion markers (independent of regular bubbles toggle)
+        if (state.showDeltaExhaustion) {
+            drawDeltaExhaustions(ctx, tsApi, timeMap, deltaMap, W, H);
+        }
+
+        if (!state.enabled || !state.buckets.length) {
+            return;
+        }
+
+        const items = computeScoredBuckets();
         const plotTop = 10;
         const plotBottom = Math.max(plotTop + 40, H - 28);
 
@@ -38521,13 +38793,68 @@
     function handleMouseMove(e) {
         const tip = document.getElementById('w-db-tooltip');
         const container = document.getElementById('w-chart-container');
-        if (!tip || !container || !state.enabled || !state.hitItems.length) {
+        if (!tip || !container || (!state.enabled && !state.showDeltaExhaustion) || (!state.hitItems.length && !state.exhaustionHits.length)) {
             if (tip) tip.classList.add('hidden');
             return;
         }
         const rect = container.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
+
+        // Track hover highlight for Top 5 Delta Exhaustion diamonds
+        let bestEx = null;
+        if (state.showDeltaExhaustion && state.exhaustionHits.length) {
+            let minExD = 9999;
+            for (const h of state.exhaustionHits) {
+                const d = Math.hypot(mx - h.x, my - h.y);
+                if (d <= h.r && d < minExD) {
+                    minExD = d;
+                    bestEx = h;
+                }
+            }
+            const nextExIdx = bestEx ? bestEx.idx : -1;
+            if (state.hoverExIdx !== nextExIdx) {
+                state.hoverExIdx = nextExIdx;
+                draw();
+            }
+        }
+
+        // Single unified hover popup: NEVER show a second overlapping popup when w-heat-hover-tooltip is visible
+        const mainTip = document.getElementById('w-heat-hover-tooltip');
+        if (mainTip && mainTip.style.display !== 'none' && !mainTip.classList.contains('hidden')) {
+            tip.classList.add('hidden');
+            return;
+        }
+
+        if (bestEx) {
+            const ex = bestEx.ex;
+            const isTop = ex.side === 'TOP';
+            tip.innerHTML = `
+                <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-1">
+                    <strong class="text-white">${ex.time} IST · EX#${ex.rank}</strong>
+                    <span class="px-1 rounded ${isTop ? 'bg-rose-500/25 text-rose-300' : 'bg-sky-500/25 text-sky-300'} text-[8.5px] font-black">${isTop ? 'BUY EXH (TOP)' : 'SELL EXH (BOT)'}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[9px]">
+                    <span class="text-slate-400">Trigger:</span><strong class="text-amber-300 text-right">${ex.reason}</strong>
+                    <span class="text-slate-400">Prev Δ:</span><strong class="${ex.prevDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'} text-right">${fmtFullK(ex.prevDelta)}</strong>
+                    <span class="text-slate-400">Curr Δ:</span><strong class="${ex.netDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'} text-right">${fmtFullK(ex.netDelta)}</strong>
+                    <span class="text-slate-400">Δ Swing:</span><strong class="${ex.deltaSwing >= 0 ? 'text-emerald-400' : 'text-rose-400'} text-right">${fmtFullK(ex.deltaSwing)}</strong>
+                    <span class="text-slate-400">Wick %:</span><strong class="text-sky-300 text-right">${ex.wickPct}%</strong>
+                </div>
+                <div class="mt-1 px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-600/60 text-slate-300 text-[8.5px]">
+                    Ranked #${ex.rank} of Top 5 today (auto-shifts on stronger bar)
+                </div>
+            `;
+            tip.classList.remove('hidden');
+            tip.style.left = `${Math.min(window.innerWidth - 245, e.clientX + 14)}px`;
+            tip.style.top = `${Math.max(8, Math.min(window.innerHeight - 165, e.clientY - 12))}px`;
+            return;
+        }
+
+        if (!state.enabled || !state.hitItems.length) {
+            tip.classList.add('hidden');
+            return;
+        }
 
         let best = null;
         let minD = 9999;
@@ -38542,14 +38869,6 @@
         if (!best) {
             tip.classList.add('hidden');
             if (state.hoverIdx !== -1) { state.hoverIdx = -1; draw(); }
-            return;
-        }
-
-        // Never show a second overlapping popup when the main candle tooltip is already visible
-        const mainTip = document.getElementById('w-heat-hover-tooltip');
-        if (mainTip && mainTip.style.display !== 'none' && !mainTip.classList.contains('hidden')) {
-            tip.classList.add('hidden');
-            if (state.hoverIdx !== best.idx) { state.hoverIdx = best.idx; draw(); }
             return;
         }
 
@@ -38651,28 +38970,61 @@
     }
 
     function getExtraHtmlForTime(hhmm) {
-        if (!state.enabled || !state.buckets.length || !hhmm) return '';
+        if (!hhmm) return '';
         const target = String(hhmm).slice(0, 5);
-        const items = computeScoredBuckets();
-        const it = items.find((x) => x.time === target);
-        if (!it) return '';
-        const r = it.raw;
-        const micro = (it.ice > 0 || it.spoof > 0)
-            ? `<div class="flex gap-2 mt-0.5 text-[9.5px]">${it.ice > 0 ? `<span class="text-cyan-300">🧊 Iceberg x${it.ice}</span>` : ''}${it.spoof > 0 ? `<span class="text-orange-300">👻 Spoof x${it.spoof}</span>` : ''}</div>`
-            : '';
-        return `<div class="rounded border border-emerald-500/30 bg-slate-900/70 px-2 py-1 mt-1 font-mono text-[10px]">
-            <div class="flex items-center justify-between mb-0.5">
-                <span class="font-bold text-emerald-300">● Δ Bubble</span>
-                <span class="px-1 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">Rank #${it.rank} · ${(it.score * 100).toFixed(0)}%</span>
-            </div>
-            <div class="grid grid-cols-2 gap-x-2 text-[10px]">
-                <span class="text-slate-400">Buy: <strong class="text-emerald-300">${fmtFullK(r.buy_qty)}</strong></span>
-                <span class="text-slate-400">Sell: <strong class="text-rose-300">${fmtFullK(r.sell_qty)}</strong></span>
-                <span class="text-slate-400">Ratio: <strong class="${it.isBullDelta ? 'text-emerald-300' : 'text-rose-300'}">${it.ratio.toFixed(2)}x ${it.isBullDelta ? 'BUY' : 'SELL'}</strong></span>
-                <span class="text-slate-400">Net Δ: <strong class="${it.isBullDelta ? 'text-emerald-400' : 'text-rose-400'}">${fmtFullK(it.netDelta)}</strong></span>
-            </div>
-            ${micro}
-        </div>`;
+        const parts = [];
+
+        // 1. Top 5 Delta Exhaustion card (unified inside main candle hover tooltip)
+        if (state.showDeltaExhaustion) {
+            const topEx = computeTopDeltaExhaustions(buildTimeMap(), getUnifiedDeltaMap(), 5);
+            const ex = topEx.find((x) => x.time === target);
+            if (ex) {
+                const isTop = ex.side === 'TOP';
+                const border = isTop ? 'border-rose-500/45 bg-rose-950/35' : 'border-sky-500/45 bg-sky-950/35';
+                const badge = isTop ? 'bg-rose-500/25 text-rose-300' : 'bg-sky-500/25 text-sky-300';
+                parts.push(`<div class="rounded border ${border} px-2 py-1 mt-1 font-mono text-[10px]">
+                    <div class="flex items-center justify-between mb-0.5">
+                        <span class="font-bold ${isTop ? 'text-rose-300' : 'text-sky-300'}">◆ Δ Exhaustion EX#${ex.rank}</span>
+                        <span class="px-1 rounded ${badge} text-[8.5px] font-black">${isTop ? 'BUY EXH (TOP)' : 'SELL EXH (BOT)'}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-2 text-[9.5px]">
+                        <span class="text-slate-400">Trigger: <strong class="text-amber-300">${ex.reason}</strong></span>
+                        <span class="text-slate-400">Wick: <strong class="text-sky-300">${ex.wickPct}%</strong></span>
+                        <span class="text-slate-400">Prev Δ: <strong class="${ex.prevDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtFullK(ex.prevDelta)}</strong></span>
+                        <span class="text-slate-400">Curr Δ: <strong class="${ex.netDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtFullK(ex.netDelta)}</strong></span>
+                        <span class="text-slate-400">Δ Swing: <strong class="${ex.deltaSwing >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtFullK(ex.deltaSwing)}</strong></span>
+                        <span class="text-slate-400">Rank: <strong class="text-amber-200">#${ex.rank}/5 (Live)</strong></span>
+                    </div>
+                </div>`);
+            }
+        }
+
+        // 2. Regular Δ Bubble card
+        if (state.enabled && state.buckets.length) {
+            const items = computeScoredBuckets();
+            const it = items.find((x) => x.time === target);
+            if (it) {
+                const r = it.raw;
+                const micro = (it.ice > 0 || it.spoof > 0)
+                    ? `<div class="flex gap-2 mt-0.5 text-[9.5px]">${it.ice > 0 ? `<span class="text-cyan-300">🧊 Iceberg x${it.ice}</span>` : ''}${it.spoof > 0 ? `<span class="text-orange-300">👻 Spoof x${it.spoof}</span>` : ''}</div>`
+                    : '';
+                parts.push(`<div class="rounded border border-emerald-500/30 bg-slate-900/70 px-2 py-1 mt-1 font-mono text-[10px]">
+                    <div class="flex items-center justify-between mb-0.5">
+                        <span class="font-bold text-emerald-300">● Δ Bubble</span>
+                        <span class="px-1 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">Rank #${it.rank} · ${(it.score * 100).toFixed(0)}%</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-2 text-[10px]">
+                        <span class="text-slate-400">Buy: <strong class="text-emerald-300">${fmtFullK(r.buy_qty)}</strong></span>
+                        <span class="text-slate-400">Sell: <strong class="text-rose-300">${fmtFullK(r.sell_qty)}</strong></span>
+                        <span class="text-slate-400">Ratio: <strong class="${it.isBullDelta ? 'text-emerald-300' : 'text-rose-300'}">${it.ratio.toFixed(2)}x ${it.isBullDelta ? 'BUY' : 'SELL'}</strong></span>
+                        <span class="text-slate-400">Net Δ: <strong class="${it.isBullDelta ? 'text-emerald-400' : 'text-rose-400'}">${fmtFullK(it.netDelta)}</strong></span>
+                    </div>
+                    ${micro}
+                </div>`);
+            }
+        }
+
+        return parts.join('');
     }
 
     window.V2DeltaBubbles = {
@@ -38682,6 +39034,7 @@
         syncSelected,
         setOption,
         getDeltaMap: getUnifiedDeltaMap,
+        getTopDeltaExhaustions: (limit = 5) => computeTopDeltaExhaustions(buildTimeMap(), getUnifiedDeltaMap(), limit),
         refresh: fetchFlow,
         redraw: () => { draw(); drawStrip(); syncSelected(); },
         getExtraHtmlForTime,
