@@ -1771,8 +1771,8 @@
                 </div>
             </div>
 
-            <!-- ── ROW 2: OPTIONS BREADTH (75% Chart | 25% Data) ───────────────────── -->
-            <div class="cockpit-card p-2.5 border-indigo-900/40 shadow-md">
+            <!-- ── ROW 2: OPTIONS BREADTH (hidden: consolidated to Chart 1 5m view to cut redundant API load) ── -->
+            <div id="chart2-options-breadth-card" class="hidden cockpit-card p-2.5 border-indigo-900/40 shadow-md">
                 <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-2.5 items-start">
                     
                     <!-- Left: Candlestick & Parity Chart -->
@@ -17867,72 +17867,22 @@
             })
             .catch(e => console.error('Error fetching Chart 1 Options:', e));
 
-        // 2. Fetch Chart 2 Stocks & Options (oTimeframe with oChartBasis)
-        let pChart2Stk, pChart2Opt;
-        if (oMin === wMin && oChartBasis === wChartBasis && (wMin !== 375 || wDailyRange === oDailyRange)) {
-            pChart2Stk = pChart1Stk.then(() => { oWeightageData = wWeightageData; });
-            pChart2Opt = pChart1Opt.then(() => {
-                oBreadthData = wBreadthData;
-                breadthData = oBreadthData;
-                if (breadthData?.expiry && breadthData.expiry !== selectedExpiry) {
-                    selectedExpiry = breadthData.expiry;
-                    const expSelect = document.getElementById('expiry-select');
-                    if (expSelect) expSelect.value = selectedExpiry;
-                }
-                renderOptionsBreadthColumn();
-            }).catch(e => {
-                console.error('Error syncing Chart 2 Options:', e);
-            }).finally(() => {
-                document.getElementById('o-chart-loading')?.classList.add('hidden');
-            });
-        } else {
-            pChart2Stk = fetchJsonSafe(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=${oMin}&basis=${oChartBasis}${oDaysParam}&_t=${Date.now()}`)
-                .then(data => {
-                    if (data && !data.error) {
-                        oWeightageData = data;
-                        if (!oWeightageData.candles && oWeightageData.nifty_candles) oWeightageData.candles = oWeightageData.nifty_candles;
-                        if (oWeightageData.candles) {
-                            oWeightageData.candles.forEach(c => { if (!c.time && c.timestamp) c.time = c.timestamp; });
-                        }
-                    }
-                })
-                .catch(e => console.error('Error fetching Chart 2 Weightage:', e));
-
-            pChart2Opt = fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${selectedDate}&range=5&expiry=${selectedExpiry}&basket_mode=${bMode}&interval=${oMin}&basis=${oChartBasis}${oDaysParam}&_t=${Date.now()}`)
-                .then(data => {
-                    if (data && data.success !== false && !data.error) {
-                        oBreadthData = data;
-                        breadthData = oBreadthData;
-                        if (breadthData.expiry && breadthData.expiry !== selectedExpiry) {
-                            selectedExpiry = breadthData.expiry;
-                            const expSelect = document.getElementById('expiry-select');
-                            if (expSelect) expSelect.value = selectedExpiry;
-                        }
-                        if (breadthData.nifty_candles) {
-                            breadthData.nifty_candles.forEach(c => { if (!c.time && c.timestamp) c.time = c.timestamp; });
-                        }
-                        renderOptionsBreadthColumn();
-                        if (weightageData) renderWeightageColumn();
-                        buildMasterTimeline();
-                    } else {
-                        const errText = data?.error || 'Options data unavailable for this date';
-                        const msg = document.getElementById('o-loading-msg');
-                        if (msg) {
-                            msg.innerHTML = `<span class="text-rose-400 font-semibold">${errText}</span> <button type="button" onclick="loadAllData()" class="underline text-sky-400 ml-2 cursor-pointer font-bold">Retry</button>`;
-                        }
-                    }
-                })
-                .catch(e => {
-                    console.error('Error fetching Options Breadth:', e);
-                    const msg = document.getElementById('o-loading-msg');
-                    if (msg) {
-                        msg.innerHTML = `<span class="text-rose-400 font-semibold">Failed to load Options data</span> <button type="button" onclick="loadAllData()" class="underline text-sky-400 ml-2 cursor-pointer font-bold">Retry</button>`;
-                    }
-                })
-                .finally(() => {
-                    document.getElementById('o-chart-loading')?.classList.add('hidden');
-                });
-        }
+        // 2. Reuse Chart 1 Stocks & Options for Chart 2 references (lower Chart 2 is hidden to eliminate redundant API load)
+        const pChart2Stk = pChart1Stk.then(() => { oWeightageData = wWeightageData; });
+        const pChart2Opt = pChart1Opt.then(() => {
+            oBreadthData = wBreadthData;
+            breadthData = oBreadthData;
+            if (breadthData?.expiry && breadthData.expiry !== selectedExpiry) {
+                selectedExpiry = breadthData.expiry;
+                const expSelect = document.getElementById('expiry-select');
+                if (expSelect) expSelect.value = selectedExpiry;
+            }
+            renderOptionsBreadthColumn();
+        }).catch(e => {
+            console.error('Error syncing Chart 2 Options:', e);
+        }).finally(() => {
+            document.getElementById('o-chart-loading')?.classList.add('hidden');
+        });
 
         // 3. Fetch Trending OI independently & render immediately upon arrival
         const pTrendingOi = (async () => {
@@ -34912,7 +34862,13 @@
         bind('oai-v2-cfg-banner', 'banner');
 
         checkSignal();
-        setInterval(checkSignal, 30000);
+        setInterval(() => {
+            if (document.hidden) return;
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            const dVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
+            if (dVal && dVal !== todayStr) return;
+            checkSignal();
+        }, 30000);
     });
 })();
 </script>
@@ -35253,7 +35209,13 @@
         bind('mid-cross-cfg-banner', 'banner');
 
         checkMidpointSignal();
-        setInterval(checkMidpointSignal, 30000);
+        setInterval(() => {
+            if (document.hidden) return;
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            const dVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
+            if (dVal && dVal !== todayStr) return;
+            checkMidpointSignal();
+        }, 30000);
     });
 })();
 </script>
@@ -35674,7 +35636,13 @@
         bind('vp-cfg-sound', 'sound');
 
         fetchShape();
-        setInterval(() => fetchShape(false), 30000);
+        setInterval(() => {
+            if (document.hidden) return;
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            const dVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
+            if (dVal && dVal !== todayStr) return;
+            fetchShape(false);
+        }, 30000);
 
         setInterval(() => {
             const ctx = getActiveContext();
@@ -35909,7 +35877,13 @@
     document.addEventListener('DOMContentLoaded', () => {
         syncBtn();
         setTimeout(fetchMicroAnchors, 1200);
-        setInterval(fetchMicroAnchors, 30000);
+        setInterval(() => {
+            if (document.hidden) return;
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            const dVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
+            if (dVal && dVal !== todayStr) return;
+            fetchMicroAnchors();
+        }, 30000);
         setInterval(() => {
             bindChartEvents();
             drawMicroOverlay();
@@ -36187,7 +36161,13 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         setTimeout(pollSignal, 2500);
-        setInterval(pollSignal, 20000);
+        setInterval(() => {
+            if (document.hidden) return;
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            const dVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
+            if (dVal && dVal !== todayStr) return;
+            pollSignal();
+        }, 20000);
     });
 })();
 </script>
@@ -39410,7 +39390,13 @@
     document.addEventListener('DOMContentLoaded', () => {
         renderUI();
         setTimeout(scanNow, 2600);
-        setInterval(scanNow, 10000);
+        setInterval(() => {
+            if (document.hidden) return;
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            const dVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
+            if (dVal && dVal !== todayStr) return;
+            scanNow();
+        }, 10000);
     });
 })();
 </script>
