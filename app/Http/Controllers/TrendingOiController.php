@@ -287,10 +287,10 @@ class TrendingOiController extends Controller
             $selectedStrikes = array_slice($allStrikes, $startIdx, 15);
         }
 
-        // Filter timestamps according to selected interval (if interval > 1, sample appropriately)
+        // Filter timestamps according to selected interval (if interval > 1, sample the closing snapshot of each bucket)
         $sampledTimestamps = [];
+        $bucketLabelsByTs = [];
         $marketStartMin = 9 * 60 + 15;
-        $lastBucket = -1;
 
         if ($interval <= 1) {
             $sampledTimestamps = $timestamps;
@@ -299,16 +299,22 @@ class TrendingOiController extends Controller
             $sampledTimestamps = [reset($timestamps), end($timestamps)];
             $sampledTimestamps = array_values(array_unique($sampledTimestamps));
         } else {
+            // Map each bucket to its LAST (closing) timestamp so each bar's OI aligns with the OHLC candle close
+            // while preserving the bucket start time (e.g. "10:15") as the chart label.
+            $bucketCloseTs = [];
             foreach ($timestamps as $ts) {
                 $carbon = Carbon::parse($ts);
                 $totalMin = ((int)$carbon->format('H') * 60) + (int)$carbon->format('i');
                 $diff = $totalMin - $marketStartMin;
                 if ($diff < 0) continue;
                 $bucket = (int) floor($diff / $interval);
-                if ($bucket !== $lastBucket || $ts === reset($timestamps) || $ts === end($timestamps)) {
-                    $sampledTimestamps[] = $ts;
-                    $lastBucket = $bucket;
-                }
+                $bucketCloseTs[$bucket] = $ts;
+            }
+            ksort($bucketCloseTs);
+            foreach ($bucketCloseTs as $bucket => $closeTs) {
+                $sampledTimestamps[] = $closeTs;
+                $labelMin = $marketStartMin + ($bucket * $interval);
+                $bucketLabelsByTs[$closeTs] = sprintf('%02d:%02d', intdiv($labelMin, 60), $labelMin % 60);
             }
         }
         if (empty($sampledTimestamps)) {
@@ -457,7 +463,7 @@ class TrendingOiController extends Controller
             $calculatedRows[] = [
                 'date'              => $cTime->format('d-m-Y'),
                 'time'              => $cTime->format('H:i:s'),
-                'time_short'        => $cTime->format('H:i'),
+                'time_short'        => $bucketLabelsByTs[$ts] ?? $cTime->format('H:i'),
                 'timestamp'         => $ts,
                 'spot'              => $spotVal,
                 'day_hl_break'      => $dayHlBreak,

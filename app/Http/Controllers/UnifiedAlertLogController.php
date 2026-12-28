@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\UnifiedAlertLog;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+class UnifiedAlertLogController extends Controller
+{
+    /**
+     * List persisted alerts for investigation, missed-alert review, and backtesting.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $query = UnifiedAlertLog::query();
+
+        $date = $request->query('date');
+        if ($date && $date !== 'all') {
+            $query->whereDate('trade_date', $date);
+        }
+
+        if ($source = $request->query('source')) {
+            if ($source !== 'ALL') {
+                $query->where('source', strtoupper($source));
+            }
+        }
+
+        if ($alertType = $request->query('alert_type')) {
+            if ($alertType !== 'ALL') {
+                $query->where('alert_type', strtoupper($alertType));
+            }
+        }
+
+        if ($direction = $request->query('direction')) {
+            if ($direction !== 'ALL') {
+                $query->where('direction', strtoupper($direction));
+            }
+        }
+
+        if ($request->boolean('unacked_only')) {
+            $query->whereNull('acknowledged_at');
+        }
+
+        if ($search = trim((string) $request->query('q', ''))) {
+            $query->where(function ($sub) use ($search) {
+                $sub->where('title', 'like', "%{$search}%")
+                    ->orWhere('detail', 'like', "%{$search}%")
+                    ->orWhere('badge', 'like', "%{$search}%")
+                    ->orWhere('bar_time', 'like', "%{$search}%");
+            });
+        }
+
+        $unackedCount = (clone $query)->whereNull('acknowledged_at')->count();
+        $totalCount   = (clone $query)->count();
+
+        $limit = min(500, max(1, (int) $request->query('limit', 200)));
+        $logs = $query
+            ->orderByDesc('triggered_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+
+        return response()->json([
+            'ok'            => true,
+            'total_count'   => $totalCount,
+            'unacked_count' => $unackedCount,
+            'data'          => $logs,
+        ]);
+    }
+
+    /**
+     * Store an alert or popup event (idempotent when alert_key is provided).
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'alert_key'    => ['nullable', 'string', 'max:191'],
+            'source'       => ['required', 'string', 'max:64'],
+            'alert_type'   => ['nullable', 'string', 'max:64'],
+            'symbol'       => ['nullable', 'string', 'max:32'],
+            'trade_date'   => ['nullable', 'date'],
+            'timeframe'    => ['nullable', 'string', 'max:16'],
+            'direction'    => ['nullable', 'string', 'max:24'],
+            'badge'        => ['nullable', 'string', 'max:100'],
+            'title'        => ['required', 'string', 'max:255'],
+            'detail'       => ['nullable', 'string'],
+            'reasons'      => ['nullable', 'array'],
+            'price'        => ['nullable', 'numeric'],
+            'bar_time'     => ['nullable', 'string', 'max:40'],
+            'payload'      => ['nullable', 'array'],
+            'triggered_at' => ['nullable', 'string'],
+        ]);
+
+        $record = UnifiedAlertLog::record($validated);
+
+        return response()->json([
+            'ok'      => true,
+            'created' => $record->wasRecentlyCreated,
+            'id'      => $record->id,
+        ]);
+    }
+
+    /**
+     * Acknowledge (mark reviewed) a single alert.
+     */
+    public function acknowledge(int $id): JsonResponse
+    {
+        $alert = UnifiedAlertLog::findOrFail($id);
+        $alert->acknowledged_at = Carbon::now('Asia/Kolkata');
+        $alert->save();
+
+        return response()->json([
+            'ok'              => true,
+            'id'              => $alert->id,
+            'acknowledged_at' => $alert->acknowledged_at->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Acknowledge all unread alerts for a given trade_date (or all if omitted).
+     */
+    public function acknowledgeAll(Request $request): JsonResponse
+    {
+        $query = UnifiedAlertLog::whereNull('acknowledged_at');
+        if ($date = $request->input('date')) {
+            $query->whereDate('trade_date', $date);
+        }
+        $updated = $query->update([
+            'acknowledged_at' => Carbon::now('Asia/Kolkata'),
+        ]);
+
+        return response()->json([
+            'ok'      => true,
+            'updated' => $updated,
+        ]);
+    }
+}

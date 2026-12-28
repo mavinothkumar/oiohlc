@@ -1,0 +1,981 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CprLevelAlert;
+use DateTime;
+use Illuminate\Support\Facades\DB;
+
+class CprIntelligenceService
+{
+    /**
+     * Get list of recent available trading dates for NIFTY spot 5m data.
+     */
+    public function getAvailableDates(int $limit = 60): array
+    {
+        return DB::table('ohlc_5m_quotes')
+            ->selectRaw('DISTINCT DATE(ts_at) as d')
+            ->where('instrument_key', 'NSE_INDEX|Nifty 50')
+            ->where('instrument_type', 'INDEX')
+            ->orderByDesc('d')
+            ->limit($limit)
+            ->pluck('d')
+            ->toArray();
+    }
+
+    /**
+     * Main dashboard payload for a given trade date (defaults to latest available).
+     */
+    public function buildDashboard(?string $date = null, float $proximityPts = 15.0): array
+    {
+        $availableDates = $this->getAvailableDates(60);
+        if (empty($availableDates)) {
+            return ['error' => 'No NIFTY 5m spot data found in ohlc_5m_quotes.'];
+        }
+
+        $targetDate = ($date && in_array($date, $availableDates, true))
+            ? $date
+            : $availableDates[0];
+
+        // Load up to 45 prior trading days for Monthly CPR, 20d width percentile, and 15d VCPR tracking
+        $fromDate = date('Y-m-d', strtotime($targetDate . ' -95 days'));
+        $rawBars = DB::select("
+            SELECT DATE(ts_at) as d, TIME(ts_at) as t, open, high, low, close, volume
+            FROM ohlc_5m_quotes
+            WHERE instrument_key = 'NSE_INDEX|Nifty 50'
+              AND instrument_type = 'INDEX'
+              AND ts_at >= ?
+              AND ts_at <= ?
+              AND TIME(ts_at) >= '09:15:00'
+              AND TIME(ts_at) <= '15:29:00'
+            ORDER BY ts_at ASC, (CASE WHEN trading_symbol = 'NIFTY' THEN 0 ELSE 1 END) ASC
+        ", ["$fromDate 00:00:00", "$targetDate 23:59:59"]);
+
+        $days = [];
+        $seen = [];
+        foreach ($rawBars as $r) {
+            $t = substr($r->t, 0, 5);
+            $k = $r->d . ' ' . $t;
+            if (isset($seen[$k])) continue;
+            $seen[$k] = true;
+            $days[$r->d][] = [
+                't' => $t,
+                'o' => (float)$r->open,
+                'h' => (float)$r->high,
+                'l' => (float)$r->low,
+                'c' => (float)$r->close,
+                'v' => (int)$r->volume,
+            ];
+        }
+        ksort($days);
+        $dates = array_keys($days);
+        if (count($dates) < 3) {
+            return ['error' => 'Not enough historical days to compute CPR for ' . $targetDate];
+        }
+
+        // Daily OHLC summary
+        $daily = [];
+        foreach ($dates as $d) {
+            $bars = $days[$d];
+            $daily[$d] = [
+                'o' => $bars[0]['o'],
+                'h' => max(array_column($bars, 'h')),
+                'l' => min(array_column($bars, 'l')),
+                'c' => $bars[count($bars) - 1]['c'],
+                'bars_count' => count($bars),
+            ];
+        }
+
+        // Compute weekly & monthly aggregates (strictly completed prior periods)
+        $weekGroups = [];
+        $monthGroups = [];
+        foreach ($dates as $d) {
+            $dt = new DateTime($d);
+            $wk = $dt->format('o-W');
+            $mo = $dt->format('Y-m');
+            if (!isset($weekGroups[$wk])) $weekGroups[$wk] = ['h' => -INF, 'l' => INF, 'c' => 0];
+            $weekGroups[$wk]['h'] = max($weekGroups[$wk]['h'], $daily[$d]['h']);
+            $weekGroups[$wk]['l'] = min($weekGroups[$wk]['l'], $daily[$d]['l']);
+            $weekGroups[$wk]['c'] = $daily[$d]['c'];
+
+            if (!isset($monthGroups[$mo])) $monthGroups[$mo] = ['h' => -INF, 'l' => INF, 'c' => 0];
+            $monthGroups[$mo]['h'] = max($monthGroups[$mo]['h'], $daily[$d]['h']);
+            $monthGroups[$mo]['l'] = min($monthGroups[$mo]['l'], $daily[$d]['l']);
+            $monthGroups[$mo]['c'] = $daily[$d]['c'];
+        }
+        $wkKeys = array_keys($weekGroups);
+        $wkIdxMap = array_flip($wkKeys);
+        $moKeys = array_keys($monthGroups);
+        $moIdxMap = array_flip($moKeys);
+
+        // Build VCPR 3-state tracker & 20-day width history up to $targetDate
+        $vcprs = [];
+        $widthHist = [];
+        $todayIdx = array_search($targetDate, $dates, true);
+        $prevDate = $dates[$todayIdx - 1];
+        $prev2Date = $todayIdx >= 2 ? $dates[$todayIdx - 2] : null;
+
+        for ($di = 1; $di <= $todayIdx; $di++) {
+            $d = $dates[$di];
+            $prevD = $dates[$di - 1];
+            $cprD = $this->calcPivots($daily[$prevD]['h'], $daily[$prevD]['l'], $daily[$prevD]['c']);
+            $widthHist[$d] = $cprD['widthPct'];
+
+            // Age existing VCPRs
+            $nextVcprs = [];
+            foreach ($vcprs as $vc) {
+                $vc['age']++;
+                if ($vc['age'] <= 15) {
+                    $nextVcprs[] = $vc;
+                }
+            }
+
+            // Update state of existing VCPRs using $d's intraday bars
+            $bars = $days[$d];
+            $todayEntered = false;
+            $firstTouchInfo = null;
+            foreach ($bars as $bi => $b) {
+                if ($b['l'] <= $cprD['top'] && $b['h'] >= $cprD['bot']) {
+                    $todayEntered = true;
+                }
+                foreach ($nextVcprs as &$vc) {
+                    if ($vc['state'] === 'CONSUMED') continue;
+                    $touches = ($b['l'] <= $vc['top'] && $b['h'] >= $vc['bot']);
+                    $consumed = ($b['l'] <= $vc['bot'] && $b['h'] >= $vc['top'])
+                        || ($bi > 0 && (($bars[$bi - 1]['c'] < $vc['bot'] && $b['c'] > $vc['top']) || ($bars[$bi - 1]['c'] > $vc['top'] && $b['c'] < $vc['bot'])));
+
+                    if ($touches && $vc['state'] === 'VIRGIN' && $d === $targetDate) {
+                        $vc['touched_today'] = true;
+                        $vc['touch_time'] = $b['t'];
+                        $rng = max(0.01, $b['h'] - $b['l']);
+                        $uwR = ($b['h'] - max($b['o'], $b['c'])) / $rng;
+                        $lwR = (min($b['o'], $b['c']) - $b['l']) / $rng;
+                        $vc['touch_wick_pct'] = round(max($uwR, $lwR) * 100, 1);
+                        $vc['touch_dir'] = ($bi > 0 && $bars[$bi - 1]['c'] < $vc['bot']) ? 'PE' : 'CE';
+                    }
+                    if ($consumed) {
+                        $vc['state'] = 'CONSUMED';
+                        $vc['consumed_date'] = $d;
+                    } elseif ($touches && $vc['state'] === 'VIRGIN') {
+                        $vc['state'] = 'TESTED';
+                        $vc['tested_date'] = $d;
+                    }
+                }
+                unset($vc);
+            }
+
+            // If $d didn't touch its own CPR, register it as a new VIRGIN CPR for future days
+            if (!$todayEntered && $di < $todayIdx) {
+                $nextVcprs[] = [
+                    'date' => $d,
+                    'age' => 0,
+                    'top' => round($cprD['top'], 2),
+                    'p' => round($cprD['p'], 2),
+                    'bot' => round($cprD['bot'], 2),
+                    'width' => round($cprD['width'], 2),
+                    'state' => 'VIRGIN',
+                    'touched_today' => false,
+                    'touch_time' => null,
+                    'touch_wick_pct' => null,
+                    'touch_dir' => null,
+                ];
+            }
+            $vcprs = $nextVcprs;
+        }
+
+        $todayBars = $days[$targetDate];
+        $lastBar = $todayBars[count($todayBars) - 1];
+        $prevBar = count($todayBars) >= 2 ? $todayBars[count($todayBars) - 2] : $lastBar;
+        $spotLtp = $lastBar['c'];
+        $openPrice = $todayBars[0]['o'];
+
+        $todayCpr = $this->calcPivots($daily[$prevDate]['h'], $daily[$prevDate]['l'], $daily[$prevDate]['c']);
+        $prevCpr = $prev2Date ? $this->calcPivots($daily[$prev2Date]['h'], $daily[$prev2Date]['l'], $daily[$prev2Date]['c']) : null;
+        $valueRel = $prevCpr ? $this->valueRel($todayCpr, $prevCpr) : 'UNKNOWN';
+
+        // Weekly / Monthly CPR
+        $dt = new DateTime($targetDate);
+        $wkIdx = $wkIdxMap[$dt->format('o-W')];
+        $weeklyCpr = $wkIdx > 0
+            ? $this->calcPivots($weekGroups[$wkKeys[$wkIdx - 1]]['h'], $weekGroups[$wkKeys[$wkIdx - 1]]['l'], $weekGroups[$wkKeys[$wkIdx - 1]]['c'])
+            : null;
+        $moIdx = $moIdxMap[$dt->format('Y-m')];
+        $monthlyCpr = $moIdx > 0
+            ? $this->calcPivots($monthGroups[$moKeys[$moIdx - 1]]['h'], $monthGroups[$moKeys[$moIdx - 1]]['l'], $monthGroups[$moKeys[$moIdx - 1]]['c'])
+            : null;
+
+        // 20-day width percentile (strictly past 20 days before targetDate)
+        $histValues = array_values($widthHist);
+        array_pop($histValues); // remove today
+        $past20 = array_slice($histValues, -20);
+        $widthRank = 50.0;
+        if (count($past20) >= 5) {
+            $below = 0;
+            foreach ($past20 as $w) {
+                if ($w <= $todayCpr['widthPct']) $below++;
+            }
+            $widthRank = round(($below / count($past20)) * 100, 1);
+        }
+        $widthBucket = 'MEDIUM';
+        if ($widthRank <= 20) $widthBucket = 'VERY_NARROW';
+        elseif ($widthRank <= 40) $widthBucket = 'NARROW';
+        elseif ($widthRank <= 60) $widthBucket = 'MEDIUM';
+        elseif ($widthRank <= 80) $widthBucket = 'WIDE';
+        else $widthBucket = 'VERY_WIDE';
+
+        // Opening location
+        $pdh = $daily[$prevDate]['h'];
+        $pdl = $daily[$prevDate]['l'];
+        $pdc = $daily[$prevDate]['c'];
+        $openLoc = 'INSIDE_CPR';
+        if ($openPrice > $pdh) $openLoc = 'ABOVE_PDH';
+        elseif ($openPrice > $todayCpr['top']) $openLoc = 'ABOVE_CPR';
+        elseif ($openPrice < $pdl) $openLoc = 'BELOW_PDL';
+        elseif ($openPrice < $todayCpr['bot']) $openLoc = 'BELOW_CPR';
+
+        // EMA 20 on 5m spot (warmed from prev day)
+        $warmup = array_slice($days[$prevDate], -30);
+        $ema20 = $warmup[0]['c'];
+        $k = 2.0 / 21.0;
+        foreach ($warmup as $wb) {
+            $ema20 = ($wb['c'] - $ema20) * $k + $ema20;
+        }
+        foreach ($todayBars as $tb) {
+            $ema20 = ($tb['c'] - $ema20) * $k + $ema20;
+        }
+
+        // Opening Range 15m (first 3 bars)
+        $or15Bars = array_slice($todayBars, 0, min(3, count($todayBars)));
+        $or15High = max(array_column($or15Bars, 'h'));
+        $or15Low = min(array_column($or15Bars, 'l'));
+
+        // Live/Historical 5m OI Summary
+        $oiRow = DB::table('oi_5m_summary')
+            ->where('symbol', 'NIFTY')
+            ->where('trade_date', $targetDate)
+            ->orderByDesc('bar_time')
+            ->first();
+
+        $oiData = $oiRow ? [
+            'bar_time' => substr($oiRow->bar_time, 0, 5),
+            'pcr_oi' => (float)$oiRow->pcr_oi,
+            'pcr_diff_oi' => (float)$oiRow->pcr_diff_oi,
+            'ce_diff_oi' => (int)$oiRow->ce_diff_oi,
+            'pe_diff_oi' => (int)$oiRow->pe_diff_oi,
+            'atm_ce_diff_oi' => (int)$oiRow->atm_ce_diff_oi,
+            'atm_pe_diff_oi' => (int)$oiRow->atm_pe_diff_oi,
+            'atm_ce_buildup' => $oiRow->atm_ce_buildup,
+            'atm_pe_buildup' => $oiRow->atm_pe_buildup,
+            'oisq_diff_pct' => (float)$oiRow->oisq_diff_pct,
+            'max_ce_oi_strike' => $oiRow->max_ce_oi_strike,
+            'max_pe_oi_strike' => $oiRow->max_pe_oi_strike,
+            'bias' => ((int)$oiRow->pe_diff_oi > (int)$oiRow->ce_diff_oi) ? 'BULL' : 'BEAR',
+            'strong_bull' => ((float)$oiRow->pcr_diff_oi >= 1.25 && (int)$oiRow->atm_pe_diff_oi > (int)$oiRow->atm_ce_diff_oi),
+            'strong_bear' => ((float)$oiRow->pcr_diff_oi > 0 && (float)$oiRow->pcr_diff_oi <= 0.80 && (int)$oiRow->atm_ce_diff_oi > (int)$oiRow->atm_pe_diff_oi),
+        ] : null;
+
+        // Live/Historical DOM-30 Snapshot & Order Flow (NIFTY)
+        $dom = $this->getLatestDom30($targetDate);
+        $of5m = $this->getLatestOrderFlow5m($targetDate);
+        $intel = $this->getLatestIntelligence($targetDate);
+
+        // Futures Price & Real VWAP/ATP (prefer live DOM-30 futures LTP/ATP, fallback to expired_ohlc)
+        $futPrice = $dom['ltp'] ?? null;
+        $futVwap = $dom['atp'] ?? null;
+        if (!$futPrice || !$futVwap) {
+            $futFallback = $this->getFuturesFallback($targetDate);
+            $futPrice = $futPrice ?: $futFallback['price'];
+            $futVwap = $futVwap ?: $futFallback['vwap'];
+        }
+        $basis = ($futPrice && $spotLtp) ? round($futPrice - $spotLtp, 2) : null;
+        $vwapSide = ($futPrice && $futVwap) ? ($futPrice >= $futVwap ? 'ABOVE' : 'BELOW') : 'UNKNOWN';
+        $vwapSpotAdj = ($futVwap !== null && $basis !== null) ? round($futVwap - $basis, 2) : null;
+
+        // Nearest Expiry & 0-DTE flag
+        $expiryInfo = $this->getExpiryInfo($targetDate);
+
+        // Build intraday chart candles (previous day tail + full today) with 20 EMA
+        $chartCandles = [];
+        $emaSeries = [];
+        $cEma = $warmup[0]['c'];
+        foreach ($warmup as $wb) {
+            $cEma = ($wb['c'] - $cEma) * $k + $cEma;
+        }
+        $prevTail = array_slice($days[$prevDate], -25);
+        $prevSeedEma = $days[$prevDate][0]['c'];
+        foreach ($days[$prevDate] as $idxPb => $pbRow) {
+            $prevSeedEma = ($pbRow['c'] - $prevSeedEma) * $k + $prevSeedEma;
+            if ($idxPb >= count($days[$prevDate]) - 25) {
+                $ts = strtotime("$prevDate {$pbRow['t']}:00");
+                $chartCandles[] = ['time' => $ts, 'open' => $pbRow['o'], 'high' => $pbRow['h'], 'low' => $pbRow['l'], 'close' => $pbRow['c']];
+                $emaSeries[] = ['time' => $ts, 'value' => round($prevSeedEma, 2)];
+            }
+        }
+        $todayEmaRun = $prevSeedEma;
+        foreach ($todayBars as $tbRow) {
+            $todayEmaRun = ($tbRow['c'] - $todayEmaRun) * $k + $todayEmaRun;
+            $ts = strtotime("$targetDate {$tbRow['t']}:00");
+            $chartCandles[] = ['time' => $ts, 'open' => $tbRow['o'], 'high' => $tbRow['h'], 'low' => $tbRow['l'], 'close' => $tbRow['c']];
+            $emaSeries[] = ['time' => $ts, 'value' => round($todayEmaRun, 2)];
+        }
+
+        // Candle stats on latest bar
+        $rng = max(0.01, $lastBar['h'] - $lastBar['l']);
+        $lastCandle = [
+            'time' => $lastBar['t'],
+            'open' => $lastBar['o'],
+            'high' => $lastBar['h'],
+            'low' => $lastBar['l'],
+            'close' => $lastBar['c'],
+            'bull' => $lastBar['c'] > $lastBar['o'],
+            'bear' => $lastBar['c'] < $lastBar['o'],
+            'body_pct' => round((abs($lastBar['c'] - $lastBar['o']) / $rng) * 100, 1),
+            'upper_wick_pct' => round((($lastBar['h'] - max($lastBar['o'], $lastBar['c'])) / $rng) * 100, 1),
+            'lower_wick_pct' => round(((min($lastBar['o'], $lastBar['c']) - $lastBar['l']) / $rng) * 100, 1),
+        ];
+
+        // Attach distance & sort VCPRs
+        foreach ($vcprs as &$vc) {
+            $mid = ($vc['top'] + $vc['bot']) / 2.0;
+            $vc['distance_pts'] = round($mid - $spotLtp, 2);
+            $vc['abs_dist'] = abs($vc['distance_pts']);
+        }
+        unset($vc);
+        usort($vcprs, fn($a, $b) => $a['date'] <=> $b['date']);
+        $vcprsDesc = array_reverse($vcprs);
+
+        // Build Level Proximity & DOM-30 Watchlist (with Basis-Adjusted Futures Price)
+        $levelWatch = $this->buildLevelWatch(
+            $spotLtp,
+            $todayCpr,
+            $weeklyCpr,
+            $pdh,
+            $pdl,
+            $pdc,
+            $vcprsDesc,
+            $dom,
+            $of5m,
+            $lastCandle,
+            $proximityPts,
+            $basis
+        );
+
+        // Evaluate 6 Validated Strategies + Tier-S Snipers
+        $atmStrike = (int)(round($spotLtp / 50.0) * 50);
+        $strategies = $this->evaluateStrategies([
+            'targetDate' => $targetDate,
+            'spotLtp' => $spotLtp,
+            'futPrice' => $futPrice,
+            'futVwap' => $futVwap,
+            'vwapSide' => $vwapSide,
+            'openPrice' => $openPrice,
+            'openLoc' => $openLoc,
+            'todayCpr' => $todayCpr,
+            'weeklyCpr' => $weeklyCpr,
+            'valueRel' => $valueRel,
+            'widthBucket' => $widthBucket,
+            'widthRank' => $widthRank,
+            'pdh' => $pdh,
+            'pdl' => $pdl,
+            'or15High' => $or15High,
+            'or15Low' => $or15Low,
+            'ema20' => $ema20,
+            'lastCandle' => $lastCandle,
+            'prevBar' => $prevBar,
+            'oiData' => $oiData,
+            'vcprs' => $vcprsDesc,
+            'dom' => $dom,
+            'of5m' => $of5m,
+            'atmStrike' => $atmStrike,
+        ]);
+
+        // Recent persisted alerts for this date
+        $recentAlerts = CprLevelAlert::where('trade_date', $targetDate)
+            ->orderByDesc('id')
+            ->limit(40)
+            ->get()
+            ->toArray();
+
+        return [
+            'meta' => [
+                'trade_date' => $targetDate,
+                'prev_date' => $prevDate,
+                'available_dates' => $availableDates,
+                'last_bar_time' => $lastBar['t'],
+                'proximity_pts' => $proximityPts,
+                'generated_at' => now()->format('Y-m-d H:i:s'),
+                'is_today' => $targetDate === now()->format('Y-m-d'),
+            ],
+            'market' => [
+                'spot_ltp' => round($spotLtp, 2),
+                'spot_open' => round($openPrice, 2),
+                'day_high' => round($daily[$targetDate]['h'], 2),
+                'day_low' => round($daily[$targetDate]['l'], 2),
+                'futures_ltp' => $futPrice ? round($futPrice, 2) : null,
+                'futures_vwap' => $futVwap ? round($futVwap, 2) : null,
+                'vwap_spot_adj' => $vwapSpotAdj,
+                'vwap_side' => $vwapSide,
+                'basis' => $basis,
+                'expiry' => $expiryInfo,
+                'atm_strike' => $atmStrike,
+                'ema20' => round($ema20, 2),
+                'or15_high' => round($or15High, 2),
+                'or15_low' => round($or15Low, 2),
+                'open_loc' => $openLoc,
+                'last_candle' => $lastCandle,
+            ],
+            'chart' => [
+                'candles' => $chartCandles,
+                'ema20' => $emaSeries,
+            ],
+            'cpr' => [
+                'daily' => $this->roundPivots($todayCpr),
+                'previous' => $prevCpr ? $this->roundPivots($prevCpr) : null,
+                'weekly' => $weeklyCpr ? $this->roundPivots($weeklyCpr) : null,
+                'monthly' => $monthlyCpr ? $this->roundPivots($monthlyCpr) : null,
+                'value_rel' => $valueRel,
+                'width_bucket' => $widthBucket,
+                'width_rank_pct' => $widthRank,
+                'pdh' => round($pdh, 2),
+                'pdl' => round($pdl, 2),
+                'pdc' => round($pdc, 2),
+            ],
+            'oi' => $oiData,
+            'dom30' => $dom,
+            'order_flow_5m' => $of5m,
+            'intelligence' => $intel,
+            'level_watch' => $levelWatch,
+            'vcprs' => $vcprsDesc,
+            'strategies' => $strategies,
+            'recent_alerts' => $recentAlerts,
+            'backtest_summary' => $this->getVerifiedBacktestSummary(),
+        ];
+    }
+
+    private function calcPivots(float $h, float $l, float $c): array
+    {
+        $p = ($h + $l + $c) / 3.0;
+        $bc = ($h + $l) / 2.0;
+        $tc = 2.0 * $p - $bc;
+        $top = max($tc, $bc);
+        $bot = min($tc, $bc);
+        $width = $top - $bot;
+        $widthPct = $p > 0 ? ($width / $p) * 100.0 : 0.0;
+        return [
+            'h' => $h, 'l' => $l, 'c' => $c,
+            'p' => $p, 'bc' => $bc, 'tc' => $tc,
+            'top' => $top, 'bot' => $bot,
+            'width' => $width, 'widthPct' => $widthPct,
+            'r1' => 2 * $p - $l, 's1' => 2 * $p - $h,
+            'r2' => $p + ($h - $l), 's2' => $p - ($h - $l),
+            'r3' => $h + 2 * ($p - $l), 's3' => $l - 2 * ($h - $p),
+        ];
+    }
+
+    private function roundPivots(array $p): array
+    {
+        $out = [];
+        foreach ($p as $k => $v) {
+            $out[$k] = is_float($v) ? round($v, 2) : $v;
+        }
+        return $out;
+    }
+
+    private function valueRel(array $t, array $p): string
+    {
+        if ($t['bot'] > $p['top']) return 'HIGHER';
+        if ($t['top'] < $p['bot']) return 'LOWER';
+        if ($t['top'] <= $p['top'] && $t['bot'] >= $p['bot']) return 'INSIDE';
+        if ($t['top'] >= $p['top'] && $t['bot'] <= $p['bot']) return 'OUTSIDE';
+        return $t['p'] > $p['p'] ? 'OVERLAP_HIGHER' : 'OVERLAP_LOWER';
+    }
+
+    private function getLatestDom30(string $date): ?array
+    {
+        $row = DB::table('order_flow_dom_snapshots_1m')
+            ->where('symbol', 'NIFTY')
+            ->where('trade_date', $date)
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$row) {
+            $row = DB::table('order_flow_dom_snapshots_1m_history')
+                ->where('symbol', 'NIFTY')
+                ->where('trade_date', $date)
+                ->orderByDesc('id')
+                ->first();
+        }
+        if (!$row) return null;
+
+        return [
+            'minute_time' => $row->minute_time,
+            'instrument' => $row->instrument,
+            'ltp' => (float)$row->ltp,
+            'index_ltp' => $row->index_ltp ? (float)$row->index_ltp : null,
+            'atp' => $row->atp ? (float)$row->atp : null,
+            'spread' => $row->spread ? (float)$row->spread : null,
+            'obi_ratio' => $row->obi_ratio !== null ? (float)$row->obi_ratio : null,
+            'obi_5' => $row->obi_5 !== null ? (float)$row->obi_5 : null,
+            'obi_10' => $row->obi_10 !== null ? (float)$row->obi_10 : null,
+            'obi_20' => $row->obi_20 !== null ? (float)$row->obi_20 : null,
+            'obi_30' => $row->obi_30 !== null ? (float)$row->obi_30 : null,
+            'min_buy_qty' => (int)$row->min_buy_qty,
+            'min_sell_qty' => (int)$row->min_sell_qty,
+            'min_net_delta' => (int)$row->min_net_delta,
+            'cum_net_delta' => (int)$row->cum_net_delta,
+            'cvd' => (int)$row->cvd,
+            'min_big_buy_qty' => (int)$row->min_big_buy_qty,
+            'min_big_sell_qty' => (int)$row->min_big_sell_qty,
+            'iceberg_count' => (int)$row->iceberg_count,
+            'reload_events_count' => (int)$row->reload_events_count,
+            'sweep_events_count' => (int)$row->sweep_events_count,
+            'spoof_count' => (int)$row->spoof_count,
+            'wall_setup_signal' => $row->wall_setup_signal,
+            'wall_setup_price' => $row->wall_setup_price ? (float)$row->wall_setup_price : null,
+            'wall_setup_reason' => $row->wall_setup_reason,
+            'market_state' => $row->market_state ?? null,
+            'regime_label' => $row->regime_label ?? null,
+            'ad_phase' => $row->ad_phase ?? null,
+            'bull_rev_prob' => isset($row->bull_rev_prob) ? (int)$row->bull_rev_prob : null,
+            'bear_rev_prob' => isset($row->bear_rev_prob) ? (int)$row->bear_rev_prob : null,
+            'top_bid_walls' => json_decode($row->top_bid_walls_json ?: '[]', true) ?: [],
+            'top_ask_walls' => json_decode($row->top_ask_walls_json ?: '[]', true) ?: [],
+            'bids_30' => array_slice(json_decode($row->bids_30_json ?: '[]', true) ?: [], 0, 12),
+            'asks_30' => array_slice(json_decode($row->asks_30_json ?: '[]', true) ?: [], 0, 12),
+            'mtf_confluence' => json_decode($row->mtf_confluence_json ?: 'null', true),
+        ];
+    }
+
+    private function getLatestOrderFlow5m(string $date): ?array
+    {
+        $row = DB::table('order_flow_5m_candles')
+            ->where('symbol', 'NIFTY')
+            ->where('trade_date', $date)
+            ->orderByDesc('window_time')
+            ->first();
+
+        if (!$row) {
+            $row = DB::table('order_flow_5m_candles_history')
+                ->where('symbol', 'NIFTY')
+                ->where('trade_date', $date)
+                ->orderByDesc('window_time')
+                ->first();
+        }
+        if (!$row) return null;
+
+        return [
+            'window_time' => $row->window_time,
+            'buy_qty' => (int)$row->buy_qty,
+            'sell_qty' => (int)$row->sell_qty,
+            'net_delta' => (int)$row->net_delta,
+            'cvd' => (int)$row->cvd,
+            'dominance_ratio' => (float)$row->dominance_ratio,
+            'dominant_side' => $row->dominant_side,
+            'event_short' => $row->event_short,
+            'event_tag' => $row->event_tag,
+            'final_dynamics' => $row->final_dynamics,
+            'bear_abs_count' => (int)$row->bear_abs_count,
+            'bull_abs_count' => (int)$row->bull_abs_count,
+            'iceberg_count' => (int)$row->iceberg_count,
+            'spoof_count' => (int)$row->spoof_count,
+        ];
+    }
+
+    private function getLatestIntelligence(string $date): ?array
+    {
+        $row = DB::table('order_flow_intelligence_snapshots')
+            ->where('symbol', 'NIFTY')
+            ->where('trade_date', $date)
+            ->orderByDesc('id')
+            ->first();
+        if (!$row) return null;
+
+        return [
+            'snapshot_time' => $row->snapshot_time,
+            'conviction_score' => (int)$row->conviction_score,
+            'regime' => $row->regime,
+            'bias' => $row->bias,
+            'td_sup' => $row->td_sup ? (float)$row->td_sup : null,
+            'td_res' => $row->td_res ? (float)$row->td_res : null,
+            'playbook_suggestion' => $row->playbook_suggestion,
+            'present_story' => $row->present_story,
+        ];
+    }
+
+    private function getFuturesFallback(string $date): array
+    {
+        $exp = DB::table('expired_expiries')
+            ->where('underlying_symbol', 'NIFTY')
+            ->where('instrument_type', 'FUT')
+            ->where('expiry_date', '>=', $date)
+            ->orderBy('expiry_date')
+            ->value('expiry_date');
+
+        if (!$exp) return ['price' => null, 'vwap' => null];
+
+        $rows = DB::select("
+            SELECT high, low, close, volume
+            FROM expired_ohlc
+            WHERE underlying_symbol='NIFTY' AND expiry=? AND instrument_type='FUT' AND `interval`='5minute'
+              AND timestamp >= ? AND timestamp <= ?
+            ORDER BY timestamp ASC
+        ", [$exp, "$date 09:15:00", "$date 15:29:00"]);
+
+        if (empty($rows)) return ['price' => null, 'vwap' => null];
+
+        $cumPV = 0.0;
+        $cumV = 0.0;
+        $lastC = null;
+        foreach ($rows as $r) {
+            $typ = ((float)$r->high + (float)$r->low + (float)$r->close) / 3.0;
+            $v = max(1, (int)$r->volume);
+            $cumPV += $typ * $v;
+            $cumV += $v;
+            $lastC = (float)$r->close;
+        }
+        return [
+            'price' => $lastC,
+            'vwap' => $cumV > 0 ? round($cumPV / $cumV, 2) : null,
+        ];
+    }
+
+    private function getExpiryInfo(string $date): array
+    {
+        $exp = DB::table('nse_expiries')
+            ->where('trading_symbol', 'NIFTY')
+            ->where('instrument_type', 'OPT')
+            ->where('expiry_date', '>=', $date)
+            ->orderBy('expiry_date')
+            ->value('expiry_date');
+
+        if (!$exp) {
+            $exp = DB::table('expired_expiries')
+                ->where('underlying_symbol', 'NIFTY')
+                ->where('instrument_type', 'OPT')
+                ->where('expiry_date', '>=', $date)
+                ->orderBy('expiry_date')
+                ->value('expiry_date');
+        }
+
+        if (!$exp) {
+            return ['expiry_date' => null, 'dte' => null, 'is_expiry_day' => false];
+        }
+
+        $dte = (int)(new DateTime($date))->diff(new DateTime($exp))->format('%r%a');
+        return [
+            'expiry_date' => $exp,
+            'dte' => max(0, $dte),
+            'is_expiry_day' => ($exp === $date),
+        ];
+    }
+
+    private function buildLevelWatch(
+        float $spotLtp,
+        array $cpr,
+        ?array $weeklyCpr,
+        float $pdh,
+        float $pdl,
+        float $pdc,
+        array $vcprs,
+        ?array $dom,
+        ?array $of5m,
+        array $lastCandle,
+        float $proximityPts,
+        ?float $basis = null
+    ): array {
+        $levels = [
+            ['name' => 'R3', 'group' => 'PIVOT', 'price' => $cpr['r3'], 'priority' => 2],
+            ['name' => 'R2', 'group' => 'PIVOT', 'price' => $cpr['r2'], 'priority' => 2],
+            ['name' => 'R1', 'group' => 'PIVOT', 'price' => $cpr['r1'], 'priority' => 1],
+            ['name' => 'PDH', 'group' => 'PREV_DAY', 'price' => $pdh, 'priority' => 1],
+            ['name' => 'PDC', 'group' => 'PREV_DAY', 'price' => $pdc, 'priority' => 2],
+            ['name' => 'TC', 'group' => 'CPR', 'price' => $cpr['top'], 'priority' => 1],
+            ['name' => 'P', 'group' => 'CPR', 'price' => $cpr['p'], 'priority' => 1],
+            ['name' => 'BC', 'group' => 'CPR', 'price' => $cpr['bot'], 'priority' => 1],
+            ['name' => 'PDL', 'group' => 'PREV_DAY', 'price' => $pdl, 'priority' => 1],
+            ['name' => 'S1', 'group' => 'PIVOT', 'price' => $cpr['s1'], 'priority' => 1],
+            ['name' => 'S2', 'group' => 'PIVOT', 'price' => $cpr['s2'], 'priority' => 2],
+            ['name' => 'S3', 'group' => 'PIVOT', 'price' => $cpr['s3'], 'priority' => 2],
+        ];
+
+        if ($weeklyCpr) {
+            $levels[] = ['name' => 'W_TC', 'group' => 'WEEKLY', 'price' => $weeklyCpr['top'], 'priority' => 2];
+            $levels[] = ['name' => 'W_P', 'group' => 'WEEKLY', 'price' => $weeklyCpr['p'], 'priority' => 2];
+            $levels[] = ['name' => 'W_BC', 'group' => 'WEEKLY', 'price' => $weeklyCpr['bot'], 'priority' => 2];
+        }
+
+        foreach ($vcprs as $vc) {
+            if ($vc['state'] === 'VIRGIN' && $vc['age'] <= 10) {
+                $mid = ($vc['top'] + $vc['bot']) / 2.0;
+                $levels[] = [
+                    'name' => 'VCPR_' . $vc['date'],
+                    'group' => 'VCPR',
+                    'price' => $mid,
+                    'priority' => $vc['age'] <= 3 ? 0 : 1,
+                    'zone_top' => $vc['top'],
+                    'zone_bot' => $vc['bot'],
+                    'age' => $vc['age'],
+                ];
+            }
+        }
+
+        $out = [];
+        foreach ($levels as $lv) {
+            $dist = round($lv['price'] - $spotLtp, 2);
+            $absDist = abs($dist);
+            $inRange = $absDist <= $proximityPts;
+            $verdict = 'AWAY';
+            $verdictNote = '';
+            $confidence = 0;
+
+            if ($inRange) {
+                $verdict = 'IN_ZONE';
+                $verdictNote = 'Price inside ±' . $proximityPts . ' pts watch zone';
+                $confidence = 35;
+
+                $ice = ($dom['iceberg_count'] ?? 0) + ($of5m['iceberg_count'] ?? 0);
+                $rel = $dom['reload_events_count'] ?? 0;
+                $swp = $dom['sweep_events_count'] ?? 0;
+                $spf = ($dom['spoof_count'] ?? 0) + ($of5m['spoof_count'] ?? 0);
+                $bullAbs = $of5m['bull_abs_count'] ?? 0;
+                $bearAbs = $of5m['bear_abs_count'] ?? 0;
+                $bullRev = $dom['bull_rev_prob'] ?? 0;
+                $bearRev = $dom['bear_rev_prob'] ?? 0;
+                $obi30 = $dom['obi_30'] ?? null;
+
+                if ($spf >= 1) {
+                    $verdict = 'SPOOF_WARN';
+                    $verdictNote = "Spoof activity detected ($spf) — wait for real execution";
+                    $confidence = 25;
+                } elseif ($ice >= 1 || $rel >= 2 || $bullAbs >= 1 || $bearAbs >= 1) {
+                    $verdict = 'ABSORPTION';
+                    $verdictNote = "Passive defense active (Iceberg:$ice Reload:$rel Abs:B$bullAbs/S$bearAbs)";
+                    $confidence = 82;
+                } elseif ($swp >= 1 && $obi30 !== null && ($obi30 >= 1.35 || $obi30 <= 0.72)) {
+                    $verdict = 'BREAKOUT_PRESSURE';
+                    $verdictNote = "Aggressive sweep ($swp) with OBI-30=" . number_format($obi30, 2);
+                    $confidence = 78;
+                } elseif ($bullRev >= 60 || $bearRev >= 60 || max($lastCandle['upper_wick_pct'], $lastCandle['lower_wick_pct']) >= 35) {
+                    $verdict = 'REJECTION';
+                    $verdictNote = "Rejection wick {$lastCandle['upper_wick_pct']}%/{$lastCandle['lower_wick_pct']}% | RevProb B:$bullRev/S:$bearRev";
+                    $confidence = 74;
+                }
+            }
+
+            $out[] = array_merge($lv, [
+                'price' => round($lv['price'], 2),
+                'fut_equiv' => $basis !== null ? round($lv['price'] + $basis, 2) : null,
+                'distance_pts' => $dist,
+                'abs_dist' => round($absDist, 2),
+                'in_range' => $inRange,
+                'verdict' => $verdict,
+                'verdict_note' => $verdictNote,
+                'confidence' => $confidence,
+            ]);
+        }
+
+        usort($out, fn($a, $b) => $a['abs_dist'] <=> $b['abs_dist']);
+        return $out;
+    }
+
+    private function evaluateStrategies(array $ctx): array
+    {
+        $spot = $ctx['spotLtp'];
+        $cpr = $ctx['todayCpr'];
+        $wCpr = $ctx['weeklyCpr'];
+        $rel = $ctx['valueRel'];
+        $wb = $ctx['widthBucket'];
+        $lc = $ctx['lastCandle'];
+        $pb = $ctx['prevBar'];
+        $oi = $ctx['oiData'];
+        $atm = $ctx['atmStrike'];
+
+        $wBull = $wCpr ? $cpr['p'] > $wCpr['p'] : false;
+        $wBear = $wCpr ? $cpr['p'] < $wCpr['p'] : false;
+        $valBull = in_array($rel, ['HIGHER', 'OVERLAP_HIGHER'], true);
+        $valBear = in_array($rel, ['LOWER', 'OVERLAP_LOWER'], true);
+        $isVeryNarrow = $wb === 'VERY_NARROW';
+        $isWide = in_array($wb, ['WIDE', 'VERY_WIDE'], true);
+        $isOutside = $rel === 'OUTSIDE';
+
+        $strongOiBull = $oi['strong_bull'] ?? false;
+        $strongOiBear = $oi['strong_bear'] ?? false;
+        $vwapBull = $ctx['vwapSide'] === 'ABOVE';
+        $vwapBear = $ctx['vwapSide'] === 'BELOW';
+
+        $pdhBreak = $spot > $ctx['pdh'] && $pb['c'] <= $ctx['pdh'];
+        $pdlBreak = $spot < $ctx['pdl'] && $pb['c'] >= $ctx['pdl'];
+        $or15Up = $spot > $ctx['or15High'] && $pb['c'] <= $ctx['or15High'];
+        $or15Dn = $spot < $ctx['or15Low'] && $pb['c'] >= $ctx['or15Low'];
+
+        $retestBull = ($lc['low'] <= $cpr['top'] + 10) && ($spot > $cpr['top']) && ($spot > $ctx['ema20']) && $lc['bull'] && $lc['lower_wick_pct'] >= 25 && $ctx['openPrice'] > $cpr['top'];
+        $retestBear = ($lc['high'] >= $cpr['bot'] - 10) && ($spot < $cpr['bot']) && ($spot < $ctx['ema20']) && $lc['bear'] && $lc['upper_wick_pct'] >= 25 && $ctx['openPrice'] < $cpr['bot'];
+
+        $makeRec = function (string $dir, string $mode) use ($atm) {
+            if ($dir === 'NEUTRAL') return null;
+            $optType = $mode === 'SELL_OPP_ATM' ? ($dir === 'CE' ? 'PE' : 'CE') : $dir;
+            return [
+                'action' => $mode === 'SELL_OPP_ATM' ? 'SELL' : 'BUY',
+                'strike' => $atm,
+                'option_type' => $optType,
+                'label' => ($mode === 'SELL_OPP_ATM' ? 'SELL ' : 'BUY ') . $atm . ' ' . $optType,
+                'target' => '₹20',
+                'sl' => '₹30',
+            ];
+        };
+
+        // 1. PDH/PDL Break + Real FUT VWAP + Strong 5m OI (Our #1 Profit Maker)
+        $s1Bull = $spot > $ctx['pdh'] && $vwapBull && $strongOiBull;
+        $s1Bear = $spot < $ctx['pdl'] && $vwapBear && $strongOiBear;
+        $s1Dir = $s1Bull ? 'CE' : ($s1Bear ? 'PE' : 'NEUTRAL');
+        $s1Status = ($s1Bull && $pdhBreak) || ($s1Bear && $pdlBreak) ? 'PASS' : (($s1Bull || $s1Bear || $strongOiBull || $strongOiBear) ? 'WATCH' : 'WAIT');
+
+        // 2. Spot CPR Retest + 20 EMA + Value Shift Align
+        $s2Bull = $valBull && $retestBull;
+        $s2Bear = $valBear && $retestBear;
+        $s2Dir = $s2Bull ? 'CE' : ($s2Bear ? 'PE' : ($valBull ? 'CE' : ($valBear ? 'PE' : 'NEUTRAL')));
+        $s2Status = ($s2Bull || $s2Bear) ? 'PASS' : (($valBull || $valBear) ? 'WATCH' : 'WAIT');
+
+        // 3. Very Narrow (<=20%) CPR + OR15 Breakout
+        $s3Bull = $isVeryNarrow && $spot > $ctx['or15High'] && $spot > $cpr['top'];
+        $s3Bear = $isVeryNarrow && $spot < $ctx['or15Low'] && $spot < $cpr['bot'];
+        $s3Dir = $s3Bull ? 'CE' : ($s3Bear ? 'PE' : 'NEUTRAL');
+        $s3Status = ($isVeryNarrow && ($or15Up || $or15Dn)) ? 'PASS' : ($isVeryNarrow ? 'WATCH' : 'WAIT');
+
+        // 4. Fresh VCPR (<=3d / <=10d) Strict Wick >= 35%
+        $freshVcprHit = null;
+        $freshVcprCount = 0;
+        foreach ($ctx['vcprs'] as $vc) {
+            if ($vc['state'] === 'VIRGIN' && $vc['age'] <= 10) $freshVcprCount++;
+            if ($vc['touched_today'] && $vc['age'] <= 10 && ($vc['touch_wick_pct'] ?? 0) >= 35) {
+                $freshVcprHit = $vc;
+            }
+        }
+        $s4Status = $freshVcprHit ? 'PASS' : ($freshVcprCount > 0 ? 'WATCH' : 'WAIT');
+        $s4Dir = $freshVcprHit ? ($freshVcprHit['touch_dir'] ?? 'NEUTRAL') : 'NEUTRAL';
+
+        // 5. Outside Value Day Fade R1 / S1
+        $s5Hit = $isOutside && (($lc['high'] >= $cpr['r1'] && $lc['close'] < $cpr['r1']) || ($lc['low'] <= $cpr['s1'] && $lc['close'] > $cpr['s1']));
+        $s5Dir = ($lc['high'] >= $cpr['r1'] && $lc['close'] < $cpr['r1']) ? 'PE' : (($lc['low'] <= $cpr['s1'] && $lc['close'] > $cpr['s1']) ? 'CE' : 'NEUTRAL');
+        $s5Status = $s5Hit ? 'PASS' : ($isOutside ? 'WATCH' : 'WAIT');
+
+        // 6. Very Wide CPR Fade R1/S1 (AM <= 11:30)
+        $isAm = $lc['time'] <= '11:30';
+        $s6Hit = $isWide && $isAm && (
+            ($lc['high'] >= $cpr['r1'] && $lc['close'] < $cpr['r1'] && $lc['upper_wick_pct'] >= 30 && $lc['bear'])
+            || ($lc['low'] <= $cpr['s1'] && $lc['close'] > $cpr['s1'] && $lc['lower_wick_pct'] >= 30 && $lc['bull'])
+        );
+        $s6Dir = ($lc['high'] >= $cpr['r1']) ? 'PE' : (($lc['low'] <= $cpr['s1']) ? 'CE' : 'NEUTRAL');
+        $s6Status = $s6Hit ? 'PASS' : (($isWide && $isAm) ? 'WATCH' : 'WAIT');
+
+        return [
+            [
+                'code' => 'FUT_PDH_PDL_VWAP_STRONG_OI',
+                'tier' => 'TIER_A',
+                'name' => 'PDH/PDL Break + FUT VWAP + Strong 5m OI',
+                'best_mode' => 'SELL_OPP_ATM',
+                'status' => $s1Status,
+                'direction' => $s1Dir,
+                'recommendation' => $makeRec($s1Dir, 'SELL_OPP_ATM'),
+                'stats' => ['n' => 85, 'dec_wr' => 69.7, 'oos_wr' => 72.1, 'net_pts' => 397.0, 'rule' => 'T20/SL30 Sell Opp ATM'],
+                'checks' => [
+                    ['label' => 'Above PDH / Below PDL', 'ok' => ($spot > $ctx['pdh'] || $spot < $ctx['pdl'])],
+                    ['label' => 'Real FUT VWAP Aligned', 'ok' => ($s1Bull || $s1Bear || $vwapBull || $vwapBear)],
+                    ['label' => 'Strong 5m OI (PCRd≥1.25/≤0.80)', 'ok' => ($strongOiBull || $strongOiBear)],
+                ],
+            ],
+            [
+                'code' => 'SPOT_CPR_RETEST_EMA20_VAL',
+                'tier' => 'TIER_A',
+                'name' => 'Spot CPR Retest + 20 EMA + Value Shift',
+                'best_mode' => 'SELL_OPP_ATM',
+                'status' => $s2Status,
+                'direction' => $s2Dir,
+                'recommendation' => $makeRec($s2Dir, 'SELL_OPP_ATM'),
+                'stats' => ['n' => 53, 'dec_wr' => 72.3, 'oos_wr' => 70.8, 'net_pts' => 275.0, 'rule' => 'T20/SL30 Sell Opp ATM (74.3% AM)'],
+                'checks' => [
+                    ['label' => 'Higher/Lower Value vs Yday', 'ok' => ($valBull || $valBear)],
+                    ['label' => 'Retest TC/BC + Wick ≥25%', 'ok' => ($retestBull || $retestBear)],
+                    ['label' => 'Aligned w/ 5m 20 EMA', 'ok' => ($valBull ? $spot > $ctx['ema20'] : ($valBear ? $spot < $ctx['ema20'] : false))],
+                ],
+            ],
+            [
+                'code' => 'FUT_VERY_NARROW_OR15',
+                'tier' => 'TIER_A',
+                'name' => 'Very Narrow CPR (≤20%) + OR15 Break',
+                'best_mode' => 'SELL_OPP_ATM',
+                'status' => $s3Status,
+                'direction' => $s3Dir,
+                'recommendation' => $makeRec($s3Dir, 'SELL_OPP_ATM'),
+                'stats' => ['n' => 80, 'dec_wr' => 64.0, 'oos_wr' => 71.1, 'net_pts' => 184.2, 'rule' => 'T20/SL30 (Buy +172.9 / Sell +184.2)'],
+                'checks' => [
+                    ['label' => '20d Width ≤20% (Very Narrow)', 'ok' => $isVeryNarrow],
+                    ['label' => 'OR15 High/Low Broken', 'ok' => ($spot > $ctx['or15High'] || $spot < $ctx['or15Low'])],
+                    ['label' => 'Outside CPR Body', 'ok' => ($spot > $cpr['top'] || $spot < $cpr['bot'])],
+                ],
+            ],
+            [
+                'code' => 'VCPR_FRESH_STRICT_WICK35',
+                'tier' => 'TIER_S',
+                'name' => 'Fresh Virgin CPR (≤10d) + Strict Wick ≥35%',
+                'best_mode' => 'BUY_ATM',
+                'status' => $s4Status,
+                'direction' => $s4Dir,
+                'recommendation' => $makeRec($s4Dir, 'BUY_ATM'),
+                'stats' => ['n' => 11, 'dec_wr' => 85.7, 'oos_wr' => 100.0, 'net_pts' => 82.3, 'rule' => '≤3d = 100% (5W/0SL, +104.4 pts)'],
+                'checks' => [
+                    ['label' => "Active Fresh VCPRs: $freshVcprCount", 'ok' => $freshVcprCount > 0],
+                    ['label' => 'First Touch Only (Un-tested)', 'ok' => (bool)$freshVcprHit],
+                    ['label' => 'Rejection Wick ≥35%', 'ok' => $freshVcprHit ? (($freshVcprHit['touch_wick_pct'] ?? 0) >= 35) : false],
+                ],
+            ],
+            [
+                'code' => 'OUTSIDE_DAY_FADE_R1S1',
+                'tier' => 'TIER_S',
+                'name' => 'Outside Value Day Fade R1 / S1',
+                'best_mode' => 'BUY_ATM',
+                'status' => $s5Status,
+                'direction' => $s5Dir,
+                'recommendation' => $makeRec($s5Dir, 'BUY_ATM'),
+                'stats' => ['n' => 6, 'dec_wr' => 100.0, 'oos_wr' => 100.0, 'net_pts' => 80.2, 'rule' => 'Rare A+ Sniper (5W/0SL)'],
+                'checks' => [
+                    ['label' => 'Today CPR Engulfs Yday (OUTSIDE)', 'ok' => $isOutside],
+                    ['label' => 'Rejection at R1 or S1', 'ok' => $s5Hit],
+                ],
+            ],
+            [
+                'code' => 'WIDE_CPR_FADE_R1S1_AM',
+                'tier' => 'TIER_B',
+                'name' => 'Wide CPR Fade R1 / S1 (Morning ≤11:30)',
+                'best_mode' => 'BUY_ATM',
+                'status' => $s6Status,
+                'direction' => $s6Dir,
+                'recommendation' => $makeRec($s6Dir, 'BUY_ATM'),
+                'stats' => ['n' => 21, 'dec_wr' => 76.2, 'oos_wr' => 72.7, 'net_pts' => 30.7, 'rule' => 'Morning AM Mean-Reversion'],
+                'checks' => [
+                    ['label' => 'Wide / Very Wide CPR', 'ok' => $isWide],
+                    ['label' => 'Morning Window ≤11:30', 'ok' => $isAm],
+                    ['label' => 'Wick ≥30% Rejection at R1/S1', 'ok' => $s6Hit],
+                ],
+            ],
+        ];
+    }
+
+    public function getVerifiedBacktestSummary(): array
+    {
+        return [
+            ['name' => 'PDH/PDL Break + Real FUT VWAP + Strong 5m OI', 'mode' => 'SELL OPP ATM (T20/SL30)', 'n' => 85, 'win' => 53, 'sl' => 23, 'dec_wr' => 69.7, 'oos_wr' => 72.1, 'net_pts' => 397.0, 'verdict' => 'KEEP_CORE'],
+            ['name' => 'Spot CPR Retest + 20 EMA + Value Shift', 'mode' => 'SELL OPP ATM (T20/SL30)', 'n' => 53, 'win' => 34, 'sl' => 13, 'dec_wr' => 72.3, 'oos_wr' => 70.8, 'net_pts' => 275.0, 'verdict' => 'KEEP_CORE'],
+            ['name' => 'FUT CPR Retest + 20 EMA', 'mode' => 'BUY ATM (T30/SL30)', 'n' => 87, 'win' => 42, 'sl' => 28, 'dec_wr' => 60.0, 'oos_wr' => 58.8, 'net_pts' => 243.8, 'verdict' => 'KEEP_CORE'],
+            ['name' => 'Very Narrow (≤20%) + OR15 Break', 'mode' => 'SELL OPP ATM (T20/SL30)', 'n' => 80, 'win' => 48, 'sl' => 27, 'dec_wr' => 64.0, 'oos_wr' => 71.1, 'net_pts' => 184.2, 'verdict' => 'KEEP_CORE'],
+            ['name' => 'Spot CPR Retest + 20 EMA + Value Shift', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 52, 'win' => 32, 'sl' => 14, 'dec_wr' => 69.6, 'oos_wr' => 70.8, 'net_pts' => 180.6, 'verdict' => 'KEEP_CORE'],
+            ['name' => 'Very Narrow (≤20%) + OR15 Break', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 80, 'win' => 51, 'sl' => 27, 'dec_wr' => 65.4, 'oos_wr' => 62.5, 'net_pts' => 172.9, 'verdict' => 'KEEP_CORE'],
+            ['name' => 'Fresh VCPR (≤3d) + Strict Wick ≥35%', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 8, 'win' => 5, 'sl' => 0, 'dec_wr' => 100.0, 'oos_wr' => 100.0, 'net_pts' => 104.4, 'verdict' => 'TIER_S_RARE'],
+            ['name' => 'Fresh VCPR (≤10d) + Strict Wick ≥35%', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 11, 'win' => 6, 'sl' => 1, 'dec_wr' => 85.7, 'oos_wr' => 100.0, 'net_pts' => 82.3, 'verdict' => 'TIER_S_RARE'],
+            ['name' => 'Outside Value Day Fade R1/S1', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 6, 'win' => 5, 'sl' => 0, 'dec_wr' => 100.0, 'oos_wr' => 100.0, 'net_pts' => 80.2, 'verdict' => 'TIER_S_RARE'],
+            ['name' => 'Setup 6: Failed CPR Breakout (Trap, No DOM)', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 225, 'win' => 102, 'sl' => 104, 'dec_wr' => 49.5, 'oos_wr' => 53.8, 'net_pts' => -1342.0, 'verdict' => 'REJECTED'],
+            ['name' => 'Naive PDH/PDL Breakout (No VWAP/OI)', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 197, 'win' => 103, 'sl' => 88, 'dec_wr' => 53.9, 'oos_wr' => 52.8, 'net_pts' => -651.9, 'verdict' => 'REJECTED'],
+            ['name' => 'Already-Tested VCPR (TESTED State)', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 128, 'win' => 60, 'sl' => 50, 'dec_wr' => 54.5, 'oos_wr' => 58.9, 'net_pts' => -489.1, 'verdict' => 'REJECTED'],
+        ];
+    }
+}

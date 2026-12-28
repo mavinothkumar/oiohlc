@@ -793,8 +793,8 @@ class DomFeatureLabService
                 }
                 if ($b['iceberg_max_score'] !== null) {
                     $agg['iceberg_prob_60']['has_data_bars']++;
-                    if ($b['iceberg_max_score'] >= 60 && abs($dr) >= 0.10) {
-                        $signalsNow['iceberg_prob_60'] = [$dr > 0 ? -1 : 1, sprintf('Iceberg %d%% (fade)', $b['iceberg_max_score'])];
+                    if ($b['iceberg_max_score'] >= 60 && abs($deltaRatio) >= 0.10) {
+                        $signalsNow['iceberg_prob_60'] = [$deltaRatio > 0 ? -1 : 1, sprintf('Iceberg %d%% (fade)', $b['iceberg_max_score'])];
                     }
                 }
                 if ($b['bull_rev_prob'] !== null || $b['bear_rev_prob'] !== null) {

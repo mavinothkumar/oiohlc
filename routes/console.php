@@ -314,6 +314,14 @@ Schedule::command('oi:build-5m-summary --today --symbol=ALL')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/oi-5m-summary.log'));
 
+// EOD Next-Day Signal Scanner: Flag validated 15:25 setups right after oi:build-5m-summary completes
+Schedule::command('eod:scan-next-day-signals --symbol=NIFTY')
+        ->weekdays()
+        ->dailyAt('15:37')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/eod-next-day-signals.log'));
+
 // 30-DOM Phase 1/2 safety-net backfill & out-of-session pruning for NIFTY & BANKNIFTY
 Schedule::command('orderflow:backfill-dom-intel --date=' . now('Asia/Kolkata')->toDateString() . ' --symbol=ALL --prune')
         ->weekdays()

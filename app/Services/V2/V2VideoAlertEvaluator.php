@@ -90,6 +90,11 @@ class V2VideoAlertEvaluator
             if ($hasVd) {
                 $this->evalVideo3AuctionCompletion($candidates, $vd, $price, $poc);
             }
+
+            // Video 5: LVN ("Thin Ice") Entry vs HVN ("Sand") Target + Dwell-Time Rule
+            if ($hasVd) {
+                $this->evalVideo5LvnIce($candidates, $vd, $price, $poc);
+            }
         }
 
         // Video 4: Institutional Execution Algo Fingerprint (TWAP / POV / Iceberg persistence)
@@ -528,6 +533,146 @@ class V2VideoAlertEvaluator
                 'avg_clip'     => $avgClip,
                 'price_chg'    => $priceChg,
                 'poc'          => $poc,
+            ],
+        ];
+    }
+
+    /**
+     * VIDEO 5: LVN & HVN — Enter at LVN ("Thin Ice") fast bounce, avoid HVN ("Sand") entries & use HVN/POC as TP.
+     * Dwell-time rule: instant bounce (1-2 bars) = BOUNCE; sitting on LVN >=3 bars (~15m) with delta = CRACK warning.
+     */
+    private function evalVideo5LvnIce(array &$out, array $vd, float $price, ?float $poc): void
+    {
+        $lvns = $vd['lvns'] ?? [];
+        $candles = $vd['candles'] ?? [];
+        $hvns = $vd['zones'] ?? [];
+        if (empty($lvns) || count($candles) < 2) {
+            return;
+        }
+
+        // Find nearest LVN edge within +-15 pts of current price
+        $nearest = null;
+        $minDist = 15.01;
+        foreach ($lvns as $z) {
+            $lo = (float) ($z['band_low'] ?? $z['low'] ?? 0);
+            $hi = (float) ($z['band_high'] ?? $z['high'] ?? 0);
+            if ($lo <= 0 || $hi <= 0) {
+                continue;
+            }
+            $mid = ($lo + $hi) / 2.0;
+            $d = min(abs($price - $lo), abs($price - $hi), abs($price - $mid));
+            if ($d <= 15.0 && $d < $minDist) {
+                $minDist = $d;
+                $nearest = ['low' => $lo, 'high' => $hi, 'mid' => $mid];
+            }
+        }
+        if (!$nearest) {
+            return;
+        }
+
+        // Check dwell time across last 6 x 5m candles
+        $recent = array_slice($candles, -6);
+        $dwellBars = 0;
+        $recentDelta = 0;
+        foreach ($recent as $c) {
+            $cLo = (float) ($c['low'] ?? 0);
+            $cHi = (float) ($c['high'] ?? 0);
+            if ($cLo <= $nearest['high'] + 8 && $cHi >= $nearest['low'] - 8) {
+                $dwellBars++;
+                $recentDelta += (int) ($c['delta'] ?? 0);
+            }
+        }
+
+        $last = end($recent);
+        $prev = count($recent) >= 2 ? $recent[count($recent) - 2] : $last;
+        $lastOpen = (float) ($last['open'] ?? $price);
+        $lastClose = (float) ($last['close'] ?? $price);
+        $lastLow = (float) ($last['low'] ?? $price);
+        $lastHigh = (float) ($last['high'] ?? $price);
+        $lastDelta = (int) ($last['delta'] ?? 0);
+
+        // Nearest HVN / POC as take-profit target (never enter at HVN!)
+        $tp = $poc ? round($poc, 2) : null;
+        $tpLabel = 'POC';
+        $bestHvnDist = PHP_FLOAT_MAX;
+        foreach ($hvns as $hz) {
+            $hMid = ((float) ($hz['band_low'] ?? 0) + (float) ($hz['band_high'] ?? 0)) / 2.0;
+            if ($hMid > 0 && abs($hMid - $price) >= 18 && abs($hMid - $price) < $bestHvnDist) {
+                $bestHvnDist = abs($hMid - $price);
+                $tp = round($hMid, 2);
+                $tpLabel = 'HVN';
+            }
+        }
+
+        // Case A: Sitting on the ice (>=3 bars ~15m) -> likely to crack through
+        if ($dwellBars >= 3) {
+            $dir = $recentDelta >= 0 ? 'BULLISH' : 'BEARISH';
+            $risk = 20.0;
+            $sl = $dir === 'BULLISH' ? round($nearest['low'] - $risk, 2) : round($nearest['high'] + $risk, 2);
+            $tpOut = $tp ?? ($dir === 'BULLISH' ? round($price + 40, 2) : round($price - 40, 2));
+
+            $out[] = [
+                'video_code'   => 'V5_LVN_ICE_CRACK',
+                'video_title'  => 'V5: LVN (Ice) & HVN (Sand)',
+                'rule_name'    => 'LVN Ice Cracking (Dwell ≥ 3 Bars)',
+                'direction'    => $dir,
+                'price'        => $price,
+                'sl_price'     => $sl,
+                'target_price' => $tpOut,
+                'target_label' => $tp ? $tpLabel : '2R',
+                'summary'      => sprintf('Price sat on LVN %.0f–%.0f for %d bars (~%dm) · Δ %+d', $nearest['low'], $nearest['high'], $dwellBars, $dwellBars * 5, $recentDelta),
+                'why_text'     => "Price lingered on the LVN ('thin ice') for {$dwellBars} bars (~" . ($dwellBars * 5) . "m) instead of bouncing instantly. Expect a break-through in delta direction; take profit at {$tpLabel} (do NOT enter at HVN).",
+                'checklist'    => [
+                    ['item' => 'LVN Zone', 'value' => sprintf('%.0f–%.0f', $nearest['low'], $nearest['high']), 'ok' => true],
+                    ['item' => 'Dwell Time', 'value' => "{$dwellBars} bars (~" . ($dwellBars * 5) . 'm) — Slow', 'ok' => false],
+                    ['item' => 'Cumulative Dwell Δ', 'value' => sprintf('%+d', $recentDelta), 'ok' => true],
+                    ['item' => "Target {$tpLabel}", 'value' => (string) $tpOut, 'ok' => $tp !== null],
+                ],
+                'metrics'      => [
+                    'lvn_low'     => round($nearest['low'], 1),
+                    'lvn_high'    => round($nearest['high'], 1),
+                    'dwell_bars'  => $dwellBars,
+                    'dwell_delta' => $recentDelta,
+                    'target_hvn'  => $tpOut,
+                ],
+            ];
+            return;
+        }
+
+        // Case B: Fast bounce off the LVN edge (touched within 1-2 bars and rejected away)
+        $bullBounce = ($lastLow <= $nearest['high'] + 5 && $lastClose > $lastOpen && ($lastClose - $lastLow) >= max(4.0, ($lastHigh - $lastLow) * 0.5));
+        $bearBounce = ($lastHigh >= $nearest['low'] - 5 && $lastClose < $lastOpen && ($lastHigh - $lastClose) >= max(4.0, ($lastHigh - $lastLow) * 0.5));
+        if (!$bullBounce && !$bearBounce) {
+            return;
+        }
+
+        $dir = $bullBounce ? 'BULLISH' : 'BEARISH';
+        $sl = $bullBounce ? round($nearest['low'] - 15, 2) : round($nearest['high'] + 15, 2);
+        $tpOut = $tp ?? ($bullBounce ? round($price + 40, 2) : round($price - 40, 2));
+
+        $out[] = [
+            'video_code'   => 'V5_LVN_ICE_BOUNCE',
+            'video_title'  => 'V5: LVN (Ice) & HVN (Sand)',
+            'rule_name'    => "LVN Fast Bounce ({$dir})",
+            'direction'    => $dir,
+            'price'        => $price,
+            'sl_price'     => $sl,
+            'target_price' => $tpOut,
+            'target_label' => $tp ? $tpLabel : '2R',
+            'summary'      => sprintf('Fast %s bounce off LVN %.0f–%.0f (%d bar dwell) → Target %s %.0f', $dir, $nearest['low'], $nearest['high'], $dwellBars, $tpLabel, $tpOut),
+            'why_text'     => "Price touched the LVN edge ('thin ice') and bounced immediately ({$dwellBars} bar dwell, Δ " . sprintf('%+d', $lastDelta) . "). Enter on the rejection and take profit at {$tpLabel} ('sand') — avoid entering at HVN.",
+            'checklist'    => [
+                ['item' => 'LVN Zone', 'value' => sprintf('%.0f–%.0f', $nearest['low'], $nearest['high']), 'ok' => true],
+                ['item' => 'Dwell Time', 'value' => "{$dwellBars} bar(s) — Fast Bounce", 'ok' => true],
+                ['item' => 'Bounce Candle Δ', 'value' => sprintf('%+d', $lastDelta), 'ok' => $bullBounce ? $lastDelta >= 0 : $lastDelta <= 0],
+                ['item' => "Target {$tpLabel}", 'value' => (string) $tpOut, 'ok' => $tp !== null],
+            ],
+            'metrics'      => [
+                'lvn_low'     => round($nearest['low'], 1),
+                'lvn_high'    => round($nearest['high'], 1),
+                'dwell_bars'  => $dwellBars,
+                'last_delta'  => $lastDelta,
+                'target_hvn'  => $tpOut,
             ],
         ];
     }

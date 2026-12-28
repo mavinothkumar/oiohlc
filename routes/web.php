@@ -486,6 +486,10 @@ Route::get('/breadth-impulse-calendar', [\App\Http\Controllers\BreadthImpulseCal
 Route::get('/api/breadth-impulse-calendar/summary', [\App\Http\Controllers\BreadthImpulseCalendarController::class, 'summary'])->name('api.breadth.impulse.summary');
 Route::get('/api/breadth-impulse-calendar/day', [\App\Http\Controllers\BreadthImpulseCalendarController::class, 'dayDetail'])->name('api.breadth.impulse.day');
 
+// EOD 15:25 Next-Day Signal Scanner (Validated 2-Year Options + Futures Setups)
+Route::get('/eod-next-day-signals', [\App\Http\Controllers\EodNextDaySignalController::class, 'index'])->name('eod-signals.index');
+Route::post('/api/eod-next-day-signals/run', [\App\Http\Controllers\EodNextDaySignalController::class, 'run'])->name('api.eod-signals.run');
+
 // S4 + OI 3-Bar Clean Runner Research Lab (6-Month Forensics)
 Route::get('/scalper-s4-lab', [\App\Http\Controllers\ScalperS4LabController::class, 'index'])->name('scalper.s4.lab');
 Route::get('/api/scalper-s4-lab/data', [\App\Http\Controllers\ScalperS4LabController::class, 'data'])->name('api.scalper.s4.lab.data');
@@ -532,6 +536,22 @@ Route::get('/labs/nifty-trend-levels', [\App\Http\Controllers\NiftyTrendLevelLab
 // Market Story Matrix (Isolated 38-Factor x 3-Timeframe Experimental Shadow Engine)
 Route::get('/labs/market-story-matrix', [\App\Http\Controllers\MarketStoryMatrixController::class, 'index'])->name('labs.market-story-matrix');
 Route::get('/api/labs/market-story-matrix/data', [\App\Http\Controllers\MarketStoryMatrixController::class, 'data'])->name('api.labs.market-story-matrix.data');
+
+// NIFTY CPR Intelligence Engine & DOM-30 Level Proximity Radar
+Route::get('/cpr-intelligence', [\App\Http\Controllers\CprIntelligenceController::class, 'index'])->name('cpr.intelligence.index');
+Route::get('/api/cpr-intelligence/data', [\App\Http\Controllers\CprIntelligenceController::class, 'getData'])->name('api.cpr-intelligence.data');
+Route::post('/api/cpr-intelligence/alerts/log', [\App\Http\Controllers\CprIntelligenceController::class, 'logAlert'])->name('api.cpr-intelligence.alerts.log');
+Route::get('/api/cpr-intelligence/alerts', [\App\Http\Controllers\CprIntelligenceController::class, 'getAlerts'])->name('api.cpr-intelligence.alerts');
+Route::post('/api/cpr-intelligence/alerts/{id}/outcome', [\App\Http\Controllers\CprIntelligenceController::class, 'updateOutcome'])->name('api.cpr-intelligence.alerts.outcome');
+Route::delete('/api/cpr-intelligence/alerts', [\App\Http\Controllers\CprIntelligenceController::class, 'clearAlerts'])->name('api.cpr-intelligence.alerts.clear');
+Route::get('/api/cpr-intelligence/alerts/export', [\App\Http\Controllers\CprIntelligenceController::class, 'exportCsv'])->name('api.cpr-intelligence.alerts.export');
+
+// Centralized Unified Alert & Event Logs (all sources, persistent DB history for missed alerts & backtesting)
+Route::get('/api/alerts/logs', [\App\Http\Controllers\UnifiedAlertLogController::class, 'index'])->name('api.alerts.logs.index');
+Route::post('/api/alerts/logs', [\App\Http\Controllers\UnifiedAlertLogController::class, 'store'])->name('api.alerts.logs.store');
+Route::post('/api/alerts/logs/ack-all', [\App\Http\Controllers\UnifiedAlertLogController::class, 'acknowledgeAll'])->name('api.alerts.logs.ack-all');
+Route::post('/api/alerts/logs/{id}/ack', [\App\Http\Controllers\UnifiedAlertLogController::class, 'acknowledge'])->name('api.alerts.logs.ack');
+
 
 
 

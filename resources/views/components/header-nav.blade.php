@@ -11,10 +11,10 @@
         'banknifty-order-flow-depth.*', 'banknifty.multi.timeframe.*'
     ]);
     $isLabsMenuActive = request()->routeIs([
-        'order-flow-lab.*', 'nifty.future.flow.chart', 'order-flow-depth.feature-lab'
+        'order-flow-lab.*', 'nifty.future.flow.chart', 'order-flow-depth.feature-lab', 'cpr.intelligence.*'
     ]);
     $isPreMarketMenuActive = request()->routeIs([
-        'market-pulse.*', 'pre-market-outlook.*', 'open-high-low.*'
+        'market-pulse.*', 'pre-market-outlook.*', 'open-high-low.*', 'eod-signals.*'
     ]);
     $isMonitorsActive = request()->routeIs([
         'nifty.unified.*', 'nifty.weightage.*', 'options.breadth.*',
@@ -117,6 +117,13 @@
                                             09:15 Pre-Market Outlook
                                         </span>
                                         <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded">Bias</span>
+                                    </a>
+                                    <a href="{{ route('eod-signals.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-white/80 transition">
+                                        <span class="font-bold flex items-center gap-1.5">
+                                            <span>🎯</span>
+                                            15:25 EOD Next-Day Signals
+                                        </span>
+                                        <span class="text-[9px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-1 py-0.2 rounded">New</span>
                                     </a>
                                     <a href="{{ route('open-high-low.index') }}" class="group/item flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-slate-700 hover:text-indigo-600 hover:bg-white/80 transition">
                                         <span class="font-bold flex items-center gap-1.5 text-indigo-700">
@@ -575,16 +582,19 @@
                             <a href="{{ route('order-flow-depth.feature-lab') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('order-flow-depth.feature-lab') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
                                 <span>🔬</span><span>DOM 30 Feature Lab</span>
                             </a>
+                            <a href="{{ route('cpr.intelligence.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('cpr.intelligence.*') ? 'bg-violet-50 text-violet-700' : 'text-slate-700 hover:bg-slate-50 hover:text-violet-700' }}">
+                                <span>🎯</span><span>CPR Intelligence (DOM-30)</span>
+                            </a>
                         </div>
                     </div>
                 </div>
 
-                <!-- 4. Pre-Market Dropdown (News & Events, 09:15 Outlook, OH) -->
+                <!-- 4. Day Prep Dropdown (News & Events, 09:15 Outlook, 15:25 EOD Signals, OH) -->
                 <div class="relative group shrink-0">
                     <button type="button"
                             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border {{ $isPreMarketMenuActive ? 'bg-emerald-600 text-white border-emerald-600 ring-1 ring-emerald-300 shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-200 hover:border-emerald-300' }}">
                         <span class="text-xs">🌅</span>
-                        <span>Pre-Market</span>
+                        <span>Day Prep</span>
                         <svg class="w-3 h-3 opacity-70 transition-transform group-hover:rotate-180" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
                         </svg>
@@ -596,6 +606,10 @@
                             </a>
                             <a href="{{ route('pre-market-outlook.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('pre-market-outlook.*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
                                 <span>🌅</span><span>09:15 Outlook</span>
+                            </a>
+                            <a href="{{ route('eod-signals.index') }}" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('eod-signals.*') ? 'bg-purple-50 text-purple-700' : 'text-slate-700 hover:bg-slate-50 hover:text-purple-700' }}">
+                                <span class="flex items-center gap-2"><span>🎯</span><span>15:25 EOD Signals</span></span>
+                                <span class="text-[9px] font-bold uppercase px-1 py-0.2 rounded bg-purple-100 text-purple-700">New</span>
                             </a>
                             <a href="{{ route('open-high-low.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('open-high-low.*') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-700 hover:bg-slate-50 hover:text-cyan-700' }}">
                                 <span>💎</span><span>OH (Open = High / Low)</span>
@@ -699,6 +713,7 @@
                     <a href="{{ route('order-flow-depth.index') }}" class="block py-1 text-amber-700 font-semibold">30-Depth Radar</a>
                     <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
                     <a href="{{ route('nifty.future.flow.chart') }}" class="block py-1 text-sky-700 font-bold">🕯️ Future Flow Lab</a>
+                    <a href="{{ route('cpr.intelligence.index') }}" class="block py-1 text-violet-700 font-bold">🎯 CPR Intelligence (DOM-30)</a>
                     <a href="{{ route('nifty.volume-delta-profile') }}" class="block py-1 text-emerald-700 font-bold">📊 Volume &amp; Delta Profile</a>
                     <a href="{{ route('labs.market-story-matrix') }}" class="block py-1 text-cyan-700 font-bold">🧠 Market Story Matrix (38F)</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>
@@ -724,6 +739,7 @@
                     <a href="{{ route('order-flow-depth.index') }}" class="block py-1 text-amber-700 font-semibold">30-Depth Radar</a>
                     <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
                     <a href="{{ route('nifty.future.flow.chart') }}" class="block py-1 text-sky-700 font-bold">🕯️ Future Flow Lab</a>
+                    <a href="{{ route('cpr.intelligence.index') }}" class="block py-1 text-violet-700 font-bold">🎯 CPR Intelligence (DOM-30)</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>
                     <a href="{{ route('nifty.weightage.monitor') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Nifty 50 Weightage</a>
                     <a href="{{ route('options.breadth.monitor') }}" class="block py-1 text-slate-700 hover:text-indigo-600">Options Greek Breadth</a>

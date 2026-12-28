@@ -37,6 +37,43 @@
         </div>
     @endif
 
+    <!-- HOLIDAY / WEEKEND FEED ALERT DISABLED NOTICE (HOMEPAGE ONLY) -->
+    @if($isMarketHoliday)
+        <div id="holiday-feed-alert-notice" class="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+                <div class="p-2.5 rounded-xl bg-amber-200/70 text-amber-800 shrink-0 mt-0.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="font-extrabold text-amber-950 text-sm sm:text-base">
+                            Feed Alert & Siren Disabled Today — {{ $isWeekday ? 'Market Holiday' : 'Weekend' }}
+                        </h3>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-200 text-amber-900 uppercase">
+                            Alerts Off
+                        </span>
+                    </div>
+                    <p class="text-xs text-amber-900/90 max-w-4xl leading-relaxed">
+                        Today (<strong>{{ $now->format('D, d M Y') }}</strong>) is marked as a <strong>{{ $isWeekday ? 'market holiday' : 'weekend' }}</strong> (not found in <code class="px-1 py-0.5 rounded bg-amber-100 font-mono text-[11px]">nse_working_days</code>). The emergency daemon feed banner, siren alarm, and browser failover alerts are disabled for today.
+                    </p>
+                    <p class="text-xs text-amber-950 font-semibold leading-relaxed">
+                        Important: If today is actually a live trading day (e.g., holiday calendar mismatch or special session), feed alerts will NOT trigger automatically — please verify <code class="px-1 py-0.5 rounded bg-amber-100 font-mono text-[11px]">nse_working_days</code> and daemon feeds manually.
+                    </p>
+                </div>
+            </div>
+            <div class="shrink-0 flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-white border border-amber-300 text-amber-900 shadow-2xs">
+                    <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Next Trading Day: {{ $nextTradingFull }}
+                </span>
+            </div>
+        </div>
+    @endif
+
     <!-- STUCK SCHEDULE MUTEX ALERT BANNER -->
     @if(!empty($stuckLocks))
         <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -714,6 +751,128 @@
         </div>
     </div>
 
+    <!-- SECTION 2B: Weekly & Post-Expiry Historical Sync Operations -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    <h2 class="text-lg font-bold text-slate-900 tracking-tight">Weekly & Post-Expiry History Sync Operations</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                    Run every week or after weekly OPT / monthly FUT expiry to sync contracts, index & option OHLC, gaps, ATM day data, futures, and build-up in one pipeline.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                    Manual / Post-Expiry
+                </span>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        <th class="py-3 px-4 w-44">Schedule / Cadence</th>
+                        <th class="py-3 px-4">Task & Command</th>
+                        <th class="py-3 px-4 w-32">Status</th>
+                        <th class="py-3 px-4">Synced Expiries & Metrics</th>
+                        <th class="py-3 px-4 w-32 text-center">Log Snippet</th>
+                        <th class="py-3 px-4 w-56 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                    @foreach($weeklyJobs ?? [] as $job)
+                        <tr id="job-weekly-{{ $loop->index }}" class="hover:bg-slate-50/50 transition-colors">
+                            <td class="py-3.5 px-4 font-mono font-medium text-slate-700 whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                                    {{ $job['schedule'] }}
+                                </span>
+                            </td>
+
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-slate-900 text-sm">{{ $job['name'] }}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">{{ $job['description'] }}</div>
+                                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <code class="inline-block text-[10px] font-mono text-indigo-700 bg-indigo-50/80 px-1.5 py-0.5 rounded border border-indigo-100">
+                                        php artisan {{ $job['command'] }} --pending
+                                    </code>
+                                    <button type="button"
+                                            onclick="copyCliCommand('php artisan {{ $job['command'] }} --pending', this)"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition-colors">
+                                        Copy
+                                    </button>
+                                    <code class="inline-block text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                        --dry-run
+                                    </code>
+                                    <code class="inline-block text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                        --expiry=YYYY-MM-DD
+                                    </code>
+                                    <code class="inline-block text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                        --with-3m-buildup
+                                    </code>
+                                </div>
+                            </td>
+
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                @if($job['status'] === 'success')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                        Up to Date
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                        Pending Sync
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-800">
+                                <div>{{ $job['verified_value'] }}</div>
+                                <div class="text-[11px] text-slate-400 font-sans mt-0.5">{{ $job['status_label'] }}</div>
+                            </td>
+
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <button type="button"
+                                        onclick="openLogViewer('{{ $job['log_file'] }}', '{{ $job['name'] }}')"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 transition-colors">
+                                    <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    View Log
+                                </button>
+                            </td>
+
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="return handleSingleRun(this, 'History Sync (Dry Run)');">
+                                        @csrf
+                                        <input type="hidden" name="command" value="{{ $job['command'] }}">
+                                        <input type="hidden" name="dry_run" value="1">
+                                        <button type="submit"
+                                                title="Preview pending OPT/FUT expiries without executing API calls"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-colors shadow-2xs">
+                                            Dry Run
+                                        </button>
+                                    </form>
+                                    <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="if(!confirm('Run upstox:sync-history-pipeline --pending? For multiple expiries, CLI is recommended due to API cooldowns.')) return false; return handleSingleRun(this, '{{ $job['name'] }}');">
+                                        @csrf
+                                        <input type="hidden" name="command" value="{{ $job['command'] }}">
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-colors shadow-2xs">
+                                            Run Sync
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- SECTION 3: Dependent Trading Pages Readiness Matrix -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
@@ -1129,6 +1288,17 @@
         setTimeout(() => {
             el.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50/40');
         }, 1800);
+    }
+
+    // Copy CLI command helper
+    function copyCliCommand(text, btn) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                const orig = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = orig; }, 1500);
+            });
+        }
     }
 
     // Start auto-refresh on load

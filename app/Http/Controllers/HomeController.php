@@ -37,6 +37,7 @@ class HomeController extends Controller
         'option-chains:archive'             => 'Archive Option Chains',
         'trade:auto-engine-backtest'        => 'Auto-Trade V2 Daily Backtest',
         'orderflow:archive-history'         => 'Archive Order Flow & DOM 1m (_history)',
+        'upstox:sync-history-pipeline'      => 'Weekly / Post-Expiry NIFTY History Sync Pipeline',
     ];
 
     /**
@@ -64,6 +65,7 @@ class HomeController extends Controller
         'market:collect-fii-dii'            => 'fii-dii.log',
         'premarket:generate-outlook'        => 'pre-market-outlook.log',
         'trade:auto-engine-backtest'        => 'auto-trade-v2-daily.log',
+        'upstox:sync-history-pipeline'      => 'history-sync-pipeline.log',
     ];
 
     /**
@@ -116,6 +118,16 @@ class HomeController extends Controller
                 $params['--interval'] = '1D';
             } elseif ($command === 'trade:auto-engine-backtest') {
                 $params['--days'] = 1;
+            } elseif ($command === 'upstox:sync-history-pipeline') {
+                @set_time_limit(600);
+                if ($request->boolean('dry_run', false)) {
+                    $params['--dry-run'] = true;
+                } else {
+                    $params['--pending'] = true;
+                }
+                if ($request->boolean('with_3m_buildup', false)) {
+                    $params['--with-3m-buildup'] = true;
+                }
             }
 
             $startTime = microtime(true);
@@ -283,6 +295,7 @@ class HomeController extends Controller
             'pre-market-outlook.log',
             'fii-dii.log',
             'auto-trade-v2-daily.log',
+            'history-sync-pipeline.log',
             'laravel.log',
         ];
 
@@ -996,6 +1009,80 @@ class HomeController extends Controller
             ],
         ];
 
+        // Weekly / Post-Expiry Historical Sync Jobs
+        $historyPipelineLog = storage_path('logs/history-sync-pipeline.log');
+        $historyPipelineLogTime = File::exists($historyPipelineLog) ? File::lastModified($historyPipelineLog) : null;
+        $pendingOptExpiries = 0;
+        $pendingFutExpiries = 0;
+        $latestSyncedOptExpiry = null;
+        $latestSyncedFutExpiry = null;
+
+        if (Schema::hasTable('expired_expiries') && Schema::hasTable('expired_ohlc')) {
+            try {
+                $pendingOptExpiries = DB::table('expired_expiries')
+                    ->where('underlying_instrument_key', 'NSE_INDEX|Nifty 50')
+                    ->where('instrument_type', 'OPT')
+                    ->whereDate('expiry_date', '<=', $today)
+                    ->whereNotExists(function ($q) {
+                        $q->select(DB::raw(1))
+                            ->from('expired_ohlc')
+                            ->where('expired_ohlc.underlying_symbol', 'NIFTY')
+                            ->whereIn('expired_ohlc.instrument_type', ['CE', 'PE'])
+                            ->where('expired_ohlc.interval', 'day')
+                            ->whereColumn('expired_ohlc.expiry', 'expired_expiries.expiry_date');
+                    })
+                    ->count();
+
+                $pendingFutExpiries = DB::table('expired_expiries')
+                    ->where('underlying_instrument_key', 'NSE_INDEX|Nifty 50')
+                    ->where('instrument_type', 'FUT')
+                    ->whereDate('expiry_date', '<=', $today)
+                    ->whereNotExists(function ($q) {
+                        $q->select(DB::raw(1))
+                            ->from('expired_ohlc')
+                            ->where('expired_ohlc.underlying_symbol', 'NIFTY')
+                            ->where('expired_ohlc.instrument_type', 'FUT')
+                            ->where('expired_ohlc.interval', 'day')
+                            ->whereColumn('expired_ohlc.expiry', 'expired_expiries.expiry_date');
+                    })
+                    ->count();
+
+                $latestSyncedOptExpiry = DB::table('expired_ohlc')
+                    ->where('underlying_symbol', 'NIFTY')
+                    ->whereIn('instrument_type', ['CE', 'PE'])
+                    ->where('interval', 'day')
+                    ->max('expiry');
+
+                $latestSyncedFutExpiry = DB::table('expired_ohlc')
+                    ->where('underlying_symbol', 'NIFTY')
+                    ->where('instrument_type', 'FUT')
+                    ->where('interval', 'day')
+                    ->max('expiry');
+            } catch (\Throwable $e) {
+                // Keep dashboard resilient if tables are temporarily unavailable
+            }
+        }
+
+        $totalPendingExpiries = $pendingOptExpiries + $pendingFutExpiries;
+        $weeklyJobs = [
+            [
+                'id'             => 'history_sync_pipeline',
+                'name'           => 'NIFTY History Sync Pipeline (All-in-One)',
+                'schedule'       => 'Weekly / After Expiry (OPT & FUT)',
+                'command'        => 'upstox:sync-history-pipeline',
+                'status'         => $totalPendingExpiries === 0 ? 'success' : 'warning',
+                'status_label'   => $totalPendingExpiries === 0
+                    ? 'All past expiries synced'
+                    : "{$pendingOptExpiries} OPT & {$pendingFutExpiries} FUT pending",
+                'description'    => 'Runs expiries sync, future expiries, expired contracts, index & option OHLC, index gap, ATM day data, expired futures & OHLC, and ohlc:update-buildup in strict sequence.',
+                'log_file'       => 'history-sync-pipeline.log',
+                'last_log'       => $this->getLastLogSnippet('history-sync-pipeline.log'),
+                'verified_value' => 'OPT: ' . ($latestSyncedOptExpiry ?: 'N/A') . ' | FUT: ' . ($latestSyncedFutExpiry ?: 'N/A') . ($historyPipelineLogTime ? ' · Last run: ' . date('d M h:i A', $historyPipelineLogTime) : ''),
+                'pending_opt'    => $pendingOptExpiries,
+                'pending_fut'    => $pendingFutExpiries,
+            ],
+        ];
+
         // Check for active/stale scheduler mutex locks
         $stuckLocks = $this->getScheduleLocks();
 
@@ -1018,6 +1105,7 @@ class HomeController extends Controller
             'hasStuckLocks'          => !empty($stuckLocks),
             'preMarketJobs'          => $preMarketJobs,
             'intradayJobs'           => $intradayJobs,
+            'weeklyJobs'             => $weeklyJobs,
             'preMarketCriticalTotal' => $preMarketCriticalTotal,
             'preMarketSuccessCount'  => $preMarketSuccessCount,
             'missedCriticalJobs'     => $missedCriticalJobs,

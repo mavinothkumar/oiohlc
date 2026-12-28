@@ -5025,6 +5025,9 @@
     <!-- One-Shot V3 Alert Toast (top-right, non-blocking) -->
     <div id="v3-alert-toast" class="hidden fixed top-14 right-4 z-[99] max-w-sm rounded-xl border-2 border-amber-400 bg-[#0b1020]/98 shadow-2xl px-3.5 py-2.5 text-[10.5px] font-mono text-slate-100"></div>
 
+    <!-- Centralized Persistent DB Alert Center (All Sources / Missed Alerts) -->
+    <x-unified-alert-center />
+
     <!-- Quick Settings Dropdown Overlay -->
     <div id="trade-settings-panel" class="hidden bg-[#0e1424] border-b border-gray-700 p-2 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2 max-w-full mx-1">
@@ -26625,6 +26628,17 @@
     }
 
     function showSellerPanicToast(panic, tStr) {
+        window.UnifiedAlertLog?.record({
+            alert_key: `SELLER_PANIC|${document.getElementById('date-select')?.value || ''}|${tStr}|${panic.regime}|${panic.tier}`,
+            source: 'SELLER_PANIC',
+            alert_type: panic.regime || 'SELLER_PANIC',
+            direction: panic.state === 'BULL_PANIC' ? 'BULLISH' : 'BEARISH',
+            badge: `${panic.tier}`,
+            title: `${(panic.regime || 'SELLER_PANIC').replace(/_/g, ' ')} (${panic.tier})`,
+            detail: panic.detail,
+            bar_time: tStr,
+            payload: panic,
+        });
         let toast = document.getElementById('seller-panic-toast-notification');
         if (!toast) {
             toast = document.createElement('div');
@@ -28825,7 +28839,9 @@
 
         const activeVerPill = document.getElementById('active-trade-version-pill');
         if (activeVerPill) {
-            if (activeTrade && activeTrade.status === 'ACTIVE') {
+            if (activeEngineVersionTab === 'v3') {
+                activeVerPill.classList.add('hidden');
+            } else if (activeTrade && activeTrade.status === 'ACTIVE') {
                 const ver = activeTrade.engineVersion || 'V1';
                 activeVerPill.classList.remove('hidden');
                 activeVerPill.textContent = `ACTIVE TRADE BY: ${ver}`;
@@ -30261,8 +30277,30 @@
 
     // ── Breakout Armed & Confirmed Sound + Pop-up Alert System ──
     window._breakoutAlertedKeys = window._breakoutAlertedKeys || new Set();
-    window._breakoutInitialLoadDone = false;
-    setTimeout(() => { window._breakoutInitialLoadDone = true; }, 1800);
+    window._breakoutSeenActiveKeys = window._breakoutSeenActiveKeys || new Set();
+    window._breakoutSeenArmedKeys = window._breakoutSeenArmedKeys || new Set();
+    window._breakoutBaselineDate = window._breakoutBaselineDate || null;
+    window._breakoutInitialLoadDone = true;
+
+    // One-time user-gesture unlock so browser autoplay policy doesn't mute siren alerts
+    if (!window._breakoutAudioUnlockAttached) {
+        window._breakoutAudioUnlockAttached = true;
+        const unlockAudio = () => {
+            try { if (typeof getAudioContext === 'function') getAudioContext(); } catch (_) {}
+            window.removeEventListener('pointerdown', unlockAudio);
+            window.removeEventListener('keydown', unlockAudio);
+        };
+        window.addEventListener('pointerdown', unlockAudio, { passive: true });
+        window.addEventListener('keydown', unlockAudio, { passive: true });
+    }
+
+    function getBreakoutTradeKey(todayStr, data) {
+        const sigTime = data?.signalTime || data?.time || '';
+        const entryTime = data?.entryTime || '';
+        const inst = data?.instrument || data?.optType || '';
+        const dir = data?.direction || '';
+        return `${todayStr}|${sigTime}|${entryTime}|${inst}|${dir}`;
+    }
 
     function getBreakoutTradePlan(direction, spotPrice, isConf = true, timeStr = null) {
         const isBull = (direction === 'BULL');
@@ -30447,23 +30485,54 @@
     }
 
     function notifyBreakoutAlert(stage, data, liveSpot = null, forceTest = false) {
-        if (!data || (!forceTest && !window._breakoutInitialLoadDone)) return;
+        if (!data) return;
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
         if (!forceTest && typeof selectedDate !== 'undefined' && selectedDate !== todayStr) return;
         if (!forceTest && typeof isBarReplayMode !== 'undefined' && isBarReplayMode) return;
 
         const sigTime = data.signalTime || data.time || data.entryTime || '';
+        const entryTime = data.entryTime || '';
         const normStage = (stage === 'CONFIRMED_LIVE') ? 'CONFIRMED' : stage;
-        const key = `${todayStr}_${sigTime}_${normStage}`;
+        const key = `${todayStr}_${sigTime}_${entryTime}_${data.direction || ''}_${normStage}`;
         if (!forceTest) {
             if (window._breakoutAlertedKeys.has(key)) return;
             window._breakoutAlertedKeys.add(key);
+
+            // Persist every breakout/entry alert to centralized unified_alert_logs
+            try {
+                const planLog = getBreakoutTradePlan(data.direction, liveSpot || data.triggerPrice || data.entrySpot, data.isConf !== false);
+                window.UnifiedAlertLog?.record({
+                    alert_key: `BREAKOUT_V2|${key}`,
+                    source: 'TRADE_COCKPIT_V2',
+                    alert_type: normStage === 'CONFIRMED' ? 'BREAKOUT_CONFIRMED' : 'BREAKOUT_ARMED',
+                    direction: data.direction === 'BULL' ? 'BULLISH' : 'BEARISH',
+                    badge: normStage === 'CONFIRMED' ? 'ENTRY' : 'ARMED',
+                    title: normStage === 'CONFIRMED'
+                        ? `ENTRY CONFIRMED: ${data.action || planLog.action} ${data.instrument || planLog.instrument}`
+                        : `BREAKOUT ARMED: ${data.direction} @ ${sigTime}`,
+                    detail: `Spot ${Number(liveSpot || data.entrySpot || data.triggerPrice || 0).toFixed(2)} | SL ${Number(data.baseSl || 0).toFixed(2)} | Signal ${sigTime}${entryTime ? ' → Entry ' + entryTime : ''}`,
+                    bar_time: entryTime || sigTime,
+                    payload: {
+                        stage,
+                        direction: data.direction,
+                        action: data.action || planLog.action,
+                        instrument: data.instrument || planLog.instrument,
+                        strike: data.strike || planLog.strike,
+                        entryLots: data.entryLots || planLog.entryLots,
+                        triggerPrice: Number(data.triggerPrice || data.entrySpot || 0),
+                        entrySpot: Number(data.entrySpot || liveSpot || 0),
+                        baseSl: Number(data.baseSl || 0),
+                        setupTier: data.setupTier || null,
+                        setupReason: data.setupReason || null,
+                    },
+                });
+            } catch (_) {}
         }
 
         showBreakoutAlertPopup(stage, data, liveSpot);
 
         try {
-            if (typeof getAudioContext === 'function') getAudioContext();
+            const ctx = (typeof getAudioContext === 'function') ? getAudioContext() : null;
             if (normStage === 'CONFIRMED') {
                 if (typeof playSoundByName === 'function') {
                     playSoundByName('siren', 0.95);
@@ -30474,6 +30543,16 @@
                 }
             } else {
                 if (typeof playSoundByName === 'function') playSoundByName('bell', 0.85);
+            }
+            if (ctx && ctx.state === 'suspended') {
+                const popupEl = document.getElementById('breakout-alert-popup');
+                if (popupEl && !document.getElementById('breakout-audio-muted-hint')) {
+                    const hint = document.createElement('div');
+                    hint.id = 'breakout-audio-muted-hint';
+                    hint.className = 'mt-2 px-2.5 py-1 rounded bg-amber-950/90 border border-amber-500/70 text-amber-200 text-[11px] font-bold text-center';
+                    hint.textContent = '🔇 Browser muted audio — click anywhere on page to enable siren sound';
+                    popupEl.appendChild(hint);
+                }
             }
         } catch (_) {}
 
@@ -30502,11 +30581,38 @@
     };
 
     function checkBreakoutAlertsOnEngineRun(trade, pendingBreakout, upToIndex) {
-        if (!window._breakoutInitialLoadDone) return;
-        if (trade && trade.status === 'ACTIVE' && trade.entryIndex === upToIndex) {
-            notifyBreakoutAlert('CONFIRMED', trade, trade.entrySpot);
-        } else if (pendingBreakout && (!trade || trade.status !== 'ACTIVE')) {
-            notifyBreakoutAlert('ARMED', pendingBreakout);
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        if (typeof selectedDate !== 'undefined' && selectedDate !== todayStr) return;
+        if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode) return;
+
+        // First live evaluation for today: seed baseline so page refresh doesn't re-alarm already-open trades.
+        // Any trade or pending breakout that transitions in AFTER baseline triggers immediately, even if
+        // its entryIndex lagged behind upToIndex (e.g. retroactive OI sync or slow polling).
+        if (window._breakoutBaselineDate !== todayStr) {
+            window._breakoutSeenActiveKeys.clear();
+            window._breakoutSeenArmedKeys.clear();
+            if (trade && trade.status === 'ACTIVE') {
+                window._breakoutSeenActiveKeys.add(getBreakoutTradeKey(todayStr, trade));
+            }
+            if (pendingBreakout) {
+                window._breakoutSeenArmedKeys.add(getBreakoutTradeKey(todayStr, pendingBreakout));
+            }
+            window._breakoutBaselineDate = todayStr;
+            return;
+        }
+
+        if (trade && trade.status === 'ACTIVE') {
+            const activeKey = getBreakoutTradeKey(todayStr, trade);
+            if (!window._breakoutSeenActiveKeys.has(activeKey)) {
+                window._breakoutSeenActiveKeys.add(activeKey);
+                notifyBreakoutAlert('CONFIRMED', trade, trade.currentSpot || trade.entrySpot);
+            }
+        } else if (pendingBreakout) {
+            const armedKey = getBreakoutTradeKey(todayStr, pendingBreakout);
+            if (!window._breakoutSeenArmedKeys.has(armedKey)) {
+                window._breakoutSeenArmedKeys.add(armedKey);
+                notifyBreakoutAlert('ARMED', pendingBreakout);
+            }
         }
     }
 
@@ -30660,7 +30766,13 @@
         // State 2: Active Trade in Flight
         else if (trade && trade.status === 'ACTIVE') {
             if (pendingCard) pendingCard.classList.add('hidden');
-            if (activeCard) activeCard.classList.remove('hidden');
+            if (activeCard) {
+                if (typeof activeEngineVersionTab === 'undefined' || activeEngineVersionTab !== 'v3') {
+                    activeCard.classList.remove('hidden');
+                } else {
+                    activeCard.classList.add('hidden');
+                }
+            }
             if (noActiveCard) noActiveCard.classList.add('hidden');
 
             const isBull = (trade.direction === 'BULL');
@@ -34028,6 +34140,17 @@
     }
 
     function showOhlToast(tier, title, body) {
+        window.UnifiedAlertLog?.record({
+            alert_key: `OHL_STATUS|${getActiveDate()}|${tier}|${title}`,
+            source: 'OHL_STATUS',
+            alert_type: String(tier || 'OHL_TIER'),
+            trade_date: getActiveDate() || null,
+            direction: String(tier).includes('BULL') ? 'BULLISH' : (String(tier).includes('BEAR') ? 'BEARISH' : 'NEUTRAL'),
+            badge: String(tier || 'OHL'),
+            title: String(title || 'OHL Status Alert'),
+            detail: String(body || ''),
+            payload: { tier, title, body },
+        });
         const container = document.getElementById('v2-ohl-toast-container');
         if (!container) return;
         const meta = TIER_META[tier] || TIER_META.CHOP;
@@ -34342,6 +34465,19 @@
     }
 
     function showTopNDomDeltaToast(sig) {
+        window.UnifiedAlertLog?.record({
+            alert_key: `DOM30_TOPN|${document.getElementById('date-select')?.value || ''}|${sig.time}|${sig.dir}|${sig.rank}`,
+            source: 'DOM30_TOPN',
+            alert_type: 'TOP_N_DOM_DELTA',
+            direction: sig.dir === 'BULL' ? 'BULLISH' : 'BEARISH',
+            badge: `TOP-${topNDomCfg.topN} #${sig.rank}`,
+            title: `${sig.dir === 'BULL' ? 'BUY' : 'SELL'} #${sig.rank} · Net Δ ${fmtK(sig.netDelta)}`,
+            detail: `Opt: ${sig.optPct ?? '—'}% · Stk: ${sig.stkPct ?? '—'}% · ${sig.ratio ? sig.ratio.toFixed(1) + 'x' : ''}`,
+            reasons: ['Ref: 25–30p TP / 20–25p SL'],
+            price: sig.spotClose ?? null,
+            bar_time: sig.time,
+            payload: sig,
+        });
         const container = document.getElementById('v2-topn-dom-delta-toast-container');
         if (!container) return;
         const isBull = sig.dir === 'BULL';
@@ -36804,20 +36940,37 @@
             const lKey = `${json.date}|${json.symbol}|${json.tf}|${lla.time}|${lla.side}`;
             if (lastVdLimitAbsKey !== null && lastVdLimitAbsKey !== lKey) {
                 const isBull = lla.side === 'BULL';
+                const reasons = [
+                    `Δ ${lla.delta_pct >= 0 ? '+' : ''}${lla.delta_pct}%`,
+                    `Vol ${lla.rel_vol}x`,
+                    `Ice ${lla.iceberg} / Rel ${lla.reload}`,
+                    lla.stalled_after ? 'Held 1–2 Bars' : 'Stalled In Bar',
+                ];
                 playVdAlertChime(isBull);
                 showVdToast({
                     badge: '◎ LIMIT ABSORPTION',
                     title: `${isBull ? 'Buy Wall' : 'Sell Wall'} @ ${Number(lla.close || 0).toFixed(1)}`,
                     time: `${lla.time} (${json.tf})`,
                     detail: lla.reason,
-                    reasons: [
-                        `Δ ${lla.delta_pct >= 0 ? '+' : ''}${lla.delta_pct}%`,
-                        `Vol ${lla.rel_vol}x`,
-                        `Ice ${lla.iceberg} / Rel ${lla.reload}`,
-                        lla.stalled_after ? 'Held 1–2 Bars' : 'Stalled In Bar',
-                    ],
+                    reasons,
                     isBull,
                     isLimitAbs: true,
+                });
+                window.UnifiedAlertLog?.record({
+                    alert_key: `VD_LIMIT_ABS|${lKey}`,
+                    source: 'VD_PROFILE',
+                    alert_type: 'LIMIT_ABSORPTION',
+                    symbol: json.symbol || 'NIFTY',
+                    trade_date: json.date,
+                    timeframe: json.tf || '5m',
+                    direction: isBull ? 'BULLISH' : 'BEARISH',
+                    badge: '◎ LIMIT ABSORPTION',
+                    title: `${isBull ? 'Buy Wall' : 'Sell Wall'} @ ${Number(lla.close || 0).toFixed(1)}`,
+                    detail: lla.reason,
+                    reasons,
+                    price: Number(lla.close || 0) || null,
+                    bar_time: `${lla.time} (${json.tf})`,
+                    payload: lla,
                 });
             }
             lastVdLimitAbsKey = lKey;
@@ -36828,15 +36981,32 @@
         if (la) {
             if (lastVdAPlusKey !== null && lastVdAPlusKey !== la.key) {
                 const isBull = la.direction === 'LONG';
+                const reasons = Array.isArray(la.reasons) ? la.reasons : [];
                 playVdAlertChime(isBull);
                 showVdToast({
                     badge: `★ A+ ${la.score}/100`,
                     title: `${la.command || 'VD SETUP'} @ ${Number(la.close || 0).toFixed(1)}`,
                     time: `${la.time}–${la.end_time}`,
                     detail: la.comment,
-                    reasons: Array.isArray(la.reasons) ? la.reasons : [],
+                    reasons,
                     isBull,
                     isLimitAbs: false,
+                });
+                window.UnifiedAlertLog?.record({
+                    alert_key: `VD_APLUS|${json.date}|${json.tf}|${la.key}`,
+                    source: 'VD_PROFILE',
+                    alert_type: 'A_PLUS',
+                    symbol: json.symbol || 'NIFTY',
+                    trade_date: json.date,
+                    timeframe: json.tf || '5m',
+                    direction: isBull ? 'BULLISH' : 'BEARISH',
+                    badge: `★ A+ ${la.score}/100`,
+                    title: `${la.command || 'VD SETUP'} @ ${Number(la.close || 0).toFixed(1)}`,
+                    detail: la.comment,
+                    reasons,
+                    price: Number(la.close || 0) || null,
+                    bar_time: `${la.time}–${la.end_time}`,
+                    payload: la,
                 });
             }
             lastVdAPlusKey = la.key;
@@ -36846,18 +37016,40 @@
         if (sa) {
             if (lastVdShiftKey !== null && lastVdShiftKey !== sa.key) {
                 const isBull = Boolean(sa.is_bull);
+                const reasons = [
+                    `POC = ${json.story?.current?.poc_role || 'BATTLE'}`,
+                    json.story?.future?.bias || 'COIL',
+                ];
                 playVdAlertChime(isBull);
                 showVdToast({
                     badge: 'POC / HVN SHIFT',
                     title: sa.title,
                     time: 'VOL+Δ',
                     detail: sa.detail,
-                    reasons: [
-                        `POC = ${json.story?.current?.poc_role || 'BATTLE'}`,
-                        json.story?.future?.bias || 'COIL',
-                    ],
+                    reasons,
                     isBull,
                     isLimitAbs: false,
+                });
+                window.UnifiedAlertLog?.record({
+                    alert_key: `VD_SHIFT|${json.date}|${json.tf}|${sa.key}`,
+                    source: 'VD_PROFILE',
+                    alert_type: 'POC_HVN_SHIFT',
+                    symbol: json.symbol || 'NIFTY',
+                    trade_date: json.date,
+                    timeframe: json.tf || '5m',
+                    direction: isBull ? 'BULLISH' : 'BEARISH',
+                    badge: 'POC / HVN SHIFT',
+                    title: sa.title,
+                    detail: sa.detail,
+                    reasons,
+                    price: Number(json.poc?.price || json.poc_price || 0) || null,
+                    bar_time: 'VOL+Δ',
+                    payload: {
+                        shift_alert: sa,
+                        past: json.story?.past || null,
+                        current: json.story?.current || null,
+                        future: json.story?.future || null,
+                    },
                 });
             }
             lastVdShiftKey = sa.key;
@@ -39466,9 +39658,21 @@
     }
 
     function showToast(ev) {
+        const isMacro = ev.tier === 'MACRO_S_PLUS';
+        window.UnifiedAlertLog?.record({
+            alert_key: `V3_MACRO|${document.getElementById('date-select')?.value || ''}|${ev.timeStr}|${ev.tier}|${ev.dir}`,
+            source: 'V3_MACRO',
+            alert_type: ev.tier || 'V3_ALERT',
+            direction: String(ev.dir || '').toUpperCase().includes('BULL') ? 'BULLISH' : (String(ev.dir || '').toUpperCase().includes('BEAR') ? 'BEARISH' : 'NEUTRAL'),
+            badge: isMacro ? '👑 S+ MACRO' : '🔥 V3 ALERT',
+            title: `${isMacro ? 'S+ MACRO ALERT' : 'V3 ALERT'} · ${ev.timeStr} (${ev.dir})`,
+            detail: `Score: ${ev.totalScore} (${ev.coreScore} + ${ev.cycleBonus} cyc) · Δ ${fmtK(ev.netDelta)} · Vol ${ev.volMult}×`,
+            reasons: [...(ev.cycleTags || []), ...(ev.flags || [])],
+            bar_time: ev.timeStr,
+            payload: ev,
+        });
         const el = document.getElementById('v3-alert-toast');
         if (!el) return;
-        const isMacro = ev.tier === 'MACRO_S_PLUS';
         el.className = `fixed top-14 right-4 z-[99] max-w-sm rounded-xl border-2 ${isMacro ? 'border-fuchsia-400 bg-fuchsia-950/95' : 'border-amber-400 bg-[#0b1020]/98'} shadow-2xl px-3.5 py-2.5 text-[10.5px] font-mono text-slate-100`;
         el.innerHTML = `
             <div class="flex items-center justify-between gap-2 mb-1">
