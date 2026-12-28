@@ -26116,7 +26116,29 @@
             const sellPick = selectEligibleOptionStrike(tStr, 'SELL', sellOpt, sellBase, entrySpot);
             const buyPick = selectEligibleOptionStrike(tStr, 'BUY', buyOpt, buyBase, entrySpot);
             const instrument = `NIFTY ${sellPick.strike} ${sellOpt} (SELL) + ${buyPick.strike} ${buyOpt} (BUY)`;
-            const entryOptPrice = (buyPick.ltp && buyPick.ltp > 0) ? buyPick.ltp : 120.0;
+            const entryOptPrice = (buyPick.ltp && buyPick.ltp > 0) ? buyPick.ltp : 0;
+            const hasRealLtp = Boolean(buyPick.ltp && buyPick.ltp > 0);
+            if (!hasRealLtp) {
+                if (tStr && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(tStr);
+                window._v2MissingOptLtpLogged = window._v2MissingOptLtpLogged || new Set();
+                const mKey = `${selectedDate || ''}|${tStr || ''}|${buyPick.strike}|${buyOpt}`;
+                if (!window._v2MissingOptLtpLogged.has(mKey)) {
+                    window._v2MissingOptLtpLogged.add(mKey);
+                    console.error(`[TradeCockpit] Missing real option LTP for COMBO ${instrument} @ ${tStr || 'unknown'} — refusing to use dummy price.`);
+                    try {
+                        window.UnifiedAlertLog?.record({
+                            alert_key: `MISSING_LTP|${mKey}`,
+                            source: 'TRADE_COCKPIT_V2',
+                            alert_type: 'MISSING_OPTION_LTP',
+                            direction: isBull ? 'BULLISH' : 'BEARISH',
+                            badge: 'DATA ERROR',
+                            title: `MISSING OPTION LTP: ${instrument}`,
+                            detail: `No real option LTP available @ ${tStr || 'unknown'}. Dummy price disabled — retrying snapshot fetch.`,
+                            bar_time: tStr || '',
+                        });
+                    } catch (_) {}
+                }
+            }
             const notes = [];
             if (sellPick.adjusted) notes.push(`Sell ${sellBase}➔${sellPick.strike} ${sellOpt} (>₹${sellPick.minLtp})`);
             if (buyPick.adjusted) notes.push(`Buy ${buyBase}➔${buyPick.strike} ${buyOpt} (>₹${buyPick.minLtp})`);
@@ -26127,6 +26149,7 @@
                 buyStrike: buyPick.strike,
                 instrument,
                 entryOptPrice,
+                hasRealLtp,
                 adjustedNote: notes.length ? notes.join(' | ') : null
             };
         }
@@ -26138,9 +26161,39 @@
         const pick = selectEligibleOptionStrike(tStr, action, optType, baseStrike, entrySpot);
         const strike = pick.strike;
         const instrument = `NIFTY ${strike} ${optType}`;
-        const entryOptPrice = (pick.ltp && pick.ltp > 0)
-            ? pick.ltp
-            : ((action === 'BUY') ? 135.0 : 85.0);
+        const hasRealSnap = Boolean(pick.ltp && pick.ltp > 0);
+        // Never fabricate dummy prices (like ₹135 / ₹85). Use real DB snapshot, else live WS LTP if on live bar, else 0 + error alert.
+        let entryOptPrice = hasRealSnap ? pick.ltp : 0;
+        let hasRealLtp = hasRealSnap;
+        if (!hasRealLtp && typeof getLiveOptionLtp === 'function') {
+            const wsLtp = getLiveOptionLtp(strike, optType);
+            const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            if (wsLtp !== null && wsLtp > 0 && typeof selectedDate !== 'undefined' && selectedDate === todayStr) {
+                entryOptPrice = Math.round(wsLtp * 10) / 10;
+                hasRealLtp = true;
+            }
+        }
+        if (!hasRealLtp) {
+            if (tStr && typeof prefetchV2OptionSnapshot === 'function') prefetchV2OptionSnapshot(tStr);
+            window._v2MissingOptLtpLogged = window._v2MissingOptLtpLogged || new Set();
+            const mKey = `${selectedDate || ''}|${tStr || ''}|${strike}|${optType}`;
+            if (!window._v2MissingOptLtpLogged.has(mKey)) {
+                window._v2MissingOptLtpLogged.add(mKey);
+                console.error(`[TradeCockpit] Missing real option LTP for ${instrument} @ ${tStr || 'unknown'} — refusing to use dummy price.`);
+                try {
+                    window.UnifiedAlertLog?.record({
+                        alert_key: `MISSING_LTP|${mKey}`,
+                        source: 'TRADE_COCKPIT_V2',
+                        alert_type: 'MISSING_OPTION_LTP',
+                        direction: isBull ? 'BULLISH' : 'BEARISH',
+                        badge: 'DATA ERROR',
+                        title: `MISSING OPTION LTP: ${instrument}`,
+                        detail: `No real option LTP available @ ${tStr || 'unknown'}. Dummy ₹135/₹85 fallback disabled — retrying snapshot fetch.`,
+                        bar_time: tStr || '',
+                    });
+                } catch (_) {}
+            }
+        }
         const adjustedNote = pick.adjusted
             ? `Strike ${baseStrike}➔${strike} ${optType} (LTP ₹${entryOptPrice} > ₹${pick.minLtp} min)`
             : null;
@@ -26152,7 +26205,7 @@
             buyStrike: (action === 'BUY') ? strike : null,
             instrument,
             entryOptPrice,
-            hasRealLtp: Boolean(pick.ltp && pick.ltp > 0),
+            hasRealLtp,
             adjustedNote
         };
     }
@@ -26966,25 +27019,27 @@
             ? getLiveOptionLtp(trade.strike, trade.optType)
             : null;
 
-        const canUseRealOpt = (trade.hasRealLtp !== false);
+        const hasValidEntryOpt = Number(trade.entryOptPrice || 0) > 0;
 
-        if (canUseRealOpt && liveWsLtp !== null && liveWsLtp > 0) {
+        if (liveWsLtp !== null && liveWsLtp > 0) {
             const refSpot = Number(trade.currentSpot || cClose || spotPrice);
             const favSpotDiff = isBull ? (spotPrice - refSpot) : (refSpot - spotPrice);
             const adjDelta = (trade.action === 'BUY') ? favSpotDiff * deltaEst : -(favSpotDiff * deltaEst);
             const curOptPrice = Math.max(1.0, Math.round((liveWsLtp + adjDelta) * 10) / 10);
-            const ptsGain = (trade.action === 'BUY')
-                ? Math.round((curOptPrice - trade.entryOptPrice) * 10) / 10
-                : Math.round((trade.entryOptPrice - curOptPrice) * 10) / 10;
-            return { optPrice: curOptPrice, pointsGain: ptsGain, isRealLtp: true };
+            const ptsGain = hasValidEntryOpt
+                ? ((trade.action === 'BUY')
+                    ? Math.round((curOptPrice - trade.entryOptPrice) * 10) / 10
+                    : Math.round((trade.entryOptPrice - curOptPrice) * 10) / 10)
+                : 0;
+            return { optPrice: curOptPrice, pointsGain: ptsGain, isRealLtp: true, missingEntryLtp: !hasValidEntryOpt };
         }
 
         if (cTime && trade.action !== 'COMBO') {
             // Candle time_str is the candle OPEN time; candle-close evaluations (cClose, SL, M2M) occur at candle CLOSE time
             const closeTimeStr = getV2CandleCloseTimeStr(cTime);
-            const closeRow = canUseRealOpt && closeTimeStr ? lookupV2OptionRow(closeTimeStr, trade.strike, trade.optType) : null;
+            const closeRow = closeTimeStr ? lookupV2OptionRow(closeTimeStr, trade.strike, trade.optType) : null;
             if (closeTimeStr) prefetchV2OptionSnapshot(closeTimeStr);
-            const liveRow = canUseRealOpt ? (closeRow || lookupV2OptionRow(cTime, trade.strike, trade.optType)) : null;
+            const liveRow = closeRow || lookupV2OptionRow(cTime, trade.strike, trade.optType);
             if (liveRow && Number(liveRow.ltp) > 0) {
                 const baseLtp = Number(liveRow.ltp);
                 // Adjust intra-candle target/SL spotPrice relative to candle close (or snapshot spot if falling back to open-time snapshot)
@@ -26992,12 +27047,19 @@
                 const favSpotDiff = isBull ? (spotPrice - refSpot) : (refSpot - spotPrice);
                 const adjDelta = (trade.action === 'BUY') ? favSpotDiff * deltaEst : -(favSpotDiff * deltaEst);
                 const curOptPrice = Math.max(1.0, Math.round((baseLtp + adjDelta) * 10) / 10);
-                const ptsGain = (trade.action === 'BUY')
-                    ? Math.round((curOptPrice - trade.entryOptPrice) * 10) / 10
-                    : Math.round((trade.entryOptPrice - curOptPrice) * 10) / 10;
-                return { optPrice: curOptPrice, pointsGain: ptsGain, isRealLtp: true };
+                const ptsGain = hasValidEntryOpt
+                    ? ((trade.action === 'BUY')
+                        ? Math.round((curOptPrice - trade.entryOptPrice) * 10) / 10
+                        : Math.round((trade.entryOptPrice - curOptPrice) * 10) / 10)
+                    : 0;
+                return { optPrice: curOptPrice, pointsGain: ptsGain, isRealLtp: true, missingEntryLtp: !hasValidEntryOpt };
             }
             prefetchV2OptionSnapshot(cTime);
+        }
+
+        // Refuse to invent fake synthetic LTP when no real entry/live option LTP is available
+        if (!hasValidEntryOpt) {
+            return { optPrice: 0, pointsGain: 0, isRealLtp: false, missingEntryLtp: true };
         }
 
         const favorableSpotMove = isBull ? (spotPrice - trade.entrySpot) : (trade.entrySpot - spotPrice);
