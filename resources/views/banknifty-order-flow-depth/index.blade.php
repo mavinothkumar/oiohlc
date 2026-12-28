@@ -15752,6 +15752,38 @@
                     });
                 } catch (_) {}
             }
+            if (!force) {
+                try {
+                    const minStr = getIstMinuteStr();
+                    const tradeDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+                    const dir = (side === 'BUY' || side === 'BID') ? 'BULLISH' : ((side === 'SELL' || side === 'ASK') ? 'BEARISH' : 'NEUTRAL');
+                    const payload = {
+                        alert_key: `OF_PRED|BANKNIFTY|${tradeDate}|${minStr}|${type}`,
+                        source: 'ORDER_FLOW_PRED',
+                        alert_type: `PRED_${type}`,
+                        symbol: 'BANKNIFTY',
+                        trade_date: tradeDate,
+                        timeframe: '1m',
+                        direction: dir,
+                        badge: type,
+                        title,
+                        detail: details,
+                        price: Number(price || state.depthData?.ltp || 0),
+                        bar_time: minStr,
+                        payload: { type, side, quantity: parseInt(qty || 0, 10), price: Number(price || state.depthData?.ltp || 0) },
+                    };
+                    if (window.UnifiedAlertLog?.record) {
+                        window.UnifiedAlertLog.record(payload);
+                    } else {
+                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        fetch('/api/alerts/logs', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) },
+                            body: JSON.stringify(payload),
+                        }).catch(() => {});
+                    }
+                } catch (_) {}
+            }
         }
 
         function evaluateTick() {

@@ -12,16 +12,18 @@
             class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black leading-[18px] text-center">0</span>
     </button>
 
-    {{-- Slide-Over Drawer Backdrop --}}
+    {{-- Transparent Backdrop (no dim/blur so background charts stay crisp and clickable) --}}
     <div id="unified-alert-backdrop"
-        onclick="window.UnifiedAlertLog?.closeDrawer()"
-        class="hidden fixed inset-0 z-[9995] bg-black/60 backdrop-blur-[1px]"></div>
+        class="hidden fixed inset-0 z-[9995] pointer-events-none"></div>
 
-    {{-- Slide-Over Drawer --}}
+    {{-- Standalone Floating Drawer (~58% viewport height, independent of Trade Cockpit) --}}
     <aside id="unified-alert-drawer"
-        class="hidden fixed top-0 right-0 bottom-0 z-[9996] w-[460px] max-w-[96vw] bg-[#070d16] border-l border-slate-700/90 shadow-2xl flex flex-col text-slate-100">
-        {{-- Header --}}
-        <div class="px-4 py-3 border-b border-slate-700/80 bg-[#0b1320] flex items-center justify-between gap-2">
+        style="height: 58vh; min-height: 420px; max-height: 85vh;"
+        class="hidden fixed top-1/2 -translate-y-1/2 right-4 z-[9996] w-[480px] max-w-[96vw] rounded-xl bg-[#070d16] border border-slate-700/90 shadow-2xl flex flex-col overflow-hidden text-slate-100">
+        {{-- Header (drag handle to reposition popup anywhere on screen) --}}
+        <div id="unified-alert-drag-handle"
+            title="Drag to move Alert History window"
+            class="px-4 py-3 border-b border-slate-700/80 bg-[#0b1320] flex items-center justify-between gap-2 cursor-move select-none">
             <div>
                 <div class="flex items-center gap-2">
                     <span class="text-sm font-black tracking-wide text-white">🔔 Alert History</span>
@@ -35,9 +37,9 @@
                     class="px-2 py-1 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/25 text-[9.5px] font-bold cursor-pointer">
                     Mark All Read
                 </button>
-                <button type="button" onclick="window.UnifiedAlertLog?.refresh()"
-                    class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-slate-200 hover:text-white text-[9.5px] font-bold cursor-pointer" title="Refresh">
-                    ↻
+                <button type="button" id="unified-alert-refresh-btn" onclick="window.UnifiedAlertLog?.refresh()"
+                    class="inline-flex items-center justify-center w-7 h-7 rounded bg-slate-800 border border-slate-600 text-slate-200 hover:text-white hover:border-sky-400 disabled:opacity-60 disabled:cursor-wait cursor-pointer text-xs font-bold transition" title="Refresh Alert History">
+                    <span id="unified-alert-refresh-icon" class="inline-block">↻</span>
                 </button>
                 <button type="button" onclick="window.UnifiedAlertLog?.closeDrawer()"
                     class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300 hover:text-white text-xs font-bold cursor-pointer">
@@ -56,11 +58,13 @@
                     onchange="window.UnifiedAlertLog?.refresh()"
                     class="rounded bg-slate-900 border border-slate-700 px-2 py-1 text-[10.5px] text-slate-100 focus:outline-none focus:border-sky-400">
                     <option value="ALL">All Sources</option>
-                    <option value="VD_PROFILE">VD Profile</option>
-                    <option value="OHL_STATUS">OHL Status</option>
-                    <option value="DOM30_TOPN">30-DOM Top-N</option>
+                    <option value="TRADE_COCKPIT_V2">Trade Cockpit V2 (Entries)</option>
+                    <option value="V3_MACRO">V3 Macro &amp; Dual Cycle</option>
+                    <option value="ORDER_FLOW_PRED">Order Flow (Reload / Iceberg / Sweep)</option>
+                    <option value="VD_PROFILE">VD Profile (POC / HVN / A+)</option>
+                    <option value="DOM30_TOPN">30-DOM Top-N Delta</option>
                     <option value="SELLER_PANIC">Seller Panic</option>
-                    <option value="V3_MACRO">V3 Macro</option>
+                    <option value="OHL_STATUS">OHL Status</option>
                     <option value="V2_VIDEO">V2 Video</option>
                 </select>
                 <select id="unified-alert-direction"
@@ -84,8 +88,14 @@
             </div>
         </div>
 
+        {{-- Subtle loading bar shown while fetching --}}
+        <div id="unified-alert-loading-bar" class="hidden px-4 py-1.5 border-b border-sky-500/30 bg-sky-950/50 text-[10px] text-sky-200 flex items-center gap-2">
+            <span class="inline-block w-3 h-3 rounded-full border-2 border-sky-400/40 border-t-sky-300 animate-spin"></span>
+            <span>Loading latest alerts from database…</span>
+        </div>
+
         {{-- Alert List --}}
-        <div id="unified-alert-list" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+        <div id="unified-alert-list" class="flex-1 overflow-y-auto p-3 space-y-2.5 transition-opacity duration-150">
             <div class="text-center text-[11px] text-slate-400 py-10">Open drawer or wait for alerts to load…</div>
         </div>
     </aside>
@@ -207,6 +217,18 @@
         const listEl = document.getElementById('unified-alert-list');
         if (!listEl) return;
 
+        const refBtn = document.getElementById('unified-alert-refresh-btn');
+        const refIcon = document.getElementById('unified-alert-refresh-icon');
+        const loadingBar = document.getElementById('unified-alert-loading-bar');
+        const setLoading = (on) => {
+            if (refBtn) refBtn.disabled = on;
+            if (refIcon) refIcon.classList.toggle('animate-spin', on);
+            if (loadingBar) loadingBar.classList.toggle('hidden', !on);
+            listEl.classList.toggle('opacity-55', on);
+            listEl.classList.toggle('pointer-events-none', on);
+        };
+        setLoading(true);
+
         const dateEl = document.getElementById('unified-alert-date');
         if (dateEl && !dateEl.value) dateEl.value = getPageDate();
 
@@ -288,6 +310,8 @@
             }).join('');
         } catch (_) {
             listEl.innerHTML = '<div class="text-center text-rose-300 text-[11px] py-8">Network error loading alert history.</div>';
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -320,11 +344,82 @@
         } catch (_) {}
     }
 
+    function ensureBodyPortal() {
+        const root = document.getElementById('unified-alert-center');
+        if (root && root.parentElement !== document.body) {
+            document.body.appendChild(root);
+        }
+    }
+
+    function applySavedDrawerPos() {
+        const drawer = document.getElementById('unified-alert-drawer');
+        if (!drawer) return;
+        try {
+            const saved = JSON.parse(localStorage.getItem('unified_alert_drawer_pos') || 'null');
+            if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+                const maxLeft = Math.max(8, window.innerWidth - (drawer.offsetWidth || 480) - 8);
+                const maxTop = Math.max(8, window.innerHeight - 120);
+                const left = Math.max(8, Math.min(maxLeft, saved.left));
+                const top = Math.max(8, Math.min(maxTop, saved.top));
+                drawer.style.left = `${left}px`;
+                drawer.style.top = `${top}px`;
+                drawer.style.right = 'auto';
+                drawer.style.transform = 'none';
+            }
+        } catch (_) {}
+    }
+
+    function initDrawerDrag() {
+        const drawer = document.getElementById('unified-alert-drawer');
+        const handle = document.getElementById('unified-alert-drag-handle');
+        if (!drawer || !handle || handle.dataset.dragBound === '1') return;
+        handle.dataset.dragBound = '1';
+
+        let dragging = false;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        handle.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button, input, select')) return;
+            const rect = drawer.getBoundingClientRect();
+            dragging = true;
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+            drawer.style.left = `${rect.left}px`;
+            drawer.style.top = `${rect.top}px`;
+            drawer.style.right = 'auto';
+            drawer.style.transform = 'none';
+            handle.setPointerCapture?.(e.pointerId);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            const maxLeft = Math.max(8, window.innerWidth - drawer.offsetWidth - 8);
+            const maxTop = Math.max(8, window.innerHeight - 80);
+            const left = Math.max(8, Math.min(maxLeft, e.clientX - offsetX));
+            const top = Math.max(8, Math.min(maxTop, e.clientY - offsetY));
+            drawer.style.left = `${left}px`;
+            drawer.style.top = `${top}px`;
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!dragging) return;
+            dragging = false;
+            const rect = drawer.getBoundingClientRect();
+            try {
+                localStorage.setItem('unified_alert_drawer_pos', JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
+            } catch (_) {}
+        });
+    }
+
     function openDrawer() {
+        ensureBodyPortal();
+        initDrawerDrag();
         const dateEl = document.getElementById('unified-alert-date');
         if (dateEl) dateEl.value = getPageDate();
         document.getElementById('unified-alert-backdrop')?.classList.remove('hidden');
         document.getElementById('unified-alert-drawer')?.classList.remove('hidden');
+        applySavedDrawerPos();
         refresh();
     }
 
@@ -350,6 +445,8 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
+        ensureBodyPortal();
+        initDrawerDrag();
         fetchCounts();
         setInterval(fetchCounts, 30000);
     });

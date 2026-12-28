@@ -146,7 +146,28 @@ class V2VideoAlertEvaluator
                     ->first();
 
                 if (!$existing) {
-                    $newlyLogged[] = V2VideoTestingAlert::create($record);
+                    $created = V2VideoTestingAlert::create($record);
+                    $newlyLogged[] = $created;
+
+                    try {
+                        \App\Models\UnifiedAlertLog::record([
+                            'alert_key'  => "V2_VIDEO|{$symbol}|{$date}|{$barSlot}|{$c['video_code']}|{$c['direction']}",
+                            'source'     => 'V2_VIDEO',
+                            'alert_type' => $c['video_code'] ?? 'VIDEO_ALERT',
+                            'symbol'     => $symbol,
+                            'trade_date' => $date,
+                            'timeframe'  => '5m',
+                            'direction'  => $c['direction'],
+                            'badge'      => $record['tier'] ?? 'TIER_S',
+                            'title'      => $c['rule_name'] ?? 'V2 Video Alert',
+                            'detail'     => $c['summary'] ?? null,
+                            'price'      => $c['entry_price'] ?? null,
+                            'bar_time'   => $barSlot,
+                            'payload'    => $record,
+                        ]);
+                    } catch (\Throwable $e) {
+                        // Never block evaluator if unified alert logging fails
+                    }
                 }
             }
         }
