@@ -1721,16 +1721,363 @@
                                     <span class="text-[9.5px] font-black text-cyan-300 uppercase tracking-wider truncate">◎ LIMIT ABSORPTION</span>
                                     <span id="w-limabs-badge" class="hidden text-[7px] font-mono font-black px-1 py-0.2 rounded bg-cyan-400 text-black shrink-0">0</span>
                                 </div>
-                                <button type="button" onclick="const b=document.getElementById('w-limabs-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer">▾</button>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" id="w-limabs-top-btn" onclick="window.V2LimitAbs?.cycleTop()" title="Toggle Top 3 / Top 5 / All ranked absorptions" class="px-1 py-0.2 rounded text-[7.5px] font-mono font-black border border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 cursor-pointer">TOP 5</button>
+                                    <button type="button" id="w-limabs-chart-btn" onclick="window.V2LimitAbs?.toggleChart()" title="Show/hide anchored Wall Shelf & rank badges on chart" class="px-1 py-0.2 rounded text-[7.5px] font-mono font-black border border-cyan-400/60 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 cursor-pointer">CHART: ON</button>
+                                    <button type="button" onclick="const b=document.getElementById('w-limabs-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer">▾</button>
+                                </div>
                             </div>
-                            <div id="w-limabs-body" class="space-y-1 text-[8.5px] font-mono max-h-[160px] overflow-y-auto">
+                            <div id="w-limabs-body" class="space-y-1 text-[8.5px] font-mono max-h-[210px] overflow-y-auto">
                                 <div class="text-slate-400 text-center py-1">Checking DOM 30 limit absorption…</div>
                             </div>
                         </div>
 
                         <script>
                         (() => {
-                            let lastLimAbsKey = null;
+                            const state = {
+                                enabled: true,
+                                topMode: 5, // 3 | 5 | 0 (all)
+                                rawAlerts: [],
+                                ranked: [],
+                                byTime: {},
+                                retainedByKey: {},
+                                col2Sort: 'time', // 'time' | 'score'
+                                meta: { date: '', tf: '5m', symbol: 'NIFTY' },
+                                pulseTime: null,
+                                pulseUntil: 0,
+                                seenKeys: new Set(),
+                                initialized: false,
+                            };
+
+                            function calcLimitAbsScore(a) {
+                                const absDelta = Math.abs(Number(a.delta || 0));
+                                const deltaPct = Math.abs(Number(a.delta_pct || 0));
+                                const relVol = Number(a.rel_vol || 0);
+                                const iceberg = Number(a.iceberg || 0);
+                                const reload = Number(a.reload || 0);
+                                const stalledAfter = !!a.stalled_after;
+
+                                // 1. Absorbed Market Delta (0-30 pts; 50k+ hits max)
+                                const deltaScore = Math.min(30, Math.round((absDelta / 50000) * 30));
+                                // 2. DOM30 Resting Defense (0-30 pts; iceberg weighted heavily)
+                                const domRaw = (iceberg * 18) + (reload / 20);
+                                const domScore = Math.min(30, Math.round(domRaw));
+                                // 3. Relative Volume & Delta % abnormality (0-25 pts)
+                                const volPart = Math.min(13, Math.round(((Math.max(1, relVol) - 1) / 1.8) * 13));
+                                const pctPart = Math.min(12, Math.round(((Math.max(30, deltaPct) - 25) / 35) * 12));
+                                const effortScore = Math.min(25, volPart + pctPart);
+                                // 4. Post-bar Hold (0-15 pts)
+                                const holdScore = stalledAfter ? 15 : 5;
+
+                                const total = Math.max(1, Math.min(100, deltaScore + domScore + effortScore + holdScore));
+                                return {
+                                    total,
+                                    parts: { deltaScore, domScore, effortScore, holdScore },
+                                };
+                            }
+
+                            function computeStatus(a, bars) {
+                                if (!Array.isArray(bars) || !bars.length) {
+                                    return { status: a.stalled_after ? 'HOLDING' : 'PROVISIONAL', brokenAtTime: null };
+                                }
+                                const idx = bars.findIndex(b => b && b.isToday && b.timeStr === a.time);
+                                if (idx === -1) {
+                                    return { status: a.stalled_after ? 'HOLDING' : 'PROVISIONAL', brokenAtTime: null };
+                                }
+                                const isBull = a.side === 'BULL';
+                                const lvl = Number(a.price || (isBull ? bars[idx].low : bars[idx].high));
+                                const afterBars = bars.slice(idx + 1).filter(b => b && b.isToday);
+                                for (let k = 0; k < afterBars.length; k++) {
+                                    const nb = afterBars[k];
+                                    if (isBull && Number(nb.close) < lvl - 1.25) {
+                                        return { status: 'BROKEN', brokenAtTime: nb.timeStr };
+                                    }
+                                    if (!isBull && Number(nb.close) > lvl + 1.25) {
+                                        return { status: 'BROKEN', brokenAtTime: nb.timeStr };
+                                    }
+                                }
+                                if (afterBars.length < 2) {
+                                    return { status: 'PROVISIONAL', brokenAtTime: null };
+                                }
+                                return { status: 'HOLDING', brokenAtTime: null };
+                            }
+
+                            function rebuildRanked() {
+                                const bars = Array.isArray(window.wFlowBars) ? window.wFlowBars : (window.wFlowPrimitive?._bars || []);
+                                const scored = state.rawAlerts.map((a) => {
+                                    const sc = calcLimitAbsScore(a);
+                                    const st = computeStatus(a, bars);
+                                    return {
+                                        ...a,
+                                        score: sc.total,
+                                        scoreParts: sc.parts,
+                                        status: st.status,
+                                        brokenAtTime: st.brokenAtTime,
+                                    };
+                                });
+                                scored.sort((x, y) => {
+                                    const xBroken = x.status === 'BROKEN' ? 1 : 0;
+                                    const yBroken = y.status === 'BROKEN' ? 1 : 0;
+                                    if (xBroken !== yBroken) return xBroken - yBroken;
+                                    if (y.score !== x.score) return y.score - x.score;
+                                    return String(y.time || '').localeCompare(String(x.time || ''));
+                                });
+                                scored.forEach((item, i) => { item.rank = i + 1; });
+
+                                state.ranked = scored;
+                                const byTime = {};
+                                scored.forEach(item => { byTime[item.time] = item; });
+                                state.byTime = byTime;
+                                window._v2LimitAbsRanked = scored;
+                                window._v2LimitAbsByTime = byTime;
+
+                                // Retain every absorption seen today (reset only when date/tf changes)
+                                const retainScope = `${state.meta.date}|${state.meta.symbol}|${state.meta.tf}`;
+                                if (state.retainScope !== retainScope) {
+                                    state.retainScope = retainScope;
+                                    state.retainedByKey = {};
+                                }
+                                scored.forEach((item) => {
+                                    const rk = `${item.time}|${item.side}`;
+                                    state.retainedByKey[rk] = { ...item };
+                                });
+                                // Also refresh live status (e.g. HOLDING -> BROKEN) on retained items no longer in rawAlerts
+                                Object.keys(state.retainedByKey).forEach((rk) => {
+                                    const ret = state.retainedByKey[rk];
+                                    if (!byTime[ret.time]) {
+                                        const st = computeStatus(ret, bars);
+                                        state.retainedByKey[rk] = {
+                                            ...ret,
+                                            status: st.status === 'HOLDING' ? 'BROKEN' : st.status,
+                                            brokenAtTime: st.brokenAtTime || ret.brokenAtTime,
+                                        };
+                                    }
+                                });
+                            }
+
+                            function fmtShortDelta(val) {
+                                const n = Number(val || 0);
+                                const sign = n >= 0 ? '+' : '-';
+                                const abs = Math.abs(n);
+                                if (abs >= 100000) return `${sign}${(abs / 100000).toFixed(2)}L`;
+                                if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}k`;
+                                return `${sign}${Math.round(abs)}`;
+                            }
+
+                            function renderCol2AbsCard() {
+                                const listEl = document.getElementById('col2-abs-list');
+                                const countEl = document.getElementById('col2-abs-count');
+                                const cutoffEl = document.getElementById('col2-abs-cutoff');
+                                const sortBtn = document.getElementById('col2-abs-sort-btn');
+                                if (sortBtn) {
+                                    sortBtn.textContent = state.col2Sort === 'score' ? 'SCORE' : 'TIME';
+                                }
+                                const allRetained = Object.values(state.retainedByKey || {});
+                                if (countEl) countEl.textContent = String(allRetained.length);
+                                const bars = Array.isArray(window.wFlowBars) ? window.wFlowBars : (window.wFlowPrimitive?._bars || []);
+                                const todayBars = bars.filter(b => b && b.isToday);
+                                const latestTime = todayBars.length ? todayBars[todayBars.length - 1].timeStr : (allRetained.length ? allRetained.map(x => x.time).sort().slice(-1)[0] : '--:--');
+                                if (cutoffEl) cutoffEl.textContent = `≤ ${latestTime}`;
+                                if (!listEl) return;
+
+                                if (!allRetained.length) {
+                                    listEl.innerHTML = `<div class="text-slate-500 text-[10px]">No limit absorption yet</div>`;
+                                    return;
+                                }
+
+                                // Sort chronologically for time-based rank (#1 earliest -> latest) or by strength score
+                                const sorted = [...allRetained].sort((x, y) => {
+                                    if (state.col2Sort === 'score') {
+                                        if (y.score !== x.score) return y.score - x.score;
+                                        return String(y.time || '').localeCompare(String(x.time || ''));
+                                    }
+                                    return String(x.time || '').localeCompare(String(y.time || ''));
+                                });
+
+                                listEl.innerHTML = sorted.map((a, idx) => {
+                                    const timeRank = idx + 1;
+                                    const isBull = a.side === 'BULL';
+                                    const isBroken = a.status === 'BROKEN';
+                                    const isProv = a.status === 'PROVISIONAL';
+                                    const dCls = isBroken ? 'text-slate-400' : (isBull ? 'text-cyan-300' : 'text-orange-300');
+                                    const rowCls = isBroken
+                                        ? 'bg-slate-900/40 border-slate-800/70 opacity-65'
+                                        : (a.rank === 1
+                                            ? (isBull ? 'bg-cyan-950/35 border-cyan-500/50' : 'bg-orange-950/35 border-orange-500/50')
+                                            : 'bg-[#0f1622] border-slate-800/80');
+                                    const stTag = isBroken
+                                        ? '<span class="text-[8.5px] text-rose-400 font-black">BRK</span>'
+                                        : (isProv ? '<span class="text-[8.5px] text-amber-300 font-black">PRV</span>' : '<span class="text-[8.5px] text-emerald-300 font-black">HLD</span>');
+                                    const sideTxt = isBull
+                                        ? '<span class="text-[9px] text-emerald-300 font-black">BUY</span>'
+                                        : '<span class="text-[9px] text-rose-300 font-black">SELL</span>';
+                                    return `
+                                        <div onclick="window.V2LimitAbs?.focusBar('${a.time}')" title="Click to highlight ${a.time} (${isBull ? 'Buy Wall' : 'Sell Wall'} @ ${Number(a.price || 0).toFixed(1)}, Score ${a.score}/100)" class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded border ${rowCls} cursor-pointer hover:brightness-125 transition">
+                                            <div class="flex items-center gap-1 min-w-0">
+                                                <span class="text-slate-400 text-[9.5px] font-bold">#${timeRank}</span>
+                                                <span class="text-white font-bold">${a.time}</span>
+                                                ${sideTxt}
+                                            </div>
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <span class="font-black ${dCls}">${fmtShortDelta(a.delta)}</span>
+                                                <span class="text-[8.5px] text-slate-400">${a.score}</span>
+                                                ${stTag}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('');
+                            }
+
+                            function getVisibleItems() {
+                                if (!state.topMode || state.topMode <= 0) return state.ranked;
+                                return state.ranked.slice(0, state.topMode);
+                            }
+
+                            function renderCard() {
+                                const body = document.getElementById('w-limabs-body');
+                                const badge = document.getElementById('w-limabs-badge');
+                                const topBtn = document.getElementById('w-limabs-top-btn');
+                                const chartBtn = document.getElementById('w-limabs-chart-btn');
+                                if (topBtn) {
+                                    topBtn.textContent = state.topMode === 0 ? 'ALL' : `TOP ${state.topMode}`;
+                                }
+                                if (chartBtn) {
+                                    chartBtn.textContent = state.enabled ? 'CHART: ON' : 'CHART: OFF';
+                                    chartBtn.className = state.enabled
+                                        ? 'px-1 py-0.2 rounded text-[7.5px] font-mono font-black border border-cyan-400/60 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 cursor-pointer'
+                                        : 'px-1 py-0.2 rounded text-[7.5px] font-mono font-black border border-slate-600 bg-slate-800 text-slate-400 hover:text-white cursor-pointer';
+                                }
+                                if (!body) return;
+
+                                if (badge) {
+                                    if (state.ranked.length > 0) {
+                                        badge.textContent = String(state.ranked.length);
+                                        badge.classList.remove('hidden');
+                                    } else {
+                                        badge.classList.add('hidden');
+                                    }
+                                }
+
+                                const items = getVisibleItems();
+                                if (!items.length) {
+                                    body.innerHTML = `<div class="text-slate-400 text-center py-1">No confirmed limit absorption (${state.meta.tf || '5m'})</div>`;
+                                    renderCol2AbsCard();
+                                    return;
+                                }
+
+                                body.innerHTML = items.map((a) => {
+                                    const isBull = a.side === 'BULL';
+                                    const isBroken = a.status === 'BROKEN';
+                                    const isProv = a.status === 'PROVISIONAL';
+                                    const medal = a.rank === 1 ? '🥇' : (a.rank === 2 ? '🥈' : (a.rank === 3 ? '🥉' : `#${a.rank}`));
+                                    const sidePill = isBull
+                                        ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                                        : 'bg-rose-500/20 border-rose-400/60 text-rose-300';
+                                    const stPill = isBroken
+                                        ? 'bg-slate-800 border-slate-500/70 text-slate-400'
+                                        : (isProv ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200');
+                                    const barColor = isBroken ? 'bg-slate-500' : (isBull ? 'bg-cyan-400' : 'bg-orange-400');
+                                    const cardBorder = isBroken
+                                        ? 'border-slate-700/70 opacity-70'
+                                        : (a.rank === 1
+                                            ? (isBull ? 'border-cyan-400/90 shadow-[0_0_8px_rgba(34,211,238,0.2)]' : 'border-orange-400/90 shadow-[0_0_8px_rgba(251,146,60,0.2)]')
+                                            : (isBull ? 'border-cyan-500/40' : 'border-orange-500/40'));
+                                    const dVal = Number(a.delta || 0);
+                                    const dFmt = `${dVal >= 0 ? '+' : ''}${Math.round(dVal).toLocaleString()}`;
+                                    return `
+                                        <div onclick="window.V2LimitAbs?.focusBar('${a.time}')" title="Click to highlight ${a.time} on chart" class="p-1.5 rounded bg-[#091115] border ${cardBorder} space-y-1 cursor-pointer hover:bg-[#0f1c24] transition">
+                                            <div class="flex items-center justify-between gap-1">
+                                                <div class="flex items-center gap-1 min-w-0">
+                                                    <span class="font-black text-[9px] ${a.rank <= 3 ? 'text-amber-300' : 'text-slate-300'}">${medal}</span>
+                                                    <span class="font-bold text-sky-300">${a.time}</span>
+                                                    <span class="text-[7.5px] text-slate-400">@ ${Number(a.price || 0).toFixed(1)}</span>
+                                                </div>
+                                                <div class="flex items-center gap-1 shrink-0">
+                                                    <span class="px-1 py-0.2 rounded border text-[6.8px] font-black ${stPill}">${a.status}</span>
+                                                    <span class="px-1 py-0.2 rounded border text-[7px] font-black ${sidePill}">${isBull ? 'BUY' : 'SELL'}</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-1.5">
+                                                <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                                    <div class="h-full ${barColor}" style="width:${a.score}%"></div>
+                                                </div>
+                                                <span class="text-[8px] font-black text-white">${a.score}<span class="text-slate-400">/100</span></span>
+                                            </div>
+                                            <div class="flex items-center justify-between text-[7.5px] text-slate-300">
+                                                <span>Δ ${dFmt} (${a.delta_pct >= 0 ? '+' : ''}${a.delta_pct}%) · ${a.rel_vol}×</span>
+                                                <span>Ice ${a.iceberg} / Rel ${a.reload}</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('');
+                                renderCol2AbsCard();
+                            }
+
+                            function requestChartRedraw() {
+                                if (window.wFlowPrimitive && typeof window.wFlowPrimitive._requestUpdate === 'function') {
+                                    window.wFlowPrimitive._requestUpdate();
+                                }
+                            }
+
+                            function triggerAlertForItem(a, meta) {
+                                const isBull = a.side === 'BULL';
+                                const key = `${meta.date}|${meta.symbol || 'NIFTY'}|${meta.tf}|${a.time}|${a.side}`;
+                                if (state.seenKeys.has(key)) return;
+                                state.seenKeys.add(key);
+
+                                const reasons = [
+                                    `Rank #${a.rank} · Score ${a.score}/100`,
+                                    `Δ ${a.delta >= 0 ? '+' : ''}${Math.round(a.delta).toLocaleString()} (${a.delta_pct >= 0 ? '+' : ''}${a.delta_pct}%)`,
+                                    `Vol ${a.rel_vol}x`,
+                                    `Ice ${a.iceberg} / Rel ${a.reload}`,
+                                    a.status,
+                                ];
+
+                                // Always persist to unified_alert_logs (deterministic key prevents duplicates)
+                                window.UnifiedAlertLog?.record({
+                                    alert_key: `DECK5_LIMIT_ABS|${key}`,
+                                    source: 'MTF_V2_DECK5',
+                                    alert_type: 'LIMIT_ABSORPTION',
+                                    symbol: meta.symbol || 'NIFTY',
+                                    trade_date: meta.date,
+                                    timeframe: meta.tf || '5m',
+                                    direction: isBull ? 'BULLISH' : 'BEARISH',
+                                    badge: `◎ LIMIT ABS #${a.rank}`,
+                                    title: `${isBull ? 'Buy Wall' : 'Sell Wall'} @ ${Number(a.price || 0).toFixed(1)} (${a.score}/100)`,
+                                    detail: a.reason,
+                                    reasons,
+                                    price: Number(a.price || 0) || null,
+                                    bar_time: `${a.time} (${meta.tf || '5m'})`,
+                                    payload: { ...a, date: meta.date, tf: meta.tf },
+                                });
+
+                                // Only fire popup/chime for newly appearing live alerts (not historical dump on initial load)
+                                if (state.initialized) {
+                                    const card = document.getElementById('w-limabs-card');
+                                    if (card) {
+                                        card.classList.add('ring-2', isBull ? 'ring-cyan-400' : 'ring-orange-400');
+                                        setTimeout(() => card.classList.remove('ring-2', 'ring-cyan-400', 'ring-orange-400'), 7000);
+                                    }
+                                    document.getElementById('w-limabs-body')?.classList.remove('hidden');
+                                    state.pulseTime = a.time;
+                                    state.pulseUntil = Date.now() + 9000;
+                                    try { if (typeof playVdAlertChime === 'function') playVdAlertChime(isBull); } catch (_) {}
+                                    try {
+                                        if (typeof showVdToast === 'function') {
+                                            showVdToast({
+                                                badge: `◎ LIMIT ABS #${a.rank} · ${a.score}/100`,
+                                                title: `${isBull ? 'Buy Wall' : 'Sell Wall'} @ ${Number(a.price || 0).toFixed(1)}`,
+                                                time: `${a.time} (${meta.tf || '5m'}) · ${a.status}`,
+                                                detail: a.reason,
+                                                reasons,
+                                                isBull,
+                                                isLimitAbs: true,
+                                            });
+                                        }
+                                    } catch (_) {}
+                                }
+                            }
+
                             async function refreshLimitAbsorption() {
                                 try {
                                     const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
@@ -1740,56 +2087,95 @@
 
                                     const res = await fetch(`/api/multi-timeframe-v2/limit-absorption?${params.toString()}`, { headers: { Accept: 'application/json' } });
                                     const d = await res.json();
-                                    const body = document.getElementById('w-limabs-body');
-                                    const badge = document.getElementById('w-limabs-badge');
-                                    if (!body || !d || !d.ok) return;
+                                    if (!d || !d.ok) return;
 
-                                    const alerts = Array.isArray(d.alerts) ? d.alerts : [];
-                                    if (badge) {
-                                        if (alerts.length > 0) {
-                                            badge.textContent = String(alerts.length);
-                                            badge.classList.remove('hidden');
-                                        } else {
-                                            badge.classList.add('hidden');
-                                        }
-                                    }
+                                    state.meta = { date: d.date || '', tf: d.tf || '5m', symbol: d.symbol || 'NIFTY' };
+                                    state.rawAlerts = Array.isArray(d.alerts) ? d.alerts : [];
+                                    rebuildRanked();
+                                    renderCard();
+                                    requestChartRedraw();
 
-                                    if (alerts.length > 0) {
-                                        const top = alerts[0];
-                                        const key = `${d.date}|${d.tf}|${top.time}|${top.side}`;
-                                        if (lastLimAbsKey !== null && lastLimAbsKey !== key) {
-                                            const card = document.getElementById('w-limabs-card');
-                                            if (card) {
-                                                card.classList.add('ring-2', 'ring-cyan-400');
-                                                setTimeout(() => card.classList.remove('ring-2', 'ring-cyan-400'), 6000);
-                                            }
-                                            body.classList.remove('hidden');
-                                        }
-                                        lastLimAbsKey = key;
-                                    }
-
-                                    if (!alerts.length) {
-                                        body.innerHTML = `<div class="text-slate-400 text-center py-1">No confirmed limit absorption (${d.tf})</div>`;
-                                        return;
-                                    }
-
-                                    body.innerHTML = alerts.slice(0, 8).map((a) => {
-                                        const isBull = a.side === 'BULL';
-                                        const pill = isBull
-                                            ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
-                                            : 'bg-rose-500/20 border-rose-400/60 text-rose-300';
-                                        return `
-                                            <div class="p-1.5 rounded bg-[#091115] border ${isBull ? 'border-cyan-500/40' : 'border-orange-500/40'} space-y-0.5">
-                                                <div class="flex items-center justify-between gap-1">
-                                                    <span class="font-bold text-sky-300">${a.time} (${d.tf})</span>
-                                                    <span class="px-1 py-0.2 rounded border text-[7.5px] font-black ${pill}">${isBull ? '▲ BULLISH VIEW' : '▼ BEARISH VIEW'}</span>
-                                                </div>
-                                                <div class="text-[8px] text-slate-200 leading-snug">${a.reason}</div>
-                                            </div>
-                                        `;
-                                    }).join('');
+                                    // Ensure every confirmed Limit Absorption is persisted; chime/toast on new live hits
+                                    state.ranked.forEach((a) => triggerAlertForItem(a, state.meta));
+                                    state.initialized = true;
                                 } catch (_) {}
                             }
+
+                            window.V2LimitAbs = {
+                                state,
+                                getVisibleItems,
+                                getByTime: (t) => state.byTime[t] || null,
+                                cycleTop: () => {
+                                    state.topMode = state.topMode === 5 ? 3 : (state.topMode === 3 ? 0 : 5);
+                                    renderCard();
+                                    requestChartRedraw();
+                                },
+                                toggleChart: () => {
+                                    state.enabled = !state.enabled;
+                                    renderCard();
+                                    requestChartRedraw();
+                                },
+                                toggleCol2Sort: () => {
+                                    state.col2Sort = state.col2Sort === 'time' ? 'score' : 'time';
+                                    renderCol2AbsCard();
+                                },
+                                focusBar: (timeStr) => {
+                                    state.pulseTime = timeStr;
+                                    state.pulseUntil = Date.now() + 6000;
+                                    requestChartRedraw();
+                                    try {
+                                        const bars = window.wFlowPrimitive?._bars || [];
+                                        const idx = bars.findIndex(b => b && b.isToday && b.timeStr === timeStr);
+                                        if (idx >= 0 && window.wCandleChart) {
+                                            const ts = window.wCandleChart.timeScale();
+                                            const range = ts.getVisibleLogicalRange();
+                                            if (range) {
+                                                const half = (range.to - range.from) / 2;
+                                                ts.setVisibleLogicalRange({ from: idx - half, to: idx + half });
+                                            }
+                                        }
+                                    } catch (_) {}
+                                },
+                                getHoverHtmlForTime: (timeStr) => {
+                                    const a = state.byTime[timeStr];
+                                    if (!a) return '';
+                                    const isBull = a.side === 'BULL';
+                                    const isBroken = a.status === 'BROKEN';
+                                    const isProv = a.status === 'PROVISIONAL';
+                                    const border = isBroken
+                                        ? 'border-slate-500/70 bg-slate-900/80'
+                                        : (isBull ? 'border-cyan-400/80 bg-cyan-950/60' : 'border-orange-400/80 bg-orange-950/60');
+                                    const accent = isBroken ? 'text-slate-300' : (isBull ? 'text-cyan-300' : 'text-orange-300');
+                                    const barCls = isBroken ? 'bg-slate-400' : (isBull ? 'bg-cyan-400' : 'bg-orange-400');
+                                    const stColor = isBroken ? 'text-rose-300' : (isProv ? 'text-amber-300' : 'text-emerald-300');
+                                    const dVal = Number(a.delta || 0);
+                                    const dFmt = `${dVal >= 0 ? '+' : ''}${Math.round(dVal).toLocaleString()}`;
+                                    const p = a.scoreParts || { deltaScore: 0, domScore: 0, effortScore: 0, holdScore: 0 };
+                                    return `
+                                        <div class="rounded-lg border ${border} p-2 text-[10.5px] space-y-1">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-black ${accent}">◎ LIMIT ABSORPTION · #${a.rank} (${isBull ? 'BUY WALL' : 'SELL WALL'})</span>
+                                                <span class="font-mono font-black text-[9.5px] ${stColor}">${a.status}${a.brokenAtTime ? ` @ ${a.brokenAtTime}` : ''}</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full ${barCls}" style="width:${a.score}%"></div></div>
+                                                <span class="font-mono font-black text-white">${a.score}/100</span>
+                                            </div>
+                                            <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[10px] text-slate-200">
+                                                <span>Wall: <strong class="text-white">${Number(a.price || 0).toFixed(1)}</strong></span>
+                                                <span>Close: <strong class="text-white">${Number(a.close || 0).toFixed(1)}</strong></span>
+                                                <span>Δ: <strong class="${dVal >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${dFmt} (${a.delta_pct >= 0 ? '+' : ''}${a.delta_pct}%)</strong></span>
+                                                <span>Vol: <strong class="text-sky-200">${Number(a.volume || 0).toLocaleString()} (${a.rel_vol}×)</strong></span>
+                                                <span>Ice/Rel: <strong class="text-cyan-200">${a.iceberg} / ${a.reload}</strong></span>
+                                                <span>OBI / Ice%: <strong class="text-slate-100">${a.obi ?? '—'} / ${a.max_ice_pct ?? 0}%</strong></span>
+                                            </div>
+                                            <div class="text-[9.5px] text-slate-300 leading-snug">${a.reason || ''}</div>
+                                            <div class="text-[9px] font-mono text-slate-400">Score: Δ ${p.deltaScore}/30 · DOM ${p.domScore}/30 · Vol/Ratio ${p.effortScore}/25 · Hold ${p.holdScore}/15</div>
+                                        </div>
+                                    `;
+                                },
+                                refresh: refreshLimitAbsorption,
+                            };
 
                             setTimeout(refreshLimitAbsorption, 1500);
                             setInterval(() => { if (!document.hidden) refreshLimitAbsorption(); }, 15000);
@@ -2261,6 +2647,23 @@
                         <span id="col2-conf-time" class="text-sky-400 font-bold">--:--</span>
                     </div>
                     <div id="col2-conf-factors" class="space-y-0.5"></div>
+                </div>
+            </div>
+
+            <!-- 1b. ◎ ABSORPTION SO FAR (Retained Rank-wise above TOP-N Δ SO FAR) -->
+            <div id="col2-abs-card" class="cockpit-card p-1.5 flex flex-col border-cyan-500/40 bg-[#0b101b] shadow-md">
+                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300 whitespace-nowrap">◎ ABSORPTION SO FAR</span>
+                        <span id="col2-abs-count" class="px-1 py-0 rounded bg-cyan-500/20 border border-cyan-400/50 text-[9.5px] font-mono font-black text-cyan-200">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" id="col2-abs-sort-btn" onclick="window.V2LimitAbs?.toggleCol2Sort()" title="Toggle sort order: Time (chronological) vs Strength Score" class="px-1 py-0 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[9px] font-mono font-black cursor-pointer">TIME</button>
+                        <span id="col2-abs-cutoff" class="text-[10px] font-mono font-bold text-sky-400">≤ --:--</span>
+                    </div>
+                </div>
+                <div id="col2-abs-list" class="space-y-0.5 font-mono text-[10.5px] max-h-[145px] overflow-y-auto">
+                    <div class="text-slate-500 text-[10px]">No limit absorption yet</div>
                 </div>
             </div>
 
@@ -12732,6 +13135,12 @@
             : '';
         if (dbExtra) extraLines.push(dbExtra);
 
+        // Deck 5 ◎ LIMIT ABSORPTION (#1-#5 Ranked) full breakdown on candle hover
+        const limAbsExtra = (window.V2LimitAbs && typeof window.V2LimitAbs.getHoverHtmlForTime === 'function')
+            ? window.V2LimitAbs.getHoverHtmlForTime(b.timeStr)
+            : '';
+        if (limAbsExtra) extraLines.push(limAbsExtra);
+
         // Unified Tooltip: embed matching Flow Bubbles & Cycle Crowns (M#1 / W#2 / Dual M+W) so ZERO second popup overlaps
         const fbHits = (Array.isArray(window._v2FlowBubbleHits) ? window._v2FlowBubbleHits : [])
             .filter(h => h && h.timeStr === b.timeStr);
@@ -12963,6 +13372,131 @@
         if (minStrength === 'VERY_STRONG') return grade === 'VERY_STRONG';
         if (minStrength === 'STRONG') return grade === 'STRONG' || grade === 'VERY_STRONG';
         return true;
+    }
+
+    function drawV2LimitAbsShelves(ctx, series, bars, timeScale, bitmapW, hR, vR, scale) {
+        const mgr = window.V2LimitAbs;
+        if (!mgr || !mgr.state || !mgr.state.enabled) return;
+        if (!Array.isArray(bars) || !bars.length || !series || !timeScale) return;
+
+        window.wFlowBars = bars;
+        const items = mgr.getVisibleItems();
+        if (!items || !items.length) return;
+
+        const barIdxByTime = {};
+        for (let i = 0; i < bars.length; i++) {
+            if (bars[i] && bars[i].isToday) barIdxByTime[bars[i].timeStr] = i;
+        }
+
+        const now = Date.now();
+        ctx.save();
+        for (let k = 0; k < items.length; k++) {
+            const a = items[k];
+            const idx = barIdxByTime[a.time];
+            if (idx === undefined) continue;
+            const b = bars[idx];
+            if (!b) continue;
+
+            const isBull = a.side === 'BULL';
+            const lvl = Number(a.price || (isBull ? b.low : b.high));
+            const xCss = timeScale.timeToCoordinate(b.time);
+            const yCss = series.priceToCoordinate(lvl);
+            if (xCss === null || yCss === null || !Number.isFinite(xCss) || !Number.isFinite(yCss)) continue;
+
+            const x1 = xCss * hR;
+            const y = yCss * vR;
+
+            // Compute shelf end X: stop at break bar if broken, otherwise extend up to ~18 bars forward (clamped to chart right edge)
+            let endIdx = Math.min(bars.length - 1, idx + 18);
+            const isBroken = a.status === 'BROKEN';
+            if (isBroken && a.brokenAtTime && barIdxByTime[a.brokenAtTime] !== undefined) {
+                endIdx = barIdxByTime[a.brokenAtTime];
+            }
+            const endBar = bars[endIdx];
+            const xEndCss = endBar ? timeScale.timeToCoordinate(endBar.time) : null;
+            let x2 = (xEndCss !== null && Number.isFinite(xEndCss)) ? (xEndCss * hR) : (x1 + 90 * hR);
+            if (endIdx === idx) x2 = x1 + 42 * hR;
+            x2 = Math.min(bitmapW - 60 * hR, Math.max(x1 + 26 * hR, x2));
+
+            const isTop1 = a.rank === 1;
+            const isTop3 = a.rank <= 3;
+            const isPulsing = mgr.state.pulseTime === a.time && mgr.state.pulseUntil > now;
+
+            const mainColor = isBroken
+                ? 'rgba(148, 163, 184, 0.55)'
+                : (isBull ? '#22d3ee' : '#fb923c');
+            const bgFill = isBroken
+                ? 'rgba(15, 23, 42, 0.86)'
+                : (isBull ? 'rgba(8, 51, 68, 0.94)' : 'rgba(67, 20, 7, 0.94)');
+            const txtColor = isBroken
+                ? '#94a3b8'
+                : (isBull ? '#a5f3fc' : '#fed7aa');
+
+            // 1. Horizontal anchored Wall Shelf line
+            ctx.save();
+            ctx.strokeStyle = mainColor;
+            ctx.lineWidth = (isPulsing ? 3.4 : (isTop1 ? 2.6 : (isTop3 ? 2.0 : 1.5))) * scale;
+            if (isBroken) {
+                ctx.setLineDash([5 * scale, 4 * scale]);
+            } else if (a.status === 'PROVISIONAL') {
+                ctx.setLineDash([3 * scale, 2 * scale]);
+            }
+            if (!isBroken && (isTop1 || isPulsing)) {
+                ctx.shadowColor = isBull ? 'rgba(34, 211, 238, 0.7)' : 'rgba(251, 146, 60, 0.7)';
+                ctx.shadowBlur = (isPulsing ? 12 : 7) * scale;
+            }
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            // 2. Anchor concentric target dot at the absorbed candle extreme
+            ctx.save();
+            ctx.fillStyle = mainColor;
+            ctx.strokeStyle = '#091115';
+            ctx.lineWidth = 1.2 * scale;
+            ctx.beginPath();
+            ctx.arc(x1, y, (isTop1 ? 4.4 : 3.5) * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = mainColor;
+            ctx.lineWidth = 1.1 * scale;
+            ctx.beginPath();
+            ctx.arc(x1, y, (isTop1 ? 7.2 : 5.8) * scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 3. Compact high-contrast Rank Pill right past the anchor (zero clutter, instant recognition)
+            const medal = a.rank === 1 ? '★#1' : `#${a.rank}`;
+            const label = isBroken
+                ? `◎ ${medal} BROKEN`
+                : `◎ ${medal} ${isBull ? 'BUY' : 'SELL'} ${a.score}`;
+            ctx.font = `900 ${Math.round((isTop1 ? 9.5 : 8.5) * scale)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            const tw = ctx.measureText(label).width;
+            const pw = tw + 9 * scale;
+            const ph = (isTop1 ? 14 : 12.5) * scale;
+            const px = x1 + 9 * hR;
+            const py = isBull ? (y + 3 * vR) : (y - ph - 3 * vR);
+
+            ctx.save();
+            ctx.fillStyle = bgFill;
+            ctx.strokeStyle = mainColor;
+            ctx.lineWidth = (isTop1 || isPulsing ? 1.8 : 1.2) * scale;
+            ctx.beginPath();
+            ctx.roundRect(px, py, pw, ph, 3.5 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = txtColor;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, px + 4.5 * scale, py + ph / 2 + 0.4 * scale);
+            ctx.restore();
+        }
+        ctx.restore();
     }
 
     function drawV2FlowBubbles(ctx, series, bars, timeScale, hR, vR, scale) {
@@ -14032,6 +14566,7 @@
                             ctx.restore();
                             drawV2CycleLines(ctx, self._series, self._bars, scope.bitmapSize.width, hR, vR, scale);
                             drawV2FlowBubbles(ctx, self._series, self._bars, timeScale, hR, vR, scale);
+                            drawV2LimitAbsShelves(ctx, self._series, self._bars, timeScale, scope.bitmapSize.width, hR, vR, scale);
                         });
                     }
                 })
@@ -26892,43 +27427,80 @@
     }
 
     const v2MarketRegimeCache = new Map();
+    const v2OptionSnapQueue = [];
+    const v2OptionSnapQueued = new Set();
+    let v2OptionSnapActiveCount = 0;
+    const V2_OPT_SNAP_MAX_CONCURRENT = 2;
+
+    function isV2LiveMarketNow(dStr) {
+        try {
+            const now = new Date();
+            const todayIst = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            if (dStr && dStr !== todayIst) return false;
+            const hhmm = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+            return hhmm >= '09:15' && hhmm <= '15:40';
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function drainV2OptionSnapQueue() {
+        while (v2OptionSnapActiveCount < V2_OPT_SNAP_MAX_CONCURRENT && v2OptionSnapQueue.length > 0) {
+            const item = v2OptionSnapQueue.shift();
+            v2OptionSnapQueued.delete(item.key);
+            if (v2OptionSnapCache.has(item.key) || v2OptionSnapInFlight.has(item.key)) continue;
+
+            v2OptionSnapActiveCount++;
+            v2OptionSnapInFlight.add(item.key);
+            const expParam = item.expiry ? `&expiry=${encodeURIComponent(item.expiry)}` : '';
+            fetch(`/api/multi-timeframe-v2/option-snapshot?date=${encodeURIComponent(item.date)}&time=${encodeURIComponent(item.time)}${expParam}`)
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.market_regime) {
+                        v2MarketRegimeCache.set(item.key, res.market_regime);
+                        if (typeof window.renderV2MarketRegimePills === 'function') {
+                            window.renderV2MarketRegimePills(res.market_regime);
+                        }
+                    }
+                    if (res && res.success && Array.isArray(res.rows)) {
+                        v2OptionSnapCache.set(item.key, res.rows);
+                        // Only retry non-exact snapshots during live market hours; after-hours/past dates are constant.
+                        if (res.exact_time_matched === false && res.rows.length > 0 && isV2LiveMarketNow(item.date)) {
+                            setTimeout(() => { v2OptionSnapCache.delete(item.key); }, 30000);
+                        }
+                        if (res.rows.length > 0 && Array.isArray(window._lastReplayArgs) && typeof runHighProbabilityTradeEngine === 'function') {
+                            clearTimeout(window._v2SnapReplayTimer);
+                            window._v2SnapReplayTimer = setTimeout(() => {
+                                if (Array.isArray(window._lastReplayArgs) && typeof runHighProbabilityTradeEngine === 'function') {
+                                    runHighProbabilityTradeEngine(...window._lastReplayArgs);
+                                }
+                            }, v2OptionSnapQueue.length > 0 ? 650 : 180);
+                        }
+                    } else {
+                        v2OptionSnapCache.set(item.key, []);
+                    }
+                })
+                .catch(() => { v2OptionSnapCache.set(item.key, []); })
+                .finally(() => {
+                    v2OptionSnapInFlight.delete(item.key);
+                    v2OptionSnapActiveCount = Math.max(0, v2OptionSnapActiveCount - 1);
+                    drainV2OptionSnapQueue();
+                });
+        }
+    }
+
     function prefetchV2OptionSnapshot(tStr) {
         if (!tStr || typeof selectedDate === 'undefined' || !selectedDate) return;
-        const key = getV2OptionSnapKey(tStr);
+        const normTime = String(tStr).slice(0, 5);
+        const key = getV2OptionSnapKey(normTime);
         if (v2MarketRegimeCache.has(key) && typeof window.renderV2MarketRegimePills === 'function') {
             window.renderV2MarketRegimePills(v2MarketRegimeCache.get(key));
         }
-        if (v2OptionSnapCache.has(key) || v2OptionSnapInFlight.has(key)) return;
-        v2OptionSnapInFlight.add(key);
-        const expParam = (typeof selectedExpiry !== 'undefined' && selectedExpiry) ? `&expiry=${encodeURIComponent(selectedExpiry)}` : '';
-        fetch(`/api/multi-timeframe-v2/option-snapshot?date=${encodeURIComponent(selectedDate)}&time=${encodeURIComponent(tStr)}${expParam}`)
-            .then(r => r.json())
-            .then(res => {
-                if (res && res.market_regime) {
-                    v2MarketRegimeCache.set(key, res.market_regime);
-                    if (typeof window.renderV2MarketRegimePills === 'function') {
-                        window.renderV2MarketRegimePills(res.market_regime);
-                    }
-                }
-                if (res && res.success && Array.isArray(res.rows)) {
-                    v2OptionSnapCache.set(key, res.rows);
-                    if (res.exact_time_matched === false && res.rows.length > 0) {
-                        setTimeout(() => { v2OptionSnapCache.delete(key); }, 15000);
-                    }
-                    if (res.rows.length > 0 && Array.isArray(window._lastReplayArgs) && typeof runHighProbabilityTradeEngine === 'function') {
-                        clearTimeout(window._v2SnapReplayTimer);
-                        window._v2SnapReplayTimer = setTimeout(() => {
-                            if (Array.isArray(window._lastReplayArgs) && typeof runHighProbabilityTradeEngine === 'function') {
-                                runHighProbabilityTradeEngine(...window._lastReplayArgs);
-                            }
-                        }, 150);
-                    }
-                } else {
-                    v2OptionSnapCache.set(key, []);
-                }
-            })
-            .catch(() => { v2OptionSnapCache.set(key, []); })
-            .finally(() => { v2OptionSnapInFlight.delete(key); });
+        if (v2OptionSnapCache.has(key) || v2OptionSnapInFlight.has(key) || v2OptionSnapQueued.has(key)) return;
+        const expVal = (typeof selectedExpiry !== 'undefined' && selectedExpiry) ? selectedExpiry : '';
+        v2OptionSnapQueued.add(key);
+        v2OptionSnapQueue.push({ key, date: selectedDate, time: normTime, expiry: expVal });
+        drainV2OptionSnapQueue();
     }
 
     window.renderV2MarketRegimePills = function(mr) {
@@ -37338,8 +37910,10 @@
                     isBull,
                     isLimitAbs: false,
                 });
+                const shiftBarTime = String(json.window?.end_time || json.last_bar_time || json.as_of || 'VOL+Δ').slice(0, 5);
+                const shiftSlotKey = String(sa.title || sa.key || '').replace(/\s+/g, '_').slice(0, 80);
                 window.UnifiedAlertLog?.record({
-                    alert_key: `VD_SHIFT|${json.date}|${json.tf}|${sa.key}`,
+                    alert_key: `VD_SHIFT|${json.date}|${json.tf}|${shiftBarTime}|${shiftSlotKey}`,
                     source: 'VD_PROFILE',
                     alert_type: 'POC_HVN_SHIFT',
                     symbol: json.symbol || 'NIFTY',
@@ -37351,7 +37925,7 @@
                     detail: sa.detail,
                     reasons,
                     price: Number(json.poc?.price || json.poc_price || 0) || null,
-                    bar_time: 'VOL+Δ',
+                    bar_time: shiftBarTime,
                     payload: {
                         shift_alert: sa,
                         past: json.story?.past || null,
