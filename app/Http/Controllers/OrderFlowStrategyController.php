@@ -1146,6 +1146,38 @@ class OrderFlowStrategyController extends Controller
             'meta' => $request->input('meta'),
         ]);
 
+        // Mirror high-signal predictive & volume-surge alerts straight into centralized unified_alert_logs
+        // (works immediately even if the Order Flow browser tab hasn't been hard-refreshed).
+        if (str_starts_with(strtoupper($alertType), 'PRED_') || in_array(strtoupper($alertType), ['5M_VOLUME_SURGE', 'WHALE_RADAR'], true)) {
+            try {
+                $minStr = substr($alert->alert_time, 0, 5);
+                $shortType = preg_replace('/^PRED_/', '', strtoupper($alertType));
+                \App\Models\UnifiedAlertLog::record([
+                    'alert_key'  => "OF_PRED|{$symbol}|{$today}|{$minStr}|{$shortType}",
+                    'source'     => 'ORDER_FLOW_PRED',
+                    'alert_type' => strtoupper($alertType),
+                    'symbol'     => $symbol,
+                    'trade_date' => $today,
+                    'timeframe'  => strtoupper($alertType) === '5M_VOLUME_SURGE' ? '5m' : '1m',
+                    'direction'  => $side,
+                    'badge'      => $shortType,
+                    'title'      => $alert->title,
+                    'detail'     => $alert->details,
+                    'price'      => $alert->price,
+                    'bar_time'   => $minStr,
+                    'payload'    => [
+                        'id' => $alert->id,
+                        'alert_type' => $alert->alert_type,
+                        'side' => $alert->side,
+                        'quantity' => $alert->quantity,
+                        'guidance' => $alert->guidance,
+                    ],
+                ]);
+            } catch (\Throwable $e) {
+                // Never block Order Flow alert persistence
+            }
+        }
+
         return response()->json([
             'success' => true,
             'data' => $alert,

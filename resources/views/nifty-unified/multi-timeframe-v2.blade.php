@@ -28953,7 +28953,7 @@
 
         // Update UI Cockpit, Matrix & Chart Price Lines for the selected Tab
         updateTradeCockpitUI(activeTrade, sessionTrades, viewRes.vetoedSignal, activePendingBreakout, viewRes.executedTradesCount);
-        if (typeof updateLiveTradeCockpitTicks === 'function' && activeTrade && activeTrade.status === 'ACTIVE') {
+        if (typeof updateLiveTradeCockpitTicks === 'function' && activeTrade && activeTrade.status === 'ACTIVE' && !window._isInLiveCockpitTick) {
             updateLiveTradeCockpitTicks(typeof toiStreamConfig !== 'undefined' ? toiStreamConfig?.latest_totals?.spot : null);
         }
         updateExitMatrixUI(activeTrade);
@@ -29330,6 +29330,7 @@
     }
 
     function updateLiveTradeCockpitTicks(spotLtp) {
+        if (window._isInLiveCockpitTick) return;
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
         if (typeof selectedDate !== 'undefined' && selectedDate !== todayStr) return;
         if (typeof isBarReplayMode !== 'undefined' && isBarReplayMode) return;
@@ -29340,8 +29341,12 @@
             const isBull = (activePendingBreakout.direction === 'BULL');
             const crossed = isBull ? (liveSpot >= activePendingBreakout.triggerPrice) : (liveSpot <= activePendingBreakout.triggerPrice);
             if (crossed) {
-                if (typeof notifyBreakoutAlert === 'function') {
-                    notifyBreakoutAlert('CONFIRMED_LIVE', activePendingBreakout, liveSpot);
+                const pbRefTime = activePendingBreakout.signalTime || activePendingBreakout.time || '';
+                const pbFresh = (typeof isBreakoutTimeFresh === 'function') ? isBreakoutTimeFresh(pbRefTime, 12) : true;
+                if (pbFresh && typeof notifyBreakoutAlert === 'function') {
+                    try {
+                        notifyBreakoutAlert('CONFIRMED_LIVE', activePendingBreakout, liveSpot);
+                    } catch (_) {}
                 }
                 if (typeof runHighProbabilityTradeEngine === 'function' && typeof timestampsList !== 'undefined' && timestampsList.length > 0) {
                     const rawCandlesLive = (typeof getTradeEngineSpotCandles === 'function')
@@ -29353,7 +29358,12 @@
                         lcLive.low = Math.min(Number(lcLive.low || liveSpot), liveSpot);
                         lcLive.close = liveSpot;
                     }
-                    runHighProbabilityTradeEngine(timestampsList.length - 1, timestampsList[timestampsList.length - 1]);
+                    window._isInLiveCockpitTick = true;
+                    try {
+                        runHighProbabilityTradeEngine(timestampsList.length - 1, timestampsList[timestampsList.length - 1]);
+                    } finally {
+                        window._isInLiveCockpitTick = false;
+                    }
                     return;
                 }
             }
@@ -29516,7 +29526,12 @@
                     lcLive.low = Math.min(Number(lcLive.low || activeTrade.currentSpot), activeTrade.currentSpot);
                     lcLive.close = activeTrade.currentSpot;
                 }
-                runHighProbabilityTradeEngine(timestampsList.length - 1, timestampsList[timestampsList.length - 1]);
+                window._isInLiveCockpitTick = true;
+                try {
+                    runHighProbabilityTradeEngine(timestampsList.length - 1, timestampsList[timestampsList.length - 1]);
+                } finally {
+                    window._isInLiveCockpitTick = false;
+                }
                 return;
             }
         }
