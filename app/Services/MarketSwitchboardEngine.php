@@ -26,7 +26,8 @@ class MarketSwitchboardEngine
         string $symbol = 'NIFTY',
         ?string $asOfTime = null,
         bool $persist = false,
-        float $zoneTol = self::ZONE_TOLERANCE_PTS
+        float $zoneTol = self::ZONE_TOLERANCE_PTS,
+        bool $includeTimeline = false
     ): array {
         $symbol = strtoupper($symbol ?: 'NIFTY');
         $date = Carbon::parse($tradeDate, 'Asia/Kolkata')->toDateString();
@@ -66,6 +67,7 @@ class MarketSwitchboardEngine
         // Running session-so-far delta history for Top-10 Delta ranking when future_5m_flow_candles is empty
         $posDeltasSeen = [];
         $negDeltasSeen = [];
+        $timelineSnapshots = [];
 
         foreach ($timeline as $hm) {
             if ($hm < '09:15' || $hm > '15:35') {
@@ -302,6 +304,23 @@ class MarketSwitchboardEngine
 
             // 11) Enforce Top-3 Active Zone cap per zoned category (auto-retire weaker ones)
             $this->enforceTop3Zones($states, $events, $hm, $barClose);
+
+            // Optional single-pass 5m timeline snapshot for /labs/switchboard-timeline
+            if ($includeTimeline && $hm <= '15:30') {
+                $snap = $this->buildSummary($date, $symbol, $hm, $barClose > 0 ? $barClose : null, $states, []);
+                $timelineSnapshots[] = [
+                    'time'            => $hm,
+                    'spot'            => $barClose > 0 ? round($barClose, 2) : null,
+                    'net_score'       => $snap['net_score'],
+                    'bull_score'      => $snap['bull_score'],
+                    'bear_score'      => $snap['bear_score'],
+                    'bull_active'     => $snap['bull_active'],
+                    'bear_active'     => $snap['bear_active'],
+                    'alignment'       => $snap['alignment'],
+                    'alignment_label' => $snap['alignment_label'],
+                    'narrative'       => $snap['narrative'],
+                ];
+            }
         }
 
         $lastHm = end($timeline) ?: null;
@@ -309,6 +328,9 @@ class MarketSwitchboardEngine
 
         // Build summary queues & composite narrative
         $summary = $this->buildSummary($date, $symbol, $lastHm, $latestSpot, $states, $events);
+        if ($includeTimeline) {
+            $summary['timeline'] = $timelineSnapshots;
+        }
 
         if ($persist) {
             $this->persistState($date, $symbol, $states, $events);
@@ -575,6 +597,12 @@ class MarketSwitchboardEngine
                 $s['meta_json']['left_zone'] = true;
             }
 
+            // Track peak favorable reward delivered (for PROVEN / EXTENDED badge & live weight decay)
+            $anchorPx = (float) ($s['anchor_price'] ?: (($s['anchor_high'] + $s['anchor_low']) / 2.0));
+            $barFav = $s['direction'] === 'BULL' ? ($winHigh - $anchorPx) : ($anchorPx - $winLow);
+            $prevPeakFav = (float) ($s['meta_json']['peak_favor_pts'] ?? 0.0);
+            $s['meta_json']['peak_favor_pts'] = round(max($prevPeakFav, $barFav), 1);
+
             if ($s['direction'] === 'BULL') {
                 $liveRetrace = ($s['anchor_high'] - $fallbackClose) / $span * 100.0;
                 $wickRetrace = ($s['anchor_high'] - $winLow) / $span * 100.0;
@@ -687,15 +715,48 @@ class MarketSwitchboardEngine
         $bearScore = 0.0;
         $bullActive = 0;
         $bearActive = 0;
+        $asOfMin = $this->hmToMin($asOfTime);
 
-        foreach ($states as $s) {
+        foreach ($states as &$s) {
             if ($s['status'] === 'DEACTIVATED') {
                 $exited[] = $s;
                 continue;
             }
-            $active[] = $s;
-            if ($s['status'] === 'STACKED') {
-                $stacked[] = $s;
+
+            // Compute Age (since last reinforcement) & Live Favorable Reward Points
+            $refHm = $s['last_reinforced_at'] ?: $s['activated_at'];
+            $refMin = $this->hmToMin($refHm);
+            $ageMin = ($asOfMin !== null && $refMin !== null) ? max(0, $asOfMin - $refMin) : null;
+            $anchorPx = (float) ($s['anchor_price'] ?: $latestSpot ?: 0);
+            $favorPts = ($latestSpot !== null && $anchorPx > 0)
+                ? round($s['direction'] === 'BULL' ? ($latestSpot - $anchorPx) : ($anchorPx - $latestSpot), 1)
+                : 0.0;
+            $peakFav = round(max((float) ($s['meta_json']['peak_favor_pts'] ?? 0.0), $favorPts), 1);
+
+            $isZoned = in_array($s['category'], self::ZONED_CATEGORIES, true);
+            $mid = ($s['zone_low'] + $s['zone_high']) / 2.0;
+            $isRetest = $isZoned && $latestSpot !== null && abs($latestSpot - $mid) <= 20.0;
+
+            // Smooth Age decay so stale morning signals don't block afternoon reversals
+            $ageMult = match (true) {
+                $ageMin === null => 1.0,
+                $ageMin <= 30    => 1.00,
+                $ageMin <= 60    => 0.80,
+                $ageMin <= 120   => 0.55,
+                default          => 0.35,
+            };
+
+            // Distance / Reward decay (keeps proven S/R visible on board while reducing live entry weight)
+            $distMult = 1.0;
+            $rewardState = ($ageMin !== null && $ageMin > 45) ? 'AGING' : 'FRESH';
+            if ($isZoned) {
+                if ($favorPts >= 80.0 || $peakFav >= 80.0) {
+                    $rewardState = 'EXTENDED';
+                    $distMult = $isRetest ? 1.00 : 0.45;
+                } elseif ($favorPts >= 40.0 || $peakFav >= 40.0) {
+                    $rewardState = 'PROVEN';
+                    $distMult = $isRetest ? 1.00 : 0.70;
+                }
             }
 
             // Extra weight for your backtested Nifty50 >= 80 & Option Flow > 70
@@ -709,7 +770,22 @@ class MarketSwitchboardEngine
             if ($s['status'] === 'WEAKENING') {
                 $mult *= 0.6;
             }
-            $pts = $s['strength_score'] * $mult;
+            $liveDecay = round($ageMult * $distMult, 2);
+            $pts = $s['strength_score'] * $mult * $liveDecay;
+
+            $s['meta_json'] = array_merge($s['meta_json'] ?? [], [
+                'age_min'         => $ageMin,
+                'favor_pts'       => $favorPts,
+                'peak_favor_pts'  => $peakFav,
+                'reward_state'    => $rewardState,
+                'live_weight_pct' => (int) round($liveDecay * 100),
+                'effective_pts'   => round($pts, 1),
+            ]);
+
+            $active[] = $s;
+            if ($s['status'] === 'STACKED') {
+                $stacked[] = $s;
+            }
             if ($s['direction'] === 'BULL') {
                 $bullScore += $pts;
                 $bullActive++;
@@ -718,6 +794,7 @@ class MarketSwitchboardEngine
                 $bearActive++;
             }
         }
+        unset($s);
 
         usort($active, fn ($a, $b) => $b['strength_score'] <=> $a['strength_score']);
         usort($stacked, fn ($a, $b) => $b['stack_count'] <=> $a['stack_count'] ?: $b['strength_score'] <=> $a['strength_score']);

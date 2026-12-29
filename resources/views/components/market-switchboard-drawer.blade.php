@@ -30,6 +30,12 @@
                 <span id="msw-net-score" class="text-xs font-black text-slate-200 tabular-nums">0</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
+                <a id="msw-timeline-link" href="/labs/switchboard-timeline" target="_blank" rel="noopener"
+                    onclick="this.href='/labs/switchboard-timeline?date='+encodeURIComponent(document.getElementById('msw-date')?.value||'')"
+                    title="Open Full-Day 5m Stacked Timeline (09:15 – 15:25)"
+                    class="inline-flex items-center gap-1 px-1.5 h-6 rounded bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/25 hover:text-white text-[9px] font-black whitespace-nowrap">
+                    📊 Full Day
+                </a>
                 <button type="button" id="msw-collapse-btn" onclick="window.MarketSwitchboard?.toggleCollapse()"
                     title="Collapse / Expand body"
                     class="inline-flex items-center justify-center w-6 h-6 rounded bg-slate-800 border border-slate-600 text-slate-200 hover:text-white hover:border-cyan-400 cursor-pointer text-[10px]">▾</button>
@@ -204,6 +210,14 @@
         }
         if (s.meta_json?.dwell_bars > 1) {
             lines.push(`Zone Dwell: ${s.meta_json.dwell_bars} bars (distinct visits: ${s.stack_count})`);
+        }
+        if (s.meta_json?.age_min !== undefined && s.meta_json?.age_min !== null) {
+            const am = Number(s.meta_json.age_min);
+            const ageStr = am >= 60 ? `${Math.floor(am / 60)}h ${am % 60}m` : `${am}m`;
+            lines.push(`Age: ${ageStr} | Live Wt: ${s.meta_json.live_weight_pct ?? 100}%`);
+        }
+        if (s.meta_json?.peak_favor_pts !== undefined && s.meta_json.peak_favor_pts > 0) {
+            lines.push(`Reward: ${s.meta_json.favor_pts >= 0 ? '+' : ''}${Number(s.meta_json.favor_pts || 0).toFixed(1)}p now | Peak +${Number(s.meta_json.peak_favor_pts).toFixed(1)}p (${s.meta_json.reward_state || ''})`);
         }
         const m = s.meta_json || {};
         const extra = [];
@@ -440,34 +454,53 @@
 
         const barColor = isWeak75 ? 'bg-orange-400' : (isTested50 ? 'bg-amber-400' : (isBull ? 'bg-emerald-400' : 'bg-rose-400'));
         const holdHtml = isExited
-            ? `<span class="text-rose-300">${esc(s.exit_reason || 'DEACTIVATED')}</span>`
+            ? `<span class="text-rose-300 whitespace-nowrap shrink-0">${esc(s.exit_reason || 'DEACTIVATED')}</span>`
             : (isZoned
-                ? `<span class="inline-flex items-center gap-1.5">
-                        <span class="w-14 h-1.5 rounded-full bg-slate-900 border border-slate-700/80 overflow-hidden inline-block">
+                ? `<span class="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <span class="w-12 h-1.5 rounded-full bg-slate-900 border border-slate-700/80 overflow-hidden inline-block shrink-0">
                             <span class="block h-full ${barColor}" style="width:${holdPct}%"></span>
                         </span>
                         <span class="${isWeak75 ? 'text-orange-300 font-bold' : (isTested50 ? 'text-amber-300 font-bold' : 'text-slate-300')}">Hold ${holdPct}%</span>
                    </span>`
                 : '');
 
+        const m = s.meta_json || {};
+        const ageMin = (m.age_min !== undefined && m.age_min !== null) ? Number(m.age_min) : null;
+        const ageLabel = ageMin === null ? '' : (ageMin >= 60 ? `${Math.floor(ageMin / 60)}h${ageMin % 60 ? `${ageMin % 60}m` : ''}` : `${ageMin}m`);
+        const liveWtPct = m.live_weight_pct !== undefined ? Number(m.live_weight_pct) : 100;
+        const peakFav = Number(m.peak_favor_pts || 0);
+        const rewardState = String(m.reward_state || '');
+        const rewardBadge = (!isExited && rewardState === 'EXTENDED')
+            ? `<span title="Major move already delivered (keeps S/R memory, decayed live entry weight to ${liveWtPct}%)" class="px-1 py-0.5 rounded bg-sky-500/20 border border-sky-400/60 text-sky-200 text-[7.5px] font-black tabular-nums">🏆 +${peakFav.toFixed(0)}p</span>`
+            : ((!isExited && rewardState === 'PROVEN')
+                ? `<span title="Proven zone (reward delivered, live entry weight ${liveWtPct}%)" class="px-1 py-0.5 rounded bg-teal-500/20 border border-teal-400/60 text-teal-200 text-[7.5px] font-black tabular-nums">✓ +${peakFav.toFixed(0)}p</span>`
+                : '');
+        const ageChip = (!isExited && ageLabel)
+            ? `<span title="Time since last reinforcement · live score weight ${liveWtPct}%" class="text-[7.5px] tabular-nums ${liveWtPct <= 50 ? 'text-amber-300/80' : 'text-slate-400'}">${ageLabel}${liveWtPct < 100 ? ` · ${liveWtPct}%` : ''}</span>`
+            : '';
+
         return `
         <div class="rounded-lg border px-2.5 py-1.5 ${borderCls} ${isPower ? 'ring-1 ring-amber-400/40' : ''}">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1 flex-wrap min-w-0">
-                    <span class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-[7.5px] font-black text-sky-200">${esc(s.category)}</span>
+            <div class="flex items-center justify-between gap-1.5 min-w-0">
+                <div class="flex items-center gap-1 flex-nowrap min-w-0 overflow-hidden">
+                    <span class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-[7.5px] font-black text-sky-200 whitespace-nowrap shrink-0">${esc(s.category)}</span>
                     ${dirBadge}
                     ${statusChip}
                 </div>
                 <span class="text-[8px] text-slate-400 whitespace-nowrap tabular-nums shrink-0">${timeText}</span>
             </div>
-            <div class="mt-0.5 flex items-center justify-between gap-2">
-                <div class="text-[10.5px] font-black text-white truncate">${esc(s.label)}</div>
-                <div class="text-[9px] font-black tabular-nums ${isWeak75 ? 'text-orange-300' : (isTested50 ? 'text-amber-300' : (isBull ? 'text-emerald-300' : 'text-rose-300'))} shrink-0">${s.strength_score}</div>
+            <div class="mt-0.5 flex items-center justify-between gap-1.5 min-w-0">
+                <div class="text-[10.5px] font-black text-white truncate min-w-0">${esc(s.label)}</div>
+                <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
+                    ${rewardBadge}
+                    ${ageChip}
+                    <span class="text-[9px] font-black tabular-nums ${isWeak75 ? 'text-orange-300' : (isTested50 ? 'text-amber-300' : (isBull ? 'text-emerald-300' : 'text-rose-300'))}">${s.strength_score}</span>
+                </div>
             </div>
             ${hitsHtml}
-            <div class="mt-0.5 flex items-center justify-between gap-2 text-[8px] text-slate-400">
-                <span>${zoneText ? `Zone ${zoneText}` : ''}${s.source_hint ? ` · ${esc(s.source_hint)}` : ''}</span>
-                <span>${holdHtml}</span>
+            <div class="mt-0.5 flex items-center justify-between gap-2 text-[8px] text-slate-400 min-w-0">
+                <span class="truncate min-w-0">${zoneText ? `Zone ${zoneText}` : ''}${s.source_hint ? ` · ${esc(s.source_hint)}` : ''}</span>
+                ${holdHtml}
             </div>
         </div>`;
     }

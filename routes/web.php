@@ -562,6 +562,8 @@ Route::post('/api/alerts/logs/{id}/ack', [\App\Http\Controllers\UnifiedAlertLogC
 
 // Stateful Market Switchboard Engine (Active/Stacked/Exited switches for Nifty MTF V2)
 Route::get('/api/switchboard', [\App\Http\Controllers\MarketSwitchboardController::class, 'index'])->name('api.switchboard.index');
+Route::get('/api/switchboard/timeline', [\App\Http\Controllers\MarketSwitchboardController::class, 'timelineData'])->name('api.switchboard.timeline');
+Route::get('/labs/switchboard-timeline', [\App\Http\Controllers\MarketSwitchboardController::class, 'timelinePage'])->name('labs.switchboard-timeline');
 
 
 
