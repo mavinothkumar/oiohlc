@@ -16,9 +16,39 @@
         </span>
     </button>
 
+    {{-- Distinct Center-Screen Switchboard Alert Modal + Continuous Alarm (DB-backed) --}}
+    <div id="msw-alert-popup" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 font-mono">
+        <div id="msw-popup-card" class="relative w-[460px] max-w-[94vw] rounded-2xl bg-[#050b14] border-2 border-cyan-400 shadow-2xl overflow-hidden">
+            <div id="msw-popup-accent" class="h-2 w-full bg-cyan-400"></div>
+            <div class="p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-lg animate-pulse">⚡</span>
+                        <span class="text-[11px] font-black tracking-widest text-cyan-300">SWITCHBOARD</span>
+                        <span id="msw-popup-badge" class="px-2 py-0.5 rounded text-[9px] font-black bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 whitespace-nowrap">ALERT</span>
+                    </div>
+                    <span id="msw-popup-time" class="text-[11px] font-bold text-slate-300 tabular-nums">—</span>
+                </div>
+                <div id="msw-popup-title" class="mt-3 text-base font-black text-white leading-snug">—</div>
+                <div id="msw-popup-detail" class="mt-1.5 text-xs text-slate-300 leading-relaxed">—</div>
+                <div class="mt-3 flex items-center justify-between text-xs">
+                    <span id="msw-popup-px" class="font-black text-slate-100 tabular-nums">—</span>
+                    <span id="msw-popup-alarm-state" class="text-[10px] font-bold text-amber-300 animate-pulse">🔔 ALARM ACTIVE</span>
+                </div>
+                <div class="mt-4 flex items-center gap-2">
+                    <button type="button" onclick="window.MarketSwitchboard?.dismissPopup()" class="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
+                        ✓ Acknowledge &amp; Stop Alarm
+                    </button>
+                    <button type="button" id="msw-popup-mute" onclick="window.MarketSwitchboard?.toggleMute()" title="Mute/Unmute Alarm" class="px-2.5 py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs text-slate-200 hover:text-white cursor-pointer">🔔</button>
+                    <button type="button" onclick="window.MarketSwitchboard?.dismissPopup(); window.MarketSwitchboard?.openDrawer();" class="px-3 py-2 rounded-lg bg-cyan-600/90 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer">Board</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Stretchable / Draggable Floating Drawer --}}
     <aside id="msw-drawer"
-        style="width: 780px; height: 74vh; min-width: 440px; min-height: 180px; max-width: calc(100vw - 16px); max-height: calc(100vh - 24px); top: 10vh; left: 24px; resize: both;"
+        style="width: 860px; height: 74vh; min-width: 440px; min-height: 180px; max-width: calc(100vw - 16px); max-height: calc(100vh - 24px); top: 10vh; left: 24px; resize: both;"
         class="hidden fixed z-[9994] rounded-xl bg-[#060c15]/98 border border-cyan-500/40 shadow-2xl flex flex-col overflow-hidden text-slate-100 backdrop-blur">
         {{-- Header / Drag Handle --}}
         <div id="msw-drag-handle"
@@ -80,30 +110,30 @@
                 <div id="msw-matrix-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1"></div>
             </div>
 
-            {{-- Tabs & Controls --}}
-            <div class="px-3 py-1.5 border-b border-slate-800 bg-[#08121f] flex flex-wrap items-center justify-between gap-1.5 shrink-0">
-                <div class="flex items-center gap-1 text-[9px]">
+            {{-- Tabs & Controls (single line) --}}
+            <div class="px-2.5 py-1.5 border-b border-slate-800 bg-[#08121f] flex flex-nowrap items-center justify-between gap-2 overflow-x-auto shrink-0 msw-slim-scroll">
+                <div class="flex items-center gap-1 text-[9px] shrink-0 whitespace-nowrap">
                     <button type="button" data-tab="active" onclick="window.MarketSwitchboard?.setTab('active')"
-                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-cyan-600 border-cyan-400/60 text-white">ACTIVE <span id="msw-cnt-active">0</span></button>
+                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-cyan-600 border-cyan-400/60 text-white whitespace-nowrap">ACTIVE <span id="msw-cnt-active">0</span></button>
                     <button type="button" data-tab="stacked" onclick="window.MarketSwitchboard?.setTab('stacked')"
-                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-white">STACKED <span id="msw-cnt-stacked">0</span></button>
+                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-white whitespace-nowrap">STACKED <span id="msw-cnt-stacked">0</span></button>
                     <button type="button" data-tab="exited" onclick="window.MarketSwitchboard?.setTab('exited')"
-                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-white">EXITED <span id="msw-cnt-exited">0</span></button>
+                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-white whitespace-nowrap">EXITED <span id="msw-cnt-exited">0</span></button>
                     <button type="button" data-tab="events" onclick="window.MarketSwitchboard?.setTab('events')"
-                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-white">LOG <span id="msw-cnt-events">0</span></button>
+                        class="msw-tab px-2 py-0.5 rounded font-black border cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-white whitespace-nowrap">LOG <span id="msw-cnt-events">0</span></button>
                 </div>
-                <div class="flex items-center gap-1 text-[9px]">
+                <div class="flex items-center gap-1 text-[9px] shrink-0 whitespace-nowrap">
                     <button type="button" id="msw-sync-btn" onclick="window.MarketSwitchboard?.toggleSync()"
                         title="Automatically follow V2 master replay/backtest time & date"
-                        class="px-1.5 py-0.5 rounded border text-[8.5px] font-black cursor-pointer bg-emerald-500/20 border-emerald-400/60 text-emerald-200">
+                        class="px-1.5 py-0.5 rounded border text-[8.5px] font-black cursor-pointer bg-emerald-500/20 border-emerald-400/60 text-emerald-200 whitespace-nowrap">
                         Sync V2
                     </button>
                     <input type="date" id="msw-date" onchange="window.MarketSwitchboard?.onManualDate()"
-                        class="rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[9px] text-slate-100 focus:outline-none focus:border-cyan-400" />
+                        class="rounded bg-slate-950 border border-slate-700 px-1 py-0.5 text-[9px] text-slate-100 focus:outline-none focus:border-cyan-400" />
                     <input type="time" id="msw-asof" onchange="window.MarketSwitchboard?.onManualAsOf()" title="Replay cutoff (HH:MM) — auto-updates when Sync V2 is ON"
                         class="rounded bg-slate-950 border border-slate-700 px-1 py-0.5 text-[9px] text-slate-100 focus:outline-none focus:border-cyan-400" />
                     <input type="number" id="msw-tol" value="15" min="5" max="50" step="5" onchange="window.MarketSwitchboard?.refresh()" title="Zone merge tolerance (±pts)"
-                        class="w-11 text-center rounded bg-slate-950 border border-slate-700 px-1 py-0.5 text-[9px] text-cyan-200 focus:outline-none focus:border-cyan-400" />
+                        class="w-10 text-center rounded bg-slate-950 border border-slate-700 px-1 py-0.5 text-[9px] text-cyan-200 focus:outline-none focus:border-cyan-400" />
                 </div>
             </div>
 
@@ -783,7 +813,7 @@
             drawer.style.height = `${window.innerHeight - 24}px`;
         } else {
             expanded = false;
-            drawer.style.width = prevGeom?.width || '780px';
+            drawer.style.width = prevGeom?.width || '860px';
             drawer.style.height = prevGeom?.height || '74vh';
             const pos = clampPos(drawer, prevGeom?.left ?? 24, prevGeom?.top ?? Math.round(window.innerHeight * 0.14));
             drawer.style.left = `${pos.left}px`;
@@ -828,6 +858,108 @@
         refresh();
     }
 
+    let popupTimer = null;
+    let alarmInterval = null;
+    let alarmStopTimer = null;
+    let muted = localStorage.getItem('msw_alert_muted') === '1';
+
+    function stopAlarm() {
+        if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+        if (alarmStopTimer) { clearTimeout(alarmStopTimer); alarmStopTimer = null; }
+        const stateEl = document.getElementById('msw-popup-alarm-state');
+        if (stateEl) stateEl.textContent = muted ? '🔇 MUTED' : 'Alarm stopped';
+    }
+
+    function playChime(isBull) {
+        if (muted) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const freqs = isBull ? [659.25, 880, 1046.5] : [523.25, 392, 329.63];
+            freqs.forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = f;
+                gain.gain.setValueAtTime(0.11, ctx.currentTime + idx * 0.14);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.28);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + idx * 0.14);
+                osc.stop(ctx.currentTime + idx * 0.14 + 0.30);
+            });
+        } catch (_) {}
+    }
+
+    function showSwitchboardPopup(alert) {
+        const el = document.getElementById('msw-alert-popup');
+        if (!el || !alert) return;
+        stopAlarm();
+
+        const isBroken = String(alert.alert_type || '').startsWith('MAJOR_ZONE_BROKEN');
+        const isBull = alert.direction === 'BULLISH';
+        const accentCls = isBroken ? 'bg-amber-400' : (isBull ? 'bg-emerald-400' : 'bg-rose-400');
+        const cardBorder = isBroken ? 'border-amber-400' : (isBull ? 'border-emerald-400' : 'border-rose-400');
+        const badgeCls = isBroken
+            ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+            : (isBull ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200' : 'bg-rose-500/20 border-rose-400/60 text-rose-200');
+
+        document.getElementById('msw-popup-accent').className = `h-2 w-full ${accentCls}`;
+        document.getElementById('msw-popup-card').className = `relative w-[460px] max-w-[94vw] rounded-2xl bg-[#050b14] border-2 ${cardBorder} shadow-2xl overflow-hidden`;
+        const badgeEl = document.getElementById('msw-popup-badge');
+        badgeEl.textContent = alert.badge || alert.alert_type || 'ALERT';
+        badgeEl.className = `px-2 py-0.5 rounded text-[9px] font-black border whitespace-nowrap ${badgeCls}`;
+        document.getElementById('msw-popup-time').textContent = alert.bar_time || '';
+        document.getElementById('msw-popup-title').textContent = alert.title || '';
+        document.getElementById('msw-popup-detail').textContent = alert.detail || '';
+        document.getElementById('msw-popup-px').textContent = alert.price !== null && alert.price !== undefined ? `NIFTY ${Number(alert.price).toFixed(1)}` : '';
+        document.getElementById('msw-popup-mute').textContent = muted ? '🔇' : '🔔';
+        const stateEl = document.getElementById('msw-popup-alarm-state');
+        if (stateEl) stateEl.textContent = muted ? '🔇 MUTED' : '🔔 ALARM ACTIVE';
+
+        el.classList.remove('hidden');
+        // Continuous alarm until user acknowledges (safety-capped at 60s)
+        playChime(isBull);
+        if (!muted) {
+            alarmInterval = setInterval(() => playChime(isBull), 2200);
+            alarmStopTimer = setTimeout(stopAlarm, 60000);
+        }
+    }
+
+    function dismissPopup() {
+        stopAlarm();
+        document.getElementById('msw-alert-popup')?.classList.add('hidden');
+    }
+
+    function toggleMute() {
+        muted = !muted;
+        try { localStorage.setItem('msw_alert_muted', muted ? '1' : '0'); } catch (_) {}
+        const mBtn = document.getElementById('msw-popup-mute');
+        if (mBtn) mBtn.textContent = muted ? '🔇' : '🔔';
+        if (muted) stopAlarm();
+    }
+
+    async function pollSwitchboardAlerts() {
+        try {
+            const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            const res = await fetch(`/api/alerts/logs?source=SWITCHBOARD&date=${encodeURIComponent(todayIst)}&limit=5`, { headers: { Accept: 'application/json' } });
+            if (!res.ok) return;
+            const json = await res.json();
+            const rows = Array.isArray(json.data) ? json.data : [];
+            if (!rows.length) return;
+            const latest = rows[0];
+            const lastSeenId = Number(localStorage.getItem('msw_last_popup_id') || 0);
+            if (lastSeenId === 0) {
+                // Seed baseline on first load so historical alerts don't spam immediately
+                localStorage.setItem('msw_last_popup_id', String(latest.id));
+                return;
+            }
+            if (Number(latest.id) > lastSeenId) {
+                localStorage.setItem('msw_last_popup_id', String(latest.id));
+                showSwitchboardPopup(latest);
+            }
+        } catch (_) {}
+    }
+
     window.MarketSwitchboard = {
         openDrawer,
         closeDrawer,
@@ -838,12 +970,17 @@
         toggleSync,
         onManualDate,
         onManualAsOf,
+        dismissPopup,
+        toggleMute,
+        showPopup: showSwitchboardPopup,
         refresh,
     };
 
     document.addEventListener('DOMContentLoaded', () => {
         ensureBodyPortal();
         initDragAndResize();
+        pollSwitchboardAlerts();
+        if (!popupTimer) popupTimer = setInterval(pollSwitchboardAlerts, 30000);
     });
 })();
 </script>

@@ -402,6 +402,16 @@ Schedule::command('future-flow:sync --symbol=NIFTY')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/future-flow-sync.log'));
 
+// High-conviction Switchboard alerts (4 rules only, persisted to unified_alert_logs with source=SWITCHBOARD)
+Schedule::command('switchboard:scan-alerts --symbol=NIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:20', '15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/switchboard-alerts.log'));
+
 Schedule::command('cpr:scan-live')
         ->weekdays()
         ->dailyAt('15:56')
