@@ -81,11 +81,11 @@ class CprIntelligenceController extends Controller
             'payload_json' => 'nullable|array',
         ]);
 
-        // 5-minute dedup guard on same (date, level_name, event_type)
+        // Permanent slot-level dedup guard on (trade_date, alert_time, level_name, event_type)
         $dup = CprLevelAlert::where('trade_date', $validated['trade_date'])
+            ->where('alert_time', $validated['alert_time'])
             ->where('level_name', $validated['level_name'] ?? null)
             ->where('event_type', $validated['event_type'])
-            ->where('created_at', '>=', now()->subMinutes(5))
             ->first();
 
         if ($dup) {
@@ -102,6 +102,38 @@ class CprIntelligenceController extends Controller
             'confidence_score' => 0,
             'outcome' => 'PENDING',
         ], $validated));
+
+        try {
+            $tDate = $validated['trade_date'];
+            $aTime = substr((string) $validated['alert_time'], 0, 5);
+            $lv = $validated['level_name'] ?? 'LEVEL';
+            $evType = $validated['event_type'];
+            \App\Models\UnifiedAlertLog::record([
+                'alert_key' => "CPR_LOG:{$tDate}:{$lv}:{$evType}:{$aTime}",
+                'source' => 'CPR_INTELLIGENCE',
+                'alert_type' => strtoupper($evType),
+                'symbol' => 'NIFTY',
+                'trade_date' => $tDate,
+                'timeframe' => '1m',
+                'direction' => $validated['direction'] ?? 'NEUTRAL',
+                'badge' => strtoupper((string) ($validated['severity'] ?? 'INFO')),
+                'title' => trim("{$lv} {$evType} · {$aTime}"),
+                'detail' => $validated['notes'] ?? "Logged from /cpr-intelligence ({$validated['category']})",
+                'reasons' => array_values(array_filter([
+                    isset($validated['obi_30']) ? 'OBI30 ' . number_format((float) $validated['obi_30'], 2) : null,
+                    !empty($validated['iceberg_count']) ? 'Ice:' . (int) $validated['iceberg_count'] : null,
+                    !empty($validated['reload_count']) ? 'Rel:' . (int) $validated['reload_count'] : null,
+                    !empty($validated['bull_rev_prob']) ? 'BullRev ' . (int) $validated['bull_rev_prob'] . '%' : null,
+                    !empty($validated['bear_rev_prob']) ? 'BearRev ' . (int) $validated['bear_rev_prob'] . '%' : null,
+                ])),
+                'price' => $validated['spot_price'] ?? $validated['level_price'] ?? null,
+                'bar_time' => $aTime,
+                'triggered_at' => "{$tDate} {$aTime}:00",
+                'payload' => $validated['payload_json'] ?? $validated,
+            ]);
+        } catch (\Throwable $e) {
+            // Do not fail primary CPR log endpoint
+        }
 
         return response()->json(['status' => 'logged', 'alert' => $alert]);
     }

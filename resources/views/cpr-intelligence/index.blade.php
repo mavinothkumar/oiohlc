@@ -16,7 +16,7 @@
                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">DOM-30 + OI + VWAP</span>
                 </h1>
                 <p class="text-[11px] text-slate-400">
-                    Live poll: <b class="text-cyan-300">10s</b> • DOM-30 DB: <b class="text-emerald-300">1m</b> • Candles &amp; OI DB: <b class="text-amber-300">5m</b> • Auto-alarm &amp; logging enabled
+                    Live poll: <b class="text-cyan-300">10s</b> • DOM-30 &amp; 1m scan: <b class="text-emerald-300">1m</b> • Cron pipeline: <b class="text-amber-300">5m</b> (<code>live:refresh-5m</code>) • Auto-alarm &amp; logging enabled
                 </p>
             </div>
         </div>
@@ -150,6 +150,58 @@
                         <span id="dom-time" class="text-[10px] text-slate-400">—</span>
                     </div>
                     <div id="dom-metrics-panel" class="space-y-2 text-xs"></div>
+                </div>
+            </div>
+
+            {{-- 1-MINUTE LEVEL TOUCH / REVERSAL TIMELINE --}}
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl overflow-hidden">
+                <div class="px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">1-Minute Level Touches &amp; Reversals (CPR / PDH / PDL / PDC / R1–R3 / S1–S3 / VCPR)</h3>
+                    <span id="meta-1m-source" class="text-[11px] text-slate-400">Source: —</span>
+                </div>
+                <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0 z-10">
+                            <tr>
+                                <th class="px-2 py-2 text-left">1m Time</th>
+                                <th class="px-2 py-2 text-left">Level</th>
+                                <th class="px-2 py-2 text-right">Lvl Price</th>
+                                <th class="px-2 py-2 text-right">1m Close</th>
+                                <th class="px-2 py-2 text-center">Wick U/L</th>
+                                <th class="px-2 py-2 text-center">Event</th>
+                                <th class="px-2 py-2 text-center">Dir</th>
+                                <th class="px-2 py-2 text-right">5m Move</th>
+                                <th class="px-2 py-2 text-right">OBI-30 / Δ</th>
+                                <th class="px-2 py-2 text-left">DOM-30 Note</th>
+                            </tr>
+                        </thead>
+                        <tbody id="events-1m-tbody" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- 5-MINUTE COMPLETED BAR RECAP --}}
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl overflow-hidden">
+                <div class="px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-300">5-Minute Recap — What Happened Every 5 Minutes</h3>
+                    <span class="text-[11px] text-slate-400">Built from 1m spot candles + 1m DOM-30 snapshots (newest first)</span>
+                </div>
+                <div class="overflow-x-auto max-h-[360px] overflow-y-auto">
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0 z-10">
+                            <tr>
+                                <th class="px-2 py-2 text-left">5m Bar</th>
+                                <th class="px-2 py-2 text-right">O / H / L / C</th>
+                                <th class="px-2 py-2 text-right">Move</th>
+                                <th class="px-2 py-2 text-left">Levels Touched</th>
+                                <th class="px-2 py-2 text-right">Δ / CVD</th>
+                                <th class="px-2 py-2 text-right">OBI-30</th>
+                                <th class="px-2 py-2 text-center">Ice / Rel / Swp / Spf</th>
+                                <th class="px-2 py-2 text-center">Rev B/S%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recap-5m-tbody" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -604,12 +656,12 @@
     function renderPivotAndContext(d) {
         const c = d.cpr.daily;
         const items = [
-            ['R3', c.r3, 'text-rose-400'], ['R2', c.r2, 'text-rose-300'], ['R1', c.r1, 'text-rose-200'], ['PDH', d.cpr.pdh, 'text-amber-300'],
-            ['TC', c.top, 'text-cyan-300'], ['P', c.p, 'text-white'], ['BC', c.bot, 'text-cyan-300'], ['PDC', d.cpr.pdc, 'text-slate-300'],
-            ['PDL', d.cpr.pdl, 'text-amber-300'], ['S1', c.s1, 'text-emerald-200'], ['S2', c.s2, 'text-emerald-300'], ['S3', c.s3, 'text-emerald-400'],
+            ['R3', c.r3, 'text-rose-400', 'Resistance 3'], ['R2', c.r2, 'text-rose-300', 'Resistance 2'], ['R1', c.r1, 'text-rose-200', 'Resistance 1'], ['PDH', d.cpr.pdh, 'text-amber-300', 'Prev Day High'],
+            ['TC', c.top, 'text-cyan-300', 'Top Central Pivot (upper edge of CPR)'], ['P', c.p, 'text-white', 'Central Pivot ((H+L+C)/3)'], ['BC', c.bot, 'text-cyan-300', 'Bottom Central Pivot (lower edge of CPR)'], ['PDC', d.cpr.pdc, 'text-slate-300', 'Prev Day Close'],
+            ['PDL', d.cpr.pdl, 'text-amber-300', 'Prev Day Low'], ['S1', c.s1, 'text-emerald-200', 'Support 1'], ['S2', c.s2, 'text-emerald-300', 'Support 2'], ['S3', c.s3, 'text-emerald-400', 'Support 3'],
         ];
-        document.getElementById('pivot-map-grid').innerHTML = items.map(([k, v, cls]) => `
-            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
+        document.getElementById('pivot-map-grid').innerHTML = items.map(([k, v, cls, tip]) => `
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2" title="${tip}">
                 <div class="text-[10px] text-slate-500">${k}</div>
                 <div class="font-mono font-bold ${cls}">${fmt(v)}</div>
             </div>
@@ -847,9 +899,61 @@
         renderStrategies(d);
         renderPivotAndContext(d);
         renderDom30(d);
+        renderTimeline1mAndRecap5m(d);
         renderVcprs(d);
         renderBacktest(d);
         document.getElementById('status-updated').textContent = `Bar ${d.meta.last_bar_time} • Updated ${d.meta.generated_at}`;
+    }
+
+    function renderTimeline1mAndRecap5m(d) {
+        const srcEl = document.getElementById('meta-1m-source');
+        if (srcEl) {
+            srcEl.textContent = `Source: ${d.meta?.data_source_1m || 'none'} (${d.meta?.bars_1m_count || 0} 1m bars)`;
+        }
+
+        const evCls = {
+            REVERSAL_CONFIRMED: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+            ABSORPTION: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+            BREAKOUT_PRESSURE: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40',
+            REJECTION: 'bg-violet-500/20 text-violet-300 border border-violet-500/40',
+            SPOOF_WARN: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+            TOUCH_TEST: 'bg-slate-800 text-slate-300 border border-slate-700',
+        };
+        const evList = d.level_events_1m || [];
+        const evBody = document.getElementById('events-1m-tbody');
+        if (evBody) {
+            evBody.innerHTML = evList.length ? evList.map(ev => `
+                <tr class="${ev.event_type !== 'TOUCH_TEST' ? 'bg-slate-800/30' : ''} hover:bg-slate-800/50">
+                    <td class="px-2 py-1.5 font-mono text-slate-200">${ev.minute_time}</td>
+                    <td class="px-2 py-1.5 font-bold ${ev.level_group === 'VCPR' ? 'text-violet-300' : 'text-white'}">${ev.level_name}</td>
+                    <td class="px-2 py-1.5 text-right font-mono text-slate-300">${fmt(ev.level_price)}</td>
+                    <td class="px-2 py-1.5 text-right font-mono text-white">${fmt(ev.spot_close)}</td>
+                    <td class="px-2 py-1.5 text-center font-mono text-[10px] text-slate-300">${ev.upper_wick_pct}% / ${ev.lower_wick_pct}%</td>
+                    <td class="px-2 py-1.5 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${evCls[ev.event_type] || evCls.TOUCH_TEST}">${ev.event_type}</span></td>
+                    <td class="px-2 py-1.5 text-center font-bold ${ev.direction === 'BULL' ? 'text-emerald-300' : (ev.direction === 'BEAR' ? 'text-rose-300' : 'text-slate-500')}">${ev.direction}</td>
+                    <td class="px-2 py-1.5 text-right font-mono ${ev.fwd_5m_move > 0 ? 'text-emerald-300' : (ev.fwd_5m_move < 0 ? 'text-rose-300' : 'text-slate-500')}">${ev.fwd_5m_move ? ((ev.fwd_5m_move > 0 ? '+' : '') + fmt(ev.fwd_5m_move)) : '—'}</td>
+                    <td class="px-2 py-1.5 text-right font-mono text-[10px] text-cyan-300">${ev.obi_30 !== null ? fmt(ev.obi_30, 2) : '—'} / ${ev.net_delta !== null ? fmtInt(ev.net_delta) : '—'}</td>
+                    <td class="px-2 py-1.5 text-[11px] text-slate-400">${ev.note || '—'}</td>
+                </tr>
+            `).join('') : `<tr><td colspan="10" class="p-4 text-center text-slate-500">No 1-minute level touches found yet for ${d.meta.trade_date}. During live hours, ohlc:collect-1min populates ohlc_quotes every minute.</td></tr>`;
+        }
+
+        const rList = d.five_min_recap || [];
+        const rBody = document.getElementById('recap-5m-tbody');
+        if (rBody) {
+            rBody.innerHTML = rList.length ? rList.map(r => `
+                <tr class="${(r.levels_touched || []).length ? 'bg-amber-500/5' : ''} hover:bg-slate-800/40">
+                    <td class="px-2 py-1.5 font-mono font-bold text-cyan-300">${r.bar_time}</td>
+                    <td class="px-2 py-1.5 text-right font-mono text-[10px] text-slate-300">${fmt(r.open, 1)} / ${fmt(r.high, 1)} / ${fmt(r.low, 1)} / <b class="text-white">${fmt(r.close, 1)}</b></td>
+                    <td class="px-2 py-1.5 text-right font-mono font-bold ${r.move_pts > 0 ? 'text-emerald-300' : (r.move_pts < 0 ? 'text-rose-300' : 'text-slate-400')}">${r.move_pts > 0 ? '+' : ''}${fmt(r.move_pts, 1)}</td>
+                    <td class="px-2 py-1.5 text-[10px]">${(r.levels_touched || []).length ? r.levels_touched.map(l => `<span class="inline-block mr-1 mb-0.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">${l}</span>`).join('') : '<span class="text-slate-600">—</span>'}</td>
+                    <td class="px-2 py-1.5 text-right font-mono text-[10px]"><span class="${r.net_delta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtInt(r.net_delta)}</span> / <span class="text-slate-400">${r.cvd !== null ? fmtInt(r.cvd) : '—'}</span></td>
+                    <td class="px-2 py-1.5 text-right font-mono text-cyan-300">${r.obi_30_avg !== null ? fmt(r.obi_30_avg, 2) : '—'}</td>
+                    <td class="px-2 py-1.5 text-center font-mono text-[10px] text-slate-300">${r.icebergs} / ${r.reloads} / ${r.sweeps} / ${r.spoofs}</td>
+                    <td class="px-2 py-1.5 text-center font-mono text-[10px]"><span class="text-emerald-300">${r.max_bull_rev}%</span> / <span class="text-rose-300">${r.max_bear_rev}%</span></td>
+                </tr>
+            `).join('') : `<tr><td colspan="8" class="p-4 text-center text-slate-500">No 5-minute recap buckets available yet for ${d.meta.trade_date}.</td></tr>`;
+        }
     }
 
     async function refreshData() {
@@ -927,4 +1031,5 @@
     if (state.autoPoll) startPoll();
 })();
 </script>
+@include('components.unified-alert-center')
 @endsection

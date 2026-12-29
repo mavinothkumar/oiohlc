@@ -93,6 +93,31 @@ class UnifiedAlertLogController extends Controller
             'triggered_at' => ['nullable', 'string'],
         ]);
 
+        // Prevent browser replay / backtesting / after-market browsing from polluting live alert history.
+        // Only allow browser-originated writes for today's session within 09:15–15:40 IST.
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $todayIst = $nowIst->toDateString();
+        $nowTime = $nowIst->format('H:i:s');
+        $tradeDate = !empty($validated['trade_date'])
+            ? Carbon::parse($validated['trade_date'], 'Asia/Kolkata')->toDateString()
+            : $todayIst;
+
+        $isLiveMarketWindow = ($tradeDate === $todayIst) && ($nowTime >= '09:15:00' && $nowTime <= '15:40:00');
+        $hasMarketTriggeredAt = false;
+        if (!empty($validated['triggered_at'])) {
+            $trigTime = Carbon::parse($validated['triggered_at'], 'Asia/Kolkata')->format('H:i:s');
+            $hasMarketTriggeredAt = ($trigTime >= '09:15:00' && $trigTime <= '15:40:00');
+        }
+
+        if (!$isLiveMarketWindow && !$hasMarketTriggeredAt) {
+            return response()->json([
+                'ok'      => true,
+                'created' => false,
+                'skipped' => 'replay_or_after_hours',
+                'id'      => null,
+            ]);
+        }
+
         $record = UnifiedAlertLog::record($validated);
 
         return response()->json([

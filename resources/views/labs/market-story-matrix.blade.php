@@ -816,4 +816,5 @@
     loadDate(@json($selectedDate));
 })();
 </script>
+@include('components.unified-alert-center')
 @endsection

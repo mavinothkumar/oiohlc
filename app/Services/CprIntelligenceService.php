@@ -389,6 +389,10 @@ class CprIntelligenceService
             'atmStrike' => $atmStrike,
         ]);
 
+        // Build 1-minute level touch/reversal timeline + 5-minute completed bar recap
+        $timeline1m = $this->buildTimeline1mAndRecap5m($targetDate, $levelWatch, $proximityPts);
+        $this->recordUnifiedAlertsFromEvents($targetDate, $timeline1m['events_1m']);
+
         // Recent persisted alerts for this date
         $recentAlerts = CprLevelAlert::where('trade_date', $targetDate)
             ->orderByDesc('id')
@@ -405,6 +409,8 @@ class CprIntelligenceService
                 'proximity_pts' => $proximityPts,
                 'generated_at' => now()->format('Y-m-d H:i:s'),
                 'is_today' => $targetDate === now()->format('Y-m-d'),
+                'data_source_1m' => $timeline1m['source'],
+                'bars_1m_count' => $timeline1m['bars_1m_count'],
             ],
             'market' => [
                 'spot_ltp' => round($spotLtp, 2),
@@ -445,11 +451,128 @@ class CprIntelligenceService
             'order_flow_5m' => $of5m,
             'intelligence' => $intel,
             'level_watch' => $levelWatch,
+            'level_events_1m' => $timeline1m['events_1m'],
+            'five_min_recap' => $timeline1m['recap_5m'],
             'vcprs' => $vcprsDesc,
             'strategies' => $strategies,
             'recent_alerts' => $recentAlerts,
             'backtest_summary' => $this->getVerifiedBacktestSummary(),
         ];
+    }
+
+    /**
+     * Persist high-conviction CPR / Pivot / PD / Weekly CPR DOM-30 absorption & rejection events
+     * into the centralized unified_alert_logs table (idempotent via alert_key).
+     */
+    private function recordUnifiedAlertsFromEvents(string $date, array $events): void
+    {
+        $keyLevels = ['S1', 'S2', 'S3', 'R1', 'R2', 'R3', 'BC', 'P', 'TC', 'PDL', 'PDH', 'PDC', 'W_BC', 'W_P', 'W_TC'];
+
+        foreach ($events as $ev) {
+            $lvName = strtoupper((string) ($ev['level_name'] ?? ''));
+            if (!in_array($lvName, $keyLevels, true)) {
+                continue;
+            }
+            if (($ev['event_type'] ?? '') !== 'ABSORPTION' || ($ev['severity'] ?? '') !== 'TIER_A') {
+                continue;
+            }
+
+            $dir = strtoupper((string) ($ev['direction'] ?? 'NEUTRAL'));
+            $obi30 = isset($ev['obi_30']) ? (float) $ev['obi_30'] : null;
+            $obi5 = isset($ev['obi_5']) ? (float) $ev['obi_5'] : null;
+            $ice = (int) ($ev['iceberg_count'] ?? 0);
+            $rel = (int) ($ev['reload_count'] ?? 0);
+            $bullRev = (int) ($ev['bull_rev_prob'] ?? 0);
+            $bearRev = (int) ($ev['bear_rev_prob'] ?? 0);
+            $delta = (int) ($ev['net_delta'] ?? 0);
+            $minTime = (string) ($ev['minute_time'] ?? '');
+            $bucket = (string) ($ev['bucket_5m'] ?? substr($minTime, 0, 5));
+
+            $isBullHold = $dir === 'BULL'
+                && (($obi30 !== null && $obi30 >= 1.50) || $bullRev >= 50)
+                && ($ice >= 1 || $rel >= 25);
+            $isBearReject = $dir === 'BEAR'
+                && (($obi30 !== null && $obi30 <= 0.75) || $bearRev >= 50)
+                && ($ice >= 1 || $rel >= 25 || $bearRev >= 50);
+
+            if (!$isBullHold && !$isBearReject) {
+                continue;
+            }
+
+            $alertType = $isBearReject ? 'CPR_LEVEL_REJECTION' : 'CPR_LEVEL_SUPPORT';
+            $badge = $isBearReject ? 'TIER_A REJECT' : 'TIER_A SUPPORT';
+            $alertKey = "CPR_ABS:{$date}:{$lvName}:{$dir}:{$bucket}";
+            $lvPrice = (float) ($ev['level_price'] ?? 0);
+            $spotClose = (float) ($ev['spot_close'] ?? $lvPrice);
+            $revProb = $isBearReject ? $bearRev : $bullRev;
+
+            $reasons = [];
+            if ($obi30 !== null) {
+                $reasons[] = 'OBI30 ' . number_format($obi30, 2);
+            }
+            if ($obi5 !== null) {
+                $reasons[] = 'OBI5 ' . number_format($obi5, 2);
+            }
+            if ($ice > 0) {
+                $reasons[] = "Ice:{$ice}";
+            }
+            if ($rel > 0) {
+                $reasons[] = "Rel:{$rel}";
+            }
+            if ($revProb >= 20) {
+                $reasons[] = ($isBearReject ? 'BearRev ' : 'BullRev ') . "{$revProb}%";
+            }
+            if ($delta !== 0) {
+                $reasons[] = 'Δ ' . ($delta > 0 ? '+' : '') . $delta;
+            }
+
+            try {
+                \App\Models\UnifiedAlertLog::record([
+                    'alert_key' => $alertKey,
+                    'source' => 'CPR_INTELLIGENCE',
+                    'alert_type' => $alertType,
+                    'symbol' => 'NIFTY',
+                    'trade_date' => $date,
+                    'timeframe' => '1m',
+                    'direction' => $isBearReject ? 'BEARISH' : 'BULLISH',
+                    'badge' => $badge,
+                    'title' => sprintf(
+                        '%s (%s) %s · %s',
+                        $lvName,
+                        number_format($lvPrice, 2),
+                        $isBearReject ? 'BEAR Rejection' : 'BULL Absorption Hold',
+                        $minTime
+                    ),
+                    'detail' => sprintf(
+                        'CPR/Level %s at %s held with DOM-30 absorption (%s). Sample rule from 2026-12-28.',
+                        $lvName,
+                        number_format($lvPrice, 2),
+                        implode(' · ', $reasons)
+                    ),
+                    'reasons' => $reasons,
+                    'price' => $spotClose,
+                    'bar_time' => $minTime,
+                    'triggered_at' => "{$date} {$minTime}:00",
+                    'payload' => [
+                        'sample_rule' => 'cpr_dom30_v1_2026_12_28',
+                        'level_name' => $lvName,
+                        'level_group' => $ev['level_group'] ?? null,
+                        'level_price' => $lvPrice,
+                        'spot_close' => $spotClose,
+                        'obi_30' => $obi30,
+                        'obi_5' => $obi5,
+                        'iceberg_count' => $ice,
+                        'reload_count' => $rel,
+                        'net_delta' => $delta,
+                        'bull_rev_prob' => $bullRev,
+                        'bear_rev_prob' => $bearRev,
+                        'fwd_5m_move' => $ev['fwd_5m_move'] ?? null,
+                    ],
+                ]);
+            } catch (\Throwable $e) {
+                // Never break dashboard loading if alert logging encounters a transient error
+            }
+        }
     }
 
     private function calcPivots(float $h, float $l, float $c): array
@@ -976,6 +1099,345 @@ class CprIntelligenceService
             ['name' => 'Setup 6: Failed CPR Breakout (Trap, No DOM)', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 225, 'win' => 102, 'sl' => 104, 'dec_wr' => 49.5, 'oos_wr' => 53.8, 'net_pts' => -1342.0, 'verdict' => 'REJECTED'],
             ['name' => 'Naive PDH/PDL Breakout (No VWAP/OI)', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 197, 'win' => 103, 'sl' => 88, 'dec_wr' => 53.9, 'oos_wr' => 52.8, 'net_pts' => -651.9, 'verdict' => 'REJECTED'],
             ['name' => 'Already-Tested VCPR (TESTED State)', 'mode' => 'BUY ATM (T20/SL30)', 'n' => 128, 'win' => 60, 'sl' => 50, 'dec_wr' => 54.5, 'oos_wr' => 58.9, 'net_pts' => -489.1, 'verdict' => 'REJECTED'],
+        ];
+    }
+
+    /**
+     * Load 1-minute NIFTY spot candles and 1-minute DOM-30 snapshots to build:
+     *   - events_1m: exact 1m touch / wick rejection / absorption / reversal events at CPR/Pivot/PDH/PDL/PDC/VCPR levels
+     *   - recap_5m : completed 5-minute summary buckets with levels touched, DOM-30 flow, and reversal verdict
+     */
+    public function buildTimeline1mAndRecap5m(string $date, array $levels, float $proximityPts = 15.0): array
+    {
+        $source = 'none';
+        $bars1m = [];
+
+        foreach (['ohlc_quotes', 'ohlc_quotes_history'] as $tbl) {
+            try {
+                $rows = DB::table($tbl)
+                    ->selectRaw("TIME(ts_at) as t, open, high, low, close, volume")
+                    ->where('instrument_key', 'NSE_INDEX|Nifty 50')
+                    ->where('instrument_type', 'INDEX')
+                    ->where('ts_at', '>=', "{$date} 09:15:00")
+                    ->where('ts_at', '<=', "{$date} 15:30:00")
+                    ->orderBy('ts_at', 'asc')
+                    ->get();
+
+                if ($rows->isNotEmpty()) {
+                    $source = $tbl;
+                    $seen = [];
+                    foreach ($rows as $r) {
+                        $t = substr((string) $r->t, 0, 5);
+                        if (isset($seen[$t])) {
+                            continue;
+                        }
+                        $seen[$t] = true;
+                        $bars1m[] = [
+                            't' => $t,
+                            'o' => (float) $r->open,
+                            'h' => (float) $r->high,
+                            'l' => (float) $r->low,
+                            'c' => (float) $r->close,
+                            'v' => (int) ($r->volume ?? 0),
+                        ];
+                    }
+                    break;
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        // Load 1-minute DOM-30 snapshots keyed by HH:MM
+        $domByMin = [];
+        foreach (['order_flow_dom_snapshots_1m_history', 'order_flow_dom_snapshots_1m'] as $tbl) {
+            try {
+                $dRows = DB::table($tbl)
+                    ->where('symbol', 'NIFTY')
+                    ->where('trade_date', $date)
+                    ->orderBy('minute_time', 'asc')
+                    ->get();
+
+                foreach ($dRows as $r) {
+                    $hm = substr((string) $r->minute_time, 0, 5);
+                    if (strlen($hm) < 5) {
+                        continue;
+                    }
+                    $domByMin[$hm] = [
+                        'obi_30' => $r->obi_30 !== null ? (float) $r->obi_30 : null,
+                        'obi_5' => $r->obi_5 !== null ? (float) $r->obi_5 : null,
+                        'min_net_delta' => (int) ($r->min_net_delta ?? 0),
+                        'cvd' => (int) ($r->cvd ?? 0),
+                        'iceberg_count' => (int) ($r->iceberg_count ?? 0),
+                        'reload_events_count' => (int) ($r->reload_events_count ?? 0),
+                        'sweep_events_count' => (int) ($r->sweep_events_count ?? 0),
+                        'spoof_count' => (int) ($r->spoof_count ?? 0),
+                        'bull_rev_prob' => isset($r->bull_rev_prob) ? (int) $r->bull_rev_prob : null,
+                        'bear_rev_prob' => isset($r->bear_rev_prob) ? (int) $r->bear_rev_prob : null,
+                        'wall_setup_signal' => $r->wall_setup_signal ?? null,
+                        'market_state' => $r->market_state ?? null,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        $touchPad = 2.5;
+        $events1m = [];
+        $buckets5m = [];
+        $total1m = count($bars1m);
+        $lastEventByLevelBucket = [];
+
+        for ($i = 0; $i < $total1m; $i++) {
+            $b = $bars1m[$i];
+            $t = $b['t'];
+            $hh = (int) substr($t, 0, 2);
+            $mm = (int) substr($t, 3, 2);
+            $b5 = sprintf('%02d:%02d', $hh, intdiv($mm, 5) * 5);
+
+            $rng = max(0.01, $b['h'] - $b['l']);
+            $uwPct = round((($b['h'] - max($b['o'], $b['c'])) / $rng) * 100, 1);
+            $lwPct = round(((min($b['o'], $b['c']) - $b['l']) / $rng) * 100, 1);
+            $dom = $domByMin[$t] ?? null;
+
+            if (!isset($buckets5m[$b5])) {
+                $buckets5m[$b5] = [
+                    'bar_time' => $b5,
+                    'open' => $b['o'],
+                    'high' => $b['h'],
+                    'low' => $b['l'],
+                    'close' => $b['c'],
+                    'mins' => 0,
+                    'levels_touched' => [],
+                    'events' => [],
+                    'net_delta_sum' => 0,
+                    'cvd_last' => null,
+                    'obi30_sum' => 0.0,
+                    'obi30_cnt' => 0,
+                    'icebergs' => 0,
+                    'reloads' => 0,
+                    'sweeps' => 0,
+                    'spoofs' => 0,
+                    'max_bull_rev' => 0,
+                    'max_bear_rev' => 0,
+                ];
+            }
+            $bk = &$buckets5m[$b5];
+            $bk['high'] = max($bk['high'], $b['h']);
+            $bk['low'] = min($bk['low'], $b['l']);
+            $bk['close'] = $b['c'];
+            $bk['mins']++;
+            if ($dom) {
+                $bk['net_delta_sum'] += $dom['min_net_delta'];
+                $bk['cvd_last'] = $dom['cvd'];
+                if ($dom['obi_30'] !== null) {
+                    $bk['obi30_sum'] += $dom['obi_30'];
+                    $bk['obi30_cnt']++;
+                }
+                $bk['icebergs'] += $dom['iceberg_count'];
+                $bk['reloads'] += $dom['reload_events_count'];
+                $bk['sweeps'] += $dom['sweep_events_count'];
+                $bk['spoofs'] += $dom['spoof_count'];
+                $bk['max_bull_rev'] = max($bk['max_bull_rev'], (int) ($dom['bull_rev_prob'] ?? 0));
+                $bk['max_bear_rev'] = max($bk['max_bear_rev'], (int) ($dom['bear_rev_prob'] ?? 0));
+            }
+            unset($bk);
+
+            // Check each level against this 1m candle
+            foreach ($levels as $lv) {
+                $lvPrice = (float) ($lv['price'] ?? 0);
+                if ($lvPrice <= 0) {
+                    continue;
+                }
+                $lvName = (string) ($lv['name'] ?? '');
+                $lvGroup = (string) ($lv['group'] ?? '');
+                $zoneLow = isset($lv['zone_bot']) ? (float) $lv['zone_bot'] - $touchPad : $lvPrice - $touchPad;
+                $zoneHigh = isset($lv['zone_top']) ? (float) $lv['zone_top'] + $touchPad : $lvPrice + $touchPad;
+
+                $touched = ($b['l'] <= $zoneHigh && $b['h'] >= $zoneLow);
+                if (!$touched) {
+                    continue;
+                }
+
+                // Track level touch inside 5m recap bucket
+                if (!in_array($lvName, $buckets5m[$b5]['levels_touched'], true)) {
+                    $buckets5m[$b5]['levels_touched'][] = $lvName;
+                }
+
+                // Determine reaction direction from next 1-5 min candle close (if available)
+                $fwdMove = 0.0;
+                $revDir = 'NEUTRAL';
+                if ($b['c'] >= $lvPrice && $lwPct >= 30) {
+                    $revDir = 'BULL';
+                } elseif ($b['c'] <= $lvPrice && $uwPct >= 30) {
+                    $revDir = 'BEAR';
+                }
+                $lookEnd = min($total1m - 1, $i + 5);
+                if ($lookEnd > $i) {
+                    $maxUp = 0.0;
+                    $maxDn = 0.0;
+                    for ($k = $i + 1; $k <= $lookEnd; $k++) {
+                        $maxUp = max($maxUp, $bars1m[$k]['h'] - $lvPrice);
+                        $maxDn = max($maxDn, $lvPrice - $bars1m[$k]['l']);
+                    }
+                    if ($maxUp >= 10.0 && $maxUp >= $maxDn * 1.4 && $bars1m[$lookEnd]['c'] > $lvPrice + 5) {
+                        $fwdMove = round($maxUp, 2);
+                        $revDir = 'BULL';
+                    } elseif ($maxDn >= 10.0 && $maxDn >= $maxUp * 1.4 && $bars1m[$lookEnd]['c'] < $lvPrice - 5) {
+                        $fwdMove = round(-$maxDn, 2);
+                        $revDir = 'BEAR';
+                    }
+                }
+
+                // Classify event type with DOM-30 confirmation
+                $ice = $dom['iceberg_count'] ?? 0;
+                $rel = $dom['reload_events_count'] ?? 0;
+                $swp = $dom['sweep_events_count'] ?? 0;
+                $spf = $dom['spoof_count'] ?? 0;
+                $obi30 = $dom['obi_30'] ?? null;
+                $bullRev = $dom['bull_rev_prob'] ?? 0;
+                $bearRev = $dom['bear_rev_prob'] ?? 0;
+
+                $eventType = 'TOUCH_TEST';
+                $severity = 'INFO';
+                $confidence = 40;
+                $noteParts = [];
+
+                if ($spf >= 1) {
+                    $eventType = 'SPOOF_WARN';
+                    $severity = 'WARN';
+                    $confidence = 30;
+                    $noteParts[] = "Spoof={$spf}";
+                } elseif ($ice >= 1 || $rel >= 2) {
+                    $eventType = 'ABSORPTION';
+                    $severity = 'TIER_A';
+                    $confidence = 82;
+                    $noteParts[] = "Ice={$ice} Rel={$rel}";
+                } elseif ($swp >= 1 && $obi30 !== null && ($obi30 >= 1.35 || $obi30 <= 0.72)) {
+                    $eventType = 'BREAKOUT_PRESSURE';
+                    $severity = 'TIER_A';
+                    $confidence = 78;
+                    $noteParts[] = "Sweep={$swp} OBI30=" . number_format($obi30, 2);
+                } elseif (abs($fwdMove) >= 10.0) {
+                    $eventType = 'REVERSAL_CONFIRMED';
+                    $severity = 'TIER_A';
+                    $confidence = 80;
+                    $noteParts[] = ($fwdMove > 0 ? "Bounce +{$fwdMove}" : "Drop {$fwdMove}") . " pts (5m)";
+                } elseif ($uwPct >= 35 || $lwPct >= 35 || $bullRev >= 60 || $bearRev >= 60) {
+                    $eventType = 'REJECTION';
+                    $severity = 'WATCH';
+                    $confidence = 70;
+                    $noteParts[] = "Wick U{$uwPct}%/L{$lwPct}%";
+                } else {
+                    $noteParts[] = "Range {$b['l']}-{$b['h']}";
+                }
+
+                if ($dom) {
+                    $noteParts[] = "Δ=" . $dom['min_net_delta'];
+                    if ($obi30 !== null) {
+                        $noteParts[] = "OBI=" . number_format($obi30, 2);
+                    }
+                    if ($bullRev >= 55 || $bearRev >= 55) {
+                        $noteParts[] = "Rev B{$bullRev}/S{$bearRev}%";
+                    }
+                }
+
+                // Keep at most 1 event per (level, 5m bucket) unless higher priority
+                $dedupKey = "{$b5}|{$lvName}";
+                $rankMap = [
+                    'TOUCH_TEST' => 1,
+                    'REJECTION' => 2,
+                    'SPOOF_WARN' => 3,
+                    'BREAKOUT_PRESSURE' => 4,
+                    'ABSORPTION' => 5,
+                    'REVERSAL_CONFIRMED' => 6,
+                ];
+                $curRank = $rankMap[$eventType] ?? 1;
+                if (isset($lastEventByLevelBucket[$dedupKey]) && $lastEventByLevelBucket[$dedupKey]['rank'] >= $curRank) {
+                    continue;
+                }
+
+                $ev = [
+                    'minute_time' => $t,
+                    'bucket_5m' => $b5,
+                    'level_name' => $lvName,
+                    'level_group' => $lvGroup,
+                    'level_price' => round($lvPrice, 2),
+                    'spot_open' => round($b['o'], 2),
+                    'spot_high' => round($b['h'], 2),
+                    'spot_low' => round($b['l'], 2),
+                    'spot_close' => round($b['c'], 2),
+                    'distance_pts' => round($b['c'] - $lvPrice, 2),
+                    'upper_wick_pct' => $uwPct,
+                    'lower_wick_pct' => $lwPct,
+                    'event_type' => $eventType,
+                    'severity' => $severity,
+                    'direction' => $revDir,
+                    'fwd_5m_move' => $fwdMove,
+                    'confidence' => $confidence,
+                    'obi_30' => $obi30,
+                    'obi_5' => $dom['obi_5'] ?? null,
+                    'net_delta' => $dom['min_net_delta'] ?? null,
+                    'cvd' => $dom['cvd'] ?? null,
+                    'iceberg_count' => $ice,
+                    'reload_count' => $rel,
+                    'sweep_count' => $swp,
+                    'spoof_count' => $spf,
+                    'bull_rev_prob' => $dom['bull_rev_prob'] ?? null,
+                    'bear_rev_prob' => $dom['bear_rev_prob'] ?? null,
+                    'wall_setup_signal' => $dom['wall_setup_signal'] ?? null,
+                    'market_state' => $dom['market_state'] ?? null,
+                    'note' => implode(' · ', $noteParts),
+                ];
+
+                $lastEventByLevelBucket[$dedupKey] = ['rank' => $curRank, 'idx' => count($events1m), 'ev' => $ev];
+                $events1m[] = $ev;
+                if (!in_array("{$lvName}:{$eventType}", $buckets5m[$b5]['events'], true)) {
+                    $buckets5m[$b5]['events'][] = "{$lvName}:{$eventType}";
+                }
+            }
+        }
+
+        // Dedupe events1m down to best per (5m bucket, level) and sort newest first
+        $finalEvents = array_values(array_map(fn ($x) => $x['ev'], $lastEventByLevelBucket));
+        usort($finalEvents, fn ($a, $b) => strcmp($b['minute_time'], $a['minute_time']));
+
+        // Finalize 5m recap rows (newest first)
+        $recap5m = [];
+        foreach ($buckets5m as $bk) {
+            $move = round($bk['close'] - $bk['open'], 2);
+            $dir = $move > 2 ? 'BULL' : ($move < -2 ? 'BEAR' : 'DOJI');
+            $recap5m[] = [
+                'bar_time' => $bk['bar_time'],
+                'open' => round($bk['open'], 2),
+                'high' => round($bk['high'], 2),
+                'low' => round($bk['low'], 2),
+                'close' => round($bk['close'], 2),
+                'move_pts' => $move,
+                'range_pts' => round($bk['high'] - $bk['low'], 2),
+                'direction' => $dir,
+                'mins_count' => $bk['mins'],
+                'levels_touched' => $bk['levels_touched'],
+                'events' => $bk['events'],
+                'net_delta' => $bk['net_delta_sum'],
+                'cvd' => $bk['cvd_last'],
+                'obi_30_avg' => $bk['obi30_cnt'] > 0 ? round($bk['obi30_sum'] / $bk['obi30_cnt'], 2) : null,
+                'icebergs' => $bk['icebergs'],
+                'reloads' => $bk['reloads'],
+                'sweeps' => $bk['sweeps'],
+                'spoofs' => $bk['spoofs'],
+                'max_bull_rev' => $bk['max_bull_rev'],
+                'max_bear_rev' => $bk['max_bear_rev'],
+            ];
+        }
+        usort($recap5m, fn ($a, $b) => strcmp($b['bar_time'], $a['bar_time']));
+
+        return [
+            'source' => $source,
+            'bars_1m_count' => $total1m,
+            'events_1m' => $finalEvents,
+            'recap_5m' => $recap5m,
         ];
     }
 }

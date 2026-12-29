@@ -59,6 +59,8 @@
                     class="rounded bg-slate-900 border border-slate-700 px-2 py-1 text-[10.5px] text-slate-100 focus:outline-none focus:border-sky-400">
                     <option value="ALL">All Sources</option>
                     <option value="TRADE_COCKPIT_V2">Trade Cockpit V2 (Entries)</option>
+                    <option value="CPR_INTELLIGENCE">CPR Intelligence (Levels &amp; DOM-30)</option>
+                    <option value="MARKET_STORY_MATRIX">Market Story Matrix (8-Group Turns)</option>
                     <option value="V3_MACRO">V3 Macro &amp; Dual Cycle</option>
                     <option value="ORDER_FLOW_PRED">Order Flow (Reload / Iceberg / Sweep)</option>
                     <option value="VD_PROFILE">VD Profile (POC / HVN / A+)</option>
@@ -155,8 +157,24 @@
         }
     }
 
+    function isLiveMarketWindowIst(tradeDate) {
+        try {
+            const now = new Date();
+            const todayIst = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            if (tradeDate && tradeDate !== todayIst) return false;
+            const hhmm = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+            return hhmm >= '09:15' && hhmm <= '15:40';
+        } catch (_) {
+            return true;
+        }
+    }
+
     async function record(data) {
         if (!data || !data.source || !data.title) return;
+        const tradeDate = data.trade_date || getPageDate();
+        // Skip persisting browser-triggered replay/backtest/after-hours alerts into DB history
+        if (!data.triggered_at && !isLiveMarketWindowIst(tradeDate)) return;
+
         const alertKey = data.alert_key ? String(data.alert_key) : null;
         if (alertKey && seenKeys.has(alertKey)) return;
         if (alertKey) seenKeys.add(alertKey);
@@ -166,7 +184,7 @@
             source: String(data.source),
             alert_type: data.alert_type ? String(data.alert_type) : String(data.source),
             symbol: data.symbol ? String(data.symbol) : 'NIFTY',
-            trade_date: data.trade_date || getPageDate(),
+            trade_date: tradeDate,
             timeframe: data.timeframe || getPageTf(),
             direction: data.direction || null,
             badge: data.badge || null,

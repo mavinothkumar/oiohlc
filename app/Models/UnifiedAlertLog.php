@@ -88,6 +88,30 @@ class UnifiedAlertLog extends Model
         ];
 
         if ($alertKey) {
+            $existingByKey = static::where('alert_key', $alertKey)->first();
+            if ($existingByKey) {
+                return $existingByKey;
+            }
+        }
+
+        // Slot-level deduplication: prevent duplicate alerts for the same (trade_date, source, alert_type, symbol, bar_time, title)
+        $barTime = $attributes['bar_time'] ?? null;
+        $dupQuery = static::whereDate('trade_date', $tradeDate)
+            ->where('source', $source)
+            ->where('alert_type', $alertType)
+            ->where('symbol', $symbol)
+            ->where('title', $title);
+        if ($barTime === null || $barTime === '') {
+            $dupQuery->whereNull('bar_time');
+        } else {
+            $dupQuery->where('bar_time', $barTime);
+        }
+        $existingSlot = $dupQuery->first();
+        if ($existingSlot) {
+            return $existingSlot;
+        }
+
+        if ($alertKey) {
             return static::firstOrCreate(
                 ['alert_key' => $alertKey],
                 $attributes

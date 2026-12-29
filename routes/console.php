@@ -330,20 +330,33 @@ Schedule::command('orderflow:backfill-dom-intel --date=' . now('Asia/Kolkata')->
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/orderflow-backfill.log'));
 
-// Market Story Matrix (Experimental Shadow Lab): update every 5m during live hours + final EOD grade after 15:50 DOM backfill
-Schedule::command('story:backfill --days=1 --symbol=NIFTY')
+// Unified Live 5m Pipeline (Market Story Matrix + CPR Intelligence):
+// Runs every 5m during live hours in strict order:
+//   1. ohlc:aggregate-daily-5m (1m ohlc_quotes -> ohlc_5m_quotes)
+//   2. oi:build-5m-summary (live option_chains -> oi_5m_summary)
+//   3. story:backfill (updates market_story_5m_snapshots for /labs/market-story-matrix)
+//   4. cpr:scan-live (scans 1m candles + 1m DOM-30 against TC/P/BC/PDH/PDL/PDC/R1-R3/S1-S3/VCPR for /cpr-intelligence)
+Schedule::command('live:refresh-5m --symbol=NIFTY')
         ->weekdays()
         ->everyFiveMinutes()
         ->between('09:15', '15:35')
         ->timezone('Asia/Kolkata')
         ->withoutOverlapping(4)
         ->runInBackground()
-        ->appendOutputTo(storage_path('logs/market-story.log'));
+        ->appendOutputTo(storage_path('logs/live-refresh-5m.log'));
 
+// Final EOD grading after 15:50 DOM backfill
 Schedule::command('story:backfill --days=1 --symbol=NIFTY')
         ->weekdays()
         ->dailyAt('15:55')
         ->timezone('Asia/Kolkata')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/market-story.log'));
+
+Schedule::command('cpr:scan-live')
+        ->weekdays()
+        ->dailyAt('15:56')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/cpr-scan-live.log'));
 

@@ -247,6 +247,8 @@ class MarketStoryMatrixController extends Controller
         }
         unset($ts);
 
+        $this->recordUnifiedAlertsFromBars($date, $bars->values()->all());
+
         return response()->json([
             'date' => $date,
             'groups_meta' => MarketStoryEngineService::GROUPS,
@@ -264,5 +266,166 @@ class MarketStoryMatrixController extends Controller
                 'avg_eod' => $sigN > 0 ? round($sEod / $sigN, 1) : 0,
             ],
         ]);
+    }
+
+    /**
+     * Persist Market Story Matrix turning-point confluence alerts into unified_alert_logs
+     * based on the 2026-12-28 sample rules (idempotent via alert_key).
+     */
+    private function recordUnifiedAlertsFromBars(string $date, array $bars): void
+    {
+        $prev = null;
+        foreach ($bars as $b) {
+            $bt = substr((string) ($b->bar_time ?? ''), 0, 5);
+            if ($bt < '09:15' || $bt > '15:25') {
+                $prev = $b;
+                continue;
+            }
+
+            $factors = is_array($b->factors_json)
+                ? $b->factors_json
+                : (json_decode((string) $b->factors_json, true) ?: []);
+            $fById = [];
+            foreach ($factors as $f) {
+                if (is_array($f) && isset($f['id'])) {
+                    $fById[(int) $f['id']] = $f;
+                }
+            }
+
+            $f37 = $fById[37] ?? null; // DOM Iceberg + Rev Prob
+            $f45 = $fById[45] ?? null; // Top/Bot Row Auction
+            $f50 = $fById[50] ?? null; // Top 5 Δ Exhaustion
+            $f9 = $fById[9] ?? null;   // VWAP Cross / Reclaim
+            $f20 = $fById[20] ?? null; // Stock Adv/Dec Count %
+            $f21 = $fById[21] ?? null; // Heavyweight Weight %
+            $f25 = $fById[25] ?? null; // ATM Writer Panic (Dual)
+            $f29 = $fById[29] ?? null; // Top-8 OI Slot Dir
+            $f47 = $fById[47] ?? null; // Stacked Imb (3+)
+
+            $raw37 = (string) ($f37['raw'] ?? '');
+            $icePct = 0; $bullRev = 0; $bearRev = 0;
+            if (preg_match('/Ice:(\d+)/', $raw37, $m)) $icePct = (int) $m[1];
+            if (preg_match('/B:(\d+)%/', $raw37, $m)) $bullRev = (int) $m[1];
+            if (preg_match('/S:(\d+)%/', $raw37, $m)) $bearRev = (int) $m[1];
+
+            $s37 = (float) ($f37['s5'] ?? 0);
+            $s50 = (float) ($f50['s5'] ?? 0);
+            $raw50 = (string) ($f50['raw'] ?? '');
+            $raw45 = (string) ($f45['raw'] ?? '');
+            $s5 = (float) ($b->score_5m ?? 0);
+            $s15 = (float) ($b->score_15m ?? 0);
+            $prevS5 = $prev ? (float) ($prev->score_5m ?? 0) : 0.0;
+            $prevS15 = $prev ? (float) ($prev->score_15m ?? 0) : 0.0;
+            $close = (float) ($b->close_price ?? 0);
+
+            $prevF37 = 0.0;
+            if ($prev) {
+                $pf = is_array($prev->factors_json)
+                    ? $prev->factors_json
+                    : (json_decode((string) $prev->factors_json, true) ?: []);
+                foreach ($pf as $x) {
+                    if (is_array($x) && (int) ($x['id'] ?? 0) === 37) {
+                        $prevF37 = (float) ($x['s5'] ?? 0);
+                        break;
+                    }
+                }
+            }
+
+            // 1) Top Reversal Watch (2026-12-28 11:20 signature: G#37 S>=45% OR S>=35% + F#50 EX#1/#2 TOP)
+            $isTopRev = ($s37 <= -1.5 && $bearRev >= 45)
+                || ($s37 <= -1.5 && $bearRev >= 35 && $s50 <= -1.5 && str_contains($raw50, 'TOP'));
+            if ($isTopRev) {
+                $reasons = ["G#37 {$raw37}"];
+                if ($s50 <= -1.5 && $raw50 !== '') $reasons[] = "F#50 {$raw50}";
+                $this->persistMsmAlert($date, $bt, 'MSM_TOP_REVERSAL_WATCH', 'BEARISH', 'TOP REV WATCH', $close,
+                    "MSM Top Reversal Watch · {$bt}",
+                    "DOM Iceberg + Sell-Reversal probability spiked near top ({$raw37}). Sample rule from 2026-12-28 11:20.",
+                    $reasons, ['s5' => $s5, 's15' => $s15, 'ice' => $icePct, 'bear_rev' => $bearRev, 'f50' => $raw50]
+                );
+            }
+
+            // 2) Bottom Defense Watch (2026-12-28 10:00–10:05 signature: G#37 B>=20% & S<=10% + Tail/Bot Exh/2-bar streak)
+            $isBotDef = $s37 >= 1.5 && $bullRev >= 20 && $bearRev <= 10
+                && (str_contains($raw45, 'FINISHED_TAIL') || ($s50 >= 1.5 && str_contains($raw50, 'BOT')) || $prevF37 >= 1.5);
+            if ($isBotDef) {
+                $reasons = ["G#37 {$raw37}"];
+                if (str_contains($raw45, 'FINISHED_TAIL')) $reasons[] = "H#45 {$raw45}";
+                if ($s50 >= 1.5 && $raw50 !== '') $reasons[] = "F#50 {$raw50}";
+                if ($prevF37 >= 1.5) $reasons[] = 'G#37 2-bar streak';
+                $this->persistMsmAlert($date, $bt, 'MSM_BOTTOM_DEFENSE_WATCH', 'BULLISH', 'BOT DEFENSE', $close,
+                    "MSM Bottom Defense Watch · {$bt}",
+                    "Passive bid iceberg defense holding lows ({$raw37}). Sample rule from 2026-12-28 10:00–10:05.",
+                    $reasons, ['s5' => $s5, 's15' => $s15, 'ice' => $icePct, 'bull_rev' => $bullRev, 'f45' => $raw45]
+                );
+            }
+
+            // 3) Rally Ignition Flip (2026-12-28 10:15 signature: S5m <0 -> >=+15 (+25p jump) + >=3 confirming groups)
+            $bullConfirm = 0;
+            $bullReasons = [];
+            if ((float) ($f9['s5'] ?? 0) >= 1.5) { $bullConfirm++; $bullReasons[] = 'B#9 VWAP UP'; }
+            if ((float) ($f20['s5'] ?? 0) >= 1.5 && (float) ($f21['s5'] ?? 0) >= 1.5) { $bullConfirm++; $bullReasons[] = 'D#20/21 ' . ($f20['raw'] ?? ''); }
+            if ((float) ($f25['s5'] ?? 0) >= 1.5) { $bullConfirm++; $bullReasons[] = 'E#25 ' . ($f25['raw'] ?? ''); }
+            if ((float) ($f29['s5'] ?? 0) >= 1.5) { $bullConfirm++; $bullReasons[] = 'E#29 ' . ($f29['raw'] ?? ''); }
+            if ((float) ($f47['s5'] ?? 0) >= 1.5) { $bullConfirm++; $bullReasons[] = 'F#47 ' . ($f47['raw'] ?? ''); }
+            if ($prev && $prevS5 < 0 && $s5 >= 15 && ($s5 - $prevS5) >= 25 && $bullConfirm >= 3) {
+                array_unshift($bullReasons, sprintf('S5m %.1f→%.1f', $prevS5, $s5));
+                $this->persistMsmAlert($date, $bt, 'MSM_RALLY_IGNITION_FLIP', 'BULLISH', 'RALLY IGNITION', $close,
+                    "MSM Rally Ignition Flip · {$bt}",
+                    sprintf('Cross-group bullish ignition (S5m %.1f → +%.1f, %d confirmations). Sample rule from 2026-12-28 10:15.', $prevS5, $s5, $bullConfirm),
+                    $bullReasons, ['s5' => $s5, 'prev_s5' => $prevS5, 's15' => $s15, 'confirms' => $bullConfirm]
+                );
+            }
+
+            // 4) Bear Breakdown Flip (2026-12-28 12:00–12:10 signature: S5m<=-15 & S15m crosses <=-10 + Breadth/Options bear)
+            $bearOk = ((float) ($f20['s5'] ?? 0) <= -1.5 || (float) ($f21['s5'] ?? 0) <= -1.5 || (float) ($f25['s5'] ?? 0) <= -1.5);
+            if ($prev && $s5 <= -15 && $s15 <= -10 && $prevS15 > -10 && $bearOk) {
+                $bearReasons = [sprintf('S5m %.1f / S15m %.1f', $s5, $s15)];
+                if ((float) ($f20['s5'] ?? 0) <= -1.5) $bearReasons[] = 'D#20 ' . ($f20['raw'] ?? '');
+                if ((float) ($f21['s5'] ?? 0) <= -1.5) $bearReasons[] = 'D#21 ' . ($f21['raw'] ?? '');
+                if ((float) ($f25['s5'] ?? 0) <= -1.5) $bearReasons[] = 'E#25 ' . ($f25['raw'] ?? '');
+                $this->persistMsmAlert($date, $bt, 'MSM_BEAR_BREAKDOWN_FLIP', 'BEARISH', 'BEAR BREAKDOWN', $close,
+                    "MSM Bear Breakdown Flip · {$bt}",
+                    sprintf('Multi-timeframe bearish breakdown confirmed (S5m %.1f, S15m %.1f). Sample rule from 2026-12-28 12:00.', $s5, $s15),
+                    $bearReasons, ['s5' => $s5, 's15' => $s15, 'prev_s15' => $prevS15]
+                );
+            }
+
+            $prev = $b;
+        }
+    }
+
+    private function persistMsmAlert(
+        string $date,
+        string $barTime,
+        string $alertType,
+        string $direction,
+        string $badge,
+        float $price,
+        string $title,
+        string $detail,
+        array $reasons,
+        array $payload
+    ): void {
+        try {
+            \App\Models\UnifiedAlertLog::record([
+                'alert_key' => "MSM:{$date}:{$alertType}:{$barTime}",
+                'source' => 'MARKET_STORY_MATRIX',
+                'alert_type' => $alertType,
+                'symbol' => 'NIFTY',
+                'trade_date' => $date,
+                'timeframe' => '5m',
+                'direction' => $direction,
+                'badge' => $badge,
+                'title' => $title,
+                'detail' => $detail,
+                'reasons' => $reasons,
+                'price' => $price,
+                'bar_time' => $barTime,
+                'triggered_at' => "{$date} {$barTime}:00",
+                'payload' => array_merge(['sample_rule' => 'msm_turns_v1_2026_12_28'], $payload),
+            ]);
+        } catch (\Throwable $e) {
+            // Never break MSM API if alert logging fails
+        }
     }
 }

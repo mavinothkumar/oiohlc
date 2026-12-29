@@ -11,7 +11,7 @@
         'banknifty-order-flow-depth.*', 'banknifty.multi.timeframe.*'
     ]);
     $isLabsMenuActive = request()->routeIs([
-        'order-flow-lab.*', 'nifty.future.flow.chart', 'order-flow-depth.feature-lab', 'cpr.intelligence.*'
+        'order-flow-lab.*', 'nifty.future.flow.chart', 'order-flow-depth.feature-lab', 'cpr.intelligence.*', 'labs.alert-audit'
     ]);
     $isPreMarketMenuActive = request()->routeIs([
         'market-pulse.*', 'pre-market-outlook.*', 'open-high-low.*', 'eod-signals.*'
@@ -585,6 +585,9 @@
                             <a href="{{ route('cpr.intelligence.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('cpr.intelligence.*') ? 'bg-violet-50 text-violet-700' : 'text-slate-700 hover:bg-slate-50 hover:text-violet-700' }}">
                                 <span>🎯</span><span>CPR Intelligence (DOM-30)</span>
                             </a>
+                            <a href="{{ route('labs.alert-audit') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold {{ request()->routeIs('labs.alert-audit') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
+                                <span>📋</span><span>Alert Audit &amp; Prune Lab</span>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -714,6 +717,7 @@
                     <a href="{{ route('order-flow-lab.index') }}" class="block py-1 text-cyan-700 font-bold">🧪 Order Flow Lab (FII/DII)</a>
                     <a href="{{ route('nifty.future.flow.chart') }}" class="block py-1 text-sky-700 font-bold">🕯️ Future Flow Lab</a>
                     <a href="{{ route('cpr.intelligence.index') }}" class="block py-1 text-violet-700 font-bold">🎯 CPR Intelligence (DOM-30)</a>
+                    <a href="{{ route('labs.alert-audit') }}" class="block py-1 text-emerald-700 font-bold">📋 Alert Audit &amp; Prune Lab</a>
                     <a href="{{ route('nifty.volume-delta-profile') }}" class="block py-1 text-emerald-700 font-bold">📊 Volume &amp; Delta Profile</a>
                     <a href="{{ route('labs.market-story-matrix') }}" class="block py-1 text-cyan-700 font-bold">🧠 Market Story Matrix (38F)</a>
                     <a href="{{ route('gamma-blast.index') }}" class="block py-1 text-fuchsia-700 font-semibold">⚡ Gamma Blast Radar</a>

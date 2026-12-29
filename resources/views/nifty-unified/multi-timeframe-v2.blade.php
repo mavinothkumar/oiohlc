@@ -695,9 +695,14 @@
                                     <span id="w-hist-of-count-badge" class="px-1 py-0 rounded text-[8.5px] bg-amber-500 text-black font-extrabold font-mono">0</span>
                                     <span class="text-[8px] text-gray-400">▾</span>
                                 </button>
-                                <div class="flex items-center bg-[#151924] border border-slate-600/60 rounded p-0.5 gap-0.5 shrink-0 ml-1" title="Today Start Position: ◀ L (Anchor Today on left with 5 bars of yesterday) | R ▶ (Scroll live candle to right edge)">
+                                <div class="flex items-center bg-[#151924] border border-slate-600/60 rounded p-0.5 gap-0.5 shrink-0 ml-1" title="Chart Position: ◀ L (Anchor Today on left) | ● C (Center on live candle) | R ▶ (Live candle on right edge) | − / + Zoom (saved across sync & reload)">
                                     <button type="button" id="chart-align-left-btn" onclick="setChartTodayAlign('left')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs">◀ L</button>
+                                    <button type="button" id="chart-align-center-btn" onclick="setChartTodayAlign('center')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">● C</button>
                                     <button type="button" id="chart-align-right-btn" onclick="setChartTodayAlign('right')" class="px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800">R ▶</button>
+                                    <span class="w-px h-3 bg-slate-700/80 mx-0.5"></span>
+                                    <button type="button" id="chart-zoom-out-btn" onclick="stepChartZoom(1)" title="Zoom Out (show more candles & save zoom level)" class="px-1 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-300 hover:text-white hover:bg-gray-800">−</button>
+                                    <span id="chart-zoom-bars-badge" onclick="resetChartZoomSpan()" title="Saved zoom level (visible bars). Click to reset to default auto span." class="px-1 py-0.2 rounded font-mono font-bold text-[9.5px] text-amber-300 hover:bg-gray-800 cursor-pointer select-none min-w-[26px] text-center">AUTO</span>
+                                    <button type="button" id="chart-zoom-in-btn" onclick="stepChartZoom(-1)" title="Zoom In (show fewer, wider candles & save zoom level)" class="px-1 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-300 hover:text-white hover:bg-gray-800">+</button>
                                 </div>
                                 <button type="button" id="w-fullscreen-btn" onclick="toggleChartFullscreen(1)"
                                     class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-500/40 bg-[#151924] text-sky-300 hover:bg-sky-900/60 hover:text-white transition cursor-pointer shrink-0"
@@ -7327,6 +7332,7 @@
         window._wUserInteractedTimeScale = false;
         try { localStorage.setItem('nifty_unified_w_tf', tf); } catch(e){}
         updateTimeframeButtonsUI();
+        if (typeof updateChartZoomBadgeUI === 'function') updateChartZoomBadgeUI();
         if (typeof populateOpenLowTimeDropdown === 'function') populateOpenLowTimeDropdown('w');
         if (typeof updateCandleCloseCountdown === 'function') updateCandleCloseCountdown();
         reloadChart1Weightage();
@@ -7749,6 +7755,7 @@
     let col2TopNAudioCtx = null;
     let col2LastTopNAlarmKey = null;
     window._v2EnrichedFlowBars = [];
+    window._v2EnrichedFlowBarsDate = '';
 
     function toggleCol2ConfDetails() {
         const det = document.getElementById('col2-conf-details');
@@ -11073,6 +11080,7 @@
                         } else if (typeof enrichV2FlowBars === 'function' && Array.isArray(flowSrc) && flowSrc.length > 0) {
                             const enrichedLive = enrichV2FlowBars(flowSrc);
                             window._v2EnrichedFlowBars = enrichedLive;
+                            window._v2EnrichedFlowBarsDate = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
                             wFlowPrimitive.setBars(enrichedLive);
                         }
                     }
@@ -14640,6 +14648,7 @@
         }
         const enriched = enrichV2FlowBars(displayCandles || []);
         window._v2EnrichedFlowBars = enriched;
+        window._v2EnrichedFlowBarsDate = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
         if (wFlowPrimitive) wFlowPrimitive.setBars(enriched);
         const curTimeStr = (typeof timestampsList !== 'undefined' && typeof activeCandleIndex !== 'undefined' && timestampsList[activeCandleIndex])
             ? timestampsList[activeCandleIndex]
@@ -17795,9 +17804,15 @@
                 wContainer.addEventListener('touchstart', markWUserPan, { passive: true });
             }
             wChart.timeScale().subscribeVisibleTimeRangeChange(updateDaySeparators);
-            wChart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+            wChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
                 updateDaySeparators();
                 if (measureState.w.p1 && measureState.w.p2) renderMeasureOverlay('w');
+                if (window._wUserInteractedTimeScale && !window._wApplyingProgrammaticRange && range && isFinite(range.from) && isFinite(range.to)) {
+                    const span = range.to - range.from;
+                    if (span >= 8 && span <= 500 && typeof scheduleSaveChartZoomSpan === 'function') {
+                        scheduleSaveChartZoomSpan(span, wTimeframe);
+                    }
+                }
             });
             wChart.subscribeCrosshairMove(param => {
                 if (wActiveTvTool === 'measure' && measureState.w.step === 1 && param?.point && wCandleSeries) {
@@ -18589,17 +18604,104 @@
     }
 
     let chartTodayAlign = (function() {
-        try { return localStorage.getItem('v2_chart_today_align') === 'right' ? 'right' : 'left'; } catch (e) { return 'left'; }
+        try {
+            const v = localStorage.getItem('v2_chart_today_align');
+            if (v === 'right' || v === 'center' || v === 'left') return v;
+            return 'left';
+        } catch (e) { return 'left'; }
     })();
+
+    const CHART_ZOOM_STORAGE_KEY = 'v2_chart_zoom_span_by_tf';
+    window._wApplyingProgrammaticRange = false;
+    let _wZoomSaveTimer = null;
+
+    function getChartZoomSpanMap() {
+        try {
+            const raw = localStorage.getItem(CHART_ZOOM_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function getSavedChartZoomSpan(tf = wTimeframe) {
+        const map = getChartZoomSpanMap();
+        const val = Number(map[tf]);
+        if (isFinite(val) && val >= 8 && val <= 500) return Math.round(val);
+        return null;
+    }
+
+    function updateChartZoomBadgeUI(spanOverride = null) {
+        const badge = document.getElementById('chart-zoom-bars-badge');
+        if (!badge) return;
+        const saved = (spanOverride !== null && isFinite(spanOverride)) ? Math.round(spanOverride) : getSavedChartZoomSpan(wTimeframe);
+        if (saved !== null) {
+            badge.textContent = `${saved}b`;
+            badge.className = 'px-1 py-0.2 rounded font-mono font-bold text-[9.5px] text-amber-300 bg-amber-950/40 border border-amber-500/30 hover:bg-amber-900/50 cursor-pointer select-none min-w-[28px] text-center';
+        } else {
+            badge.textContent = 'AUTO';
+            badge.className = 'px-1 py-0.2 rounded font-mono font-bold text-[9.5px] text-gray-400 hover:text-white hover:bg-gray-800 cursor-pointer select-none min-w-[28px] text-center';
+        }
+    }
+
+    function saveChartZoomSpan(span, tf = wTimeframe) {
+        const clamped = Math.max(8, Math.min(500, Math.round(Number(span))));
+        if (!isFinite(clamped)) return;
+        const map = getChartZoomSpanMap();
+        map[tf] = clamped;
+        try { localStorage.setItem(CHART_ZOOM_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
+        if (tf === wTimeframe) updateChartZoomBadgeUI(clamped);
+    }
+
+    function scheduleSaveChartZoomSpan(span, tf = wTimeframe) {
+        if (_wZoomSaveTimer) clearTimeout(_wZoomSaveTimer);
+        _wZoomSaveTimer = setTimeout(() => saveChartZoomSpan(span, tf), 250);
+    }
+
+    function stepChartZoom(direction) {
+        if (!wChart) return;
+        const curRange = wChart.timeScale().getVisibleLogicalRange();
+        const tfBarsMap = { '1m': 120, '3m': 80, '5m': 40, '15m': 25, '30m': 16, '60m': 12, '1h': 12, '1D': 60 };
+        const fallbackSpan = getSavedChartZoomSpan(wTimeframe) || tfBarsMap[wTimeframe] || 40;
+        const curSpan = (curRange && isFinite(curRange.to) && isFinite(curRange.from) && (curRange.to - curRange.from) >= 6)
+            ? (curRange.to - curRange.from)
+            : fallbackSpan;
+        const nextSpan = direction < 0
+            ? Math.max(8, Math.round(curSpan * 0.8))
+            : Math.min(500, Math.round(curSpan * 1.25));
+        saveChartZoomSpan(nextSpan, wTimeframe);
+        window._wUserInteractedTimeScale = false;
+        if (window._unifiedTodayCandles && window._unifiedTodayCandles.length > 0) {
+            adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles || [], wTimeframe, true);
+        }
+    }
+    window.stepChartZoom = stepChartZoom;
+
+    function resetChartZoomSpan() {
+        const map = getChartZoomSpanMap();
+        delete map[wTimeframe];
+        try { localStorage.setItem(CHART_ZOOM_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
+        updateChartZoomBadgeUI(null);
+        window._wUserInteractedTimeScale = false;
+        if (wChart && window._unifiedTodayCandles && window._unifiedTodayCandles.length > 0) {
+            adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles || [], wTimeframe, true);
+        }
+    }
+    window.resetChartZoomSpan = resetChartZoomSpan;
+    window.scheduleSaveChartZoomSpan = scheduleSaveChartZoomSpan;
+    window.updateChartZoomBadgeUI = updateChartZoomBadgeUI;
 
     function updateChartTodayAlignUI() {
         const leftBtn = document.getElementById('chart-align-left-btn');
+        const centerBtn = document.getElementById('chart-align-center-btn');
         const rightBtn = document.getElementById('chart-align-right-btn');
-        if (!leftBtn || !rightBtn) return;
         const activeCls = 'px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer bg-sky-600 text-white shadow-xs';
         const idleCls = 'px-1.5 py-0.2 rounded font-mono font-bold text-[10px] transition cursor-pointer text-gray-400 hover:text-white hover:bg-gray-800';
-        leftBtn.className = (chartTodayAlign === 'left') ? activeCls : idleCls;
-        rightBtn.className = (chartTodayAlign === 'right') ? activeCls : idleCls;
+        if (leftBtn) leftBtn.className = (chartTodayAlign === 'left') ? activeCls : idleCls;
+        if (centerBtn) centerBtn.className = (chartTodayAlign === 'center') ? activeCls : idleCls;
+        if (rightBtn) rightBtn.className = (chartTodayAlign === 'right') ? activeCls : idleCls;
+        updateChartZoomBadgeUI();
     }
 
     function toggleWFlowPanel(forceHidden = null) {
@@ -18637,7 +18739,7 @@
     } catch (_) {}
 
     function setChartTodayAlign(mode) {
-        chartTodayAlign = (mode === 'right') ? 'right' : 'left';
+        chartTodayAlign = (mode === 'right' || mode === 'center') ? mode : 'left';
         window._wUserInteractedTimeScale = false;
         try { localStorage.setItem('v2_chart_today_align', chartTodayAlign); } catch (e) {}
         updateChartTodayAlignUI();
@@ -18651,16 +18753,18 @@
     window.setChartTodayAlign = setChartTodayAlign;
     updateChartTodayAlignUI();
 
-    // ── Helper: Adjust Chart TimeScale for Natural Zoomed-Out View & Day Anchoring ──
+    // ── Helper: Adjust Chart TimeScale for Natural Zoomed View & Day Anchoring ──
     function adjustChartTimeScale(chart, todayCandles, yesterdayCandles = [], tf = '5m', force = false) {
         if (!chart || !todayCandles || todayCandles.length === 0) return;
+        const isWChart = (typeof wChart !== 'undefined' && chart === wChart);
         // Preserve user's zoom & pan position on Chart 1 during automatic 15s sync updates
-        if (!force && typeof wChart !== 'undefined' && chart === wChart && window._wUserInteractedTimeScale) {
+        if (!force && isWChart && window._wUserInteractedTimeScale) {
             return;
         }
         if (tf === '1D') {
             requestAnimationFrame(() => {
                 try {
+                    if (isWChart) window._wApplyingProgrammaticRange = true;
                     chart.timeScale().applyOptions({
                         minBarSpacing: 0.5,
                         fixLeftEdge: false,
@@ -18669,6 +18773,9 @@
                     chart.timeScale().fitContent();
                     updateDaySeparators();
                 } catch (e) {}
+                finally {
+                    if (isWChart) setTimeout(() => { window._wApplyingProgrammaticRange = false; }, 100);
+                }
             });
             return;
         }
@@ -18676,30 +18783,54 @@
         const tCount = todayCandles.length;
         const tfBarsMap = { '1m': 375, '3m': 125, '5m': 75, '15m': 25, '30m': 13, '60m': 7, '1h': 7, '1D': 1 };
         const sessionBars = tfBarsMap[tf] || 75;
+        const savedSpan = isWChart ? getSavedChartZoomSpan(tf) : null;
 
         const applyRange = () => {
             try {
+                if (isWChart) window._wApplyingProgrammaticRange = true;
                 chart.timeScale().applyOptions({
-                    minBarSpacing: 3,
+                    minBarSpacing: 1.5,
                     fixLeftEdge: false,
                     fixRightEdge: false,
                 });
 
+                const extraCount = (isWChart && Array.isArray(window._unifiedExtraHistoryCandles))
+                    ? window._unifiedExtraHistoryCandles.length
+                    : 0;
+                const priorCount = extraCount + yCount;
+                const leftOffsetBars = 5;
+                const liveIdx = priorCount + Math.max(0, tCount - 1);
+                const rightPad = Number(window._v2LastRightOffset || 16);
+                const targetSpan = savedSpan || Math.max(sessionBars + leftOffsetBars, tCount + leftOffsetBars + 5);
+
+                if (chartTodayAlign === 'center') {
+                    const half = Math.max(4, targetSpan / 2);
+                    chart.timeScale().setVisibleLogicalRange({
+                        from: liveIdx - half,
+                        to: liveIdx + half,
+                    });
+                    updateDaySeparators();
+                    return;
+                }
+
                 if (chartTodayAlign === 'right') {
-                    chart.timeScale().scrollToRealTime();
+                    if (savedSpan !== null) {
+                        const toIndex = liveIdx + rightPad;
+                        const fromIndex = toIndex - Math.max(savedSpan, 8);
+                        chart.timeScale().setVisibleLogicalRange({
+                            from: fromIndex,
+                            to: toIndex,
+                        });
+                    } else {
+                        chart.timeScale().scrollToRealTime();
+                    }
                     updateDaySeparators();
                     return;
                 }
 
                 // Anchor Today's 09:15 open candle (at logical index extraCount + yCount) with 5 bars from yesterday visible on the left
-                const extraCount = (typeof wChart !== 'undefined' && chart === wChart && Array.isArray(window._unifiedExtraHistoryCandles))
-                    ? window._unifiedExtraHistoryCandles.length
-                    : 0;
-                const priorCount = extraCount + yCount;
-                const leftOffsetBars = 5;
                 const fromIndex = (priorCount > 0 ? priorCount : 0) - leftOffsetBars;
-                // Always display a full trading day window plus the left margin so candles never stretch or zoom
-                const toIndex = fromIndex + Math.max(sessionBars + leftOffsetBars, tCount + leftOffsetBars + 5);
+                const toIndex = fromIndex + Math.max(8, targetSpan);
 
                 chart.timeScale().setVisibleLogicalRange({
                     from: fromIndex,
@@ -18708,6 +18839,8 @@
                 updateDaySeparators();
             } catch (e) {
                 console.warn('adjustChartTimeScale warning:', e);
+            } finally {
+                if (isWChart) setTimeout(() => { window._wApplyingProgrammaticRange = false; }, 100);
             }
         };
 
@@ -19134,7 +19267,19 @@
         const displayCandles = (wCandleStyle === 'heikin_ashi') ? window._unifiedHaCandles : allCandles;
 
         if (wCandleSeries && displayCandles.length > 0) {
+            const _prevWRange = (wChart && window._wUserInteractedTimeScale)
+                ? (() => { try { return wChart.timeScale().getVisibleLogicalRange(); } catch (_) { return null; } })()
+                : null;
             wCandleSeries.setData(displayCandles);
+            if (_prevWRange && wChart && isFinite(_prevWRange.from) && isFinite(_prevWRange.to) && (_prevWRange.to - _prevWRange.from) >= 6) {
+                try {
+                    window._wApplyingProgrammaticRange = true;
+                    wChart.timeScale().setVisibleLogicalRange(_prevWRange);
+                } catch (_) {}
+                finally {
+                    setTimeout(() => { window._wApplyingProgrammaticRange = false; }, 100);
+                }
+            }
             if (typeof syncWLivePriceLine === 'function') syncWLivePriceLine(displayCandles[displayCandles.length - 1]);
             updateWFlowChartVisuals(displayCandles);
 
@@ -25134,8 +25279,8 @@
         const curRange = timeScale.getVisibleLogicalRange();
         if (curRange) {
             const span = curRange.to - curRange.from;
-            // Only preserve user range if it's a realistic trading chart span (between 20 and 500 bars)
-            if (span >= 20 && span <= 500) {
+            // Only preserve user range if it's a realistic trading chart span (between 6 and 500 bars)
+            if (span >= 6 && span <= 500) {
                 targetFrom = curRange.from;
                 targetTo = curRange.to;
 
@@ -40208,9 +40353,56 @@
         selectedTime: '',
     };
 
+    function getIstNowParts() {
+        try {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Kolkata',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            }).formatToParts(new Date());
+            const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
+            const hh = get('hour') === '24' ? '00' : get('hour');
+            return { date: `${get('year')}-${get('month')}-${get('day')}`, hm: `${hh}:${get('minute')}` };
+        } catch (_) {
+            const d = new Date();
+            return {
+                date: d.toISOString().slice(0, 10),
+                hm: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
+            };
+        }
+    }
+
+    function getActiveTradeDate() {
+        return document.getElementById('date-select')?.value
+            || (typeof selectedDate !== 'undefined' ? selectedDate : '')
+            || getIstNowParts().date;
+    }
+
+    function isFutureBarTime(dateStr, timeStr) {
+        const now = getIstNowParts();
+        if (!dateStr || dateStr !== now.date) return false;
+        const hm = String(timeStr || '').trim().slice(0, 5);
+        return /^\d{2}:\d{2}$/.test(hm) && hm > now.hm;
+    }
+
+    function pruneLogToDate(tradeDate) {
+        const before = state.log.length;
+        state.log = state.log.filter(x => x && x.date === tradeDate && !isFutureBarTime(x.date, x.timeStr));
+        return state.log.length !== before;
+    }
+
     try {
         const saved = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
-        if (Array.isArray(saved)) state.log = saved;
+        if (Array.isArray(saved)) {
+            state.log = saved;
+            if (pruneLogToDate(getActiveTradeDate())) {
+                try { localStorage.setItem(LOG_KEY, JSON.stringify(state.log)); } catch (_) {}
+            }
+        }
     } catch (_) {}
 
     function saveLog() {
@@ -40598,9 +40790,20 @@
     }
 
     function scanNow(preferredTimeStr = null) {
+        const tradeDate = getActiveTradeDate();
+        // Guard against stale previous-day bars during date switch / market open load
+        if (window._v2EnrichedFlowBarsDate && window._v2EnrichedFlowBarsDate !== tradeDate) {
+            if (pruneLogToDate(tradeDate)) saveLog();
+            renderUI();
+            return;
+        }
         const bars = Array.isArray(window._v2EnrichedFlowBars) ? window._v2EnrichedFlowBars : [];
-        const todayBars = bars.filter(x => x && x.isToday);
-        if (!todayBars.length) return;
+        const todayBars = bars.filter(x => x && x.isToday && !isFutureBarTime(tradeDate, x.timeStr));
+        if (!todayBars.length) {
+            if (pruneLogToDate(tradeDate)) saveLog();
+            renderUI();
+            return;
+        }
 
         const targetHm = String(preferredTimeStr || state.selectedTime || document.getElementById('w-chart-time')?.textContent || '').trim().slice(0, 5);
         if (targetHm) state.selectedTime = targetHm;
@@ -40616,7 +40819,7 @@
 
         const regimeSnapshots = computeActiveRegimes(todayBars);
 
-        let changed = false;
+        let changed = pruneLogToDate(tradeDate);
         let selectedEval = null;
         let lastEval = null;
         const newAlerts = [];
@@ -40662,9 +40865,11 @@
     }
 
     function renderUI() {
+        const tradeDate = getActiveTradeDate();
+        const todayLog = state.log.filter(x => x && x.date === tradeDate && !isFutureBarTime(x.date, x.timeStr));
         const cntEl = document.getElementById('v3-tab-count');
         const miniEl = document.getElementById('v3-mini-score');
-        if (cntEl) cntEl.textContent = String(state.log.length);
+        if (cntEl) cntEl.textContent = String(todayLog.length);
 
         const ev = state.latestEval;
         if (ev) {
@@ -40772,9 +40977,9 @@
             }
         }
 
-        // Hit rate stats
+        // Hit rate stats (current day only)
         let tp = 0, sl = 0, open = 0;
-        state.log.forEach(x => {
+        todayLog.forEach(x => {
             if (x.outcome === 'TP +15p') tp++;
             else if (x.outcome === 'SL -15p') sl++;
             else open++;
@@ -40782,16 +40987,16 @@
         const closed = tp + sl;
         const wr = closed > 0 ? ((tp / closed) * 100).toFixed(0) : '--';
         const statsEl = document.getElementById('v3-hitrate-stats');
-        if (statsEl) statsEl.textContent = `Logged: ${state.log.length} · TP +15p: ${tp} | SL -15p: ${sl} | Open: ${open} | WR: ${wr}%`;
+        if (statsEl) statsEl.textContent = `Today (${tradeDate}): ${todayLog.length} · TP +15p: ${tp} | SL -15p: ${sl} | Open: ${open} | WR: ${wr}%`;
 
-        // Table rows (newest first)
+        // Table rows (newest first, current day only)
         const tbody = document.getElementById('v3-log-tbody');
         if (!tbody) return;
-        const rows = [...state.log]
+        const rows = [...todayLog]
             .reverse()
             .filter(x => state.filter === 'all' || x.tier === state.filter);
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-500">No V3 entries ≥ 80 logged for this filter yet.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-500">No V3 entries ≥ 80 logged for today yet.</td></tr>';
             return;
         }
         tbody.innerHTML = rows.slice(0, 120).map(r => {

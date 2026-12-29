@@ -537,6 +537,12 @@ Route::get('/labs/nifty-trend-levels', [\App\Http\Controllers\NiftyTrendLevelLab
 Route::get('/labs/market-story-matrix', [\App\Http\Controllers\MarketStoryMatrixController::class, 'index'])->name('labs.market-story-matrix');
 Route::get('/api/labs/market-story-matrix/data', [\App\Http\Controllers\MarketStoryMatrixController::class, 'data'])->name('api.labs.market-story-matrix.data');
 
+// Alert Audit & Governance Lab (Daily Scorecards, Multi-Day Leaderboard & Prune Queue)
+Route::get('/labs/alert-audit', [\App\Http\Controllers\AlertAuditLabController::class, 'index'])->name('labs.alert-audit');
+Route::get('/api/labs/alert-audit/data', [\App\Http\Controllers\AlertAuditLabController::class, 'data'])->name('api.labs.alert-audit.data');
+Route::post('/api/labs/alert-audit/run', [\App\Http\Controllers\AlertAuditLabController::class, 'runAudit'])->name('api.labs.alert-audit.run');
+Route::post('/api/labs/alert-audit/findings/{id}/status', [\App\Http\Controllers\AlertAuditLabController::class, 'updateFindingStatus'])->name('api.labs.alert-audit.findings.status');
+
 // NIFTY CPR Intelligence Engine & DOM-30 Level Proximity Radar
 Route::get('/cpr-intelligence', [\App\Http\Controllers\CprIntelligenceController::class, 'index'])->name('cpr.intelligence.index');
 Route::get('/api/cpr-intelligence/data', [\App\Http\Controllers\CprIntelligenceController::class, 'getData'])->name('api.cpr-intelligence.data');

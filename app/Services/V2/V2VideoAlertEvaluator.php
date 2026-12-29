@@ -100,9 +100,14 @@ class V2VideoAlertEvaluator
         // Video 4: Institutional Execution Algo Fingerprint (TWAP / POV / Iceberg persistence)
         $this->evalVideo4InstitutionalAlgo($candidates, $date, $symbol, $price, $poc);
 
-        // Persist newly matched alerts (deduplicated per symbol + date + 5m bar + video_code + direction)
+        // Persist newly matched alerts ONLY during live market hours (09:15–15:40 IST) for today.
+        // Never invent after-hours slots (e.g. 18:30 / 19:20) or pollute history during replay/backtest.
         $newlyLogged = [];
-        if (Schema::hasTable('v2_video_testing_alerts')) {
+        $nowTimeIst = $nowIst->format('H:i:s');
+        $isLiveSessionPersist = ($date === $nowIst->toDateString())
+            && empty($asOf)
+            && ($nowTimeIst >= '09:15:00' && $nowTimeIst <= '15:40:00');
+        if ($isLiveSessionPersist && Schema::hasTable('v2_video_testing_alerts')) {
             foreach ($candidates as $c) {
                 $record = [
                     'trade_date'      => $date,

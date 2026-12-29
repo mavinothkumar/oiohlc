@@ -209,12 +209,33 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
     public function getOptionSnapshot(Request $request): JsonResponse
     {
         $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
-        $time = $request->input('time', '09:15');
-        $expiry = $request->input('expiry');
+        $time = substr((string) $request->input('time', '09:15'), 0, 5);
+        $expiry = (string) ($request->input('expiry') ?? '');
         $spotPrice = (float) $request->input('spot', 0);
 
         $nowKolkata = Carbon::now('Asia/Kolkata');
-        $isToday = ($date === $nowKolkata->toDateString());
+        $todayStr = $nowKolkata->toDateString();
+        $isToday = ($date === $todayStr);
+        $isAfterHours = $isToday && $nowKolkata->format('H:i:s') >= '15:40:00';
+        $isImmutable = ($date < $todayStr) || $isAfterHours;
+
+        // Serve immutable/already-captured 5m option snapshots from cache (avoids repeated 7-12s full DB scans).
+        $cacheKey = 'v2_opt_snap:' . $date . ':' . $time . ':' . ($expiry ?: 'auto');
+        if ($isImmutable && \Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if (is_array($cached)) {
+                return response()->json($cached)->header('X-Snapshot-Cache', 'HIT');
+            }
+        }
+        if (!$isImmutable && \Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if (is_array($cached)) {
+                return response()->json($cached)->header('X-Snapshot-Cache', 'HIT-LIVE');
+            }
+        }
+
+        $dayStart = "{$date} 00:00:00";
+        $dayEnd = "{$date} 23:59:59";
         $table = 'option_chains_history';
         if ($isToday && Schema::hasTable('option_chains')) {
             $hasLive = DB::table('option_chains')
@@ -227,26 +248,25 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         }
 
         try {
-            // Find closest capture timestamp <= date + time:59
+            // Find closest capture timestamp <= date + time:59 (uses captured_at range index instead of whereDate)
             $targetDateTime = "{$date} {$time}:59";
-            
+
             $query = DB::table($table)
                 ->where('underlying_key', 'NSE_INDEX|Nifty 50');
 
-            if ($expiry) {
+            if ($expiry !== '') {
                 $query->where('expiry', $expiry);
             }
 
             $capturedAt = (clone $query)
-                ->where('captured_at', '<=', $targetDateTime)
-                ->whereDate('captured_at', $date)
+                ->whereBetween('captured_at', [$dayStart, $targetDateTime])
                 ->orderByDesc('captured_at')
                 ->value('captured_at');
 
             if (!$capturedAt) {
                 // Try closest after
                 $capturedAt = (clone $query)
-                    ->whereDate('captured_at', $date)
+                    ->whereBetween('captured_at', [$dayStart, $dayEnd])
                     ->orderBy('captured_at')
                     ->value('captured_at');
             }
@@ -255,16 +275,18 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 $fallbackRegime = null;
                 try {
                     $fallbackRegime = app(\App\Services\MarketRegimeService::class)
-                        ->getRegimeTelemetry($date, $time, $expiry, $spotPrice);
+                        ->getRegimeTelemetry($date, $time, $expiry ?: null, $spotPrice);
                 } catch (\Throwable $e) {
                     $fallbackRegime = null;
                 }
-                return response()->json([
+                $emptyPayload = [
                     'success'       => false,
                     'message'       => 'No option chain data available for this timeframe',
                     'rows'          => [],
                     'market_regime' => $fallbackRegime,
-                ]);
+                ];
+                \Illuminate\Support\Facades\Cache::put($cacheKey, $emptyPayload, $isImmutable ? now()->addHours(12) : now()->addSeconds(30));
+                return response()->json($emptyPayload);
             }
 
             $rows = (clone $query)
@@ -297,17 +319,17 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 }
             }
 
-            $sellerPanic = $this->computeSellerPanic($rows, $spotPrice, $expiry);
+            $sellerPanic = $this->computeSellerPanic($rows, $spotPrice, $expiry ?: null);
             $timeStr = substr($capturedAt, 11, 5);
             $marketRegime = null;
             try {
                 $marketRegime = app(\App\Services\MarketRegimeService::class)
-                    ->getRegimeTelemetry($date, $timeStr, $expiry, $spotPrice);
+                    ->getRegimeTelemetry($date, $timeStr, $expiry ?: null, $spotPrice);
             } catch (\Throwable $e) {
                 $marketRegime = null;
             }
 
-            return response()->json([
+            $payload = [
                 'success'            => true,
                 'captured_at'        => $capturedAt,
                 'time_str'           => $timeStr,
@@ -316,7 +338,14 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 'rows'               => $rows,
                 'seller_panic'       => $sellerPanic,
                 'market_regime'      => $marketRegime,
-            ]);
+            ];
+
+            $ttl = $isImmutable
+                ? now()->addDays(7)
+                : ($exactTimeMatched ? now()->addMinutes(10) : now()->addSeconds(30));
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $payload, $ttl);
+
+            return response()->json($payload)->header('X-Snapshot-Cache', 'MISS');
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
