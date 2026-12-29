@@ -542,6 +542,8 @@ Route::get('/labs/alert-audit', [\App\Http\Controllers\AlertAuditLabController::
 Route::get('/api/labs/alert-audit/data', [\App\Http\Controllers\AlertAuditLabController::class, 'data'])->name('api.labs.alert-audit.data');
 Route::post('/api/labs/alert-audit/run', [\App\Http\Controllers\AlertAuditLabController::class, 'runAudit'])->name('api.labs.alert-audit.run');
 Route::post('/api/labs/alert-audit/findings/{id}/status', [\App\Http\Controllers\AlertAuditLabController::class, 'updateFindingStatus'])->name('api.labs.alert-audit.findings.status');
+Route::get('/api/labs/alert-audit/calibration', [\App\Http\Controllers\AlertAuditLabController::class, 'calibration'])->name('api.labs.alert-audit.calibration');
+Route::post('/api/labs/alert-audit/classifications', [\App\Http\Controllers\AlertAuditLabController::class, 'saveClassification'])->name('api.labs.alert-audit.classifications.save');
 
 // NIFTY CPR Intelligence Engine & DOM-30 Level Proximity Radar
 Route::get('/cpr-intelligence', [\App\Http\Controllers\CprIntelligenceController::class, 'index'])->name('cpr.intelligence.index');

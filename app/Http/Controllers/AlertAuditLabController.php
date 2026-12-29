@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AlertDailyScorecard;
+use App\Models\AlertSourceClassification;
 use App\Models\AlertTuningFinding;
 use App\Models\UnifiedAlertLog;
+use App\Services\AlertSignalAnalyzer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -223,6 +225,134 @@ class AlertAuditLabController extends Controller
         return response()->json([
             'status' => 'updated',
             'finding' => $finding,
+        ]);
+    }
+
+    public function calibration(Request $request, AlertSignalAnalyzer $analyzer): JsonResponse
+    {
+        $dateParam = (string) $request->query('date', 'ALL');
+        $window = (string) $request->query('window', '15m');
+        $stepMin = max(5, min(30, (int) $request->query('step_min', 5)));
+
+        if ($dateParam !== 'ALL' && $dateParam !== '') {
+            $dates = [Carbon::parse($dateParam, 'Asia/Kolkata')->toDateString()];
+        } else {
+            $dates = UnifiedAlertLog::query()
+                ->selectRaw('DISTINCT trade_date')
+                ->orderBy('trade_date')
+                ->pluck('trade_date')
+                ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                ->all();
+        }
+
+        $backtest = $analyzer->backtestMeter($dates, $window, $stepMin);
+
+        // Merge saved classification overrides with all known sources so every source is tunable
+        $saved = AlertSourceClassification::query()
+            ->orderBy('source')
+            ->orderBy('alert_type')
+            ->get()
+            ->keyBy(fn ($r) => strtoupper($r->source) . '|' . strtoupper($r->alert_type ?: '*'));
+
+        $sources = UnifiedAlertLog::query()
+            ->selectRaw('DISTINCT source')
+            ->orderBy('source')
+            ->pluck('source')
+            ->map(fn ($s) => strtoupper((string) $s))
+            ->merge(array_keys($analyzer->defaultSourcePillars()))
+            ->unique()
+            ->sort()
+            ->values();
+
+        $defaults = $analyzer->defaultSourcePillars();
+        $rows = [];
+        $seen = [];
+
+        foreach ($sources as $src) {
+            $key = "{$src}|*";
+            $seen[$key] = true;
+            $existing = $saved->get($key);
+            $rows[] = [
+                'id'                   => $existing?->id,
+                'source'               => $src,
+                'alert_type'           => '*',
+                'pillar'               => $existing?->pillar ?? ($defaults[$src] ?? 'STRUCTURE'),
+                'verdict_override'     => $existing?->verdict_override,
+                'weight_multiplier'    => $existing?->weight_multiplier,
+                'invalidation_pts'     => $existing ? (float) $existing->invalidation_pts : 12.0,
+                'confirmation_pts'     => $existing ? (float) $existing->confirmation_pts : 6.0,
+                'extension_pts'        => $existing ? (float) $existing->extension_pts : 25.0,
+                'is_hidden_by_default' => (bool) ($existing?->is_hidden_by_default ?? false),
+                'is_active'            => (bool) ($existing?->is_active ?? true),
+                'is_saved'             => $existing !== null,
+            ];
+        }
+
+        // Include any per-alert_type overrides as well
+        foreach ($saved as $key => $existing) {
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $rows[] = [
+                'id'                   => $existing->id,
+                'source'               => strtoupper($existing->source),
+                'alert_type'           => strtoupper($existing->alert_type),
+                'pillar'               => strtoupper($existing->pillar),
+                'verdict_override'     => $existing->verdict_override,
+                'weight_multiplier'    => $existing->weight_multiplier,
+                'invalidation_pts'     => (float) $existing->invalidation_pts,
+                'confirmation_pts'     => (float) $existing->confirmation_pts,
+                'extension_pts'        => (float) $existing->extension_pts,
+                'is_hidden_by_default' => (bool) $existing->is_hidden_by_default,
+                'is_active'            => (bool) $existing->is_active,
+                'is_saved'             => true,
+            ];
+        }
+
+        return response()->json([
+            'ok'              => true,
+            'backtest'        => $backtest,
+            'classifications' => $rows,
+        ]);
+    }
+
+    public function saveClassification(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'source'               => 'required|string|max:64',
+            'alert_type'           => 'nullable|string|max:96',
+            'pillar'               => 'required|in:STRUCTURE,ORDER_FLOW,EXECUTION,NOISE',
+            'verdict_override'     => 'nullable|in:PROMOTE,KEEP,MONITOR,TUNE,PRUNE_CANDIDATE,NOISE_NEUTRAL',
+            'weight_multiplier'    => 'nullable|numeric|min:0|max:5',
+            'invalidation_pts'     => 'required|numeric|min:1|max:200',
+            'confirmation_pts'     => 'required|numeric|min:1|max:200',
+            'extension_pts'        => 'required|numeric|min:2|max:500',
+            'is_hidden_by_default' => 'boolean',
+            'is_active'            => 'boolean',
+            'notes'                => 'nullable|string|max:500',
+        ]);
+
+        $source = strtoupper(trim($validated['source']));
+        $alertType = strtoupper(trim((string) ($validated['alert_type'] ?? '*'))) ?: '*';
+
+        $record = AlertSourceClassification::updateOrCreate(
+            ['source' => $source, 'alert_type' => $alertType],
+            [
+                'pillar'               => $validated['pillar'],
+                'verdict_override'     => $validated['verdict_override'] ?: null,
+                'weight_multiplier'    => $validated['weight_multiplier'] !== null && $validated['weight_multiplier'] !== '' ? (float) $validated['weight_multiplier'] : null,
+                'invalidation_pts'     => (float) $validated['invalidation_pts'],
+                'confirmation_pts'     => (float) $validated['confirmation_pts'],
+                'extension_pts'        => (float) $validated['extension_pts'],
+                'is_hidden_by_default' => (bool) ($validated['is_hidden_by_default'] ?? false),
+                'is_active'            => (bool) ($validated['is_active'] ?? true),
+                'notes'                => $validated['notes'] ?? null,
+            ]
+        );
+
+        return response()->json([
+            'ok'             => true,
+            'classification' => $record,
         ]);
     }
 

@@ -88,6 +88,9 @@
             <button type="button" data-tab="findings" class="aa-tab px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 cursor-pointer">
                 🛠️ Findings &amp; Prune Queue
             </button>
+            <button type="button" data-tab="calibration" class="aa-tab px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 cursor-pointer">
+                🎯 Meter Calibration
+            </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -185,6 +188,115 @@
 
         {{-- Findings Queue --}}
         <div id="panel-findings" class="hidden space-y-2.5"></div>
+
+        {{-- Meter Calibration & Per-Source Thresholds --}}
+        <div id="panel-calibration" class="hidden space-y-4">
+            {{-- Controls bar --}}
+            <div class="rounded-lg border border-slate-800 bg-[#080e1a] p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-black text-cyan-300">Meter Replay Backtest</span>
+                    <span class="text-[10.5px] text-slate-400">Zero look-ahead simulation using current thresholds</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <label class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded px-2 py-1">
+                        <span class="text-slate-400">Window</span>
+                        <select id="cal-window" class="bg-transparent text-slate-100 focus:outline-none">
+                            <option value="15m" class="bg-slate-900">15m</option>
+                            <option value="30m" class="bg-slate-900">30m</option>
+                            <option value="1h" class="bg-slate-900">1h</option>
+                            <option value="session" class="bg-slate-900">Full Session</option>
+                        </select>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded px-2 py-1">
+                        <span class="text-slate-400">Step</span>
+                        <select id="cal-step" class="bg-transparent text-slate-100 focus:outline-none">
+                            <option value="5" class="bg-slate-900">5 min</option>
+                            <option value="10" class="bg-slate-900">10 min</option>
+                            <option value="15" class="bg-slate-900">15 min</option>
+                        </select>
+                    </label>
+                    <button type="button" id="cal-run-btn" class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold border border-cyan-400/40 cursor-pointer">
+                        ↻ Run Backtest
+                    </button>
+                </div>
+            </div>
+
+            {{-- Signal Bucket Backtest Table --}}
+            <div class="overflow-x-auto rounded-lg border border-slate-800 bg-[#080e1a]">
+                <div class="px-3 py-2 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-[11px] font-black text-white">Aggregate Meter Performance by Signal Bucket</span>
+                    <span id="cal-meta" class="text-[10px] text-slate-400">—</span>
+                </div>
+                <table class="w-full text-[11px] text-left border-collapse">
+                    <thead class="bg-[#0e1729] text-slate-300 uppercase text-[10px] border-b border-slate-800">
+                        <tr>
+                            <th class="px-3 py-2">Signal State</th>
+                            <th class="px-2 py-2 text-right">Checkpoints</th>
+                            <th class="px-2 py-2 text-right">5m WR / Avg</th>
+                            <th class="px-2 py-2 text-right">15m WR / Avg</th>
+                            <th class="px-2 py-2 text-right">30m WR / Avg</th>
+                            <th class="px-2 py-2 text-right">Avg MFE30</th>
+                            <th class="px-2 py-2 text-right">Avg MAE30</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-cal-buckets" class="divide-y divide-slate-800/70">
+                        <tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Open this tab or click Run Backtest to simulate.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- Per-Source Classification & Threshold Editor --}}
+            <div class="overflow-x-auto rounded-lg border border-slate-800 bg-[#080e1a]">
+                <div class="px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[11px] font-black text-white">Per-Source Thresholds &amp; Classifications (<code class="text-cyan-300">alert_source_classifications</code>)</div>
+                        <div class="text-[9.5px] text-slate-400">Changes apply immediately to the Alert History meter and the replay backtest above.</div>
+                    </div>
+                </div>
+                <table class="w-full text-[10.5px] text-left border-collapse">
+                    <thead class="bg-[#0e1729] text-slate-300 uppercase text-[9.5px] border-b border-slate-800">
+                        <tr>
+                            <th class="px-2.5 py-2">Source</th>
+                            <th class="px-2 py-2">Pillar</th>
+                            <th class="px-2 py-2">Verdict Override</th>
+                            <th class="px-2 py-2 text-right">Weight ×</th>
+                            <th class="px-2 py-2 text-right" title="Adverse move (pts) breaking anchor level">Inval Pts</th>
+                            <th class="px-2 py-2 text-right" title="Favorable move (pts) confirming anchor">Conf Pts</th>
+                            <th class="px-2 py-2 text-right" title="Move (pts) flagged as extended/late">Ext Pts</th>
+                            <th class="px-2 py-2 text-center">Hide Def.</th>
+                            <th class="px-2 py-2 text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-cal-classes" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+            </div>
+
+            {{-- Recent Replay Checkpoints --}}
+            <details class="rounded-lg border border-slate-800 bg-[#080e1a] overflow-hidden">
+                <summary class="px-3 py-2 cursor-pointer text-[11px] font-black text-slate-200 hover:text-white select-none">
+                    Recent Replay Checkpoints (click to expand)
+                </summary>
+                <div class="overflow-x-auto border-t border-slate-800">
+                    <table class="w-full text-[10.5px] text-left border-collapse">
+                        <thead class="bg-[#0e1729] text-slate-300 uppercase text-[9.5px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-2.5 py-1.5">Date</th>
+                                <th class="px-2 py-1.5">Time</th>
+                                <th class="px-2 py-1.5">Signal</th>
+                                <th class="px-2 py-1.5 text-right">Score</th>
+                                <th class="px-2 py-1.5">Trust</th>
+                                <th class="px-2 py-1.5 text-right">B / S</th>
+                                <th class="px-2 py-1.5 text-right">Spot</th>
+                                <th class="px-2 py-1.5 text-right">+5m</th>
+                                <th class="px-2 py-1.5 text-right">+15m</th>
+                                <th class="px-2 py-1.5 text-right">+30m</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-cal-samples" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+            </details>
+        </div>
     </div>
 </div>
 
@@ -194,6 +306,8 @@
     const API_DATA = @json(route('api.labs.alert-audit.data'));
     const API_RUN = @json(route('api.labs.alert-audit.run'));
     const API_FINDING_BASE = @json(url('/api/labs/alert-audit/findings'));
+    const API_CALIBRATION = @json(route('api.labs.alert-audit.calibration'));
+    const API_CLASS_SAVE = @json(route('api.labs.alert-audit.classifications.save'));
 
     let activeTab = 'leaderboard';
     let debounceTimer = null;
@@ -342,6 +456,156 @@
         });
     }
 
+    const sigBadge = (s) => {
+        const map = {
+            STRONG_BUY: 'bg-emerald-500/25 border-emerald-400 text-emerald-200',
+            LEAN_BUY: 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300',
+            STRONG_SELL: 'bg-rose-500/25 border-rose-400 text-rose-200',
+            LEAN_SELL: 'bg-rose-500/15 border-rose-500/50 text-rose-300',
+            CONFLICT_CHOP: 'bg-amber-500/20 border-amber-400/60 text-amber-200',
+            NO_SIGNAL: 'bg-slate-800 border-slate-600 text-slate-400',
+        };
+        return `<span class="px-1.5 py-0.5 rounded border text-[9.5px] font-black whitespace-nowrap ${map[s] || map.NO_SIGNAL}">${esc(s)}</span>`;
+    };
+
+    async function loadCalibration() {
+        const btn = $('cal-run-btn');
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ Simulating...'; }
+        $('tbody-cal-buckets').innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-sky-300">Running zero-lookahead replay backtest…</td></tr>';
+        try {
+            const params = new URLSearchParams({
+                date: $('aa-date').value || 'ALL',
+                window: $('cal-window').value || '15m',
+                step_min: $('cal-step').value || '5',
+            });
+            const res = await fetch(`${API_CALIBRATION}?${params.toString()}`, { headers: { Accept: 'application/json' } });
+            if (!res.ok) {
+                showToast('Failed to run meter calibration backtest.', true);
+                return;
+            }
+            const json = await res.json();
+            const bt = json.backtest || {};
+            $('cal-meta').textContent = `${(bt.dates || []).length} day(s) · ${bt.total_points ?? 0} checkpoints · ${bt.window || '15m'} window · ${bt.step_min || 5}m step`;
+
+            const buckets = bt.buckets || [];
+            $('tbody-cal-buckets').innerHTML = buckets.map((b) => {
+                const wrCell = (wr, avg) => b.is_directional
+                    ? fmtWr(wr, avg)
+                    : (avg !== null ? `<span class="text-slate-400">|avg| ${Math.abs(Number(avg)).toFixed(1)}p</span>` : '—');
+                return `
+                <tr class="hover:bg-slate-800/40">
+                    <td class="px-3 py-2">${sigBadge(b.signal)}</td>
+                    <td class="px-2 py-2 text-right font-bold text-slate-200">${b.count}</td>
+                    <td class="px-2 py-2 text-right whitespace-nowrap">${wrCell(b.wr5, b.avg5)}</td>
+                    <td class="px-2 py-2 text-right whitespace-nowrap">${wrCell(b.wr15, b.avg15)}</td>
+                    <td class="px-2 py-2 text-right whitespace-nowrap">${wrCell(b.wr30, b.avg30)}</td>
+                    <td class="px-2 py-2 text-right text-emerald-300">${b.avg_mfe30 !== null ? fmtP(b.avg_mfe30) : '—'}</td>
+                    <td class="px-2 py-2 text-right text-rose-300">${b.avg_mae30 !== null ? fmtP(b.avg_mae30) : '—'}</td>
+                </tr>`;
+            }).join('');
+
+            const samples = bt.samples || [];
+            $('tbody-cal-samples').innerHTML = samples.length ? samples.map((s) => `
+                <tr class="hover:bg-slate-800/30">
+                    <td class="px-2.5 py-1.5 text-slate-400 whitespace-nowrap">${esc(s.trade_date)}</td>
+                    <td class="px-2 py-1.5 text-sky-300">${esc(s.time)}</td>
+                    <td class="px-2 py-1.5">${sigBadge(s.signal)}</td>
+                    <td class="px-2 py-1.5 text-right font-bold ${s.score >= 25 ? 'text-emerald-300' : (s.score <= -25 ? 'text-rose-300' : 'text-slate-300')}">${s.score > 0 ? '+' + s.score : s.score}</td>
+                    <td class="px-2 py-1.5 text-slate-300">${esc(s.trust)}</td>
+                    <td class="px-2 py-1.5 text-right text-slate-400">${s.bull_count}/${s.bear_count}</td>
+                    <td class="px-2 py-1.5 text-right text-slate-200">${Number(s.spot).toFixed(1)}</td>
+                    <td class="px-2 py-1.5 text-right ${s.f5 >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtP(s.f5)}</td>
+                    <td class="px-2 py-1.5 text-right ${s.f15 >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtP(s.f15)}</td>
+                    <td class="px-2 py-1.5 text-right ${s.f30 >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtP(s.f30)}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No replay checkpoints found.</td></tr>';
+
+            const classes = json.classifications || [];
+            $('tbody-cal-classes').innerHTML = classes.map((c, idx) => `
+                <tr class="hover:bg-slate-800/30" data-cls-row="${idx}">
+                    <td class="px-2.5 py-1.5 font-bold text-slate-100 whitespace-nowrap">
+                        ${esc(c.source)}${c.alert_type && c.alert_type !== '*' ? `<div class="text-[9px] text-cyan-300 font-normal">${esc(c.alert_type)}</div>` : ''}
+                        <input type="hidden" data-f="source" value="${esc(c.source)}" />
+                        <input type="hidden" data-f="alert_type" value="${esc(c.alert_type || '*')}" />
+                    </td>
+                    <td class="px-2 py-1.5">
+                        <select data-f="pillar" class="rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-100">
+                            ${['STRUCTURE', 'ORDER_FLOW', 'EXECUTION', 'NOISE'].map((p) => `<option value="${p}" ${c.pillar === p ? 'selected' : ''}>${p}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="px-2 py-1.5">
+                        <select data-f="verdict_override" class="rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-100">
+                            <option value="">Auto (Scorecard)</option>
+                            ${['PROMOTE', 'KEEP', 'MONITOR', 'TUNE', 'PRUNE_CANDIDATE', 'NOISE_NEUTRAL'].map((v) => `<option value="${v}" ${c.verdict_override === v ? 'selected' : ''}>${v}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="px-2 py-1.5 text-right">
+                        <input data-f="weight_multiplier" type="number" step="0.1" min="0" max="5" placeholder="auto" value="${c.weight_multiplier !== null && c.weight_multiplier !== undefined ? c.weight_multiplier : ''}" class="w-14 text-right rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-100" />
+                    </td>
+                    <td class="px-2 py-1.5 text-right">
+                        <input data-f="invalidation_pts" type="number" step="1" min="1" max="200" value="${c.invalidation_pts}" class="w-14 text-right rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[10px] text-rose-200" />
+                    </td>
+                    <td class="px-2 py-1.5 text-right">
+                        <input data-f="confirmation_pts" type="number" step="1" min="1" max="200" value="${c.confirmation_pts}" class="w-14 text-right rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[10px] text-emerald-200" />
+                    </td>
+                    <td class="px-2 py-1.5 text-right">
+                        <input data-f="extension_pts" type="number" step="1" min="2" max="500" value="${c.extension_pts}" class="w-14 text-right rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[10px] text-amber-200" />
+                    </td>
+                    <td class="px-2 py-1.5 text-center">
+                        <input data-f="is_hidden_by_default" type="checkbox" ${c.is_hidden_by_default ? 'checked' : ''} class="accent-rose-400 cursor-pointer" />
+                    </td>
+                    <td class="px-2 py-1.5 text-center">
+                        <button type="button" class="cal-save-btn px-2 py-0.5 rounded bg-emerald-600/80 hover:bg-emerald-500 text-white text-[9.5px] font-bold cursor-pointer">Save</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.querySelectorAll('.cal-save-btn').forEach((sBtn) => {
+                sBtn.addEventListener('click', async () => {
+                    const tr = sBtn.closest('tr');
+                    const payload = {
+                        source: tr.querySelector('[data-f="source"]').value,
+                        alert_type: tr.querySelector('[data-f="alert_type"]').value || '*',
+                        pillar: tr.querySelector('[data-f="pillar"]').value,
+                        verdict_override: tr.querySelector('[data-f="verdict_override"]').value || null,
+                        weight_multiplier: tr.querySelector('[data-f="weight_multiplier"]').value !== '' ? Number(tr.querySelector('[data-f="weight_multiplier"]').value) : null,
+                        invalidation_pts: Number(tr.querySelector('[data-f="invalidation_pts"]').value || 12),
+                        confirmation_pts: Number(tr.querySelector('[data-f="confirmation_pts"]').value || 6),
+                        extension_pts: Number(tr.querySelector('[data-f="extension_pts"]').value || 25),
+                        is_hidden_by_default: tr.querySelector('[data-f="is_hidden_by_default"]').checked,
+                        is_active: true,
+                    };
+                    sBtn.disabled = true;
+                    sBtn.textContent = '...';
+                    try {
+                        const r = await fetch(API_CLASS_SAVE, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                            body: JSON.stringify(payload),
+                        });
+                        if (r.ok) {
+                            showToast(`Saved thresholds for ${payload.source}.`);
+                            sBtn.textContent = '✓';
+                            setTimeout(() => { sBtn.textContent = 'Save'; sBtn.disabled = false; }, 1200);
+                        } else {
+                            showToast(`Failed to save ${payload.source}.`, true);
+                            sBtn.textContent = 'Save';
+                            sBtn.disabled = false;
+                        }
+                    } catch (_) {
+                        showToast(`Network error saving ${payload.source}.`, true);
+                        sBtn.textContent = 'Save';
+                        sBtn.disabled = false;
+                    }
+                });
+            });
+        } catch (_) {
+            showToast('Network error running calibration backtest.', true);
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '↻ Run Backtest'; }
+        }
+    }
+
     function setTab(tab) {
         activeTab = tab;
         document.querySelectorAll('.aa-tab').forEach((btn) => {
@@ -351,17 +615,28 @@
         $('panel-leaderboard').classList.toggle('hidden', tab !== 'leaderboard');
         $('panel-scorecards').classList.toggle('hidden', tab !== 'scorecards');
         $('panel-findings').classList.toggle('hidden', tab !== 'findings');
+        $('panel-calibration').classList.toggle('hidden', tab !== 'calibration');
 
         const isFindings = tab === 'findings';
-        $('aa-type').classList.toggle('hidden', isFindings);
-        $('aa-dir').classList.toggle('hidden', isFindings);
-        $('aa-verdict').classList.toggle('hidden', isFindings);
+        const isCal = tab === 'calibration';
+        $('aa-type').classList.toggle('hidden', isFindings || isCal);
+        $('aa-dir').classList.toggle('hidden', isFindings || isCal);
+        $('aa-verdict').classList.toggle('hidden', isFindings || isCal);
         $('aa-fcat').classList.toggle('hidden', !isFindings);
         $('aa-fstatus').classList.toggle('hidden', !isFindings);
+        if (isCal) {
+            loadCalibration();
+        }
     }
 
     document.querySelectorAll('.aa-tab').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
-    ['aa-date', 'aa-type', 'aa-dir', 'aa-verdict', 'aa-fcat', 'aa-fstatus'].forEach((id) => $(id).addEventListener('change', load));
+    ['aa-date', 'aa-type', 'aa-dir', 'aa-verdict', 'aa-fcat', 'aa-fstatus'].forEach((id) => $(id).addEventListener('change', () => {
+        if (activeTab === 'calibration' && id === 'aa-date') loadCalibration();
+        else load();
+    }));
+    $('cal-run-btn').addEventListener('click', loadCalibration);
+    $('cal-window').addEventListener('change', loadCalibration);
+    $('cal-step').addEventListener('change', loadCalibration);
     $('aa-search').addEventListener('input', () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(load, 250); });
 
     $('aa-run-btn').addEventListener('click', async () => {

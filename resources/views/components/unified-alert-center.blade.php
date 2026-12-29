@@ -1,10 +1,10 @@
-{{-- Centralized Unified Alert & Missed-Alerts History Drawer --}}
+{{-- Centralized Unified Alert & Signal Conviction History Drawer --}}
 <div id="unified-alert-center" class="font-mono">
     {{-- Sleek Right-Edge Floating Pill Button --}}
     <button type="button"
         id="unified-alert-launcher"
         onclick="window.UnifiedAlertLog?.openDrawer()"
-        title="Open Missed Alerts & Persistent DB Alert History"
+        title="Open Signal Conviction Meter & Alert History"
         class="fixed right-3 bottom-16 z-[9990] flex items-center gap-1.5 rounded-full border border-emerald-400/60 bg-[#07111b]/95 px-3 py-1.5 text-[11px] font-bold text-slate-100 shadow-2xl backdrop-blur hover:border-emerald-300 hover:bg-[#0d1f30] transition cursor-pointer">
         <span>🔔</span>
         <span>Alerts</span>
@@ -16,54 +16,130 @@
     <div id="unified-alert-backdrop"
         class="hidden fixed inset-0 z-[9995] pointer-events-none"></div>
 
-    {{-- Standalone Floating Drawer (~58% viewport height, independent of Trade Cockpit) --}}
+    {{-- Standalone Floating Drawer (compact, crisp, independent of Trade Cockpit) --}}
     <aside id="unified-alert-drawer"
-        style="height: 58vh; min-height: 420px; max-height: 85vh;"
-        class="hidden fixed top-1/2 -translate-y-1/2 right-4 z-[9996] w-[480px] max-w-[96vw] rounded-xl bg-[#070d16] border border-slate-700/90 shadow-2xl flex flex-col overflow-hidden text-slate-100">
-        {{-- Header (drag handle to reposition popup anywhere on screen) --}}
+        style="height: 80vh; min-height: 460px; max-height: calc(100vh - 24px); top: 10vh; right: 16px;"
+        class="hidden fixed z-[9996] w-[520px] max-w-[96vw] rounded-xl bg-[#070d16] border border-slate-700/90 shadow-2xl flex flex-col overflow-hidden text-slate-100">
+        {{-- Compact Header (drag handle) --}}
         <div id="unified-alert-drag-handle"
             title="Drag to move Alert History window"
-            class="px-4 py-3 border-b border-slate-700/80 bg-[#0b1320] flex items-center justify-between gap-2 cursor-move select-none">
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="text-sm font-black tracking-wide text-white">🔔 Alert History</span>
-                    <span id="unified-alert-summary-pill"
-                        class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[9.5px] font-bold text-slate-300">0 total</span>
-                </div>
-                <div class="text-[9.5px] text-slate-400 mt-0.5">Saved in DB (`unified_alert_logs`) · survives reload & cache clear</div>
+            class="px-3 py-2 border-b border-slate-700/80 bg-[#0b1320] flex items-center justify-between gap-2 cursor-move select-none shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[13px] font-black tracking-wide text-white whitespace-nowrap">🔔 Alert History</span>
+                <span id="unified-alert-summary-pill"
+                    class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[8.5px] font-bold text-slate-300 whitespace-nowrap">0 total</span>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1 shrink-0">
                 <button type="button" onclick="window.UnifiedAlertLog?.ackAll()"
-                    class="px-2 py-1 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/25 text-[9.5px] font-bold cursor-pointer">
+                    class="px-2 py-1 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/25 text-[9px] font-bold cursor-pointer whitespace-nowrap">
                     Mark All Read
                 </button>
                 <button type="button" id="unified-alert-refresh-btn" onclick="window.UnifiedAlertLog?.refresh()"
-                    class="inline-flex items-center justify-center w-7 h-7 rounded bg-slate-800 border border-slate-600 text-slate-200 hover:text-white hover:border-sky-400 disabled:opacity-60 disabled:cursor-wait cursor-pointer text-xs font-bold transition" title="Refresh Alert History">
+                    class="inline-flex items-center justify-center w-6 h-6 rounded bg-slate-800 border border-slate-600 text-slate-200 hover:text-white hover:border-sky-400 disabled:opacity-60 disabled:cursor-wait cursor-pointer text-[11px] font-bold transition" title="Refresh Alert History">
                     <span id="unified-alert-refresh-icon" class="inline-block">↻</span>
                 </button>
                 <button type="button" onclick="window.UnifiedAlertLog?.closeDrawer()"
-                    class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300 hover:text-white text-xs font-bold cursor-pointer">
+                    class="inline-flex items-center justify-center w-6 h-6 rounded bg-slate-800 border border-slate-600 text-slate-300 hover:text-white text-[11px] font-bold cursor-pointer">
                     ✕
                 </button>
             </div>
         </div>
 
-        {{-- Filters --}}
-        <div class="px-4 py-2.5 border-b border-slate-800 bg-[#09101b] space-y-2">
-            <div class="flex items-center gap-2">
+        {{-- Signal Conviction Meter (ALWAYS shows headline score in header bar, even when collapsed!) --}}
+        <div id="unified-alert-meter-panel" class="px-3 py-2 border-b border-slate-800 bg-[#08101c] space-y-1.5 shrink-0">
+            {{-- Always-visible headline strip: Signal + Score + Mini Bar + Window Toggle + Collapse --}}
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span id="ua-signal-badge" class="px-1.5 py-0.5 rounded text-[9px] font-black border bg-slate-800 border-slate-600 text-slate-300 whitespace-nowrap shrink-0">NO SIGNAL</span>
+                    <span id="ua-score-val" class="text-xs font-black text-slate-200 tabular-nums shrink-0">0</span>
+                    {{-- Compact inline diverging bar (always visible even when collapsed) --}}
+                    <div class="relative flex-1 min-w-[54px] max-w-[140px] h-1.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+                        <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate-500/80 z-10"></div>
+                        <div id="ua-meter-fill-bear" class="absolute right-1/2 top-0 bottom-0 bg-gradient-to-l from-rose-500 to-rose-400 transition-all duration-300" style="width: 0%;"></div>
+                        <div id="ua-meter-fill-bull" class="absolute left-1/2 top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <div class="flex items-center gap-0.5 bg-slate-950/90 border border-slate-800 rounded p-0.5" id="ua-window-group">
+                        <button type="button" data-window="15m" onclick="window.UnifiedAlertLog?.setWindow('15m')"
+                            class="ua-win-btn px-1.5 py-0.5 rounded text-[8.5px] font-black cursor-pointer transition bg-sky-600 text-white">15m</button>
+                        <button type="button" data-window="30m" onclick="window.UnifiedAlertLog?.setWindow('30m')"
+                            class="ua-win-btn px-1.5 py-0.5 rounded text-[8.5px] font-black cursor-pointer transition text-slate-400 hover:text-white">30m</button>
+                        <button type="button" data-window="1h" onclick="window.UnifiedAlertLog?.setWindow('1h')"
+                            class="ua-win-btn px-1.5 py-0.5 rounded text-[8.5px] font-black cursor-pointer transition text-slate-400 hover:text-white">1h</button>
+                        <button type="button" data-window="session" onclick="window.UnifiedAlertLog?.setWindow('session')"
+                            class="ua-win-btn px-1.5 py-0.5 rounded text-[8.5px] font-black cursor-pointer transition text-slate-400 hover:text-white">All</button>
+                    </div>
+                    <button type="button" onclick="window.UnifiedAlertLog?.toggleMeter()" id="ua-meter-toggle-btn"
+                        class="inline-flex items-center justify-center w-5 h-5 rounded bg-slate-800/90 border border-slate-700 text-slate-300 hover:text-white hover:border-sky-400 cursor-pointer text-[9px]" title="Expand/Collapse Pillar Details">
+                        ▾
+                    </button>
+                </div>
+            </div>
+
+            {{-- Always-visible compact metrics line --}}
+            <div class="flex items-center justify-between gap-2 text-[8.5px] text-slate-400 leading-none">
+                <div class="flex items-center gap-2">
+                    <span id="ua-bear-summary" class="text-rose-300/90">S 0 (0.0w)</span>
+                    <span id="ua-bull-summary" class="text-emerald-300/90">B 0 (0.0w)</span>
+                    <span id="ua-price-confirm-summary">✓ 0 · ✕ 0</span>
+                </div>
+                <div class="flex items-center gap-2 truncate">
+                    <span id="ua-trust-meta">Trust: <strong class="text-slate-200">—</strong></span>
+                    <span id="ua-ref-meta" class="text-slate-500">—</span>
+                </div>
+            </div>
+
+            {{-- Collapsible 3-Column Pillar Cards --}}
+            <div id="ua-meter-body" class="pt-0.5">
+                <div id="ua-pillars-grid" class="grid grid-cols-3 gap-1.5"></div>
+            </div>
+
+            {{-- Visibility Toggle Pills + Inline Date/Source Filters Toggle --}}
+            <div class="flex items-center justify-between gap-1.5 pt-0.5">
+                <div class="flex items-center gap-1" id="ua-visibility-group">
+                    <button type="button" data-vis="clean" onclick="window.UnifiedAlertLog?.setVisibility('clean')"
+                        class="ua-vis-btn px-2 py-0.5 rounded-full text-[8.5px] font-bold border cursor-pointer transition bg-emerald-500/20 border-emerald-400/60 text-emerald-200">
+                        High-Prob <span id="ua-cnt-clean" class="opacity-80">0</span>
+                    </button>
+                    <button type="button" data-vis="all" onclick="window.UnifiedAlertLog?.setVisibility('all')"
+                        class="ua-vis-btn px-2 py-0.5 rounded-full text-[8.5px] font-bold border cursor-pointer transition bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200">
+                        All <span id="ua-cnt-all" class="opacity-80">0</span>
+                    </button>
+                    <button type="button" data-vis="noise" onclick="window.UnifiedAlertLog?.setVisibility('noise')"
+                        class="ua-vis-btn px-2 py-0.5 rounded-full text-[8.5px] font-bold border cursor-pointer transition bg-slate-900 border-slate-700 text-slate-400 hover:text-rose-200">
+                        Noise <span id="ua-cnt-noise" class="opacity-80">0</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="ua-clear-pillar-btn" onclick="window.UnifiedAlertLog?.setPillar('ALL')"
+                        class="hidden text-[8.5px] text-sky-300 hover:text-sky-200 underline cursor-pointer">
+                        Clear pillar
+                    </button>
+                    <button type="button" id="ua-filters-toggle-btn" onclick="window.UnifiedAlertLog?.toggleFilters()"
+                        class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[8.5px] text-slate-300 hover:text-white cursor-pointer">
+                        Filters ▾
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Compact Filters (collapsible on demand) --}}
+        <div id="ua-filters-panel" class="px-3 py-1.5 border-b border-slate-800 bg-[#09101b] space-y-1 shrink-0">
+            <div class="flex items-center gap-1.5">
                 <input type="date" id="unified-alert-date"
                     onchange="window.UnifiedAlertLog?.refresh()"
-                    class="flex-1 rounded bg-slate-900 border border-slate-700 px-2 py-1 text-[10.5px] text-slate-100 focus:outline-none focus:border-sky-400" />
+                    class="rounded bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[9.5px] text-slate-100 focus:outline-none focus:border-sky-400" />
                 <select id="unified-alert-source"
                     onchange="window.UnifiedAlertLog?.refresh()"
-                    class="rounded bg-slate-900 border border-slate-700 px-2 py-1 text-[10.5px] text-slate-100 focus:outline-none focus:border-sky-400">
+                    class="flex-1 min-w-0 rounded bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[9.5px] text-slate-100 focus:outline-none focus:border-sky-400">
                     <option value="ALL">All Sources</option>
-                    <option value="TRADE_COCKPIT_V2">Trade Cockpit V2 (Entries)</option>
-                    <option value="CPR_INTELLIGENCE">CPR Intelligence (Levels &amp; DOM-30)</option>
-                    <option value="MARKET_STORY_MATRIX">Market Story Matrix (8-Group Turns)</option>
+                    <option value="TRADE_COCKPIT_V2">Trade Cockpit V2</option>
+                    <option value="CPR_INTELLIGENCE">CPR Intelligence</option>
+                    <option value="MARKET_STORY_MATRIX">Market Story Matrix</option>
                     <option value="V3_MACRO">V3 Macro &amp; Dual Cycle</option>
-                    <option value="ORDER_FLOW_PRED">Order Flow (Reload / Iceberg / Sweep)</option>
-                    <option value="VD_PROFILE">VD Profile (POC / HVN / A+)</option>
+                    <option value="ORDER_FLOW_PRED">Order Flow (Reload/Iceberg/Sweep)</option>
+                    <option value="VD_PROFILE">VD Profile (POC/HVN/A+)</option>
                     <option value="DOM30_TOPN">30-DOM Top-N Delta</option>
                     <option value="SELLER_PANIC">Seller Panic</option>
                     <option value="OHL_STATUS">OHL Status</option>
@@ -71,8 +147,8 @@
                 </select>
                 <select id="unified-alert-direction"
                     onchange="window.UnifiedAlertLog?.refresh()"
-                    class="rounded bg-slate-900 border border-slate-700 px-2 py-1 text-[10.5px] text-slate-100 focus:outline-none focus:border-sky-400">
-                    <option value="ALL">All Bias</option>
+                    class="rounded bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[9.5px] text-slate-100 focus:outline-none focus:border-sky-400">
+                    <option value="ALL">Bias</option>
                     <option value="BULLISH">Bullish</option>
                     <option value="BEARISH">Bearish</option>
                     <option value="NEUTRAL">Neutral</option>
@@ -82,26 +158,33 @@
                 <input type="text" id="unified-alert-search"
                     placeholder="Search title, detail, POC, strike..."
                     oninput="window.UnifiedAlertLog?.debouncedRefresh()"
-                    class="flex-1 rounded bg-slate-900 border border-slate-700 px-2 py-1 text-[10.5px] text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-                <label class="flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer shrink-0 select-none">
+                    class="flex-1 rounded bg-slate-900 border border-slate-700 px-2 py-0.5 text-[9.5px] text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+                <label class="flex items-center gap-1 text-[9px] text-slate-300 cursor-pointer shrink-0 select-none">
                     <input type="checkbox" id="unified-alert-unacked" onchange="window.UnifiedAlertLog?.refresh()" class="accent-rose-400" />
-                    Unread only
+                    Unread
                 </label>
             </div>
         </div>
 
         {{-- Subtle loading bar shown while fetching --}}
-        <div id="unified-alert-loading-bar" class="hidden px-4 py-1.5 border-b border-sky-500/30 bg-sky-950/50 text-[10px] text-sky-200 flex items-center gap-2">
-            <span class="inline-block w-3 h-3 rounded-full border-2 border-sky-400/40 border-t-sky-300 animate-spin"></span>
-            <span>Loading latest alerts from database…</span>
+        <div id="unified-alert-loading-bar" class="hidden px-3 py-1 border-b border-sky-500/30 bg-sky-950/50 text-[9px] text-sky-200 flex items-center gap-2 shrink-0">
+            <span class="inline-block w-2.5 h-2.5 rounded-full border-2 border-sky-400/40 border-t-sky-300 animate-spin"></span>
+            <span>Analyzing alerts &amp; price confirmation…</span>
         </div>
 
-        {{-- Alert List --}}
-        <div id="unified-alert-list" class="flex-1 overflow-y-auto p-3 space-y-2.5 transition-opacity duration-150">
+        {{-- Alert List (slim dark scrollbar) --}}
+        <div id="unified-alert-list" class="flex-1 overflow-y-auto p-2 space-y-1.5 transition-opacity duration-150 ua-slim-scroll">
             <div class="text-center text-[11px] text-slate-400 py-10">Open drawer or wait for alerts to load…</div>
         </div>
     </aside>
 </div>
+
+<style>
+    .ua-slim-scroll::-webkit-scrollbar { width: 6px; }
+    .ua-slim-scroll::-webkit-scrollbar-track { background: #070d16; }
+    .ua-slim-scroll::-webkit-scrollbar-thumb { background: #26354a; border-radius: 9999px; }
+    .ua-slim-scroll::-webkit-scrollbar-thumb:hover { background: #3b5272; }
+</style>
 
 <script>
 (() => {
@@ -126,6 +209,47 @@
     const seenKeys = new Set();
     let searchTimer = null;
 
+    // Analyzer view state (persisted in localStorage for convenience)
+    let activeWindow = localStorage.getItem('ua_meter_window') || '15m';
+    let activeVisibility = localStorage.getItem('ua_meter_visibility') || 'clean';
+    let activePillar = 'ALL';
+    let meterCollapsed = localStorage.getItem('ua_meter_collapsed') === '1';
+    let filtersCollapsed = localStorage.getItem('ua_filters_collapsed') === '1';
+
+    if (!['15m', '30m', '1h', 'session'].includes(activeWindow)) activeWindow = '15m';
+    if (!['clean', 'all', 'noise'].includes(activeVisibility)) activeVisibility = 'clean';
+
+    function syncControlStyles() {
+        document.querySelectorAll('.ua-win-btn').forEach((btn) => {
+            const on = btn.dataset.window === activeWindow;
+            btn.className = on
+                ? 'ua-win-btn px-1.5 py-0.5 rounded text-[8.5px] font-black cursor-pointer transition bg-sky-600 text-white'
+                : 'ua-win-btn px-1.5 py-0.5 rounded text-[8.5px] font-black cursor-pointer transition text-slate-400 hover:text-white';
+        });
+        document.querySelectorAll('.ua-vis-btn').forEach((btn) => {
+            const vis = btn.dataset.vis;
+            const on = vis === activeVisibility;
+            if (on) {
+                const cls = vis === 'clean'
+                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+                    : (vis === 'noise' ? 'bg-rose-500/20 border-rose-400/60 text-rose-200' : 'bg-sky-500/20 border-sky-400/60 text-sky-200');
+                btn.className = `ua-vis-btn px-2 py-0.5 rounded-full text-[8.5px] font-bold border cursor-pointer transition ${cls}`;
+            } else {
+                btn.className = 'ua-vis-btn px-2 py-0.5 rounded-full text-[8.5px] font-bold border cursor-pointer transition bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200';
+            }
+        });
+        const body = document.getElementById('ua-meter-body');
+        const tbtn = document.getElementById('ua-meter-toggle-btn');
+        if (body) body.classList.toggle('hidden', meterCollapsed);
+        if (tbtn) tbtn.textContent = meterCollapsed ? '▸' : '▾';
+        const fPanel = document.getElementById('ua-filters-panel');
+        const fBtn = document.getElementById('ua-filters-toggle-btn');
+        if (fPanel) fPanel.classList.toggle('hidden', filtersCollapsed);
+        if (fBtn) fBtn.textContent = filtersCollapsed ? 'Filters ▸' : 'Filters ▾';
+        const clearP = document.getElementById('ua-clear-pillar-btn');
+        if (clearP) clearP.classList.toggle('hidden', activePillar === 'ALL');
+    }
+
     function updateBadge(unacked, total) {
         const badge = document.getElementById('unified-alert-unread-badge');
         const pill = document.getElementById('unified-alert-summary-pill');
@@ -139,6 +263,108 @@
         }
         if (pill && typeof total === 'number') {
             pill.textContent = `${total} total · ${unacked} unread`;
+        }
+    }
+
+    function renderAnalysis(analysis) {
+        if (!analysis) return;
+
+        const score = Number(analysis.score || 0);
+        const absScore = Math.abs(score);
+        const sig = String(analysis.signal || 'NO_SIGNAL');
+
+        const badgeEl = document.getElementById('ua-signal-badge');
+        const scoreEl = document.getElementById('ua-score-val');
+        const bullFill = document.getElementById('ua-meter-fill-bull');
+        const bearFill = document.getElementById('ua-meter-fill-bear');
+        const trustEl = document.getElementById('ua-trust-meta');
+        const refEl = document.getElementById('ua-ref-meta');
+        const bullSum = document.getElementById('ua-bull-summary');
+        const bearSum = document.getElementById('ua-bear-summary');
+        const pxSum = document.getElementById('ua-price-confirm-summary');
+
+        const sigStyles = {
+            STRONG_BUY:    'bg-emerald-500/25 border-emerald-400 text-emerald-200',
+            LEAN_BUY:      'bg-emerald-500/15 border-emerald-500/50 text-emerald-300',
+            STRONG_SELL:   'bg-rose-500/25 border-rose-400 text-rose-200',
+            LEAN_SELL:     'bg-rose-500/15 border-rose-500/50 text-rose-300',
+            CONFLICT_CHOP: 'bg-amber-500/20 border-amber-400/60 text-amber-200',
+            NO_SIGNAL:     'bg-slate-800 border-slate-600 text-slate-300',
+        };
+        if (badgeEl) {
+            badgeEl.textContent = analysis.signal_label || 'NO SIGNAL';
+            badgeEl.className = `px-1.5 py-0.5 rounded text-[9px] font-black border whitespace-nowrap shrink-0 ${sigStyles[sig] || sigStyles.NO_SIGNAL}`;
+        }
+        if (scoreEl) {
+            scoreEl.textContent = score > 0 ? `+${score}` : String(score);
+            scoreEl.className = `text-xs font-black tabular-nums shrink-0 ${score >= 25 ? 'text-emerald-300' : (score <= -25 ? 'text-rose-300' : 'text-slate-200')}`;
+        }
+        const halfPct = Math.min(50, absScore / 2);
+        if (bullFill) bullFill.style.width = score > 0 ? `${halfPct}%` : '0%';
+        if (bearFill) bearFill.style.width = score < 0 ? `${halfPct}%` : '0%';
+
+        const trustCls = analysis.trust_level === 'HIGH'
+            ? 'text-emerald-300'
+            : (analysis.trust_level === 'MODERATE' ? 'text-amber-300' : 'text-slate-300');
+        if (trustEl) {
+            trustEl.innerHTML = `<strong class="${trustCls}">${esc(analysis.trust_level || 'NONE')}</strong> · ${analysis.pillar_agree || 0}/3`;
+        }
+        if (refEl) {
+            const parts = [];
+            if (analysis.reference_time) parts.push(`${analysis.reference_time}`);
+            if (analysis.latest_spot !== null && analysis.latest_spot !== undefined) parts.push(`${Number(analysis.latest_spot).toFixed(0)}`);
+            refEl.textContent = parts.join(' · ') || '—';
+        }
+        if (bullSum) bullSum.textContent = `B ${analysis.bull_count || 0} (${Number(analysis.bull_weight || 0).toFixed(1)}w)`;
+        if (bearSum) bearSum.textContent = `S ${analysis.bear_count || 0} (${Number(analysis.bear_weight || 0).toFixed(1)}w)`;
+
+        const counts = analysis.counts || {};
+        if (pxSum) {
+            pxSum.innerHTML = `<span class="text-emerald-400">✓${counts.confirmed || 0}</span> · <span class="text-rose-400">✕${counts.invalidated || 0}</span>`;
+        }
+        const cClean = document.getElementById('ua-cnt-clean');
+        const cAll = document.getElementById('ua-cnt-all');
+        const cNoise = document.getElementById('ua-cnt-noise');
+        if (cClean) cClean.textContent = counts.clean ?? 0;
+        if (cAll) cAll.textContent = counts.total ?? 0;
+        if (cNoise) cNoise.textContent = counts.noise_hidden ?? 0;
+
+        // Render compact 3-column pillar cards
+        const grid = document.getElementById('ua-pillars-grid');
+        if (grid && Array.isArray(analysis.pillars)) {
+            const shortNames = {
+                STRUCTURE: 'Structure',
+                ORDER_FLOW: 'Order Flow',
+                EXECUTION: 'Execution',
+            };
+            grid.innerHTML = analysis.pillars.map((p) => {
+                const ps = Number(p.score || 0);
+                const pHalf = Math.min(50, Math.abs(ps) / 2);
+                const selected = activePillar === p.key;
+                const rowBorder = selected
+                    ? 'border-sky-400 bg-sky-950/50 ring-1 ring-sky-400/40'
+                    : 'border-slate-800 bg-[#050b14] hover:border-slate-600';
+                const sColor = ps >= 25 ? 'text-emerald-300' : (ps <= -25 ? 'text-rose-300' : 'text-slate-400');
+                const shortLabel = shortNames[p.key] || p.label;
+                return `
+                <button type="button" onclick="window.UnifiedAlertLog?.setPillar('${esc(p.key)}')"
+                    title="${esc(p.label)} (${p.bull_count} Bull / ${p.bear_count} Bear · Click to filter)"
+                    class="rounded-md border px-2 py-1 text-left cursor-pointer transition ${rowBorder}">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[8.5px] font-bold text-slate-300 truncate">${esc(shortLabel)}</span>
+                        <span class="text-[9px] font-black tabular-nums ${sColor}">${ps > 0 ? '+' + ps : ps}</span>
+                    </div>
+                    <div class="relative mt-1 h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                        <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate-600/80 z-10"></div>
+                        <div class="absolute right-1/2 top-0 bottom-0 bg-gradient-to-l from-rose-500 to-rose-400" style="width:${ps < 0 ? pHalf : 0}%"></div>
+                        <div class="absolute left-1/2 top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400" style="width:${ps > 0 ? pHalf : 0}%"></div>
+                    </div>
+                    <div class="mt-0.5 flex items-center justify-between text-[7.5px] text-slate-500 tabular-nums">
+                        <span class="text-emerald-400/80">${p.bull_count}B</span>
+                        <span class="text-rose-400/80">${p.bear_count}S</span>
+                    </div>
+                </button>`;
+            }).join('');
         }
     }
 
@@ -172,7 +398,6 @@
     async function record(data) {
         if (!data || !data.source || !data.title) return;
         const tradeDate = data.trade_date || getPageDate();
-        // Skip persisting browser-triggered replay/backtest/after-hours alerts into DB history
         if (!data.triggered_at && !isLiveMarketWindowIst(tradeDate)) return;
 
         const alertKey = data.alert_key ? String(data.alert_key) : null;
@@ -231,9 +456,68 @@
         } catch (_) {}
     }
 
+    function renderMetaChips(a) {
+        if (!a) return '';
+        const chips = [];
+
+        // Edge tier chip
+        const tierCls = a.edge_tier === 'A+'
+            ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+            : (a.edge_tier === 'B'
+                ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                : (a.edge_tier === 'NOISE'
+                    ? 'bg-slate-700/70 border-slate-500/60 text-slate-300'
+                    : 'bg-amber-500/15 border-amber-400/50 text-amber-200'));
+        const wrText = (a.wr_30m !== null && a.wr_30m !== undefined) ? ` · ${a.wr_30m}%` : '';
+        chips.push(`<span class="px-1.5 py-0.5 rounded border text-[8px] font-black ${tierCls}">EDGE ${esc(a.edge_tier)}${wrText}</span>`);
+
+        // Timing chip
+        const timeCls = a.timing === 'FRESH'
+            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+            : (a.timing === 'ACTIVE'
+                ? 'bg-sky-500/15 border-sky-400/50 text-sky-200'
+                : (a.timing === 'LATE'
+                    ? 'bg-amber-500/15 border-amber-400/50 text-amber-200'
+                    : 'bg-slate-800 border-slate-600 text-slate-400'));
+        const ageTxt = (a.age_min !== null && a.age_min !== undefined) ? ` ${a.age_min}m` : '';
+        chips.push(`<span class="px-1.5 py-0.5 rounded border text-[8px] font-bold ${timeCls}">${esc(a.timing)}${ageTxt}</span>`);
+
+        // Impact chip (only highlight MEDIUM/HIGH/CRITICAL)
+        if (a.impact === 'CRITICAL' || a.impact === 'HIGH') {
+            const impCls = a.impact === 'CRITICAL'
+                ? 'bg-fuchsia-500/25 border-fuchsia-400/70 text-fuchsia-200'
+                : 'bg-amber-500/20 border-amber-400/60 text-amber-200';
+            chips.push(`<span class="px-1.5 py-0.5 rounded border text-[8px] font-black ${impCls}">${esc(a.impact)}</span>`);
+        }
+
+        // Price Confirmation / Invalidation chip (anchor-based!)
+        const deltaTxt = (a.price_delta !== null && a.price_delta !== undefined)
+            ? ` ${a.price_delta >= 0 ? '+' : ''}${Number(a.price_delta).toFixed(1)}p`
+            : '';
+        if (a.price_state === 'CONFIRMED') {
+            chips.push(`<span class="px-1.5 py-0.5 rounded border bg-emerald-500/20 border-emerald-400/70 text-emerald-200 text-[8px] font-black">✓ CONFIRMED${deltaTxt}</span>`);
+        } else if (a.price_state === 'EXTENDED') {
+            chips.push(`<span class="px-1.5 py-0.5 rounded border bg-amber-500/20 border-amber-400/70 text-amber-200 text-[8px] font-black">⚠ EXTENDED${deltaTxt}</span>`);
+        } else if (a.price_state === 'INVALIDATED') {
+            chips.push(`<span class="px-1.5 py-0.5 rounded border bg-rose-500/25 border-rose-400/80 text-rose-200 text-[8px] font-black">✕ INVALIDATED${deltaTxt}</span>`);
+        } else if (a.price_state === 'HOLDING') {
+            chips.push(`<span class="px-1.5 py-0.5 rounded border bg-slate-800 border-slate-600 text-slate-200 text-[8px] font-bold">● HOLDING${deltaTxt}</span>`);
+        } else if (a.price_state === 'PENDING') {
+            chips.push(`<span class="px-1.5 py-0.5 rounded border bg-slate-800/80 border-slate-700 text-slate-400 text-[8px] font-bold">… PENDING</span>`);
+        }
+
+        // Combo chip
+        if (a.is_combo && Array.isArray(a.combo_with) && a.combo_with.length) {
+            chips.push(`<span class="px-1.5 py-0.5 rounded border bg-cyan-500/20 border-cyan-400/60 text-cyan-200 text-[8px] font-black">⚡ +${esc(a.combo_with.join(', '))}</span>`);
+        }
+
+        return `<div class="mt-1.5 flex flex-wrap gap-1">${chips.join('')}</div>`;
+    }
+
     async function refresh() {
         const listEl = document.getElementById('unified-alert-list');
         if (!listEl) return;
+        syncControlStyles();
 
         const refBtn = document.getElementById('unified-alert-refresh-btn');
         const refIcon = document.getElementById('unified-alert-refresh-icon');
@@ -255,7 +539,11 @@
             source: document.getElementById('unified-alert-source')?.value || 'ALL',
             direction: document.getElementById('unified-alert-direction')?.value || 'ALL',
             q: document.getElementById('unified-alert-search')?.value || '',
-            limit: '250',
+            include_analysis: '1',
+            window: activeWindow,
+            visibility: activeVisibility,
+            pillar: activePillar,
+            limit: '500',
         });
         if (document.getElementById('unified-alert-unacked')?.checked) {
             params.set('unacked_only', '1');
@@ -269,58 +557,65 @@
             }
             const json = await res.json();
             updateBadge(json.unacked_count || 0, json.total_count || 0);
+            renderAnalysis(json.analysis);
 
             const rows = Array.isArray(json.data) ? json.data : [];
             if (!rows.length) {
-                listEl.innerHTML = '<div class="text-center text-slate-400 text-[11px] py-10">No alerts recorded for the selected filters.</div>';
+                const msg = activeVisibility === 'clean'
+                    ? 'No high-probability alerts match these filters. Try switching to <b>All</b> or <b>Noise / Pruned</b>.'
+                    : 'No alerts recorded for the selected filters.';
+                listEl.innerHTML = `<div class="text-center text-slate-400 text-[10.5px] py-10 px-4">${msg}</div>`;
                 return;
             }
 
             listEl.innerHTML = rows.map((row) => {
+                const a = row.analysis || {};
                 const isBull = row.direction === 'BULLISH';
                 const isBear = row.direction === 'BEARISH';
-                const borderCls = isBull
-                    ? 'border-emerald-500/60 bg-[#071510]'
-                    : (isBear ? 'border-rose-500/60 bg-[#190a0e]' : 'border-slate-700 bg-[#0c1421]');
+                const isInvalidated = a.price_state === 'INVALIDATED';
+                const borderCls = isInvalidated
+                    ? 'border-rose-500/40 bg-[#140b0e] opacity-70'
+                    : (isBull
+                        ? 'border-emerald-500/60 bg-[#071510]'
+                        : (isBear ? 'border-rose-500/60 bg-[#190a0e]' : 'border-slate-700 bg-[#0c1421]'));
                 const dirBadge = isBull
-                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[8.5px] font-black">▲ BULLISH</span>'
+                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[8px] font-black">▲ BULL</span>'
                     : (isBear
-                        ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[8.5px] font-black">▼ BEARISH</span>'
-                        : '<span class="px-1.5 py-0.5 rounded bg-slate-700/60 border border-slate-500/50 text-slate-300 text-[8.5px] font-black">● NEUTRAL</span>');
+                        ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[8px] font-black">▼ BEAR</span>'
+                        : '<span class="px-1.5 py-0.5 rounded bg-slate-700/60 border border-slate-500/50 text-slate-300 text-[8px] font-black">● NEUT</span>');
                 const reasonsHtml = (Array.isArray(row.reasons) && row.reasons.length)
-                    ? `<div class="mt-2 flex flex-wrap gap-1">${row.reasons.map((r) => `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[8.5px] font-bold">${esc(r)}</span>`).join('')}</div>`
+                    ? `<div class="mt-1.5 flex flex-wrap gap-1">${row.reasons.map((r) => `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[8px] font-bold">${esc(r)}</span>`).join('')}</div>`
                     : '';
                 const isUnread = !row.acknowledged_at;
                 const payloadHtml = row.payload
-                    ? `<details class="mt-2 text-[9px] text-slate-400">
+                    ? `<details class="mt-1.5 text-[8.5px] text-slate-400">
                             <summary class="cursor-pointer hover:text-slate-200 select-none">Snapshot / Backtest JSON</summary>
                             <pre class="mt-1 p-2 rounded bg-black/50 border border-slate-800 overflow-x-auto text-slate-300">${esc(JSON.stringify(row.payload, null, 2))}</pre>
                        </details>`
                     : '';
 
                 return `
-                <div class="rounded-lg border p-3 ${borderCls} ${isUnread ? 'ring-1 ring-amber-400/35' : 'opacity-85'}">
+                <div class="rounded-lg border px-2.5 py-2 ${borderCls} ${isUnread ? 'ring-1 ring-amber-400/30' : 'opacity-85'}">
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-center gap-1 flex-wrap">
-                            <span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[8.5px] font-black">${esc(row.source)}</span>
-                            ${row.badge ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-white text-[8.5px] font-bold">${esc(row.badge)}</span>` : ''}
+                            <span class="px-1 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[7.5px] font-black">${esc(row.source)}</span>
+                            ${row.badge ? `<span class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-white text-[7.5px] font-bold">${esc(row.badge)}</span>` : ''}
                             ${dirBadge}
                         </div>
-                        <div class="text-[9px] text-slate-400 shrink-0">${esc(fmtTime(row.triggered_at))}</div>
+                        <div class="text-[8px] text-slate-400 shrink-0 tabular-nums">${esc(row.bar_time || row.timeframe || '')} · ${esc(fmtTime(row.triggered_at))}</div>
                     </div>
-                    <div class="mt-1.5 flex items-baseline justify-between gap-2">
-                        <div class="text-[11.5px] font-black text-white">${esc(row.title)}</div>
-                        <div class="text-[9.5px] text-sky-300 shrink-0">${esc(row.bar_time || row.timeframe || '')}</div>
-                    </div>
-                    ${row.detail ? `<div class="mt-1 text-[10.5px] text-slate-200 leading-snug">${esc(row.detail)}</div>` : ''}
+                    <div class="mt-0.5 text-[10.5px] font-black text-white leading-snug">${esc(row.title)}</div>
+                    ${renderMetaChips(a)}
+                    ${row.detail ? `<div class="mt-1 text-[9.5px] text-slate-200 leading-snug">${esc(row.detail)}</div>` : ''}
                     ${reasonsHtml}
-                    <div class="mt-2 flex items-center justify-between gap-2 text-[9px] text-slate-400">
+                    <div class="mt-1 flex items-center justify-between gap-2 text-[8px] text-slate-400">
                         <div class="flex items-center gap-2">
-                            <span>${esc(row.symbol)} · ${esc(row.timeframe)}</span>
-                            ${row.price !== null ? `<span>PX: <strong class="text-white">${Number(row.price).toFixed(2)}</strong></span>` : ''}
+                            <span>${esc(a.pillar_label || row.symbol)}</span>
+                            ${row.price !== null ? `<span>Anchor: <strong class="text-white">${Number(row.price).toFixed(2)}</strong></span>` : ''}
+                            ${payloadHtml ? `<span class="text-slate-500">·</span>` : ''}
                         </div>
                         ${isUnread
-                            ? `<button type="button" onclick="window.UnifiedAlertLog?.ack(${row.id})" class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25 font-bold cursor-pointer">Mark Read</button>`
+                            ? `<button type="button" onclick="window.UnifiedAlertLog?.ack(${row.id})" class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25 font-bold cursor-pointer">Read</button>`
                             : `<span class="text-emerald-400/80">✓ Read</span>`}
                     </div>
                     ${payloadHtml}
@@ -331,6 +626,41 @@
         } finally {
             setLoading(false);
         }
+    }
+
+    function setWindow(w) {
+        if (!['15m', '30m', '1h', 'session'].includes(w)) return;
+        activeWindow = w;
+        try { localStorage.setItem('ua_meter_window', w); } catch (_) {}
+        refresh();
+    }
+
+    function setVisibility(v) {
+        if (!['clean', 'all', 'noise'].includes(v)) return;
+        activeVisibility = v;
+        if (v === 'noise') activePillar = 'ALL';
+        try { localStorage.setItem('ua_meter_visibility', v); } catch (_) {}
+        refresh();
+    }
+
+    function setPillar(p) {
+        activePillar = (activePillar === p && p !== 'ALL') ? 'ALL' : p;
+        if (activePillar !== 'ALL' && activeVisibility === 'noise') {
+            activeVisibility = 'clean';
+        }
+        refresh();
+    }
+
+    function toggleMeter() {
+        meterCollapsed = !meterCollapsed;
+        try { localStorage.setItem('ua_meter_collapsed', meterCollapsed ? '1' : '0'); } catch (_) {}
+        syncControlStyles();
+    }
+
+    function toggleFilters() {
+        filtersCollapsed = !filtersCollapsed;
+        try { localStorage.setItem('ua_filters_collapsed', filtersCollapsed ? '1' : '0'); } catch (_) {}
+        syncControlStyles();
     }
 
     async function ack(id) {
@@ -369,22 +699,43 @@
         }
     }
 
+    function clampDrawerPos(drawer, left, top) {
+        const w = drawer.offsetWidth || 520;
+        const h = drawer.offsetHeight || Math.min(window.innerHeight - 24, 600);
+        const maxLeft = Math.max(8, window.innerWidth - Math.min(w, window.innerWidth - 16) - 8);
+        const maxTop = Math.max(8, window.innerHeight - Math.min(h, window.innerHeight - 16) - 8);
+        return {
+            left: Math.max(8, Math.min(maxLeft, left)),
+            top: Math.max(8, Math.min(maxTop, top)),
+        };
+    }
+
     function applySavedDrawerPos() {
         const drawer = document.getElementById('unified-alert-drawer');
         if (!drawer) return;
+        // Cancel Tailwind v4 `translate` property and CSS transform so the header never shifts off-screen
+        drawer.style.translate = 'none';
+        drawer.style.transform = 'none';
+        const w = drawer.offsetWidth || 520;
+        const h = drawer.offsetHeight || Math.round(window.innerHeight * 0.8);
+        const defaultLeft = Math.max(8, window.innerWidth - w - 16);
+        const defaultTop = Math.max(8, Math.round((window.innerHeight - h) / 2));
+
         try {
             const saved = JSON.parse(localStorage.getItem('unified_alert_drawer_pos') || 'null');
             if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
-                const maxLeft = Math.max(8, window.innerWidth - (drawer.offsetWidth || 480) - 8);
-                const maxTop = Math.max(8, window.innerHeight - 120);
-                const left = Math.max(8, Math.min(maxLeft, saved.left));
-                const top = Math.max(8, Math.min(maxTop, saved.top));
-                drawer.style.left = `${left}px`;
-                drawer.style.top = `${top}px`;
+                const pos = clampDrawerPos(drawer, saved.left, saved.top);
+                drawer.style.left = `${pos.left}px`;
+                drawer.style.top = `${pos.top}px`;
                 drawer.style.right = 'auto';
-                drawer.style.transform = 'none';
+                return;
             }
         } catch (_) {}
+
+        const pos = clampDrawerPos(drawer, defaultLeft, defaultTop);
+        drawer.style.left = `${pos.left}px`;
+        drawer.style.top = `${pos.top}px`;
+        drawer.style.right = 'auto';
     }
 
     function initDrawerDrag() {
@@ -399,6 +750,8 @@
 
         handle.addEventListener('pointerdown', (e) => {
             if (e.target.closest('button, input, select')) return;
+            drawer.style.translate = 'none';
+            drawer.style.transform = 'none';
             const rect = drawer.getBoundingClientRect();
             dragging = true;
             offsetX = e.clientX - rect.left;
@@ -406,33 +759,38 @@
             drawer.style.left = `${rect.left}px`;
             drawer.style.top = `${rect.top}px`;
             drawer.style.right = 'auto';
-            drawer.style.transform = 'none';
             handle.setPointerCapture?.(e.pointerId);
         });
 
         window.addEventListener('pointermove', (e) => {
             if (!dragging) return;
-            const maxLeft = Math.max(8, window.innerWidth - drawer.offsetWidth - 8);
-            const maxTop = Math.max(8, window.innerHeight - 80);
-            const left = Math.max(8, Math.min(maxLeft, e.clientX - offsetX));
-            const top = Math.max(8, Math.min(maxTop, e.clientY - offsetY));
-            drawer.style.left = `${left}px`;
-            drawer.style.top = `${top}px`;
+            const pos = clampDrawerPos(drawer, e.clientX - offsetX, e.clientY - offsetY);
+            drawer.style.left = `${pos.left}px`;
+            drawer.style.top = `${pos.top}px`;
         });
 
         window.addEventListener('pointerup', () => {
             if (!dragging) return;
             dragging = false;
             const rect = drawer.getBoundingClientRect();
+            const pos = clampDrawerPos(drawer, rect.left, rect.top);
+            drawer.style.left = `${pos.left}px`;
+            drawer.style.top = `${pos.top}px`;
             try {
-                localStorage.setItem('unified_alert_drawer_pos', JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
+                localStorage.setItem('unified_alert_drawer_pos', JSON.stringify({ left: Math.round(pos.left), top: Math.round(pos.top) }));
             } catch (_) {}
+        });
+
+        window.addEventListener('resize', () => {
+            if (drawer.classList.contains('hidden')) return;
+            applySavedDrawerPos();
         });
     }
 
     function openDrawer() {
         ensureBodyPortal();
         initDrawerDrag();
+        syncControlStyles();
         const dateEl = document.getElementById('unified-alert-date');
         if (dateEl) dateEl.value = getPageDate();
         document.getElementById('unified-alert-backdrop')?.classList.remove('hidden');
@@ -455,6 +813,11 @@
         record,
         refresh,
         debouncedRefresh,
+        setWindow,
+        setVisibility,
+        setPillar,
+        toggleMeter,
+        toggleFilters,
         ack,
         ackAll,
         openDrawer,
@@ -465,6 +828,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         ensureBodyPortal();
         initDrawerDrag();
+        syncControlStyles();
         fetchCounts();
         setInterval(fetchCounts, 30000);
     });

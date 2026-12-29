@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UnifiedAlertLog;
+use App\Services\AlertSignalAnalyzer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -11,14 +12,17 @@ class UnifiedAlertLogController extends Controller
 {
     /**
      * List persisted alerts for investigation, missed-alert review, and backtesting.
+     * Supports optional enterprise signal analysis (window, noise filter, pillars, price confirmation).
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AlertSignalAnalyzer $analyzer): JsonResponse
     {
         $query = UnifiedAlertLog::query();
 
         $date = $request->query('date');
+        $resolvedDate = null;
         if ($date && $date !== 'all') {
             $query->whereDate('trade_date', $date);
+            $resolvedDate = $date;
         }
 
         if ($source = $request->query('source')) {
@@ -55,18 +59,43 @@ class UnifiedAlertLogController extends Controller
         $unackedCount = (clone $query)->whereNull('acknowledged_at')->count();
         $totalCount   = (clone $query)->count();
 
-        $limit = min(500, max(1, (int) $request->query('limit', 200)));
+        $includeAnalysis = $request->boolean('include_analysis');
+        $limit = min($includeAnalysis ? 800 : 500, max(1, (int) $request->query('limit', 200)));
         $logs = $query
             ->orderByDesc('triggered_at')
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
 
+        if (!$includeAnalysis) {
+            return response()->json([
+                'ok'            => true,
+                'total_count'   => $totalCount,
+                'unacked_count' => $unackedCount,
+                'data'          => $logs,
+            ]);
+        }
+
+        $window = (string) $request->query('window', '15m');
+        $visibility = (string) $request->query('visibility', 'clean');
+        $pillarFilter = strtoupper((string) $request->query('pillar', 'ALL'));
+
+        $result = $analyzer->analyze($logs, $window, $resolvedDate, $visibility);
+        $rows = $result['rows'];
+
+        if (in_array($pillarFilter, ['STRUCTURE', 'ORDER_FLOW', 'EXECUTION', 'NOISE'], true)) {
+            $rows = array_values(array_filter(
+                $rows,
+                fn (array $r) => ($r['analysis']['pillar'] ?? '') === $pillarFilter
+            ));
+        }
+
         return response()->json([
             'ok'            => true,
             'total_count'   => $totalCount,
             'unacked_count' => $unackedCount,
-            'data'          => $logs,
+            'analysis'      => $result['analysis'],
+            'data'          => $rows,
         ]);
     }
 
