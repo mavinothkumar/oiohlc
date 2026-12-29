@@ -343,6 +343,22 @@ Schedule::command('live:refresh-5m --symbol=NIFTY')
         ->timezone('Asia/Kolkata')
         ->withoutOverlapping(4)
         ->runInBackground()
+        ->onFailure(function () {
+            try {
+                $d = now('Asia/Kolkata')->toDateString();
+                $hm = now('Asia/Kolkata')->format('H:i');
+                \App\Models\UnifiedAlertLog::record([
+                    'alert_key'  => "CRON_FAIL:live-refresh-5m:{$d}:{$hm}",
+                    'source'     => 'CRON_MONITOR',
+                    'alert_type' => 'CRON_FAILED',
+                    'direction'  => 'NEUTRAL',
+                    'badge'      => 'CRON FAIL',
+                    'title'      => 'live:refresh-5m failed',
+                    'detail'     => 'Check storage/logs/live-refresh-5m.log or clear stuck schedule locks from the Command Center homepage.',
+                    'bar_time'   => $hm,
+                ]);
+            } catch (\Throwable $e) {}
+        })
         ->appendOutputTo(storage_path('logs/live-refresh-5m.log'));
 
 // Final EOD grading after 15:50 DOM backfill
@@ -352,6 +368,39 @@ Schedule::command('story:backfill --days=1 --symbol=NIFTY')
         ->timezone('Asia/Kolkata')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/market-story.log'));
+
+// Server-side 5m Futures Flow Candles sync (replaces browser-only /nifty-future-flow-chart persistence)
+Schedule::command('future-flow:sync --symbol=NIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:15', '15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->onFailure(function () {
+            try {
+                $d = now('Asia/Kolkata')->toDateString();
+                $hm = now('Asia/Kolkata')->format('H:i');
+                \App\Models\UnifiedAlertLog::record([
+                    'alert_key'  => "CRON_FAIL:future-flow-sync:{$d}:{$hm}",
+                    'source'     => 'CRON_MONITOR',
+                    'alert_type' => 'CRON_FAILED',
+                    'direction'  => 'NEUTRAL',
+                    'badge'      => 'CRON FAIL',
+                    'title'      => 'future-flow:sync failed',
+                    'detail'     => 'Check storage/logs/future-flow-sync.log or run php artisan future-flow:sync manually.',
+                    'bar_time'   => $hm,
+                ]);
+            } catch (\Throwable $e) {}
+        })
+        ->appendOutputTo(storage_path('logs/future-flow-sync.log'));
+
+Schedule::command('future-flow:sync --symbol=NIFTY')
+        ->weekdays()
+        ->dailyAt('15:56')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/future-flow-sync.log'));
 
 Schedule::command('cpr:scan-live')
         ->weekdays()

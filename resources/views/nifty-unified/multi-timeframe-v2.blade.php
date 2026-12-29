@@ -5461,6 +5461,9 @@
     <!-- Centralized Persistent DB Alert Center (All Sources / Missed Alerts) -->
     <x-unified-alert-center />
 
+    <!-- Stateful Market Switchboard Floating Drawer (Active / Stacked / Exited Switches) -->
+    <x-market-switchboard-drawer />
+
     <!-- Quick Settings Dropdown Overlay -->
     <div id="trade-settings-panel" class="hidden bg-[#0e1424] border-b border-gray-700 p-2 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2 max-w-full mx-1">

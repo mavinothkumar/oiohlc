@@ -62,6 +62,7 @@ class UnifiedAlertLogController extends Controller
         $includeAnalysis = $request->boolean('include_analysis');
         $limit = min($includeAnalysis ? 800 : 500, max(1, (int) $request->query('limit', 200)));
         $logs = $query
+            ->orderByRaw("COALESCE(NULLIF(LEFT(bar_time, 5), ''), DATE_FORMAT(triggered_at, '%H:%i')) DESC")
             ->orderByDesc('triggered_at')
             ->orderByDesc('id')
             ->limit($limit)

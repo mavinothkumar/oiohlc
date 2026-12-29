@@ -10,3 +10,12 @@
   - Backend (PHP): use `\App\Models\UnifiedAlertLog::record([...])` with a deterministic `alert_key` to prevent duplicates.
   - Frontend (JS): call `window.UnifiedAlertLog?.record({...})` (backed by `POST /api/alerts/logs`) whenever a toast/alert fires.
 - Do not rely solely on `localStorage`, sessionStorage, or in-memory JS arrays for alert history or research data that must survive page reloads or cache clears.
+
+## 3. Critical Review & Enterprise-Grade Pushback (Mandatory)
+- **Never blindly implement a request or suggestion if it has a flaw, conflict, data bug, or weaker enterprise design.**
+- Before editing code, proactively flag and discuss:
+  - Contradictions with existing architecture, market microstructure logic, or live data behavior.
+  - Wrong assumptions, misleading metrics/labels, or look-ahead/repaint risks.
+  - Better, cleaner, or more maintainable enterprise-grade alternatives.
+- Only proceed with implementation after clearly explaining any concern or confirming the right approach.
+

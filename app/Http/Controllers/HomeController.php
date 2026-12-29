@@ -38,6 +38,7 @@ class HomeController extends Controller
         'trade:auto-engine-backtest'        => 'Auto-Trade V2 Daily Backtest',
         'orderflow:archive-history'         => 'Archive Order Flow & DOM 1m (_history)',
         'upstox:sync-history-pipeline'      => 'Weekly / Post-Expiry NIFTY History Sync Pipeline',
+        'future-flow:sync'                  => 'Sync Futures 5m Flow Candles (Server-Side)',
     ];
 
     /**
@@ -899,7 +900,103 @@ class HomeController extends Controller
                 'last_log'       => $this->getLastLogSnippet('orderflow-archive.log'),
                 'verified_value' => "5m: {$ofLiveCandles}/{$ofHistCandles} | DOM1m: {$domLiveCount}/{$domHistCount} (BNF: {$bnfDomLiveCount})",
             ],
+            [
+                'id'             => 'future_5m_flow',
+                'name'           => 'Futures 5m Flow Candles Sync',
+                'schedule'       => 'Every 5m (09:15 - 15:35) · EOD 15:56',
+                'command'        => 'future-flow:sync',
+                'status'         => ($ffTodayCount = Schema::hasTable('future_5m_flow_candles') ? DB::table('future_5m_flow_candles')->whereDate('trade_date', $today)->count() : 0) > 0
+                    ? 'success'
+                    : ($isMarketHoliday ? 'holiday' : ($currentTime >= '09:20' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $ffTodayCount > 0
+                    ? "{$ffTodayCount} bars synced today"
+                    : ($isMarketHoliday ? "Next run: {$nextTradingLabel}" : 'Pending execution'),
+                'description'    => 'Server-side 5m futures flow candles (zero browser dependency) powering Story Matrix, Trend Level Lab & Switchboard.',
+                'log_file'       => 'future-flow-sync.log',
+                'last_log'       => $this->getLastLogSnippet('future-flow-sync.log'),
+                'verified_value' => $ffTodayCount > 0
+                    ? "{$ffTodayCount} bars for {$today}"
+                    : ('0 today · Last: ' . ((Schema::hasTable('future_5m_flow_candles') ? DB::table('future_5m_flow_candles')->max('trade_date') : null) ?: 'none')),
+            ],
+            [
+                'id'             => 'market_story_5m',
+                'name'           => 'Market Story 5m Snapshots',
+                'schedule'       => 'Intraday 5m (09:15 - 15:30)',
+                'command'        => 'story:backfill-5m',
+                'status'         => ($msTodayCount = Schema::hasTable('market_story_5m_snapshots') ? DB::table('market_story_5m_snapshots')->whereDate('trade_date', $today)->count() : 0) > 0
+                    ? 'success'
+                    : ($isMarketHoliday ? 'holiday' : ($currentTime >= '09:25' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $msTodayCount > 0
+                    ? "{$msTodayCount} snapshots today"
+                    : ($isMarketHoliday ? "Next run: {$nextTradingLabel}" : 'Missing today'),
+                'description'    => '5-minute 50-factor Market Story Matrix snapshots powering regime tracking and Switchboard fallbacks.',
+                'log_file'       => null,
+                'last_log'       => null,
+                'verified_value' => $msTodayCount > 0
+                    ? "{$msTodayCount} snapshots for {$today}"
+                    : ('0 today · Last: ' . ((Schema::hasTable('market_story_5m_snapshots') ? DB::table('market_story_5m_snapshots')->max('trade_date') : null) ?: 'none')),
+            ],
+            [
+                'id'             => 'vp_shape_5m',
+                'name'           => 'Volume Profile Shape 5m Snapshots',
+                'schedule'       => 'Intraday 5m (09:15 - 15:30)',
+                'command'        => 'vp:shape-5m',
+                'status'         => ($vpTodayCount = Schema::hasTable('volume_profile_shape_snapshots') ? DB::table('volume_profile_shape_snapshots')->whereDate('trade_date', $today)->count() : 0) > 0
+                    ? 'success'
+                    : ($isMarketHoliday ? 'holiday' : ($currentTime >= '09:25' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $vpTodayCount > 0
+                    ? "{$vpTodayCount} profiles today"
+                    : ($isMarketHoliday ? "Next run: {$nextTradingLabel}" : 'Missing today'),
+                'description'    => '5-minute POC, VAH, VAL, VWAP & profile shape snapshots used by VD Profile and Switchboard.',
+                'log_file'       => null,
+                'last_log'       => null,
+                'verified_value' => $vpTodayCount > 0
+                    ? "{$vpTodayCount} profiles for {$today}"
+                    : ('0 today · Last: ' . ((Schema::hasTable('volume_profile_shape_snapshots') ? DB::table('volume_profile_shape_snapshots')->max('trade_date') : null) ?: 'none')),
+            ],
         ];
+
+        // Lightweight health scan: check last 4KB of each job log for fatal errors + check stuck schedule locks
+        $annotateJobErrors = function (array $jobs): array {
+            return array_map(function (array $job) {
+                if (($job['status'] ?? '') === 'holiday' || empty($job['log_file'])) {
+                    return $job;
+                }
+                $err = $this->scanLogTailForError($job['log_file']);
+                if ($err) {
+                    $job['status'] = 'warning';
+                    $job['status_label'] = 'Error in log — ' . $err['fix_hint'];
+                    $job['verified_value'] = trim(($job['verified_value'] ?? '') . ' | ERR: ' . $err['error_line']);
+                }
+                return $job;
+            }, $jobs);
+        };
+        $preMarketJobs = $annotateJobErrors($preMarketJobs);
+        $intradayJobs = $annotateJobErrors($intradayJobs);
+
+        // Surface any active stuck schedule mutex locks (>15m old) in Attention & Pending Queue
+        try {
+            if (Schema::hasTable('cache_locks')) {
+                $stuckLocks = DB::table('cache_locks')
+                    ->where('key', 'like', '%schedule-%')
+                    ->where('expiration', '>', time())
+                    ->count();
+                if ($stuckLocks > 0) {
+                    array_unshift($intradayJobs, [
+                        'id'             => 'stuck_schedule_locks',
+                        'name'           => "Stuck Scheduler Locks ({$stuckLocks} active)",
+                        'schedule'       => 'Health Check',
+                        'command'        => 'app:run-trading-pipeline',
+                        'status'         => 'warning',
+                        'status_label'   => 'Active mutex lock detected — use Clear Locks if a job stopped updating',
+                        'description'    => 'A withoutOverlapping() lock is currently held. If no artisan process is running, clear stuck locks from the Command Center.',
+                        'log_file'       => null,
+                        'last_log'       => null,
+                        'verified_value' => "{$stuckLocks} lock(s) in cache_locks",
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {}
 
         // Mark market-day-only jobs as 'holiday' on weekends/NSE holidays with explicit next run date
         $dailyOnlyJobIds = ['market_pulse', 'orderflow_archive', 'instruments'];
@@ -1244,5 +1341,61 @@ class HomeController extends Controller
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Ultra-lightweight scan of only the last 4KB of a cron log file for fatal error signatures.
+     * Never loads full log files into memory.
+     */
+    private function scanLogTailForError(string $logFile): ?array
+    {
+        $path = storage_path('logs/' . basename($logFile));
+        if (!is_file($path) || !is_readable($path)) {
+            return null;
+        }
+
+        // Only flag errors written today (ignore stale past-day errors)
+        if (date('Y-m-d', (int) @filemtime($path)) !== date('Y-m-d')) {
+            return null;
+        }
+
+        $size = (int) @filesize($path);
+        if ($size <= 0) {
+            return null;
+        }
+
+        $fh = @fopen($path, 'rb');
+        if (!$fh) {
+            return null;
+        }
+        $readLen = min(4096, $size);
+        @fseek($fh, -$readLen, SEEK_END);
+        $tail = (string) @fread($fh, $readLen);
+        @fclose($fh);
+
+        $patterns = [
+            '/Token expired|401 Unauthorized|UDAPI100050/i' => 'Refresh Upstox token',
+            '/SQLSTATE|QueryException/i'                    => 'Check DB query/migration',
+            '/cURL error|Connection timed out|Could not resolve/i' => 'Network/API timeout — retry job',
+            '/Fatal error|Uncaught|ErrorException|TypeError/i'     => 'Inspect View Log & fix exception',
+            '/Permission denied/i'                          => 'Check storage/log permissions',
+        ];
+
+        $lines = preg_split('/\r\n|\r|\n/', trim($tail)) ?: [];
+        foreach (array_reverse($lines) as $line) {
+            $trim = trim($line);
+            if ($trim === '') {
+                continue;
+            }
+            foreach ($patterns as $regex => $hint) {
+                if (preg_match($regex, $trim)) {
+                    return [
+                        'error_line' => mb_substr($trim, 0, 110),
+                        'fix_hint'   => $hint,
+                    ];
+                }
+            }
+        }
+        return null;
     }
 }
