@@ -134,8 +134,10 @@
                     onchange="window.UnifiedAlertLog?.refresh()"
                     class="flex-1 min-w-0 rounded bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[9.5px] text-slate-100 focus:outline-none focus:border-sky-400">
                     <option value="ALL">All Sources</option>
+                    <option value="A_PLUS_CONFLUENCE">⭐ Tier S / A Confluence (3/3 &amp; 2/3)</option>
                     <option value="SWITCHBOARD">⚡ Switchboard (Regime / Power / Tank)</option>
                     <option value="TRADE_COCKPIT_V2">Trade Cockpit V2</option>
+                    <option value="MTF_V2_DECK5">MTF V2 Deck 5</option>
                     <option value="CPR_INTELLIGENCE">CPR Intelligence</option>
                     <option value="MARKET_STORY_MATRIX">Market Story Matrix</option>
                     <option value="V3_MACRO">V3 Macro &amp; Dual Cycle</option>
@@ -832,6 +834,294 @@
         syncControlStyles();
         fetchCounts();
         setInterval(fetchCounts, 30000);
+    });
+})();
+</script>
+
+{{-- Centered Continuous-Alarm Modal for TIER S (3/3) & TIER A (2/3) Confluence Alerts --}}
+<div id="tier-confluence-alarm-overlay"
+    class="hidden fixed inset-0 z-[10050] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
+    <div id="tier-confluence-alarm-card"
+        class="w-full max-w-xl rounded-2xl border-2 border-rose-400 bg-[#0b0710] shadow-[0_0_80px_rgba(244,63,94,0.45)] overflow-hidden text-slate-100 animate-pulse-slow">
+        {{-- Header Bar --}}
+        <div id="tca-header" class="px-5 py-3 bg-rose-950/70 border-b border-rose-500/40 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="text-lg">🚨</span>
+                <span id="tca-tier-badge" class="px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/70 text-rose-200 text-xs font-black tracking-wider">TIER S (3/3)</span>
+                <span id="tca-preview-chip" class="hidden px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400/60 text-amber-200 text-[10px] font-black">SIMULATION PREVIEW</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-200">
+                <span id="tca-time" class="font-black text-white">11:50</span>
+                <button type="button" onclick="window.TierConfluenceAlarm?.stop()"
+                    class="w-7 h-7 rounded-lg bg-slate-900/80 border border-slate-600 hover:border-white text-slate-200 font-bold cursor-pointer">✕</button>
+            </div>
+        </div>
+
+        {{-- Body --}}
+        <div class="p-6 space-y-4">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <div id="tca-direction" class="text-3xl sm:text-4xl font-black tracking-tight text-rose-300">▼ BEARISH</div>
+                    <div id="tca-subtitle" class="text-sm font-bold text-slate-200 mt-1">3/3 Independent Pillars Aligned Within 5m</div>
+                </div>
+                <div class="text-right shrink-0">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400">NIFTY Spot</div>
+                    <div id="tca-price" class="text-2xl font-black text-white">—</div>
+                </div>
+            </div>
+
+            {{-- 3-Pillar Cards --}}
+            <div id="tca-pillars" class="grid grid-cols-1 gap-2"></div>
+
+            {{-- Guidance --}}
+            <div class="rounded-lg border border-amber-400/40 bg-amber-950/30 px-3.5 py-2 text-[11px] text-amber-200 flex items-center gap-2">
+                <span>⚡</span>
+                <span id="tca-note">MONITORING MODE · Scalp <strong>5–10 opt pts</strong> or trail runner · Align with VWAP before executing.</span>
+            </div>
+
+            {{-- Actions --}}
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                <button type="button" onclick="window.TierConfluenceAlarm?.stop()"
+                    class="flex-1 min-w-[180px] py-3 rounded-xl bg-rose-600 hover:bg-rose-500 border border-rose-300/60 text-white text-sm font-black tracking-wide shadow-lg cursor-pointer transition">
+                    🔕 Stop Alarm (ESC)
+                </button>
+                <button type="button" onclick="window.TierConfluenceAlarm?.openHistory()"
+                    class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer transition">
+                    📋 Alert History
+                </button>
+            </div>
+            <div class="text-center text-[10px] text-slate-400">
+                Continuous Web Audio alarm loops until dismissed or <strong>ESC</strong> is pressed
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes tcaPulseSlow {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.012); }
+    }
+    .animate-pulse-slow { animation: tcaPulseSlow 1.15s ease-in-out infinite; }
+</style>
+
+<script>
+(() => {
+    if (window.TierConfluenceAlarm) return;
+
+    const seenIds = new Set();
+    let seeded = false;
+    let audioCtx = null;
+    let alarmTimer = null;
+    let activeAlertId = null;
+
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const getTodayIst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+    function ensureAudioCtx() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+    }
+
+    function playChime(direction) {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const freqs = direction === 'BULLISH' ? [784, 1046.5] : [622.25, 440];
+        freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(f, now + idx * 0.19);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.19);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.19 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.19 + 0.17);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.19);
+            osc.stop(now + idx * 0.19 + 0.18);
+        });
+    }
+
+    function startAudioLoop(direction) {
+        stopAudioLoop();
+        playChime(direction);
+        alarmTimer = setInterval(() => playChime(direction), 1100);
+    }
+
+    function stopAudioLoop() {
+        if (alarmTimer) {
+            clearInterval(alarmTimer);
+            alarmTimer = null;
+        }
+    }
+
+    function show(alert, isPreview = false) {
+        const overlay = document.getElementById('tier-confluence-alarm-overlay');
+        if (!overlay) return;
+        if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+
+        const isBull = alert.direction === 'BULLISH';
+        const isTierS = String(alert.alert_type || '').includes('TIER_S') || String(alert.badge || '').includes('TIER S');
+        activeAlertId = isPreview ? null : (alert.id || null);
+
+        const card = document.getElementById('tier-confluence-alarm-card');
+        const header = document.getElementById('tca-header');
+        const badge = document.getElementById('tca-tier-badge');
+        const dirEl = document.getElementById('tca-direction');
+        const stopBtn = overlay.querySelector('button[onclick*="stop()"]');
+
+        card.className = `w-full max-w-xl rounded-2xl border-2 overflow-hidden text-slate-100 animate-pulse-slow ${
+            isBull
+                ? 'border-emerald-400 bg-[#07130f] shadow-[0_0_80px_rgba(16,185,129,0.5)]'
+                : 'border-rose-400 bg-[#12070b] shadow-[0_0_80px_rgba(244,63,94,0.5)]'
+        }`;
+        header.className = `px-5 py-3 border-b flex items-center justify-between gap-3 ${
+            isBull ? 'bg-emerald-950/75 border-emerald-500/40' : 'bg-rose-950/75 border-rose-500/40'
+        }`;
+        badge.className = `px-2.5 py-0.5 rounded-full border text-xs font-black tracking-wider ${
+            isBull ? 'bg-emerald-500/25 border-emerald-300/70 text-emerald-200' : 'bg-rose-500/25 border-rose-300/70 text-rose-200'
+        }`;
+        badge.textContent = alert.badge || (isTierS ? 'TIER S (3/3)' : 'TIER A (2/3)');
+        dirEl.className = `text-3xl sm:text-4xl font-black tracking-tight ${isBull ? 'text-emerald-300' : 'text-rose-300'}`;
+        dirEl.textContent = isBull ? '▲ BULLISH' : '▼ BEARISH';
+        if (stopBtn) {
+            stopBtn.className = `flex-1 min-w-[180px] py-3 rounded-xl border text-white text-sm font-black tracking-wide shadow-lg cursor-pointer transition ${
+                isBull ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-300/60' : 'bg-rose-600 hover:bg-rose-500 border-rose-300/60'
+            }`;
+        }
+
+        document.getElementById('tca-preview-chip').classList.toggle('hidden', !isPreview);
+        document.getElementById('tca-time').textContent = `${alert.bar_time || ''} IST`;
+        document.getElementById('tca-subtitle').textContent = isTierS
+            ? '3/3 Independent Pillars Aligned Within 5m'
+            : '2/3 Independent Pillars Aligned Within 5m';
+        document.getElementById('tca-price').textContent = alert.price && Number(alert.price) > 0
+            ? Number(alert.price).toFixed(2)
+            : 'LIVE';
+
+        const reasons = Array.isArray(alert.reasons) ? alert.reasons : [];
+        document.getElementById('tca-pillars').innerHTML = reasons.map((r) => {
+            const parts = String(r).split(':');
+            const pName = (parts.shift() || 'PILLAR').trim();
+            const pBody = parts.join(':').trim();
+            const pillCls = pName === 'STRUCTURE'
+                ? 'border-sky-400/50 bg-sky-950/40 text-sky-200'
+                : (pName === 'REGIME'
+                    ? 'border-violet-400/50 bg-violet-950/40 text-violet-200'
+                    : 'border-amber-400/50 bg-amber-950/40 text-amber-200');
+            return `<div class="rounded-lg border px-3 py-2 flex items-center justify-between gap-2 ${pillCls}">
+                <span class="text-[10px] font-black tracking-wider px-1.5 py-0.5 rounded bg-black/35">${esc(pName)}</span>
+                <span class="text-[11.5px] font-bold text-white truncate">${esc(pBody)}</span>
+                <span class="text-emerald-300 text-xs font-black">✓</span>
+            </div>`;
+        }).join('');
+
+        overlay.classList.remove('hidden');
+        startAudioLoop(alert.direction);
+    }
+
+    function stop() {
+        stopAudioLoop();
+        const overlay = document.getElementById('tier-confluence-alarm-overlay');
+        if (overlay) overlay.classList.add('hidden');
+        if (activeAlertId && window.UnifiedAlertLog?.ack) {
+            window.UnifiedAlertLog.ack(activeAlertId);
+        }
+        activeAlertId = null;
+    }
+
+    function openHistory() {
+        stop();
+        if (!window.UnifiedAlertLog) return;
+        window.UnifiedAlertLog.openDrawer();
+        const srcEl = document.getElementById('unified-alert-source');
+        if (srcEl) srcEl.value = 'A_PLUS_CONFLUENCE';
+        window.UnifiedAlertLog.setWindow('session');
+        window.UnifiedAlertLog.setVisibility('all');
+        window.UnifiedAlertLog.refresh();
+    }
+
+    function preview(tier = 'TIER_S', direction = 'BEARISH') {
+        const isBull = String(direction).toUpperCase().includes('BULL');
+        const isS = String(tier).toUpperCase().includes('S');
+        show({
+            id: null,
+            alert_type: isS ? 'TIER_S_CONFLUENCE' : 'TIER_A_CONFLUENCE',
+            badge: isS ? 'TIER S (3/3)' : 'TIER A (2/3)',
+            direction: isBull ? 'BULLISH' : 'BEARISH',
+            bar_time: isBull ? '10:20' : '11:50',
+            price: isBull ? 25328.00 : 25257.90,
+            reasons: isBull
+                ? [
+                    'STRUCTURE: CPR_INTELLIGENCE CPR_LEVEL_SUPPORT @10:15',
+                    'REGIME: MARKET_STORY_MATRIX MSM_RALLY_IGNITION_FLIP @10:15',
+                    ...(isS ? ['FLOW: ORDER_FLOW_PRED 5M_VOLUME_SURGE @10:18'] : []),
+                ]
+                : [
+                    'STRUCTURE: TRADE_COCKPIT_V2 BREAKOUT_CONFIRMED @11:50',
+                    'REGIME: SWITCHBOARD REGIME_FLIP_BEAR @11:50',
+                    ...(isS ? ['FLOW: V2_VIDEO V2_ALIGNED_REJECTION @11:45'] : []),
+                ],
+        }, true);
+    }
+
+    async function pollLive() {
+        const includeTierA = localStorage.getItem('tca_include_tier_a') === '1';
+        try {
+            const url = `/api/alerts/logs?source=A_PLUS_CONFLUENCE&date=${encodeURIComponent(getTodayIst())}&limit=30&window=session&visibility=all`;
+            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!res.ok) return;
+            const json = await res.json();
+            const rows = Array.isArray(json.data) ? json.data : [];
+
+            if (!seeded) {
+                rows.forEach((r) => seenIds.add(r.id));
+                seeded = true;
+                return;
+            }
+
+            const fresh = rows.find((r) => {
+                if (seenIds.has(r.id) || r.acknowledged_at) return false;
+                if (r.alert_type === 'TIER_S_CONFLUENCE') return true;
+                return includeTierA && String(r.alert_type || '').startsWith('TIER_A_');
+            });
+            rows.forEach((r) => seenIds.add(r.id));
+            if (fresh) show(fresh, false);
+        } catch (_) {}
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const ov = document.getElementById('tier-confluence-alarm-overlay');
+            if (ov && !ov.classList.contains('hidden')) stop();
+        }
+    });
+
+    // Unlock Web Audio on first user interaction so live alarms can play immediately
+    ['click', 'keydown'].forEach((ev) => {
+        document.addEventListener(ev, () => {
+            if (!audioCtx) ensureAudioCtx();
+        }, { once: true, passive: true });
+    });
+
+    window.TierConfluenceAlarm = {
+        show,
+        stop,
+        openHistory,
+        preview,
+        setIncludeTierA: (on) => {
+            localStorage.setItem('tca_include_tier_a', on ? '1' : '0');
+            console.log(`TierConfluenceAlarm: TIER A alarm ${on ? 'ENABLED' : 'DISABLED'}.`);
+        },
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        pollLive();
+        setInterval(pollLive, 10000);
     });
 })();
 </script>

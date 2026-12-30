@@ -83,37 +83,76 @@
 
     {{-- ═══════════ TAB PANELS ═══════════ --}}
     <div class="p-3 space-y-4">
-        {{-- TAB 1: LIVE RADAR & SIGNALS --}}
-        <div id="tab-radar" class="cpr-panel space-y-4">
-            {{-- INTERACTIVE NIFTY 50 5M CHART WITH CPR / PIVOT / VCPR / VWAP LEVELS --}}
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
-                <div class="px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-2">
-                        <h3 class="font-bold uppercase tracking-wider text-white">NIFTY 50 — 5m Chart w/ Key Levels</h3>
-                        <span id="chart-expiry-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">—</span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                        <label class="flex items-center gap-1 text-cyan-300 cursor-pointer"><input id="chk-cpr" type="checkbox" checked class="accent-cyan-400"> CPR</label>
-                        <label class="flex items-center gap-1 text-amber-300 cursor-pointer"><input id="chk-pdhl" type="checkbox" checked class="accent-amber-400"> PDH/L/C</label>
-                        <label class="flex items-center gap-1 text-rose-300 cursor-pointer"><input id="chk-rs" type="checkbox" checked class="accent-rose-400"> R1–R2 / S1–S2</label>
-                        <label class="flex items-center gap-1 text-violet-300 cursor-pointer"><input id="chk-vcpr" type="checkbox" checked class="accent-violet-400"> VCPR</label>
-                        <label class="flex items-center gap-1 text-yellow-300 cursor-pointer"><input id="chk-ema" type="checkbox" checked class="accent-yellow-400"> 20 EMA / VWAP</label>
-                    </div>
-                </div>
-                <div id="nifty-cpr-chart" class="w-full h-[380px] bg-slate-950"></div>
-            </div>
+        {{-- TAB 1: LIVE RADAR & SIGNALS (75% Left Chart / 25% Right Tier Stack) --}}
+        <div id="tab-radar" class="cpr-panel">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                {{-- LEFT ~75%: MAIN INTERACTIVE CHART + COMPACT CONTEXT --}}
+                <div class="lg:col-span-8 xl:col-span-9 space-y-3 min-w-0">
+                    <div class="bg-slate-900/90 border border-slate-800/90 rounded-xl overflow-hidden shadow-xl">
+                        <div class="px-3.5 py-2.5 border-b border-slate-800/90 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                <h3 class="font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                                    <span>NIFTY 50</span>
+                                    <span id="chart-tf-label" class="text-cyan-300">5m</span>
+                                </h3>
+                                <span id="chart-expiry-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">—</span>
+                                <span id="chart-live-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-semibold flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    <span id="chart-live-text">LIVE</span>
+                                </span>
+                                <div class="inline-flex items-center rounded-lg bg-slate-950 border border-slate-800 p-0.5 ml-1">
+                                    <button id="btn-tf-5m" type="button" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition cursor-pointer">5m</button>
+                                    <button id="btn-tf-1m" type="button" class="px-2 py-0.5 rounded-md text-[10px] font-bold text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer">1m</button>
+                                </div>
+                            </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3" id="strategy-cards"></div>
+                            <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-cyan-300 hover:border-cyan-500/40 cursor-pointer select-none"><input id="chk-cpr" type="checkbox" checked class="accent-cyan-400 w-3 h-3"> CPR</label>
+                                <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-amber-300 hover:border-amber-500/40 cursor-pointer select-none"><input id="chk-pdhl" type="checkbox" checked class="accent-amber-400 w-3 h-3"> PDH/L/C</label>
+                                <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-rose-300 hover:border-rose-500/40 cursor-pointer select-none"><input id="chk-rs" type="checkbox" checked class="accent-rose-400 w-3 h-3"> R/S</label>
+                                <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-violet-300 hover:border-violet-500/40 cursor-pointer select-none"><input id="chk-vcpr" type="checkbox" checked class="accent-violet-400 w-3 h-3"> VCPR</label>
+                                <label class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-yellow-300 hover:border-yellow-500/40 cursor-pointer select-none"><input id="chk-ema" type="checkbox" checked class="accent-yellow-400 w-3 h-3"> EMA/VWAP</label>
+                                <span class="h-4 w-px bg-slate-800 mx-0.5 hidden sm:inline-block"></span>
+                                <button id="btn-chart-center" type="button" title="Center candles in viewport" class="px-2 py-1 rounded-md bg-slate-950 border border-slate-700 text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 transition cursor-pointer font-semibold">Center</button>
+                                <button id="btn-chart-fit" type="button" title="Fit all loaded candles" class="px-2 py-1 rounded-md bg-slate-950 border border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white transition cursor-pointer font-semibold">Fit</button>
+                            </div>
+                        </div>
+                        <div class="relative w-full bg-slate-950">
+                            <div id="nifty-cpr-chart" class="w-full h-[460px] lg:h-[560px] xl:h-[620px] bg-slate-950"></div>
+                            <div id="chart-candle-meta" class="pointer-events-none absolute top-2 left-3 z-10 text-[10px] font-mono text-slate-400 bg-slate-950/75 backdrop-blur-sm border border-slate-800/80 rounded px-2 py-0.5">—</div>
+                        </div>
+                    </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Today's Key CPR &amp; Pivot Map (Spot)</h3>
-                    <div id="pivot-map-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 text-xs"></div>
+                    {{-- COMPACT PIVOT & HTF CONTEXT BELOW CHART (LEFT COLUMN) --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="bg-slate-900/80 border border-slate-800/90 rounded-xl p-3">
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center justify-between">
+                                <span>Today's Key CPR &amp; Pivot Map (Spot)</span>
+                                <span class="text-[10px] font-normal text-slate-500">Live levels</span>
+                            </h3>
+                            <div id="pivot-map-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 text-xs"></div>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-800/90 rounded-xl p-3">
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center justify-between">
+                                <span>Higher-Timeframe &amp; OI Context</span>
+                                <span class="text-[10px] font-normal text-slate-500">Weekly / Monthly / Flow</span>
+                            </h3>
+                            <div id="htf-context-box" class="space-y-1.5 text-xs"></div>
+                        </div>
+                    </div>
                 </div>
-                <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Higher-Timeframe &amp; OI Context</h3>
-                    <div id="htf-context-box" class="space-y-2 text-xs"></div>
-                </div>
+
+                {{-- RIGHT ~25%: STACKED TIER S / TIER A / TIER B SIGNAL RAIL --}}
+                <aside class="lg:col-span-4 xl:col-span-3 min-w-0 bg-slate-900/80 border border-slate-800/90 rounded-xl overflow-hidden shadow-xl flex flex-col">
+                    <div class="px-3 py-2.5 border-b border-slate-800/90 bg-slate-950/60 flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Setup Radar</h3>
+                            <p class="text-[10px] text-slate-500">Closed-bar eval · no intra-bar repaint</p>
+                        </div>
+                        <div id="strategy-status-summary" class="flex items-center gap-1 text-[10px] font-bold"></div>
+                    </div>
+                    <div id="strategy-cards" class="p-2.5 space-y-3 lg:max-h-[780px] xl:max-h-[840px] lg:overflow-y-auto"></div>
+                </aside>
             </div>
         </div>
 
@@ -332,17 +371,42 @@
         pollTimer: null,
         lastAlarmKeys: new Set(),
         activeTab: 'radar',
+        chartTf: '5m',
         chart: null,
         candleSeries: null,
         emaSeries: null,
         priceLines: [],
+        lastChartCount: 0,
+        needsCenter: true,
     };
 
-    function initOrUpdateChart(d) {
+    function centerChart(barsCount) {
+        if (!state.chart || !barsCount) return;
+        const ts = state.chart.timeScale();
+        if (barsCount <= 70) {
+            // Center all candles horizontally with balanced left/right whitespace
+            const pad = Math.max(8, Math.round(barsCount * 0.25));
+            ts.setVisibleLogicalRange({ from: -pad, to: barsCount - 1 + pad });
+        } else {
+            // Show recent session window with generous breathing room on the right
+            const viewBars = state.chartTf === '1m' ? 85 : 65;
+            const rightPad = Math.max(10, Math.round(viewBars * 0.16));
+            ts.setVisibleLogicalRange({ from: Math.max(-4, barsCount - viewBars), to: barsCount - 1 + rightPad });
+        }
+        state.needsCenter = false;
+    }
+
+    function initOrUpdateChart(d, forceRecenter = false) {
         const container = document.getElementById('nifty-cpr-chart');
         if (!container || typeof LightweightCharts === 'undefined') return;
-        const candles = d.chart?.candles || [];
+
+        const use1m = state.chartTf === '1m' && (d.chart?.candles_1m?.length || 0) > 0;
+        const candles = use1m ? (d.chart?.candles_1m || []) : (d.chart?.candles || []);
+        const emaSrc = use1m ? (d.chart?.ema20_1m || []) : (d.chart?.ema20 || []);
         if (!candles.length) return;
+
+        const tfLabel = document.getElementById('chart-tf-label');
+        if (tfLabel) tfLabel.textContent = use1m ? '1m' : '5m';
 
         // Expiry badge
         const expBadge = document.getElementById('chart-expiry-badge');
@@ -354,14 +418,50 @@
                 : 'text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold';
         }
 
+        // Live / forming bar indicator badge
+        const liveBadge = document.getElementById('chart-live-badge');
+        const liveText = document.getElementById('chart-live-text');
+        if (liveBadge && liveText) {
+            if (d.meta?.is_today && (d.meta?.last_1m_time || d.meta?.is_forming_bar)) {
+                liveBadge.classList.remove('hidden');
+                if (use1m) {
+                    liveText.textContent = `1m LIVE • ${d.meta.last_1m_time || d.meta.last_bar_time}`;
+                } else if (d.meta.is_forming_bar) {
+                    liveText.textContent = `5m ${d.meta.last_bar_time} (${d.meta.forming_mins}/5) • 1m ${d.meta.last_1m_time}`;
+                } else {
+                    liveText.textContent = `LIVE • ${d.meta.last_1m_time || d.meta.last_bar_time}`;
+                }
+            } else {
+                liveBadge.classList.add('hidden');
+            }
+        }
+
+        // Candle source & latest OHLC overlay chip
+        const metaEl = document.getElementById('chart-candle-meta');
+        if (metaEl) {
+            const last = candles[candles.length - 1];
+            const srcLabel = use1m ? (d.meta?.data_source_1m || 'ohlc_quotes') : (d.meta?.candle_source || 'ohlc_5m_quotes');
+            const dt = new Date((last.time + 19800) * 1000);
+            const hh = String(dt.getUTCHours()).padStart(2, '0');
+            const mm = String(dt.getUTCMinutes()).padStart(2, '0');
+            metaEl.textContent = `${hh}:${mm}  O ${fmt(last.open)}  H ${fmt(last.high)}  L ${fmt(last.low)}  C ${fmt(last.close)}  [${srcLabel}]`;
+        }
+
         if (!state.chart) {
             state.chart = LightweightCharts.createChart(container, {
                 autoSize: true,
-                layout: { background: { color: '#020617' }, textColor: '#94a3b8' },
-                grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
+                layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
+                grid: { vertLines: { color: '#0f172a' }, horzLines: { color: '#1e293b' } },
                 crosshair: { mode: 0 },
-                rightPriceScale: { borderColor: '#334155' },
-                timeScale: { borderColor: '#334155', timeVisible: true, secondsVisible: false },
+                rightPriceScale: { borderColor: '#334155', scaleMargins: { top: 0.08, bottom: 0.08 } },
+                timeScale: {
+                    borderColor: '#334155',
+                    timeVisible: true,
+                    secondsVisible: false,
+                    rightOffset: 10,
+                    minBarSpacing: 3,
+                    lockVisibleTimeRangeOnResize: true,
+                },
             });
             state.candleSeries = state.chart.addSeries(LightweightCharts.CandlestickSeries, {
                 upColor: '#10b981', downColor: '#f43f5e',
@@ -373,10 +473,15 @@
             });
         }
 
+        // Preserve user's visible range during background 10s polls
+        const prevRange = (!forceRecenter && !state.needsCenter)
+            ? state.chart.timeScale().getVisibleLogicalRange()
+            : null;
+
         // Convert timestamps for IST visual display (+05:30 offset so axis shows IST)
         const IST = 19800;
         const cData = candles.map(c => ({ time: c.time + IST, open: c.open, high: c.high, low: c.low, close: c.close }));
-        const eData = (d.chart?.ema20 || []).map(p => ({ time: p.time + IST, value: p.value }));
+        const eData = emaSrc.map(p => ({ time: p.time + IST, value: p.value }));
         state.candleSeries.setData(cData);
 
         const showEma = document.getElementById('chk-ema')?.checked ?? true;
@@ -426,7 +531,13 @@
                 addLine((v.top + v.bot) / 2, `VCPR ${v.date.slice(5)}`, '#a78bfa', 1, 2);
             });
         }
-        state.chart.timeScale().fitContent();
+
+        state.lastChartCount = cData.length;
+        if (forceRecenter || state.needsCenter || !prevRange) {
+            requestAnimationFrame(() => centerChart(cData.length));
+        } else {
+            state.chart.timeScale().setVisibleLogicalRange(prevRange);
+        }
     }
 
     const fmt = (v, dec = 2) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(dec);
@@ -605,52 +716,89 @@
     }
 
     function renderStrategies(d) {
+        const list = d.strategies || [];
+        const passCnt = list.filter(s => s.status === 'PASS').length;
+        const watchCnt = list.filter(s => s.status === 'WATCH').length;
+        const sumEl = document.getElementById('strategy-status-summary');
+        if (sumEl) {
+            sumEl.innerHTML = `
+                <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${passCnt} P</span>
+                <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${watchCnt} W</span>
+            `;
+        }
+
         const tierBadge = {
-            TIER_S: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+            TIER_S: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
             TIER_A: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
             TIER_B: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        };
+        const tierHeader = {
+            TIER_S: { label: 'Tier S — Rare Snipers', cls: 'text-violet-300 border-violet-500/30' },
+            TIER_A: { label: 'Tier A — Core Edge', cls: 'text-cyan-300 border-cyan-500/30' },
+            TIER_B: { label: 'Tier B — Contextual', cls: 'text-amber-300 border-amber-500/30' },
         };
         const statusBadge = {
             PASS: 'bg-emerald-500 text-slate-950 font-bold animate-pulse',
             WATCH: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
             WAIT: 'bg-slate-800 text-slate-400',
         };
+        const statusBorder = {
+            PASS: 'border-emerald-400/80 border-l-emerald-400 shadow-md shadow-emerald-500/10 bg-emerald-950/20',
+            WATCH: 'border-slate-800 border-l-amber-400/80 bg-slate-950/70',
+            WAIT: 'border-slate-800/80 border-l-slate-700 bg-slate-950/50',
+        };
 
-        document.getElementById('strategy-cards').innerHTML = (d.strategies || []).map(s => `
-            <div class="bg-slate-900/80 border ${s.status === 'PASS' ? 'border-emerald-400/80 shadow-lg shadow-emerald-500/10' : 'border-slate-800'} rounded-xl p-3 flex flex-col justify-between gap-2.5">
-                <div>
-                    <div class="flex items-start justify-between gap-2">
-                        <span class="text-[10px] px-1.5 py-0.5 rounded border font-semibold ${tierBadge[s.tier] || tierBadge.TIER_B}">${s.tier.replace('_', ' ')}</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full uppercase ${statusBadge[s.status] || statusBadge.WAIT}">${s.status}</span>
-                    </div>
-                    <h3 class="text-sm font-bold text-white mt-2">${s.name}</h3>
-                    <div class="text-[11px] text-slate-400 mt-0.5">${s.stats.rule}</div>
+        const renderCard = (s) => `
+            <div class="border border-l-2 ${statusBorder[s.status] || statusBorder.WAIT} rounded-lg p-2.5 flex flex-col gap-1.5 transition hover:border-slate-600">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[9px] px-1.5 py-0.5 rounded border font-bold tracking-wide ${tierBadge[s.tier] || tierBadge.TIER_B}">${s.tier.replace('_', ' ')}</span>
+                    <span class="text-[9px] px-2 py-0.5 rounded-full uppercase font-semibold ${statusBadge[s.status] || statusBadge.WAIT}">${s.status}</span>
+                </div>
+                <h4 class="text-[12px] font-bold text-white leading-snug">${s.name}</h4>
+                <div class="text-[10px] text-slate-400 leading-tight">${s.stats.rule}</div>
 
-                    <div class="mt-2.5 space-y-1">
-                        ${s.checks.map(ch => `
-                            <div class="flex items-center gap-1.5 text-[11px] ${ch.ok ? 'text-emerald-300' : 'text-slate-500'}">
-                                <span>${ch.ok ? '✔' : '○'}</span>
-                                <span>${ch.label}</span>
-                            </div>
-                        `).join('')}
-                    </div>
+                <div class="mt-0.5 space-y-0.5">
+                    ${s.checks.map(ch => `
+                        <div class="flex items-start gap-1.5 text-[10px] leading-tight ${ch.ok ? 'text-emerald-300' : 'text-slate-500'}">
+                            <span class="shrink-0 mt-px">${ch.ok ? '✔' : '○'}</span>
+                            <span>${ch.label}</span>
+                        </div>
+                    `).join('')}
                 </div>
 
-                <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
-                    <div class="flex items-center gap-2">
-                        <span class="text-slate-400">N=${s.stats.n}</span>
-                        <span class="font-bold text-emerald-300">${s.stats.dec_wr}% WR</span>
+                <div class="pt-1.5 mt-0.5 border-t border-slate-800/80 flex items-center justify-between gap-1 text-[10px]">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-slate-500">N=${s.stats.n}</span>
+                        <span class="font-bold text-emerald-300">${s.stats.dec_wr}%</span>
                         <span class="text-cyan-300">${s.stats.oos_wr}% OOS</span>
                         <span class="font-semibold text-emerald-400">+${s.stats.net_pts}</span>
                     </div>
                     ${s.recommendation ? `
-                        <span class="px-2 py-0.5 rounded font-bold text-[10px] ${s.recommendation.action === 'SELL' ? 'bg-violet-500/20 text-violet-300 border border-violet-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">
+                        <span class="shrink-0 px-1.5 py-0.5 rounded font-bold text-[9px] ${s.recommendation.action === 'SELL' ? 'bg-violet-500/20 text-violet-300 border border-violet-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">
                             ${s.recommendation.label}
                         </span>
-                    ` : '<span class="text-slate-600 text-[10px]">Standby</span>'}
+                    ` : '<span class="text-slate-600 text-[9px] shrink-0">Standby</span>'}
                 </div>
             </div>
-        `).join('');
+        `;
+
+        // Group vertically in priority order: Tier S -> Tier A -> Tier B
+        const html = ['TIER_S', 'TIER_A', 'TIER_B'].map(tier => {
+            const items = list.filter(s => s.tier === tier);
+            if (!items.length) return '';
+            const hdr = tierHeader[tier];
+            return `
+                <section class="space-y-2">
+                    <div class="flex items-center justify-between border-b ${hdr.cls} pb-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider ${hdr.cls.split(' ')[0]}">${hdr.label}</span>
+                        <span class="text-[10px] text-slate-500">${items.length}</span>
+                    </div>
+                    <div class="space-y-2">${items.map(renderCard).join('')}</div>
+                </section>
+            `;
+        }).join('');
+
+        document.getElementById('strategy-cards').innerHTML = html;
     }
 
     function renderPivotAndContext(d) {
@@ -889,20 +1037,22 @@
         } catch (e) {}
     }
 
-    function renderAll(d) {
+    function renderAll(d, forceRecenter = false) {
         if (!d || d.error) {
             document.getElementById('status-updated').textContent = d?.error || 'Error loading data';
             return;
         }
         renderKpis(d);
-        initOrUpdateChart(d);
+        initOrUpdateChart(d, forceRecenter);
         renderStrategies(d);
         renderPivotAndContext(d);
         renderDom30(d);
         renderTimeline1mAndRecap5m(d);
         renderVcprs(d);
         renderBacktest(d);
-        document.getElementById('status-updated').textContent = `Bar ${d.meta.last_bar_time} • Updated ${d.meta.generated_at}`;
+        const liveTag = d.meta.is_forming_bar ? ` (forming ${d.meta.forming_mins}/5)` : '';
+        const m1Tag = d.meta.last_1m_time ? ` · 1m ${d.meta.last_1m_time}` : '';
+        document.getElementById('status-updated').textContent = `Bar ${d.meta.last_bar_time}${liveTag}${m1Tag} • Updated ${d.meta.generated_at}`;
     }
 
     function renderTimeline1mAndRecap5m(d) {
@@ -956,14 +1106,14 @@
         }
     }
 
-    async function refreshData() {
+    async function refreshData(forceRecenter = false) {
         const date = document.getElementById('cpr-date-select').value;
         const prox = document.getElementById('cpr-proximity').value || 15;
         try {
             const res = await fetch(`${API_DATA}?date=${encodeURIComponent(date)}&proximity=${encodeURIComponent(prox)}`);
             const json = await res.json();
             state.data = json;
-            renderAll(json);
+            renderAll(json, forceRecenter);
             evaluateAutoAlarms(json);
             if (state.activeTab === 'alerts') loadAlerts();
         } catch (e) {}
@@ -988,13 +1138,29 @@
         });
     });
 
-    document.getElementById('cpr-date-select').addEventListener('change', () => { refreshData(); loadAlerts(); });
-    document.getElementById('cpr-proximity').addEventListener('change', refreshData);
-    document.getElementById('btn-refresh').addEventListener('click', () => { refreshData(); loadAlerts(); });
+    document.getElementById('cpr-date-select').addEventListener('change', () => { state.needsCenter = true; refreshData(true); loadAlerts(); });
+    document.getElementById('cpr-proximity').addEventListener('change', () => refreshData(false));
+    document.getElementById('btn-refresh').addEventListener('click', () => { refreshData(false); loadAlerts(); });
     document.getElementById('alert-filter-outcome').addEventListener('change', loadAlerts);
     ['chk-cpr', 'chk-pdhl', 'chk-rs', 'chk-vcpr', 'chk-ema'].forEach(id => {
-        document.getElementById(id)?.addEventListener('change', () => initOrUpdateChart(state.data));
+        document.getElementById(id)?.addEventListener('change', () => initOrUpdateChart(state.data, false));
     });
+
+    const setChartTf = (tf) => {
+        state.chartTf = tf;
+        const b5 = document.getElementById('btn-tf-5m');
+        const b1 = document.getElementById('btn-tf-1m');
+        const activeCls = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition cursor-pointer';
+        const idleCls = 'px-2 py-0.5 rounded-md text-[10px] font-bold text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer';
+        if (b5) b5.className = tf === '5m' ? activeCls : idleCls;
+        if (b1) b1.className = tf === '1m' ? activeCls : idleCls;
+        state.needsCenter = true;
+        initOrUpdateChart(state.data, true);
+    };
+    document.getElementById('btn-tf-5m')?.addEventListener('click', () => setChartTf('5m'));
+    document.getElementById('btn-tf-1m')?.addEventListener('click', () => setChartTf('1m'));
+    document.getElementById('btn-chart-center')?.addEventListener('click', () => centerChart(state.lastChartCount));
+    document.getElementById('btn-chart-fit')?.addEventListener('click', () => state.chart?.timeScale().fitContent());
 
     document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
         state.soundOn = !state.soundOn;
@@ -1026,7 +1192,7 @@
     }
 
     // Boot
-    renderAll(state.data);
+    renderAll(state.data, true);
     loadAlerts();
     if (state.autoPoll) startPoll();
 })();

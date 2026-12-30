@@ -112,12 +112,35 @@ class UnifiedAlertLog extends Model
         }
 
         if ($alertKey) {
-            return static::firstOrCreate(
+            $row = static::firstOrCreate(
                 ['alert_key' => $alertKey],
                 $attributes
             );
+        } else {
+            $row = static::create($attributes);
         }
 
-        return static::create($attributes);
+        // Non-blocking real-time check for 2/3 or 3/3 A+ Confluence alerts (never blocks or alters existing alerts)
+        if ($row->wasRecentlyCreated && $row->source !== 'A_PLUS_CONFLUENCE') {
+            try {
+                \App\Services\APlusConfluenceService::evaluateFromLog($row);
+            } catch (\Throwable $e) {
+                // Silent guard so primary alert recording never fails
+            }
+        }
+
+        return $row;
+    }
+
+    /**
+     * Recursion-free idempotent write helper used by APlusConfluenceService.
+     */
+    public static function createOrFirstSafe(string $alertKey, array $attributes): self
+    {
+        $attributes['alert_key'] = Str::limit($alertKey, 191, '');
+        return static::firstOrCreate(
+            ['alert_key' => $attributes['alert_key']],
+            $attributes
+        );
     }
 }

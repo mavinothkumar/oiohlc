@@ -184,9 +184,107 @@ class CprIntelligenceService
         }
 
         $todayBars = $days[$targetDate];
+
+        // Load 1-minute NIFTY spot candles once and merge into today's 5m series
+        // so incomplete/forming 5m bars (and latest LTP) stay real-time instead of
+        // lagging behind the 5-minute cron write.
+        $bars1mData = $this->load1mBarsForDate($targetDate);
+        $bars1m = $bars1mData['bars'];
+        $source1m = $bars1mData['source'];
+        $candleSource = 'ohlc_5m_quotes';
+        $isFormingBar = false;
+        $formingMins = 0;
+        $last1mTime = !empty($bars1m) ? $bars1m[count($bars1m) - 1]['t'] : null;
+
+        if (!empty($bars1m)) {
+            $todayMap = [];
+            foreach ($todayBars as $tb) {
+                $todayMap[$tb['t']] = $tb;
+            }
+            $m5From1m = [];
+            foreach ($bars1m as $b1) {
+                $hh = (int) substr($b1['t'], 0, 2);
+                $mm = (int) substr($b1['t'], 3, 2);
+                $b5 = sprintf('%02d:%02d', $hh, intdiv($mm, 5) * 5);
+                if (!isset($m5From1m[$b5])) {
+                    $m5From1m[$b5] = [
+                        't' => $b5,
+                        'o' => $b1['o'],
+                        'h' => $b1['h'],
+                        'l' => $b1['l'],
+                        'c' => $b1['c'],
+                        'v' => $b1['v'],
+                        'mins' => 1,
+                    ];
+                } else {
+                    $m5From1m[$b5]['h'] = max($m5From1m[$b5]['h'], $b1['h']);
+                    $m5From1m[$b5]['l'] = min($m5From1m[$b5]['l'], $b1['l']);
+                    $m5From1m[$b5]['c'] = $b1['c'];
+                    $m5From1m[$b5]['v'] += $b1['v'];
+                    $m5From1m[$b5]['mins']++;
+                }
+            }
+
+            $mergedAny = false;
+            foreach ($m5From1m as $b5 => $agg) {
+                if (!isset($todayMap[$b5])) {
+                    $todayMap[$b5] = [
+                        't' => $agg['t'],
+                        'o' => $agg['o'],
+                        'h' => $agg['h'],
+                        'l' => $agg['l'],
+                        'c' => $agg['c'],
+                        'v' => $agg['v'],
+                        'mins' => $agg['mins'],
+                    ];
+                    $mergedAny = true;
+                } else {
+                    $existing = $todayMap[$b5];
+                    // If 1m aggregate has a fresher close/high/low (e.g. 10:10 missing 10:14),
+                    // refresh the bucket so chart matches actual 1m tape.
+                    $diffH = $agg['h'] > $existing['h'];
+                    $diffL = $agg['l'] < $existing['l'];
+                    $diffC = abs($agg['c'] - $existing['c']) > 0.001;
+                    if ($agg['mins'] >= 5 || $b5 === array_key_last($m5From1m) || $diffH || $diffL || $diffC) {
+                        $todayMap[$b5] = [
+                            't' => $b5,
+                            'o' => $existing['o'] > 0 ? $existing['o'] : $agg['o'],
+                            'h' => max($existing['h'], $agg['h']),
+                            'l' => min($existing['l'], $agg['l']),
+                            'c' => $agg['c'],
+                            'v' => max($existing['v'], $agg['v']),
+                            'mins' => $agg['mins'],
+                        ];
+                        $mergedAny = true;
+                    }
+                }
+            }
+            if ($mergedAny) {
+                ksort($todayMap);
+                $todayBars = array_values($todayMap);
+                $days[$targetDate] = $todayBars;
+                $daily[$targetDate]['h'] = max(array_column($todayBars, 'h'));
+                $daily[$targetDate]['l'] = min(array_column($todayBars, 'l'));
+                $daily[$targetDate]['c'] = $todayBars[count($todayBars) - 1]['c'];
+                $daily[$targetDate]['bars_count'] = count($todayBars);
+                $candleSource = 'ohlc_5m + 1m_live';
+            }
+
+            $lastAggKey = array_key_last($m5From1m);
+            $lastAgg = $lastAggKey !== null ? $m5From1m[$lastAggKey] : null;
+            if ($lastAgg && $targetDate === now()->format('Y-m-d') && $lastAgg['mins'] < 5) {
+                $isFormingBar = true;
+                $formingMins = $lastAgg['mins'];
+            }
+        }
+
         $lastBar = $todayBars[count($todayBars) - 1];
         $prevBar = count($todayBars) >= 2 ? $todayBars[count($todayBars) - 2] : $lastBar;
-        $spotLtp = $lastBar['c'];
+        // Anti-repaint: for candle-pattern strategy checks, evaluate on the latest completed 5m bar
+        // when the newest bar is still forming intra-bar.
+        $evalBar = ($isFormingBar && count($todayBars) >= 2) ? $todayBars[count($todayBars) - 2] : $lastBar;
+        $evalPrevBar = ($isFormingBar && count($todayBars) >= 3) ? $todayBars[count($todayBars) - 3] : $prevBar;
+        $spotLtp = !empty($bars1m) ? $bars1m[count($bars1m) - 1]['c'] : $lastBar['c'];
         $openPrice = $todayBars[0]['o'];
 
         $todayCpr = $this->calcPivots($daily[$prevDate]['h'], $daily[$prevDate]['l'], $daily[$prevDate]['c']);
@@ -312,26 +410,53 @@ class CprIntelligenceService
             }
         }
         $todayEmaRun = $prevSeedEma;
-        foreach ($todayBars as $tbRow) {
+        foreach ($todayBars as $tbIdx => $tbRow) {
             $todayEmaRun = ($tbRow['c'] - $todayEmaRun) * $k + $todayEmaRun;
             $ts = strtotime("$targetDate {$tbRow['t']}:00");
-            $chartCandles[] = ['time' => $ts, 'open' => $tbRow['o'], 'high' => $tbRow['h'], 'low' => $tbRow['l'], 'close' => $tbRow['c']];
+            $isLastForming = $isFormingBar && ($tbIdx === count($todayBars) - 1);
+            $chartCandles[] = [
+                'time' => $ts,
+                'open' => $tbRow['o'],
+                'high' => $tbRow['h'],
+                'low' => $tbRow['l'],
+                'close' => $tbRow['c'],
+                'forming' => $isLastForming,
+            ];
             $emaSeries[] = ['time' => $ts, 'value' => round($todayEmaRun, 2)];
         }
 
-        // Candle stats on latest bar
-        $rng = max(0.01, $lastBar['h'] - $lastBar['l']);
+        // Build 1-minute chart candles + 20 EMA for instant 1m chart switching
+        $chartCandles1m = [];
+        $emaSeries1m = [];
+        if (!empty($bars1m)) {
+            $ema1m = $bars1m[0]['c'];
+            foreach ($bars1m as $b1) {
+                $ema1m = ($b1['c'] - $ema1m) * $k + $ema1m;
+                $ts1 = strtotime("$targetDate {$b1['t']}:00");
+                $chartCandles1m[] = [
+                    'time' => $ts1,
+                    'open' => $b1['o'],
+                    'high' => $b1['h'],
+                    'low' => $b1['l'],
+                    'close' => $b1['c'],
+                ];
+                $emaSeries1m[] = ['time' => $ts1, 'value' => round($ema1m, 2)];
+            }
+        }
+
+        // Candle stats on evaluation bar (latest closed 5m bar to avoid intra-bar repaint)
+        $rng = max(0.01, $evalBar['h'] - $evalBar['l']);
         $lastCandle = [
-            'time' => $lastBar['t'],
-            'open' => $lastBar['o'],
-            'high' => $lastBar['h'],
-            'low' => $lastBar['l'],
-            'close' => $lastBar['c'],
-            'bull' => $lastBar['c'] > $lastBar['o'],
-            'bear' => $lastBar['c'] < $lastBar['o'],
-            'body_pct' => round((abs($lastBar['c'] - $lastBar['o']) / $rng) * 100, 1),
-            'upper_wick_pct' => round((($lastBar['h'] - max($lastBar['o'], $lastBar['c'])) / $rng) * 100, 1),
-            'lower_wick_pct' => round(((min($lastBar['o'], $lastBar['c']) - $lastBar['l']) / $rng) * 100, 1),
+            'time' => $evalBar['t'],
+            'open' => $evalBar['o'],
+            'high' => $evalBar['h'],
+            'low' => $evalBar['l'],
+            'close' => $evalBar['c'],
+            'bull' => $evalBar['c'] > $evalBar['o'],
+            'bear' => $evalBar['c'] < $evalBar['o'],
+            'body_pct' => round((abs($evalBar['c'] - $evalBar['o']) / $rng) * 100, 1),
+            'upper_wick_pct' => round((($evalBar['h'] - max($evalBar['o'], $evalBar['c'])) / $rng) * 100, 1),
+            'lower_wick_pct' => round(((min($evalBar['o'], $evalBar['c']) - $evalBar['l']) / $rng) * 100, 1),
         ];
 
         // Attach distance & sort VCPRs
@@ -381,7 +506,7 @@ class CprIntelligenceService
             'or15Low' => $or15Low,
             'ema20' => $ema20,
             'lastCandle' => $lastCandle,
-            'prevBar' => $prevBar,
+            'prevBar' => $evalPrevBar,
             'oiData' => $oiData,
             'vcprs' => $vcprsDesc,
             'dom' => $dom,
@@ -389,8 +514,8 @@ class CprIntelligenceService
             'atmStrike' => $atmStrike,
         ]);
 
-        // Build 1-minute level touch/reversal timeline + 5-minute completed bar recap
-        $timeline1m = $this->buildTimeline1mAndRecap5m($targetDate, $levelWatch, $proximityPts);
+        // Build 1-minute level touch/reversal timeline + 5-minute completed bar recap (reusing loaded 1m bars)
+        $timeline1m = $this->buildTimeline1mAndRecap5m($targetDate, $levelWatch, $proximityPts, $bars1mData);
         $this->recordUnifiedAlertsFromEvents($targetDate, $timeline1m['events_1m']);
 
         // Recent persisted alerts for this date
@@ -406,6 +531,11 @@ class CprIntelligenceService
                 'prev_date' => $prevDate,
                 'available_dates' => $availableDates,
                 'last_bar_time' => $lastBar['t'],
+                'eval_bar_time' => $evalBar['t'],
+                'last_1m_time' => $last1mTime,
+                'is_forming_bar' => $isFormingBar,
+                'forming_mins' => $formingMins,
+                'candle_source' => $candleSource,
                 'proximity_pts' => $proximityPts,
                 'generated_at' => now()->format('Y-m-d H:i:s'),
                 'is_today' => $targetDate === now()->format('Y-m-d'),
@@ -433,6 +563,8 @@ class CprIntelligenceService
             'chart' => [
                 'candles' => $chartCandles,
                 'ema20' => $emaSeries,
+                'candles_1m' => $chartCandles1m,
+                'ema20_1m' => $emaSeries1m,
             ],
             'cpr' => [
                 'daily' => $this->roundPivots($todayCpr),
@@ -1103,11 +1235,9 @@ class CprIntelligenceService
     }
 
     /**
-     * Load 1-minute NIFTY spot candles and 1-minute DOM-30 snapshots to build:
-     *   - events_1m: exact 1m touch / wick rejection / absorption / reversal events at CPR/Pivot/PDH/PDL/PDC/VCPR levels
-     *   - recap_5m : completed 5-minute summary buckets with levels touched, DOM-30 flow, and reversal verdict
+     * Load 1-minute NIFTY spot candles for a trading date from ohlc_quotes (or history fallback).
      */
-    public function buildTimeline1mAndRecap5m(string $date, array $levels, float $proximityPts = 15.0): array
+    private function load1mBarsForDate(string $date): array
     {
         $source = 'none';
         $bars1m = [];
@@ -1147,6 +1277,20 @@ class CprIntelligenceService
                 continue;
             }
         }
+
+        return ['source' => $source, 'bars' => $bars1m];
+    }
+
+    /**
+     * Load 1-minute NIFTY spot candles and 1-minute DOM-30 snapshots to build:
+     *   - events_1m: exact 1m touch / wick rejection / absorption / reversal events at CPR/Pivot/PDH/PDL/PDC/VCPR levels
+     *   - recap_5m : completed 5-minute summary buckets with levels touched, DOM-30 flow, and reversal verdict
+     */
+    public function buildTimeline1mAndRecap5m(string $date, array $levels, float $proximityPts = 15.0, ?array $preloaded1m = null): array
+    {
+        $loaded = $preloaded1m ?? $this->load1mBarsForDate($date);
+        $source = $loaded['source'];
+        $bars1m = $loaded['bars'];
 
         // Load 1-minute DOM-30 snapshots keyed by HH:MM
         $domByMin = [];

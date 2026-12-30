@@ -210,6 +210,70 @@ class SwitchboardAlertEvaluator
             ];
         }
 
+        // 5) SWITCH_DOMINANCE_8PLUS_BULL / BEAR (8+ active switches aligned same direction)
+        $bullCats = [];
+        $bearCats = [];
+        $bullRaw = 0;
+        $bearRaw = 0;
+        foreach ($active as $s) {
+            $d = strtoupper((string) ($s['direction'] ?? ''));
+            $cat = (string) ($s['category'] ?? '');
+            if ($d === 'BULL') {
+                $bullRaw++;
+                $bullCats[$cat] = $s['label'] ?? $cat;
+            } elseif ($d === 'BEAR') {
+                $bearRaw++;
+                $bearCats[$cat] = $s['label'] ?? $cat;
+            }
+        }
+        $latestHm = (string) ($res['latest_bar_time'] ?? '');
+        if ($latestHm >= '09:40' && $latestHm <= '15:25') {
+            $domDir = null;
+            $domCount = 0;
+            $oppCount = 0;
+            $domCats = [];
+            if ($bullRaw >= 8 && $bullRaw >= ($bearRaw * 2)) {
+                $domDir = 'BULL';
+                $domCount = $bullRaw;
+                $oppCount = $bearRaw;
+                $domCats = $bullCats;
+            } elseif ($bearRaw >= 8 && $bearRaw >= ($bullRaw * 2)) {
+                $domDir = 'BEAR';
+                $domCount = $bearRaw;
+                $oppCount = $bullRaw;
+                $domCats = $bearCats;
+            }
+            if ($domDir !== null && preg_match('/^(\d{2}):(\d{2})$/', $latestHm, $tm)) {
+                $totActive = $bullRaw + $bearRaw;
+                $bucket30 = intdiv(((int) $tm[1]) * 60 + (int) $tm[2], 30);
+                $catSummary = array_slice(array_keys($domCats), 0, 8);
+                $biasWord = $domDir === 'BULL' ? 'BULLISH' : 'BEARISH';
+                $candidates[] = [
+                    'alert_key'  => "SWB:DOM8:{$symbol}:{$date}:{$domDir}:B{$bucket30}",
+                    'source'     => self::SOURCE,
+                    'alert_type' => "SWITCH_DOMINANCE_8PLUS_{$domDir}",
+                    'symbol'     => $symbol,
+                    'trade_date' => $date,
+                    'timeframe'  => '5m',
+                    'direction'  => $biasWord,
+                    'badge'      => "{$domCount}/{$totActive} {$domDir}",
+                    'title'      => "Switchboard Dominance: {$domCount}/{$totActive} {$domDir} Active @ {$latestHm}",
+                    'detail'     => "{$domCount} {$domDir} vs {$oppCount} opposing active switches (" . count($domCats) . " categories: " . implode(', ', $catSummary) . ").",
+                    'reasons'    => array_merge(["{$domCount}/{$totActive} active {$domDir}"], $catSummary),
+                    'price'      => $res['latest_spot'],
+                    'bar_time'   => $latestHm,
+                    'payload'    => [
+                        'bull_active' => $bullRaw,
+                        'bear_active' => $bearRaw,
+                        'total_active' => $totActive,
+                        'net_score' => $res['net_score'] ?? null,
+                        'alignment' => $res['alignment'] ?? null,
+                        'categories' => array_keys($domCats),
+                    ],
+                ];
+            }
+        }
+
         // Persist each candidate idempotently into unified_alert_logs
         $recorded = 0;
         $createdAlerts = [];
