@@ -92,8 +92,14 @@ class MarketSwitchboardEngine
             $barVol = (float) ($f->total_qty ?? $o->total_qty ?? $v->volume ?? 0);
             $barDelta = (float) ($f->net_delta ?? $o->net_delta ?? $v->net_delta ?? 0);
 
-            // 1) Update existing active zoned switches using 1m spot bars in this 5m window (invalidation / 50% / 75%)
-            $this->checkPriceInvalidations($states, $events, $spot1m, $spotTimes, $hm, $barClose);
+            // Build Futures 5m OHLC snapshot when available (prevents comparing Futures POC/zones against Spot candles!)
+            $futClose = (float) ($v->close ?? $f->close ?? $o->close_price ?? 0);
+            $futHigh  = (float) ($v->high ?? $f->high ?? $o->high_price ?? $futClose);
+            $futLow   = (float) ($v->low ?? $f->low ?? $o->low_price ?? $futClose);
+            $futBar   = $futClose > 0 ? ['h' => $futHigh, 'l' => $futLow, 'c' => $futClose] : null;
+
+            // 1) Update existing active zoned switches (Spot zones vs Spot 1m; Futures zones vs Futures 5m!)
+            $this->checkPriceInvalidations($states, $events, $spot1m, $spotTimes, $hm, $barClose, $futBar);
 
             // 2) ABSORPTION switch (from order_flow_5m_candles + unified_alert_logs)
             $bullAbs = (int) ($o->bull_abs_count ?? 0);
@@ -134,7 +140,7 @@ class MarketSwitchboardEngine
                 $this->upsertZonedSwitch($states, $events, $seqCounter, 'EXHAUSTION', $eDir, $hm, $barClose, $barHigh, $barLow, $barVol, $zoneTol, 'OF_5M', trim($o->event_short ?: 'Exhaustion'));
             }
 
-            // 4) POC_TANK (clustering high-volume / POC zones)
+            // 4) POC_TANK (clustering high-volume / POC zones — Futures price space when sourced from VP_5M!)
             $pocPrice = (float) ($v->poc ?? $st->poc ?? 0);
             if ($pocPrice > 0) {
                 $pocDir = $barDelta >= 0 ? 'BULL' : 'BEAR';
@@ -143,7 +149,12 @@ class MarketSwitchboardEngine
                     if (str_contains($vb, 'BULL')) $pocDir = 'BULL';
                     elseif (str_contains($vb, 'BEAR')) $pocDir = 'BEAR';
                 }
-                $this->upsertZonedSwitch($states, $events, $seqCounter, 'POC_TANK', $pocDir, $hm, $pocPrice, max($barHigh, $pocPrice), min($barLow, $pocPrice), $barVol, $zoneTol, 'VP_5M', ($pocDir === 'BULL' ? 'Support' : 'Resist') . ' POC Tank');
+                // Detect if POC is in Futures price space (>40 pts away from Spot close)
+                $isFuturesPoc = $futBar !== null && ($barClose <= 0 || abs($pocPrice - $barClose) > 40.0);
+                $pocH = $isFuturesPoc ? max($futBar['h'], $pocPrice) : max($barHigh, $pocPrice);
+                $pocL = $isFuturesPoc ? min($futBar['l'], $pocPrice) : min($barLow, $pocPrice);
+                $pocSpace = $isFuturesPoc ? 'FUTURES' : 'SPOT';
+                $this->upsertZonedSwitch($states, $events, $seqCounter, 'POC_TANK', $pocDir, $hm, $pocPrice, $pocH, $pocL, $barVol, $zoneTol, 'VP_5M', ($pocDir === 'BULL' ? 'Support' : 'Resist') . ' POC Tank', $pocSpace);
             }
 
             // 5) VWAP switch (flips only with opposing close + confirming volume/delta)
@@ -352,7 +363,8 @@ class MarketSwitchboardEngine
         float $volume,
         float $zoneTol,
         string $sourceHint,
-        string $label
+        string $label,
+        string $priceSpace = 'SPOT'
     ): void {
         // Look for an active/stacked/weakening switch of same category+direction within ±zoneTol
         $matchKey = null;
@@ -452,6 +464,7 @@ class MarketSwitchboardEngine
                 'dwell_bars' => 1,
                 'left_zone' => false,
                 'max_retrace_pct' => 0.0,
+                'price_space' => $priceSpace,
                 'hits' => [[
                     't'   => $hm,
                     'px'  => round($price, 1),
@@ -553,9 +566,10 @@ class MarketSwitchboardEngine
         array $spot1m,
         array $spotTimes,
         string $hm5m,
-        float $fallbackClose
+        float $fallbackClose,
+        ?array $futBar = null
     ): void {
-        if (empty($spotTimes) || $fallbackClose <= 0) {
+        if (empty($spotTimes) && $futBar === null) {
             return;
         }
         $startMin = $this->hmToMin($hm5m);
@@ -564,8 +578,8 @@ class MarketSwitchboardEngine
         }
         $endMin = $startMin + 4;
 
-        $winHigh = $fallbackClose;
-        $winLow = $fallbackClose;
+        $spotWinHigh = $fallbackClose;
+        $spotWinLow = $fallbackClose;
         $found = false;
         foreach ($spotTimes as $t) {
             $tm = $this->hmToMin($t);
@@ -573,12 +587,12 @@ class MarketSwitchboardEngine
             if ($tm > $endMin) break;
             $b = $spot1m[$t];
             if (!$found) {
-                $winHigh = $b['h'];
-                $winLow = $b['l'];
+                $spotWinHigh = $b['h'];
+                $spotWinLow = $b['l'];
                 $found = true;
             } else {
-                if ($b['h'] > $winHigh) $winHigh = $b['h'];
-                if ($b['l'] < $winLow) $winLow = $b['l'];
+                if ($b['h'] > $spotWinHigh) $spotWinHigh = $b['h'];
+                if ($b['l'] < $spotWinLow) $spotWinLow = $b['l'];
             }
         }
 
@@ -590,10 +604,28 @@ class MarketSwitchboardEngine
                 continue; // Don't invalidate on the exact candle it formed
             }
 
+            // Pick matching price space (never compare Futures anchor against Spot candle!)
+            $isFut = strtoupper((string) ($s['meta_json']['price_space'] ?? 'SPOT')) === 'FUTURES';
+            if ($isFut) {
+                if ($futBar === null || $futBar['c'] <= 0) {
+                    continue;
+                }
+                $winHigh = $futBar['h'];
+                $winLow = $futBar['l'];
+                $refClose = $futBar['c'];
+            } else {
+                if ($fallbackClose <= 0) {
+                    continue;
+                }
+                $winHigh = $spotWinHigh;
+                $winLow = $spotWinLow;
+                $refClose = $fallbackClose;
+            }
+
             $span = max(8.0, $s['anchor_high'] - $s['anchor_low']);
             $mid = ($s['zone_low'] + $s['zone_high']) / 2.0;
             // Mark if price left the zone so future return counts as a distinct POC visit
-            if (abs($fallbackClose - $mid) > (self::ZONE_TOLERANCE_PTS * 1.5)) {
+            if (abs($refClose - $mid) > (self::ZONE_TOLERANCE_PTS * 1.5)) {
                 $s['meta_json']['left_zone'] = true;
             }
 
@@ -604,11 +636,11 @@ class MarketSwitchboardEngine
             $s['meta_json']['peak_favor_pts'] = round(max($prevPeakFav, $barFav), 1);
 
             if ($s['direction'] === 'BULL') {
-                $liveRetrace = ($s['anchor_high'] - $fallbackClose) / $span * 100.0;
+                $liveRetrace = ($s['anchor_high'] - $refClose) / $span * 100.0;
                 $wickRetrace = ($s['anchor_high'] - $winLow) / $span * 100.0;
                 $broken = $winLow < ($s['anchor_low'] - 6.0);
             } else {
-                $liveRetrace = ($fallbackClose - $s['anchor_low']) / $span * 100.0;
+                $liveRetrace = ($refClose - $s['anchor_low']) / $span * 100.0;
                 $wickRetrace = ($winHigh - $s['anchor_low']) / $span * 100.0;
                 $broken = $winHigh > ($s['anchor_high'] + 6.0);
             }

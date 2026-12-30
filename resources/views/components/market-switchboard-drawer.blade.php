@@ -22,12 +22,13 @@
             <div id="msw-popup-accent" class="h-2 w-full bg-cyan-400"></div>
             <div class="p-5">
                 <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-2 min-w-0 flex-wrap">
                         <span class="text-lg animate-pulse">⚡</span>
                         <span class="text-[11px] font-black tracking-widest text-cyan-300">SWITCHBOARD</span>
                         <span id="msw-popup-badge" class="px-2 py-0.5 rounded text-[9px] font-black bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 whitespace-nowrap">ALERT</span>
+                        <span id="msw-popup-dir" class="px-2 py-0.5 rounded text-[9px] font-black bg-slate-800 border border-slate-600 text-slate-200 whitespace-nowrap">● NEUTRAL</span>
                     </div>
-                    <span id="msw-popup-time" class="text-[11px] font-bold text-slate-300 tabular-nums">—</span>
+                    <span id="msw-popup-time" class="text-[11px] font-bold text-slate-300 tabular-nums shrink-0">—</span>
                 </div>
                 <div id="msw-popup-title" class="mt-3 text-base font-black text-white leading-snug">—</div>
                 <div id="msw-popup-detail" class="mt-1.5 text-xs text-slate-300 leading-relaxed">—</div>
@@ -100,6 +101,29 @@
 
         {{-- Collapsible Body --}}
         <div id="msw-body" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            {{-- Compact Embedded 5m Diverging Timeline Chart (Blue/Green/Yellow/Red ribbon + Alert Markers) --}}
+            <div class="px-2.5 py-1.5 border-b border-slate-800 bg-[#060d18] shrink-0">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <div class="flex items-center gap-2 text-[8.5px] text-slate-400">
+                        <span class="font-black uppercase tracking-wider text-slate-300">5m Flow &amp; Alerts</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-sky-400 inline-block"></span>Obs</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>Bull</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span>Chop</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 inline-block"></span>Bear</span>
+                        <span id="msw-mini-tl-meta" class="text-slate-500">—</span>
+                    </div>
+                    <button type="button" id="msw-mini-tl-toggle" onclick="window.MarketSwitchboard?.toggleMiniTimeline()"
+                        class="text-[8.5px] text-cyan-300 hover:text-cyan-200 cursor-pointer whitespace-nowrap">Chart ▾</button>
+                </div>
+                <div id="msw-mini-tl-wrap">
+                    <div id="msw-mini-tl-bars" class="relative h-[62px] flex items-center gap-[2px] border-y border-slate-800/80 px-0.5 overflow-x-auto msw-slim-scroll">
+                        <div class="w-full text-center text-[9px] text-slate-500">Loading 5m timeline…</div>
+                    </div>
+                    <div id="msw-mini-tl-ribbon" class="mt-1 flex items-center gap-[2px] px-0.5 h-2"></div>
+                    <div id="msw-mini-tl-alert-hint" class="hidden mt-1 rounded border px-2 py-1 text-[8.5px] flex items-center justify-between gap-2"></div>
+                </div>
+            </div>
+
             {{-- 3-Column Monitored Switches Overview Matrix (hover any tile for exact triggering values) --}}
             <div class="px-2.5 py-2 border-b border-slate-800 bg-[#070f1b] shrink-0">
                 <div class="flex items-center justify-between mb-1">
@@ -179,6 +203,10 @@
     let activeTab = 'active';
     let categoryFilter = 'ALL';
     let syncWithV2 = localStorage.getItem('msw_sync_v2') !== '0';
+    let miniTlHidden = localStorage.getItem('msw_mini_tl_hidden') === '1';
+    let miniTimeline = [];
+    let miniAlertsByTime = {};
+    let lastTlDate = '';
     let lastSyncedSignature = '';
     let syncTimer = null;
     let debounceRefreshTimer = null;
@@ -713,10 +741,119 @@
                 lastData = json.data;
                 render();
             }
+            loadMiniTimeline(params.get('date'), params.get('zone_tol') || '15');
         } catch (_) {}
         finally {
             if (icon) icon.classList.remove('animate-spin');
         }
+    }
+
+    const alignRibbonCls = (a) => ({
+        BULL_ALIGNED: 'bg-emerald-500',
+        LEAN_BULL: 'bg-emerald-400/70',
+        BEAR_ALIGNED: 'bg-rose-500',
+        LEAN_BEAR: 'bg-rose-400/70',
+        OBSERVING: 'bg-sky-500/70',
+        CHOP_TRANSITION: 'bg-amber-400/80',
+    }[a] || 'bg-slate-700');
+
+    function renderMiniTimeline() {
+        const wrap = document.getElementById('msw-mini-tl-wrap');
+        const tbtn = document.getElementById('msw-mini-tl-toggle');
+        if (wrap) wrap.classList.toggle('hidden', miniTlHidden);
+        if (tbtn) tbtn.textContent = miniTlHidden ? 'Chart ▸' : 'Chart ▾';
+
+        const barsEl = document.getElementById('msw-mini-tl-bars');
+        const ribEl = document.getElementById('msw-mini-tl-ribbon');
+        const metaEl = document.getElementById('msw-mini-tl-meta');
+        if (!barsEl || !ribEl) return;
+
+        if (!miniTimeline.length) {
+            barsEl.innerHTML = '<div class="w-full text-center text-[9px] text-slate-500">No timeline bars</div>';
+            ribEl.innerHTML = '';
+            return;
+        }
+        const totalAlerts = Object.values(miniAlertsByTime).reduce((acc, arr) => acc + arr.length, 0);
+        if (metaEl) metaEl.textContent = `${miniTimeline.length} bars · ${totalAlerts} ⚡`;
+
+        const maxVal = Math.max(1, ...miniTimeline.map((b) => Math.max(Number(b.bull_score || 0), Number(b.bear_score || 0))));
+        const currentAsOf = document.getElementById('msw-asof')?.value || '';
+
+        barsEl.innerHTML = '<div class="absolute left-0 right-0 top-1/2 h-px bg-slate-600/80 pointer-events-none z-0"></div>' +
+            miniTimeline.map((b) => {
+                const bh = Math.round((Number(b.bull_score || 0) / maxVal) * 44);
+                const sh = Math.round((Number(b.bear_score || 0) / maxVal) * 44);
+                const isSel = currentAsOf && b.time === currentAsOf;
+                const al = miniAlertsByTime[b.time] || [];
+                const alertLine = al.length
+                    ? '\n' + al.map((a) => `⚡ ${a.badge || a.alert_type} [${a.direction}]: ${a.title}`).join('\n')
+                    : '';
+                const tip = `${b.time} | Net ${b.net_score > 0 ? '+' : ''}${b.net_score} | ${b.alignment_label}${alertLine}`;
+                const dotColor = al.some((a) => String(a.alert_type || '').startsWith('MAJOR_ZONE_BROKEN'))
+                    ? 'bg-amber-400'
+                    : (al.some((a) => a.direction === 'BULLISH') ? 'bg-emerald-400' : 'bg-rose-400');
+                const dot = al.length ? `<span class="absolute left-1/2 -translate-x-1/2 top-0 w-2 h-2 rounded-full ${dotColor} ring-1 ring-white/70 z-20"></span>` : '';
+
+                return `
+                <button type="button" onclick="window.MarketSwitchboard?.jumpToTime('${esc(b.time)}')" title="${esc(tip)}"
+                    class="relative flex-1 min-w-[6px] h-full cursor-pointer z-10 ${isSel ? 'bg-cyan-400/20 ring-1 ring-cyan-400/80 rounded-sm' : 'hover:bg-slate-700/30'}">
+                    ${dot}
+                    <div class="absolute left-[1px] right-[1px] bottom-1/2 bg-gradient-to-t from-emerald-500 to-emerald-300 rounded-t-[1px]" style="height:${bh}%"></div>
+                    <div class="absolute left-[1px] right-[1px] top-1/2 bg-gradient-to-b from-rose-500 to-rose-300 rounded-b-[1px]" style="height:${sh}%"></div>
+                </button>`;
+            }).join('');
+
+        ribEl.innerHTML = miniTimeline.map((b) => `
+            <div title="${esc(b.time + ' · ' + b.alignment_label)}" class="flex-1 min-w-[6px] h-full rounded-[1px] ${alignRibbonCls(b.alignment)} ${currentAsOf && b.time === currentAsOf ? 'ring-1 ring-white' : ''}"></div>
+        `).join('');
+
+        // Show selected-minute alert banner if an alert fired at this bar
+        const hintEl = document.getElementById('msw-mini-tl-alert-hint');
+        if (hintEl) {
+            const al = currentAsOf ? (miniAlertsByTime[currentAsOf] || []) : [];
+            if (!al.length) {
+                hintEl.classList.add('hidden');
+            } else {
+                const first = al[0];
+                const isBull = first.direction === 'BULLISH';
+                hintEl.className = `mt-1 rounded border px-2 py-1 text-[8.5px] flex items-center justify-between gap-2 ${isBull ? 'border-emerald-400/60 bg-emerald-950/40 text-emerald-200' : 'border-rose-400/60 bg-rose-950/40 text-rose-200'}`;
+                hintEl.innerHTML = `<span class="truncate"><strong>⚡ ${esc(first.bar_time)} ${esc(first.badge || first.alert_type)} [${isBull ? '▲ BULL' : '▼ BEAR'}]:</strong> ${esc(first.title)}${al.length > 1 ? ` (+${al.length - 1} more)` : ''}</span>`;
+            }
+        }
+    }
+
+    async function loadMiniTimeline(dateStr, zoneTol) {
+        if (!dateStr) return;
+        try {
+            const res = await fetch(`/api/switchboard/timeline?date=${encodeURIComponent(dateStr)}&symbol=NIFTY&zone_tol=${encodeURIComponent(zoneTol)}`, { headers: { Accept: 'application/json' } });
+            if (!res.ok) return;
+            const json = await res.json();
+            miniTimeline = Array.isArray(json.timeline) ? json.timeline : [];
+            miniAlertsByTime = {};
+            (json.alerts || []).forEach((a) => {
+                const t = String(a.bar_time || '').slice(0, 5);
+                if (!t) return;
+                if (!miniAlertsByTime[t]) miniAlertsByTime[t] = [];
+                miniAlertsByTime[t].push(a);
+            });
+            lastTlDate = dateStr;
+            renderMiniTimeline();
+        } catch (_) {}
+    }
+
+    function toggleMiniTimeline() {
+        miniTlHidden = !miniTlHidden;
+        try { localStorage.setItem('msw_mini_tl_hidden', miniTlHidden ? '1' : '0'); } catch (_) {}
+        renderMiniTimeline();
+    }
+
+    function jumpToTime(hm) {
+        syncWithV2 = false;
+        try { localStorage.setItem('msw_sync_v2', '0'); } catch (_) {}
+        const asOfEl = document.getElementById('msw-asof');
+        if (asOfEl) asOfEl.value = hm;
+        syncButtonUi();
+        refresh();
     }
 
     function initDragAndResize() {
@@ -896,12 +1033,28 @@
         stopAlarm();
 
         const isBroken = String(alert.alert_type || '').startsWith('MAJOR_ZONE_BROKEN');
-        const isBull = alert.direction === 'BULLISH';
-        const accentCls = isBroken ? 'bg-amber-400' : (isBull ? 'bg-emerald-400' : 'bg-rose-400');
-        const cardBorder = isBroken ? 'border-amber-400' : (isBull ? 'border-emerald-400' : 'border-rose-400');
+        const dirUpper = String(alert.direction || '').toUpperCase();
+        const isBull = dirUpper === 'BULLISH' || dirUpper === 'BULL' || dirUpper === 'BUY';
+        const isBear = dirUpper === 'BEARISH' || dirUpper === 'BEAR' || dirUpper === 'SELL';
+        const accentCls = isBroken ? 'bg-amber-400' : (isBull ? 'bg-emerald-400' : (isBear ? 'bg-rose-400' : 'bg-cyan-400'));
+        const cardBorder = isBroken ? 'border-amber-400' : (isBull ? 'border-emerald-400' : (isBear ? 'border-rose-400' : 'border-cyan-400'));
         const badgeCls = isBroken
             ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
             : (isBull ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200' : 'bg-rose-500/20 border-rose-400/60 text-rose-200');
+
+        const dirEl = document.getElementById('msw-popup-dir');
+        if (dirEl) {
+            if (isBull) {
+                dirEl.textContent = '▲ BULL / BUY';
+                dirEl.className = 'px-2 py-0.5 rounded text-[9px] font-black border whitespace-nowrap bg-emerald-500/25 border-emerald-400 text-emerald-200';
+            } else if (isBear) {
+                dirEl.textContent = '▼ BEAR / SELL';
+                dirEl.className = 'px-2 py-0.5 rounded text-[9px] font-black border whitespace-nowrap bg-rose-500/25 border-rose-400 text-rose-200';
+            } else {
+                dirEl.textContent = '● NEUTRAL';
+                dirEl.className = 'px-2 py-0.5 rounded text-[9px] font-black border whitespace-nowrap bg-slate-800 border-slate-600 text-slate-300';
+            }
+        }
 
         document.getElementById('msw-popup-accent').className = `h-2 w-full ${accentCls}`;
         document.getElementById('msw-popup-card').className = `relative w-[460px] max-w-[94vw] rounded-2xl bg-[#050b14] border-2 ${cardBorder} shadow-2xl overflow-hidden`;
@@ -972,6 +1125,8 @@
         onManualAsOf,
         dismissPopup,
         toggleMute,
+        toggleMiniTimeline,
+        jumpToTime,
         showPopup: showSwitchboardPopup,
         refresh,
     };

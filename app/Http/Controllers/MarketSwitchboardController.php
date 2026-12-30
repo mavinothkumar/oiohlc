@@ -75,6 +75,27 @@ class MarketSwitchboardController extends Controller
 
         $data = $engine->evaluate($date, $symbol, null, false, $zoneTol, true);
 
+        $alerts = [];
+        if (Schema::hasTable('unified_alert_logs')) {
+            $alerts = \App\Models\UnifiedAlertLog::whereDate('trade_date', $date)
+                ->where('source', 'SWITCHBOARD')
+                ->where('symbol', $symbol)
+                ->orderBy('bar_time')
+                ->orderBy('id')
+                ->get(['id', 'bar_time', 'alert_type', 'direction', 'badge', 'title', 'detail', 'price'])
+                ->map(fn ($a) => [
+                    'id'         => $a->id,
+                    'bar_time'   => substr((string) ($a->bar_time ?? ''), 0, 5),
+                    'alert_type' => $a->alert_type,
+                    'direction'  => $a->direction,
+                    'badge'      => $a->badge,
+                    'title'      => $a->title,
+                    'detail'     => $a->detail,
+                    'price'      => $a->price !== null ? (float) $a->price : null,
+                ])
+                ->all();
+        }
+
         return response()->json([
             'ok'              => true,
             'trade_date'      => $data['trade_date'],
@@ -85,6 +106,7 @@ class MarketSwitchboardController extends Controller
             'net_score'       => $data['net_score'],
             'narrative'       => $data['narrative'],
             'timeline'        => $data['timeline'] ?? [],
+            'alerts'          => $alerts,
         ]);
     }
 }

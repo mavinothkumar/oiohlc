@@ -189,6 +189,9 @@ class SwitchboardAlertEvaluator
             if (!$hm) {
                 continue;
             }
+            $isBrokenBullZone = $dir === 'BULL';
+            $biasWord = $isBrokenBullZone ? 'BEARISH' : 'BULLISH';
+            $zoneKind = $isBrokenBullZone ? 'Support' : 'Resist';
             $candidates[] = [
                 'alert_key'  => "SWB:ZONE_BROKEN:{$symbol}:{$date}:{$s['switch_key']}:{$hm}",
                 'source'     => self::SOURCE,
@@ -196,9 +199,9 @@ class SwitchboardAlertEvaluator
                 'symbol'     => $symbol,
                 'trade_date' => $date,
                 'timeframe'  => '5m',
-                'direction'  => $dir === 'BULL' ? 'BEARISH' : 'BULLISH', // Breaking a Bull zone is Bearish warning & vice versa
+                'direction'  => $biasWord, // Breaking a Bull support zone is Bearish & vice versa
                 'badge'      => 'ZONE BROKEN',
-                'title'      => "Stacked {$s['category']} {$dir} ×{$s['stack_count']} Broken @ {$s['zone_low']}",
+                'title'      => "{$zoneKind} Broken: {$s['category']} {$dir} ×{$s['stack_count']} @ {$s['zone_low']} ({$biasWord})",
                 'detail'     => "{$s['label']} ({$s['activated_at']} → {$hm}) exited via {$reason}.",
                 'reasons'    => [$reason, "Stack ×{$s['stack_count']}", "Source: {$s['source_hint']}"],
                 'price'      => $s['anchor_price'],

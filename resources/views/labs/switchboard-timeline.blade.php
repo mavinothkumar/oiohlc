@@ -96,6 +96,7 @@
 
     let mode = 'score';
     let timeline = [];
+    let alertsByTime = {};
     let selectedTime = null;
     let autoTimer = null;
 
@@ -137,14 +138,27 @@
             timeline.map((b) => {
                 const bv = mode === 'score' ? Number(b.bull_score || 0) : Number(b.bull_active || 0);
                 const sv = mode === 'score' ? Number(b.bear_score || 0) : Number(b.bear_active || 0);
-                const bullH = Math.round((bv / maxVal) * 48);
-                const bearH = Math.round((sv / maxVal) * 48);
+                const bullH = Math.round((bv / maxVal) * 44);
+                const bearH = Math.round((sv / maxVal) * 44);
                 const sel = b.time === selectedTime;
-                const tip = `${b.time} | Spot ${b.spot ?? '—'} | Net ${b.net_score > 0 ? '+' : ''}${b.net_score} | ${b.alignment_label}\nBull: ${b.bull_active} (${b.bull_score}) | Bear: ${b.bear_active} (${b.bear_score})`;
+                const barAlerts = alertsByTime[b.time] || [];
+                const alertTip = barAlerts.length
+                    ? '\n---\n' + barAlerts.map((a) => `⚡ ${a.badge || a.alert_type} [${a.direction}]: ${a.title}`).join('\n')
+                    : '';
+                const tip = `${b.time} | Spot ${b.spot ?? '—'} | Net ${b.net_score > 0 ? '+' : ''}${b.net_score} | ${b.alignment_label}\nBull: ${b.bull_active} (${b.bull_score}) | Bear: ${b.bear_active} (${b.bear_score})${alertTip}`;
+
+                const hasBullAlert = barAlerts.some((a) => a.direction === 'BULLISH');
+                const hasBearAlert = barAlerts.some((a) => a.direction === 'BEARISH');
+                const hasBroken = barAlerts.some((a) => String(a.alert_type || '').startsWith('MAJOR_ZONE_BROKEN'));
+                const dotColor = hasBroken ? 'bg-amber-400 ring-amber-200/70' : (hasBullAlert ? 'bg-emerald-400 ring-emerald-200/70' : 'bg-rose-400 ring-rose-200/70');
+                const markerHtml = barAlerts.length
+                    ? `<span class="absolute left-1/2 -translate-x-1/2 ${hasBullAlert && !hasBearAlert ? 'top-1' : 'bottom-1'} z-20 inline-flex items-center justify-center w-4 h-4 rounded-full ${dotColor} text-[#050811] text-[8.5px] font-black ring-1 shadow-lg">⚡</span>`
+                    : '';
 
                 return `
                 <button type="button" data-time="${esc(b.time)}" title="${esc(tip)}"
                     class="sbt-bar relative flex-1 h-full cursor-pointer group z-10 focus:outline-none ${sel ? 'bg-cyan-400/15 ring-1 ring-cyan-400/70 rounded-sm' : 'hover:bg-slate-700/25'}">
+                    ${markerHtml}
                     <div class="absolute left-[1px] right-[1px] bottom-1/2 bg-gradient-to-t from-emerald-500 to-emerald-300 rounded-t-[2px] transition-all" style="height:${bullH}%"></div>
                     <div class="absolute left-[1px] right-[1px] top-1/2 bg-gradient-to-b from-rose-500 to-rose-300 rounded-b-[2px] transition-all" style="height:${bearH}%"></div>
                 </button>`;
@@ -231,7 +245,30 @@
         $('sbt-sel-score').textContent = d.net_score > 0 ? `+${d.net_score}` : String(d.net_score ?? 0);
         $('sbt-sel-meta').textContent = `Spot ${d.latest_spot ?? '—'} · Bear ${bears.length} (${d.bear_score}) vs Bull ${bulls.length} (${d.bull_score})`;
 
+        const barAlerts = alertsByTime[hm] || [];
+        const alertsBanner = barAlerts.length
+            ? `<div class="col-span-full space-y-1.5">${barAlerts.map((a) => {
+                const isBull = a.direction === 'BULLISH';
+                const isBroken = String(a.alert_type || '').startsWith('MAJOR_ZONE_BROKEN');
+                const cls = isBroken
+                    ? 'border-amber-400/70 bg-amber-950/35'
+                    : (isBull ? 'border-emerald-400/70 bg-emerald-950/35' : 'border-rose-400/70 bg-rose-950/35');
+                const dirCls = isBull ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : 'bg-rose-500/25 border-rose-400 text-rose-200';
+                return `
+                <div class="rounded-lg border px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${cls}">
+                    <div class="flex items-center gap-2 flex-wrap min-w-0">
+                        <span class="text-xs">⚡</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-600 text-[8.5px] font-black text-cyan-200">${esc(a.badge || a.alert_type)}</span>
+                        <span class="px-1.5 py-0.5 rounded border text-[8.5px] font-black ${dirCls}">${isBull ? '▲ BULL / BUY' : '▼ BEAR / SELL'}</span>
+                        <span class="text-[11px] font-black text-white">${esc(a.title)}</span>
+                    </div>
+                    <span class="text-[9.5px] text-slate-300 tabular-nums shrink-0">${a.price !== null ? `PX ${Number(a.price).toFixed(1)}` : ''}</span>
+                </div>`;
+            }).join('')}</div>`
+            : '';
+
         $('sbt-inspector-body').innerHTML = `
+            ${alertsBanner}
             <section class="space-y-1.5 min-w-0">
                 <div class="flex items-center justify-between px-2 py-1 rounded bg-rose-950/90 border border-rose-500/45 text-[9.5px] font-black text-rose-200">
                     <span>▼ SELLING / BEAR</span><span>${bears.length}</span>
@@ -257,11 +294,18 @@
         if (!res.ok) return;
         const json = await res.json();
         timeline = json.timeline || [];
+        alertsByTime = {};
+        (json.alerts || []).forEach((a) => {
+            const t = String(a.bar_time || '').slice(0, 5);
+            if (!t) return;
+            if (!alertsByTime[t]) alertsByTime[t] = [];
+            alertsByTime[t].push(a);
+        });
 
         $('sbt-headline-badge').textContent = `${json.alignment_label || '—'} ${json.net_score > 0 ? '+' : ''}${json.net_score ?? 0}`;
         $('sbt-headline-badge').className = `text-[10px] font-black px-2 py-0.5 rounded-full border ${alignBadgeCls(json.alignment)}`;
         $('sbt-headline-narrative').textContent = json.narrative || '';
-        $('sbt-meta').textContent = `${timeline.length} bars · Spot ${json.latest_spot ?? '—'}`;
+        $('sbt-meta').textContent = `${timeline.length} bars · ${(json.alerts || []).length} alerts · Spot ${json.latest_spot ?? '—'}`;
 
         if (!selectedTime || !timeline.some((b) => b.time === selectedTime)) {
             selectedTime = timeline.length ? timeline[timeline.length - 1].time : null;
