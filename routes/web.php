@@ -542,6 +542,9 @@ Route::get('/labs/alert-audit', [\App\Http\Controllers\AlertAuditLabController::
 Route::get('/api/labs/alert-audit/data', [\App\Http\Controllers\AlertAuditLabController::class, 'data'])->name('api.labs.alert-audit.data');
 Route::post('/api/labs/alert-audit/run', [\App\Http\Controllers\AlertAuditLabController::class, 'runAudit'])->name('api.labs.alert-audit.run');
 Route::post('/api/labs/alert-audit/findings/{id}/status', [\App\Http\Controllers\AlertAuditLabController::class, 'updateFindingStatus'])->name('api.labs.alert-audit.findings.status');
+
+// Pre-Market Day Regime + Live DOM-30 Delta Health + Top-5 Delta Alerts
+Route::get('/api/pre-market-regime', [\App\Http\Controllers\PreMarketRegimeController::class, 'show'])->name('api.pre-market-regime');
 Route::get('/api/labs/alert-audit/calibration', [\App\Http\Controllers\AlertAuditLabController::class, 'calibration'])->name('api.labs.alert-audit.calibration');
 Route::post('/api/labs/alert-audit/classifications', [\App\Http\Controllers\AlertAuditLabController::class, 'saveClassification'])->name('api.labs.alert-audit.classifications.save');
 

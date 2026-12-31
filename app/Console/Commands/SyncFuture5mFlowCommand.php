@@ -203,7 +203,7 @@ class SyncFuture5mFlowCommand extends Command
                 'atm_strike'          => $oi ? (int) ($oi->atm_strike ?? 0) : null,
                 'pcr'                 => $oi && $oi->pcr_oi !== null ? round((float) $oi->pcr_oi, 3) : null,
                 'oi_diff_pct'         => $oiTotalSkew,
-                'oi_bias'             => $oiBias,
+                'oi_bias'             => $oiBias ?: 'NEUTRAL',
                 'opt_up_wt'           => $optUp,
                 'opt_down_wt'         => $optDn,
                 'opt_verdict'         => $optVerdict,

@@ -16273,4 +16273,5 @@
 
 })();
 </script>
+@include('components.day-regime-pill')
 @endsection

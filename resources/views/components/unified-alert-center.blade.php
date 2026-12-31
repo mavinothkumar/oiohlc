@@ -134,6 +134,7 @@
                     onchange="window.UnifiedAlertLog?.refresh()"
                     class="flex-1 min-w-0 rounded bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[9.5px] text-slate-100 focus:outline-none focus:border-sky-400">
                     <option value="ALL">All Sources</option>
+                    <option value="PRE_MARKET_REGIME">🌅 Day Regime (Pre-Market)</option>
                     <option value="A_PLUS_CONFLUENCE">⭐ Tier S / A Confluence (3/3 &amp; 2/3)</option>
                     <option value="SWITCHBOARD">⚡ Switchboard (Regime / Power / Tank)</option>
                     <option value="TRADE_COCKPIT_V2">Trade Cockpit V2</option>
@@ -1145,3 +1146,4 @@
     });
 })();
 </script>
+@include('components.day-regime-pill')
