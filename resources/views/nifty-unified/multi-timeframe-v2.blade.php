@@ -1096,7 +1096,7 @@
                             </div>
 
                             <!-- Enterprise In-Chart Per-Candle 5m Net Delta Pane (docked inside Chart 1, pixel-locked to timeScale & rightPriceScale) -->
-                            <div id="w-delta-strip-wrap" class="absolute left-0 right-0 z-[12] border-t border-slate-700/70 bg-[#070b14]/88 backdrop-blur-[1px] select-none overflow-hidden" style="bottom: 26px; height: 64px;">
+                            <div id="w-delta-strip-wrap" class="absolute left-0 right-0 z-[12] border-t border-slate-700/70 bg-[#070b14]/92 backdrop-blur-[1px] select-none overflow-hidden" style="bottom: 26px; height: 96px;">
                                 <div class="pointer-events-none absolute top-0.5 left-1.5 z-10 flex items-center gap-1.5 text-[8.5px] font-mono leading-none">
                                     <span class="font-black text-slate-200 tracking-wide">5m Δ</span>
                                     <span class="text-emerald-400">+Buy</span>
@@ -2302,9 +2302,9 @@
                                         <option value="800" class="bg-[#131722] text-white">800px</option>
                                     </select>
                                 </div>
-                                <div class="flex items-center bg-[#151924] border border-blue-500/40 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0 ml-1" title="Draw Blue High & Low Lines with Light Blue Background for Selected Candle (15M default: 09:45-10:00)">
-                                    <span class="text-blue-400 font-bold">H/L:</span>
-                                    <select id="o-ol-time-select" onchange="setCandleOpenLowTime('o', this.value)" class="bg-transparent text-blue-300 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
+                                <div class="flex items-center bg-[#151924] border border-slate-300/40 rounded px-1.5 py-0.5 text-[10px] gap-1 shrink-0 ml-1" title="Draw Platinum S/R Zone Lines with Subtle Highlight for Selected Candle (15M default: 09:45-10:00)">
+                                    <span class="text-slate-300 font-bold">H/L:</span>
+                                    <select id="o-ol-time-select" onchange="setCandleOpenLowTime('o', this.value)" class="bg-transparent text-slate-100 font-mono font-bold focus:outline-none cursor-pointer text-[10.5px]">
                                         <option value="09:45" class="bg-[#131722] text-white">09:45-10:00</option>
                                     </select>
                                 </div>
@@ -4336,7 +4336,7 @@
                         </div>
                         <div class="p-2 rounded bg-[#1a1e29] border border-gray-800">
                             <label class="text-[10px] text-gray-400 font-bold block mb-1">📏 H/L Candle</label>
-                            <select id="w-ol-time-select" onchange="setCandleOpenLowTime('w', this.value)" class="w-full bg-[#0b0e14] border border-blue-500/40 rounded px-2 py-1 text-[11px] font-mono font-bold text-blue-300 focus:outline-none cursor-pointer">
+                            <select id="w-ol-time-select" onchange="setCandleOpenLowTime('w', this.value)" class="w-full bg-[#0b0e14] border border-slate-300/40 rounded px-2 py-1 text-[11px] font-mono font-bold text-slate-100 focus:outline-none cursor-pointer">
                                 <option value="09:50">09:50</option>
                             </select>
                         </div>
@@ -13417,17 +13417,41 @@
             const x1 = xCss * hR;
             const y = yCss * vR;
 
-            // Compute shelf end X: stop at break bar if broken, otherwise extend up to ~18 bars forward (clamped to chart right edge)
-            let endIdx = Math.min(bars.length - 1, idx + 18);
-            const isBroken = a.status === 'BROKEN';
-            if (isBroken && a.brokenAtTime && barIdxByTime[a.brokenAtTime] !== undefined) {
-                endIdx = barIdxByTime[a.brokenAtTime];
+            // Compute real candle-to-candle pixel spacing so active shelves project forward immediately
+            let barStep = 0;
+            if (idx > 0 && bars[idx - 1]) {
+                const xPrevCss = timeScale.timeToCoordinate(bars[idx - 1].time);
+                if (xPrevCss !== null && Number.isFinite(xPrevCss)) barStep = Math.abs(xCss - xPrevCss) * hR;
             }
-            const endBar = bars[endIdx];
-            const xEndCss = endBar ? timeScale.timeToCoordinate(endBar.time) : null;
-            let x2 = (xEndCss !== null && Number.isFinite(xEndCss)) ? (xEndCss * hR) : (x1 + 90 * hR);
-            if (endIdx === idx) x2 = x1 + 42 * hR;
-            x2 = Math.min(bitmapW - 60 * hR, Math.max(x1 + 26 * hR, x2));
+            if ((!barStep || barStep < 4 * hR) && idx + 1 < bars.length && bars[idx + 1]) {
+                const xNextCss = timeScale.timeToCoordinate(bars[idx + 1].time);
+                if (xNextCss !== null && Number.isFinite(xNextCss)) barStep = Math.abs(xNextCss - xCss) * hR;
+            }
+            if (!barStep || barStep < 4 * hR) barStep = 18 * hR;
+
+            // Compute shelf end X:
+            // - BROKEN: stop strictly at the break candle
+            // - Active (PROVISIONAL / HOLDING): always show at least 10 candles length immediately
+            //   (even if future candles haven't formed yet), and grow up to 15 candles as bars form.
+            const isBroken = a.status === 'BROKEN';
+            let x2;
+            if (isBroken && a.brokenAtTime && barIdxByTime[a.brokenAtTime] !== undefined) {
+                const endIdx = barIdxByTime[a.brokenAtTime];
+                const endBar = bars[endIdx];
+                const xEndCss = endBar ? timeScale.timeToCoordinate(endBar.time) : null;
+                x2 = (xEndCss !== null && Number.isFinite(xEndCss)) ? (xEndCss * hR) : (x1 + Math.max(1, endIdx - idx) * barStep);
+                x2 = Math.min(bitmapW - 60 * hR, Math.max(x1 + 26 * hR, x2));
+            } else {
+                const endIdx = Math.min(bars.length - 1, idx + 15);
+                const endBar = bars[endIdx];
+                const xEndCss = endBar ? timeScale.timeToCoordinate(endBar.time) : null;
+                const naturalEndX = (xEndCss !== null && Number.isFinite(xEndCss))
+                    ? (xEndCss * hR)
+                    : (x1 + Math.max(10, endIdx - idx) * barStep);
+                const minTenCandleX = x1 + (10 * barStep);
+                x2 = Math.max(naturalEndX, minTenCandleX);
+                x2 = Math.min(bitmapW - 60 * hR, Math.max(x1 + 42 * hR, x2));
+            }
 
             const isTop1 = a.rank === 1;
             const isTop3 = a.rank <= 3;
@@ -20006,13 +20030,14 @@
         series._circleBadgePrimitive.setBadges(badges);
     }
 
-    // ── Candle Open/Low Blue Reference Zone (Lines + Light Blue Background) ──
+    // ── Candle Open/Low S/R Reference Zone (Distinct Platinum/Silver — zero clash with VWAP/VAH/VAL) ──
     class OpenLowBandSeriesPrimitive {
         constructor() {
             this._series = null;
             this._requestUpdate = null;
             this._openPrice = null;
             this._lowPrice = null;
+            this._label = '';
         }
         attached(param) {
             this._series = param.series;
@@ -20022,9 +20047,10 @@
             this._series = null;
             this._requestUpdate = null;
         }
-        setRange(openPrice, lowPrice) {
+        setRange(openPrice, lowPrice, label = '') {
             this._openPrice = (openPrice !== null && openPrice !== undefined && !isNaN(openPrice)) ? Number(openPrice) : null;
             this._lowPrice = (lowPrice !== null && lowPrice !== undefined && !isNaN(lowPrice)) ? Number(lowPrice) : null;
+            this._label = label ? String(label) : '';
             if (this._requestUpdate) this._requestUpdate();
         }
         updateAllViews() {}
@@ -20043,6 +20069,7 @@
                             const h = scope.bitmapSize.height;
                             const w = scope.bitmapSize.width;
                             const vR = scope.verticalPixelRatio;
+                            const hR = scope.horizontalPixelRatio;
                             const pyOpen = (yOpen !== null) ? yOpen * vR : (self._openPrice > self._lowPrice ? 0 : h);
                             const pyLow = (yLow !== null) ? yLow * vR : (self._lowPrice < self._openPrice ? h : 0);
                             const yTop = Math.max(0, Math.min(pyOpen, pyLow));
@@ -20050,8 +20077,39 @@
                             if (yBot <= 0 || yTop >= h) return;
                             const bandH = Math.max(2 * vR, yBot - yTop);
                             ctx.save();
-                            ctx.fillStyle = 'rgba(59, 130, 246, 0.13)';
+                            // Subtle platinum/silver S/R zone fill (distinct from cyan, blue, amber, green, red, magenta VWAP)
+                            ctx.fillStyle = 'rgba(226, 232, 240, 0.08)';
                             ctx.fillRect(0, yTop, w, bandH);
+                            // Crisp subtle horizontal zone edge guides
+                            ctx.strokeStyle = 'rgba(241, 245, 249, 0.30)';
+                            ctx.lineWidth = Math.max(1, vR);
+                            ctx.setLineDash([6 * hR, 4 * hR]);
+                            ctx.beginPath();
+                            ctx.moveTo(0, yTop);
+                            ctx.lineTo(w, yTop);
+                            ctx.moveTo(0, yBot);
+                            ctx.lineTo(w, yBot);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            // Compact left-edge S/R zone badge so trader immediately recognizes this key zone
+                            if (self._label && bandH >= 14 * vR) {
+                                const scale = Math.min(hR, vR);
+                                const tag = `${self._label} S/R ZONE`;
+                                ctx.font = `bold ${Math.round(8.5 * scale)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+                                const tw = ctx.measureText(tag).width + 10 * scale;
+                                const th = 13 * scale;
+                                const tx = 8 * hR;
+                                const ty = yTop + 4 * vR;
+                                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                                ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+                                ctx.lineWidth = Math.max(1, scale);
+                                ctx.fillRect(tx, ty, tw, th);
+                                ctx.strokeRect(tx, ty, tw, th);
+                                ctx.fillStyle = '#f1f5f9';
+                                ctx.textAlign = 'left';
+                                ctx.textBaseline = 'middle';
+                                ctx.fillText(tag, tx + 5 * scale, ty + th / 2 + 0.5 * scale);
+                            }
                             ctx.restore();
                         });
                     }
@@ -20167,24 +20225,24 @@
                 series._openLowBandPrimitive = new OpenLowBandSeriesPrimitive();
                 series.attachPrimitive(series._openLowBandPrimitive);
             }
-            series._openLowBandPrimitive.setRange(highPrice, lowPrice);
+            series._openLowBandPrimitive.setRange(highPrice, lowPrice, lbl);
         }
 
         const lines = [];
         try {
             lines.push(series.createPriceLine({
                 price: highPrice,
-                color: '#3b82f6',
+                color: '#e2e8f0',
                 lineWidth: 1,
-                lineStyle: LightweightCharts.LineStyle.Solid,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
                 axisLabelVisible: true,
                 title: `${lbl} H`
             }));
             lines.push(series.createPriceLine({
                 price: lowPrice,
-                color: '#60a5fa',
+                color: '#cbd5e1',
                 lineWidth: 1,
-                lineStyle: LightweightCharts.LineStyle.Solid,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
                 axisLabelVisible: true,
                 title: `${lbl} L`
             }));
@@ -20357,9 +20415,14 @@
 
     function renderTierAlertMarkersOnCharts() {
         const eventsMap = new Map();
+        const replayCutoff = (typeof isBarReplayMode === 'boolean' && isBarReplayMode && typeof timestampsList !== 'undefined' && typeof activeCandleIndex !== 'undefined' && timestampsList[activeCandleIndex])
+            ? String(timestampsList[activeCandleIndex]).slice(0, 5)
+            : null;
 
         const addEvent = (timeStr, tier) => {
             if (!timeStr) return;
+            const hm = String(timeStr).slice(0, 5);
+            if (replayCutoff && hm > replayCutoff) return;
             const vis = getTierVisualStyle(tier);
             const prev = eventsMap.get(timeStr);
             if (!prev || vis.rank > prev.rank) {
@@ -20386,12 +20449,18 @@
             addEvent(activePendingBreakout.time, activePendingBreakout.highProbMeta?.tier || 'STANDARD');
         }
 
-        const wCandles = (wCandleStyle === 'heikin_ashi')
+        const rawWCandles = (wCandleStyle === 'heikin_ashi')
             ? (window._unifiedHaCandles || []).filter(c => Number(c.time) >= Number(window._unifiedTodayCandles?.[0]?.time || 0))
             : (window._unifiedTodayCandles || []);
-        const oCandles = (oCandleStyle === 'heikin_ashi')
+        const rawOCandles = (oCandleStyle === 'heikin_ashi')
             ? (window._unifiedOptionsHaCandles || []).filter(c => Number(c.time) >= Number(window._unifiedOptionsTodayCandles?.[0]?.time || 0))
             : (window._unifiedOptionsTodayCandles || []);
+        const wCandles = replayCutoff
+            ? rawWCandles.filter(c => !c.time_str || String(c.time_str).slice(0, 5) <= replayCutoff)
+            : rawWCandles;
+        const oCandles = replayCutoff
+            ? rawOCandles.filter(c => !c.time_str || String(c.time_str).slice(0, 5) <= replayCutoff)
+            : rawOCandles;
 
         if (wCandleSeries) {
             const wItems = (typeof wCandleDisplaySettings !== 'undefined' && !wCandleDisplaySettings.showEventStrike)
@@ -25357,6 +25426,13 @@
             if (wChart) {
                 maintainReplayTimeScale(wChart, index, wTimeframe, window._unifiedYesterdayCandles);
             }
+            if (typeof renderTierAlertMarkersOnCharts === 'function') {
+                renderTierAlertMarkersOnCharts();
+            }
+            if (window.V2DeltaBubbles && typeof window.V2DeltaBubbles.redraw === 'function') {
+                window.V2DeltaBubbles.redraw();
+                requestAnimationFrame(() => window.V2DeltaBubbles.redraw());
+            }
         }
 
         // 2. Chart 2 (Options Breadth) Slicing
@@ -25436,6 +25512,13 @@
                     wChart.timeScale().setVisibleLogicalRange(savedRange);
                 } else if (wChart) {
                     adjustChartTimeScale(wChart, window._unifiedTodayCandles, window._unifiedYesterdayCandles, wTimeframe);
+                }
+                if (typeof renderTierAlertMarkersOnCharts === 'function') {
+                    renderTierAlertMarkersOnCharts();
+                }
+                if (window.V2DeltaBubbles && typeof window.V2DeltaBubbles.redraw === 'function') {
+                    window.V2DeltaBubbles.redraw();
+                    requestAnimationFrame(() => window.V2DeltaBubbles.redraw());
                 }
             } catch (e) {}
         }
@@ -37535,7 +37618,7 @@
                 const topY = Math.max(plotTop, Math.min(yVahRaw, yValRaw));
                 const botY = Math.min(plotBottom, Math.max(yVahRaw, yValRaw));
                 if (botY > topY) {
-                    ctx.fillStyle = 'rgba(56, 189, 248, 0.045)';
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.025)';
                     ctx.fillRect(0, topY, Math.max(0, labelRightX + 6), botY - topY);
                 }
             }
@@ -37550,7 +37633,7 @@
             const yVah = wCandleSeries.priceToCoordinate(vahPrice);
             if (yVah !== null && yVah >= plotTop && yVah <= plotBottom) {
                 ctx.setLineDash([5, 4]);
-                ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(0, yVah);
@@ -37558,7 +37641,7 @@
                 ctx.stroke();
 
                 ctx.setLineDash([]);
-                ctx.fillStyle = '#38bdf8';
+                ctx.fillStyle = 'rgba(125, 211, 252, 0.80)';
                 ctx.fillText(`VAH ${fmtNum(vahPrice)}`, labelRightX, Math.max(plotTop + 7, yVah - 7));
             }
         }
@@ -37567,7 +37650,7 @@
             const yVal = wCandleSeries.priceToCoordinate(valPrice);
             if (yVal !== null && yVal >= plotTop && yVal <= plotBottom) {
                 ctx.setLineDash([5, 4]);
-                ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(0, yVal);
@@ -37575,7 +37658,7 @@
                 ctx.stroke();
 
                 ctx.setLineDash([]);
-                ctx.fillStyle = '#38bdf8';
+                ctx.fillStyle = 'rgba(125, 211, 252, 0.80)';
                 ctx.fillText(`VAL ${fmtNum(valPrice)}`, labelRightX, Math.min(plotBottom - 7, yVal + 8));
             }
         }
@@ -37584,14 +37667,14 @@
             const yPoc = wCandleSeries.priceToCoordinate(pocPrice);
             if (yPoc !== null && yPoc >= plotTop && yPoc <= plotBottom) {
                 ctx.setLineDash([]);
-                ctx.strokeStyle = 'rgba(251, 191, 36, 0.88)';
-                ctx.lineWidth = 1.25;
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+                ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(0, yPoc);
                 ctx.lineTo(lineEndX, yPoc);
                 ctx.stroke();
 
-                ctx.fillStyle = '#fbbf24';
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
                 ctx.fillText(`POC ${fmtNum(pocPrice)}`, labelRightX, Math.max(plotTop + 7, yPoc - 7));
             }
         }
@@ -37602,15 +37685,15 @@
             const yPrevPoc = wCandleSeries.priceToCoordinate(prevPocPrice);
             if (yPrevPoc !== null && yPrevPoc >= plotTop && yPrevPoc <= plotBottom) {
                 ctx.setLineDash([6, 4]);
-                ctx.strokeStyle = 'rgba(253, 186, 116, 0.90)';
-                ctx.lineWidth = 1.25;
+                ctx.strokeStyle = 'rgba(253, 186, 116, 0.42)';
+                ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(0, yPrevPoc);
                 ctx.lineTo(lineEndX, yPrevPoc);
                 ctx.stroke();
 
                 ctx.setLineDash([]);
-                ctx.fillStyle = '#fdba74';
+                ctx.fillStyle = 'rgba(253, 186, 116, 0.80)';
                 ctx.fillText(`PD-POC ${fmtNum(prevPocPrice)}`, labelRightX, Math.min(plotBottom - 7, yPrevPoc + 8));
             }
         }
@@ -37624,9 +37707,9 @@
                 const y = wCandleSeries.priceToCoordinate(item.price);
                 if (y === null || y < plotTop || y > plotBottom) return;
                 const isUnfinished = item.type === 'UNFINISHED_FLAT';
-                const strokeCol = isUnfinished ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 113, 133, 0.85)';
-                const bgCol = isUnfinished ? 'rgba(6, 78, 59, 0.90)' : 'rgba(136, 19, 55, 0.90)';
-                const txtCol = isUnfinished ? '#6ee7b7' : '#fda4af';
+                const strokeCol = isUnfinished ? 'rgba(110, 231, 183, 0.40)' : 'rgba(253, 164, 175, 0.40)';
+                const bgCol = isUnfinished ? 'rgba(6, 78, 59, 0.62)' : 'rgba(136, 19, 55, 0.62)';
+                const txtCol = isUnfinished ? '#a7f3d0' : '#fecdd3';
                 const text = `${item.label} (${item.ratio}x · ${item.taps}t)`;
 
                 ctx.save();
@@ -37831,16 +37914,16 @@
                 const isBear = pDelta < 0;
 
                 const strokeCol = isBull
-                    ? (isBoth ? 'rgba(16, 185, 129, 0.92)' : 'rgba(52, 211, 153, 0.65)')
+                    ? (isBoth ? 'rgba(110, 231, 183, 0.50)' : 'rgba(110, 231, 183, 0.30)')
                     : (isBear
-                        ? (isBoth ? 'rgba(244, 63, 94, 0.92)' : 'rgba(251, 113, 133, 0.65)')
-                        : 'rgba(251, 191, 36, 0.70)');
-                const pillBg = isBull ? 'rgba(6, 78, 59, 0.92)' : (isBear ? 'rgba(136, 19, 55, 0.92)' : 'rgba(120, 53, 15, 0.92)');
-                const txtCol = isBull ? '#6ee7b7' : (isBear ? '#fda4af' : '#fde68a');
+                        ? (isBoth ? 'rgba(253, 164, 175, 0.50)' : 'rgba(253, 164, 175, 0.30)')
+                        : 'rgba(253, 230, 138, 0.35)');
+                const pillBg = isBull ? 'rgba(6, 78, 59, 0.60)' : (isBear ? 'rgba(136, 19, 55, 0.60)' : 'rgba(120, 53, 15, 0.60)');
+                const txtCol = isBull ? '#a7f3d0' : (isBear ? '#fecdd3' : '#fef08a');
 
                 ctx.save();
                 ctx.strokeStyle = strokeCol;
-                ctx.lineWidth = isBoth ? 2 : 1;
+                ctx.lineWidth = isBoth ? 1.25 : 1;
                 ctx.setLineDash(isBoth ? [] : [5, 4]);
                 ctx.beginPath();
                 ctx.moveTo(0, y);
@@ -39211,8 +39294,20 @@
         }
     }
 
+    function getReplayCutoffTime() {
+        if (typeof isBarReplayMode === 'boolean' && isBarReplayMode && typeof timestampsList !== 'undefined' && typeof activeCandleIndex !== 'undefined') {
+            const t = timestampsList[activeCandleIndex];
+            if (t) return String(t).slice(0, 5);
+        }
+        return null;
+    }
+
     function computeScoredBuckets() {
-        const src = state.buckets || [];
+        const cutoff = getReplayCutoffTime();
+        const rawSrc = state.buckets || [];
+        const src = cutoff
+            ? rawSrc.filter((b) => String(b.time || '').slice(0, 5) <= cutoff)
+            : rawSrc;
         if (!src.length) return [];
 
         let maxAbsD = 1;
@@ -39269,6 +39364,7 @@
         const map = {};
         if (typeof wCandleSeries === 'undefined' || !wCandleSeries || typeof wCandleSeries.data !== 'function') return map;
         const rows = wCandleSeries.data() || [];
+        const cutoff = getReplayCutoffTime();
         const dateVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : @json($selectedDate ?? ''));
         rows.forEach((bar) => {
             const t = bar.time;
@@ -39277,6 +39373,7 @@
             const ymd = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
             if (dateVal && ymd !== dateVal) return;
             const hm = `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}`;
+            if (cutoff && hm > cutoff) return;
             const open = Number(bar.open) || 0;
             const close = Number(bar.close) || 0;
             map[hm] = {
@@ -39312,7 +39409,7 @@
         try {
             wChart.priceScale('right').applyOptions({
                 scaleMargins: state.showStrip
-                    ? { top: 0.05, bottom: 0.21 }
+                    ? { top: 0.05, bottom: 0.26 }
                     : { top: 0.08, bottom: 0.08 },
             });
         } catch (_) {}
@@ -39320,10 +39417,11 @@
 
     function getUnifiedDeltaMap() {
         const map = {};
+        const cutoff = getReplayCutoffTime();
         // 1. Primary: /api/order-flow/5m-volume-flow
         (state.buckets || []).forEach((b) => {
             const hm = String(b.time || '').slice(0, 5);
-            if (!hm) return;
+            if (!hm || (cutoff && hm > cutoff)) return;
             map[hm] = {
                 time: hm,
                 buy_qty: Number(b.buy_qty) || 0,
@@ -39338,7 +39436,7 @@
         enriched.forEach((eb) => {
             if (!eb || eb.isToday === false) return;
             const hm = String(eb.timeStr || '').slice(0, 5);
-            if (!hm) return;
+            if (!hm || (cutoff && hm > cutoff)) return;
             const existing = map[hm];
             const ebDelta = Number(eb.netDelta) || 0;
             if (!existing || (existing.net_delta === 0 && ebDelta !== 0)) {
@@ -39469,10 +39567,10 @@
         }
 
         const tsApi = wChart.timeScale();
-        const topPad = 14;
-        const botPad = 11;
+        const topPad = 26;
+        const botPad = 20;
         const midY = Math.round(topPad + ((H - topPad - botPad) / 2));
-        const maxBarH = Math.max(9, Math.min(midY - topPad, H - botPad - midY));
+        const maxBarH = Math.max(12, Math.min(midY - topPad, H - botPad - midY));
 
         // Zero baseline
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
@@ -39559,8 +39657,8 @@
                 ctx.fillRect(bx, midY - 1, barW, 2);
             } else {
                 ctx.fillStyle = p.isBullDelta
-                    ? (p.isSelected ? '#10b981' : (p.isDivergent ? 'rgba(16, 185, 129, 0.72)' : 'rgba(16, 185, 129, 0.88)'))
-                    : (p.isSelected ? '#f43f5e' : (p.isDivergent ? 'rgba(244, 63, 94, 0.72)' : 'rgba(244, 63, 94, 0.88)'));
+                    ? (p.isSelected ? '#10b981' : (p.isDivergent ? 'rgba(16, 185, 129, 0.72)' : 'rgba(16, 185, 129, 0.85)'))
+                    : (p.isSelected ? '#f43f5e' : (p.isDivergent ? 'rgba(244, 63, 94, 0.72)' : 'rgba(244, 63, 94, 0.85)'));
                 ctx.fillRect(bx, by, barW, h);
 
                 // Outlier peak cap indicator
@@ -39583,24 +39681,37 @@
                 ctx.fill();
             }
 
-            // Top 5 Delta Exhaustion pip on strip
+            // Top 5 Delta Exhaustion symbol inside strip (clear diamond badge with ▲/▼ & rank)
             const exItem = topExMap[p.hm];
             if (exItem) {
                 const isTopEx = exItem.side === 'TOP';
-                const pyEx = isTopEx ? 5.5 : (H - 5.5);
+                const pyEx = isTopEx ? 15 : (H - 8.5);
+                const exColor = isTopEx ? '#fb7185' : '#38bdf8';
+                const exBg = isTopEx ? 'rgba(136, 19, 55, 0.94)' : 'rgba(12, 74, 110, 0.94)';
+                const exTxt = `${isTopEx ? '▼' : '▲'}E${exItem.rank}`;
                 ctx.save();
-                ctx.fillStyle = isTopEx ? '#fb7185' : '#38bdf8';
-                ctx.strokeStyle = '#0f172a';
+                // Subtle dotted vertical guide connecting symbol to the delta bar
+                ctx.strokeStyle = isTopEx ? 'rgba(251, 113, 133, 0.45)' : 'rgba(56, 189, 248, 0.45)';
                 ctx.lineWidth = 0.8;
+                ctx.setLineDash([2, 2]);
                 ctx.beginPath();
-                ctx.arc(p.x, pyEx, 4.3, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.moveTo(p.x, pyEx + (isTopEx ? 5.5 : -5.5));
+                ctx.lineTo(p.x, isTopEx ? Math.min(by, midY) : Math.max(by + h, midY));
                 ctx.stroke();
-                ctx.fillStyle = '#0f172a';
-                ctx.font = '900 6.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+                ctx.setLineDash([]);
+                // Compact diamond-accented pill badge
+                ctx.font = '900 7.2px ui-monospace, SFMono-Regular, Menlo, monospace';
+                const ew = ctx.measureText(exTxt).width + 6;
+                const eh = 11;
+                ctx.fillStyle = exBg;
+                ctx.strokeStyle = exColor;
+                ctx.lineWidth = 0.9;
+                ctx.fillRect(p.x - ew / 2, pyEx - eh / 2, ew, eh);
+                ctx.strokeRect(p.x - ew / 2, pyEx - eh / 2, ew, eh);
+                ctx.fillStyle = isTopEx ? '#fecdd3' : '#bae6fd';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(String(exItem.rank), p.x, pyEx + 0.3);
+                ctx.fillText(exTxt, p.x, pyEx + 0.4);
                 ctx.restore();
             }
 
@@ -39984,11 +40095,11 @@
             ctx.beginPath();
             ctx.arc(x, y, radius, 0, Math.PI * 2);
             if (it.isBullDelta) {
-                ctx.fillStyle = isTop ? 'rgba(16, 185, 129, 0.85)' : 'rgba(16, 185, 129, 0.28)';
-                ctx.strokeStyle = isTop ? '#6ee7b7' : 'rgba(52, 211, 153, 0.5)';
+                ctx.fillStyle = isTop ? 'rgba(16, 185, 129, 0.68)' : 'rgba(16, 185, 129, 0.22)';
+                ctx.strokeStyle = isTop ? '#6ee7b7' : 'rgba(52, 211, 153, 0.40)';
             } else {
-                ctx.fillStyle = isTop ? 'rgba(244, 63, 94, 0.85)' : 'rgba(244, 63, 94, 0.28)';
-                ctx.strokeStyle = isTop ? '#fda4af' : 'rgba(251, 113, 133, 0.5)';
+                ctx.fillStyle = isTop ? 'rgba(244, 63, 94, 0.68)' : 'rgba(244, 63, 94, 0.22)';
+                ctx.strokeStyle = isTop ? '#fda4af' : 'rgba(251, 113, 133, 0.40)';
             }
             ctx.lineWidth = state.hoverIdx === idx ? 2.2 : (isTop ? 1.5 : 0.8);
             ctx.fill();

@@ -494,8 +494,12 @@ function parseTargetFeed(feed) {
     const tbq = mff.tbq ? parseFloat(mff.tbq) : state.tbq;
     const tsq = mff.tsq ? parseFloat(mff.tsq) : state.tsq;
     const oi = mff.oi ? Math.round(parseFloat(mff.oi)) : state.oi;
+    const prevOi = state.oi;
     if (oi > 0) {
         state.oi = oi;
+        if (oi !== prevOi) {
+            state.lastBookChangeAt = Date.now();
+        }
     }
 
     const quotes = mff.marketLevel?.bidAskQuote || [];
@@ -520,6 +524,8 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
     state.prevLtp = state.ltp;
     state.ltp = ltp;
     microTracker.onDepth(bids, asks, ltp, getTodayDateStr(), getMinuteStr(), state.activeTradingSymbol);
+    const prevTbq = state.tbq;
+    const prevTsq = state.tsq;
     state.atp = atp;
     state.tbq = tbq;
     state.tsq = tsq;
@@ -530,6 +536,15 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
     const bestAsk = asks.length > 0 ? asks[0].price : (ltp ? ltp + 0.05 : null);
     state.bestBid = bestBid;
     state.bestAsk = bestAsk;
+
+    if (
+        tbq !== prevTbq ||
+        tsq !== prevTsq ||
+        bestBid !== prevBestBid ||
+        bestAsk !== prevBestAsk
+    ) {
+        state.lastBookChangeAt = Date.now();
+    }
 
     // Micro-price calculation
     if (bids.length > 0 && asks.length > 0) {
@@ -1347,6 +1362,7 @@ setInterval(() => {
 
     const msgAgeSec = state.lastMessageAt ? Math.round((nowMs - state.lastMessageAt) / 1000) : null;
     const dataAgeSec = state.lastVttChangeAt ? Math.round((nowMs - state.lastVttChangeAt) / 1000) : null;
+    const bookAgeSec = state.lastBookChangeAt ? Math.round((nowMs - state.lastBookChangeAt) / 1000) : null;
 
     if (isOpen && isLiquidMarketHoursIST()) {
         if (msgAgeSec !== null && msgAgeSec >= 45) {
@@ -1355,8 +1371,10 @@ setInterval(() => {
             scheduleReconnect();
             return;
         }
-        if (dataAgeSec !== null && dataAgeSec >= 90) {
-            logBnf('ERROR', `WATCHDOG: No LTP/VTT change for ${dataAgeSec}s during market hours! Terminating frozen feed and forcing reconnect...`);
+        // BankNifty Futures can go 90-180s without a trade print during midday lulls while the order book stays live.
+        // Only force-reconnect if BOTH trade VTT (240s+) AND book depth/OI (120s+) have stopped changing.
+        if (dataAgeSec !== null && dataAgeSec >= 240 && (bookAgeSec === null || bookAgeSec >= 120)) {
+            logBnf('ERROR', `WATCHDOG: No LTP/VTT (${dataAgeSec}s) or Book/OI (${bookAgeSec ?? '-'}s) change during market hours! Terminating frozen feed and forcing reconnect...`);
             try { state.ws.terminate(); } catch (_) {}
             scheduleReconnect();
             return;
@@ -1366,7 +1384,7 @@ setInterval(() => {
     const timeStr = getTimeStr();
     const ltpStr = state.ltp ? `₹${state.ltp.toFixed(1)}` : 'Waiting for ticks';
     const statusLbl = !isOpen ? 'CONNECTING' : ((msgAgeSec !== null && msgAgeSec > 20) ? `STALE (${msgAgeSec}s)` : 'FEED ONLINE');
-    logBnf('INFO', `Status: ${statusLbl} | LTP: ${ltpStr} | OI: ${state.oi || 0} | msgAge=${msgAgeSec ?? '-'}s dataAge=${dataAgeSec ?? '-'}s | Bias: ${state.bias} (${state.dominanceRatio}x) | Pending Trades: ${state.pendingTrades.length}`);
+    logBnf('INFO', `Status: ${statusLbl} | LTP: ${ltpStr} | OI: ${state.oi || 0} | msgAge=${msgAgeSec ?? '-'}s dataAge=${dataAgeSec ?? '-'}s bookAge=${bookAgeSec ?? '-'}s | Bias: ${state.bias} (${state.dominanceRatio}x) | Pending Trades: ${state.pendingTrades.length}`);
 }, 15000);
 
 // Global Error Boundaries to ensure 100% daemon uptime

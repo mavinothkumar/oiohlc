@@ -1498,15 +1498,42 @@ class NiftyVolumeDeltaProfileController extends Controller
                 }
             }
 
-            $effectiveAge = $tickAgeSec !== null ? $tickAgeSec : $domAgeSec;
+            $staleThreshold = ($sym === 'BANKNIFTY') ? 240 : 90;
+            $domIsFresh = ($domAgeSec !== null && $domAgeSec < 120);
+            $effectiveAge = ($sym === 'BANKNIFTY' && $domIsFresh && $tickAgeSec !== null)
+                ? min($tickAgeSec, $domAgeSec)
+                : ($tickAgeSec !== null ? $tickAgeSec : $domAgeSec);
+            $frozenAlert = ($sym === 'BANKNIFTY') ? ($isFrozen && !$domIsFresh) : $isFrozen;
             $stale = $isMarketHours && (
                 $effectiveAge === null
-                || $effectiveAge >= 90
-                || $isFrozen
+                || $effectiveAge >= $staleThreshold
+                || $frozenAlert
             );
 
             if ($stale) {
                 $anyStale = true;
+            }
+
+            $statusStr = $isMarketHoliday ? 'MARKET_HOLIDAY' : (!$isMarketHours ? 'MARKET_CLOSED' : ($stale ? ($isFrozen ? 'FROZEN' : 'STALE') : 'HEALTHY'));
+
+            // Record operational downtime / recovery into system_status_incidents (NEVER unified_alert_logs)
+            if ($isMarketHours && !$isMarketHoliday) {
+                $compKey = "DAEMON_{$sym}";
+                if ($stale) {
+                    $ageDesc = $tickAgeSec !== null ? "tickAge={$tickAgeSec}s" : ($domAgeSec !== null ? "domAge={$domAgeSec}s" : 'no ticks yet');
+                    $reason = $isFrozen
+                        ? "FROZEN — 3 consecutive 1m DOM snapshots had identical LTP/VTT ({$ageDesc})"
+                        : "STALE — no fresh {$sym} daemon tick ({$ageDesc})";
+                    $details = "last_tick=" . ($lastTickTime ?: 'n/a')
+                        . ", ltp=" . ($lastLtp !== null ? number_format($lastLtp, 1, '.', '') : 'n/a')
+                        . ($instrument ? ", inst={$instrument}" : '');
+                    \App\Models\SystemStatusIncident::openOrUpdate($compKey, 'DAEMON', 'CRITICAL', $reason, $details);
+                } else {
+                    \App\Models\SystemStatusIncident::resolveIfOpen(
+                        $compKey,
+                        "Recovered: last_tick=" . ($lastTickTime ?: 'n/a') . ", ltp=" . ($lastLtp !== null ? number_format($lastLtp, 1, '.', '') : 'n/a')
+                    );
+                }
             }
 
             $result[$sym] = [
@@ -1518,7 +1545,7 @@ class NiftyVolumeDeltaProfileController extends Controller
                 'last_ltp'       => $lastLtp,
                 'is_frozen'      => $isFrozen,
                 'is_stale'       => $stale,
-                'status'         => $isMarketHoliday ? 'MARKET_HOLIDAY' : (!$isMarketHours ? 'MARKET_CLOSED' : ($stale ? ($isFrozen ? 'FROZEN' : 'STALE') : 'HEALTHY')),
+                'status'         => $statusStr,
             ];
         }
 

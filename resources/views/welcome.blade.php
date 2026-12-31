@@ -319,6 +319,117 @@
         </div>
     </div>
 
+    <!-- LIVE FEED HEALTH & DOWNTIME INCIDENT LOG (System Status Only — Separate from Trade unified_alert_logs) -->
+    @php
+        $ops = $opsHealth ?? ['all_healthy' => true, 'any_down' => false, 'daemons' => [], 'open_count' => 0, 'today_recovered_count' => 0, 'today_downtime_sec' => 0, 'incidents' => collect()];
+        $opsIncidents = $ops['incidents'] ?? collect();
+    @endphp
+    <div class="bg-white rounded-2xl border {{ $ops['any_down'] ? 'border-rose-300' : 'border-emerald-200' }} shadow-xs overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 {{ $ops['any_down'] ? 'bg-rose-50/70' : 'bg-emerald-50/50' }} flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full {{ $ops['any_down'] ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500' }}"></span>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-sm font-bold {{ $ops['any_down'] ? 'text-rose-900' : 'text-emerald-900' }}">
+                            @if($ops['any_down'])
+                                Active Downtime Detected — Check Affected Component
+                            @else
+                                System Operations Status: Everything Working as Expected
+                            @endif
+                        </h2>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md {{ $ops['any_down'] ? 'bg-rose-200/80 text-rose-800' : 'bg-emerald-200/70 text-emerald-800' }}">
+                            Ops Only · Not in Trade Alerts
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 mt-0.5">
+                        @if($ops['today_recovered_count'] > 0)
+                            Today: <strong>{{ $ops['today_recovered_count'] }}</strong> recovered incident(s) ({{ $ops['today_downtime_sec'] }}s total downtime) · Currently {{ $ops['open_count'] }} open.
+                        @elseif($ops['open_count'] > 0)
+                            Today: <strong>{{ $ops['open_count'] }}</strong> active incident(s) in progress.
+                        @else
+                            No feed or cron downtime incidents recorded today.
+                        @endif
+                    </p>
+                </div>
+            </div>
+
+            <!-- Live Daemon Pills -->
+            <div class="flex items-center gap-2 flex-wrap">
+                @foreach(($ops['daemons'] ?? []) as $sym => $dm)
+                    @php
+                        $dmHealthy = ($dm['status'] === 'HEALTHY');
+                        $dmClosed = in_array($dm['status'], ['MARKET_CLOSED', 'MARKET_HOLIDAY'], true);
+                        $dmBadgeClass = $dmHealthy
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : ($dmClosed ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-rose-100 text-rose-800 border-rose-300');
+                        $dmAge = $dm['tick_age_sec'] !== null ? $dm['tick_age_sec'] . 's' : ($dm['dom_age_sec'] !== null ? $dm['dom_age_sec'] . 's' : 'n/a');
+                    @endphp
+                    <div class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 {{ $dmBadgeClass }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $dmHealthy ? 'bg-emerald-500' : ($dmClosed ? 'bg-slate-400' : 'bg-rose-500 animate-pulse') }}"></span>
+                        <span>{{ $sym }}</span>
+                        <span class="font-mono opacity-80">{{ $dm['status'] }}</span>
+                        @if($dm['last_tick_time'])
+                            <span class="font-mono text-[10px] opacity-70">({{ $dmAge }} ago · ₹{{ number_format((float) $dm['last_ltp'], 1) }})</span>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Recent Downtime & Recovery Timeline -->
+        @if($opsIncidents->isNotEmpty())
+            <div class="overflow-x-auto max-h-56 overflow-y-auto">
+                <table class="min-w-full divide-y divide-slate-100 text-xs">
+                    <thead class="bg-slate-50/90 sticky top-0 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                        <tr>
+                            <th class="px-4 py-2 text-left">Status</th>
+                            <th class="px-4 py-2 text-left">Component</th>
+                            <th class="px-4 py-2 text-left">Down At (IST)</th>
+                            <th class="px-4 py-2 text-left">Recovered At (IST)</th>
+                            <th class="px-4 py-2 text-left">Duration</th>
+                            <th class="px-4 py-2 text-left">Reason / Details</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        @foreach($opsIncidents as $inc)
+                            <tr class="{{ $inc->status === 'DOWN' ? 'bg-rose-50/40' : 'hover:bg-slate-50/60' }}">
+                                <td class="px-4 py-2 whitespace-nowrap">
+                                    @if($inc->status === 'DOWN')
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                                            DOWN
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                            RECOVERED
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-2 font-mono font-semibold text-slate-800 whitespace-nowrap">{{ $inc->component }}</td>
+                                <td class="px-4 py-2 font-mono text-slate-700 whitespace-nowrap">{{ optional($inc->started_at)->format('d M, h:i:s A') }}</td>
+                                <td class="px-4 py-2 font-mono whitespace-nowrap {{ $inc->recovered_at ? 'text-emerald-700' : 'text-rose-600 font-semibold' }}">
+                                    {{ $inc->recovered_at ? $inc->recovered_at->format('d M, h:i:s A') : 'Still Down' }}
+                                </td>
+                                <td class="px-4 py-2 font-mono text-slate-700 whitespace-nowrap">{{ $inc->formatted_duration }}</td>
+                                <td class="px-4 py-2 text-slate-600">
+                                    <span class="font-medium text-slate-800">{{ $inc->reason }}</span>
+                                    @if($inc->details)
+                                        <span class="block text-[10px] font-mono text-slate-500 truncate max-w-md" title="{{ $inc->details }}">{{ $inc->details }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="px-4 py-2.5 text-xs text-slate-500 flex items-center justify-between">
+                <span>All downtime & recovery events for daemons and scheduled crons will be logged here automatically.</span>
+                <span class="font-mono text-[10px] text-slate-400">table: system_status_incidents</span>
+            </div>
+        @endif
+    </div>
+
     <!-- TOP ATTENTION & PENDING WATCHLIST WIDGET (No Scrolling Needed) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- Left: Pending & Attention Queue -->

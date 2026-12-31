@@ -1183,6 +1183,9 @@ class HomeController extends Controller
         // Check for active/stale scheduler mutex locks
         $stuckLocks = $this->getScheduleLocks();
 
+        // Live Operational Health & Downtime Incident History (separate from trade unified_alert_logs)
+        $opsHealth = $this->gatherOpsHealthAndIncidents($now, $today, $isTradingDay, $isMarketHoliday);
+
         return [
             'now'                    => $now,
             'today'                  => $today,
@@ -1200,6 +1203,8 @@ class HomeController extends Controller
             'previousTradingDate'    => $previousTradingDate,
             'stuckLocks'             => $stuckLocks,
             'hasStuckLocks'          => !empty($stuckLocks),
+            'opsHealth'              => $opsHealth,
+            'recentIncidents'        => $opsHealth['incidents'],
             'preMarketJobs'          => $preMarketJobs,
             'intradayJobs'           => $intradayJobs,
             'weeklyJobs'             => $weeklyJobs,
@@ -1224,6 +1229,133 @@ class HomeController extends Controller
                 'candlesCount'         => $candlesTodayCount,
                 'latestCandleTime'     => $latestOhlcTime ? $latestOhlcTime->format('h:i:s A') : 'N/A',
             ],
+        ];
+    }
+
+    /**
+     * Gather live feed daemon health and recent operational downtime/recovery incidents.
+     * Kept strictly separate from trade-related unified_alert_logs.
+     */
+    protected function gatherOpsHealthAndIncidents(Carbon $now, string $today, bool $isTradingDay, bool $isMarketHoliday): array
+    {
+        $mins = ($now->hour * 60) + $now->minute;
+        $isMarketHours = $isTradingDay && ($mins >= (9 * 60 + 16) && $mins <= (15 * 60 + 26));
+
+        $daemons = [];
+        $anyDown = false;
+
+        foreach (['NIFTY', 'BANKNIFTY'] as $sym) {
+            $tickAgeSec = null;
+            $domAgeSec = null;
+            $lastTickTime = null;
+            $lastLtp = null;
+            $isFrozen = false;
+
+            try {
+                if (Schema::hasTable('order_flow_traded_volumes')) {
+                    $tRow = DB::table('order_flow_traded_volumes')
+                        ->where('trade_date', $today)
+                        ->where('symbol', $sym)
+                        ->where('source', 'HEADLESS_DAEMON')
+                        ->orderByDesc('id')
+                        ->first(['trade_time', 'price']);
+                    if ($tRow) {
+                        $lastTickTime = substr((string) $tRow->trade_time, 0, 8);
+                        $lastLtp = (float) $tRow->price;
+                        $tickCarbon = Carbon::createFromFormat('Y-m-d H:i:s', "{$today} {$lastTickTime}", 'Asia/Kolkata');
+                        $tickAgeSec = max(0, (int) $tickCarbon->diffInSeconds($now, false));
+                    }
+                }
+
+                if (Schema::hasTable('order_flow_dom_snapshots_1m')) {
+                    $recentDom = DB::table('order_flow_dom_snapshots_1m')
+                        ->where('trade_date', $today)
+                        ->where('symbol', $sym)
+                        ->where('source', 'HEADLESS_DAEMON')
+                        ->orderByDesc('minute_time')
+                        ->limit(3)
+                        ->get(['ltp', 'vtt', 'updated_at']);
+                    if ($recentDom->isNotEmpty()) {
+                        $latest = $recentDom->first();
+                        $lastLtp = $lastLtp ?? (float) $latest->ltp;
+                        if (!empty($latest->updated_at)) {
+                            $uCarbon = Carbon::parse((string) $latest->updated_at, 'Asia/Kolkata');
+                            $domAgeSec = max(0, (int) $uCarbon->diffInSeconds($now, false));
+                        }
+                        if ($recentDom->count() >= 3 && $recentDom->pluck('vtt')->unique()->count() === 1 && $recentDom->pluck('ltp')->unique()->count() === 1) {
+                            $isFrozen = true;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Non-fatal
+            }
+
+            $staleThreshold = ($sym === 'BANKNIFTY') ? 240 : 90;
+            $domIsFresh = ($domAgeSec !== null && $domAgeSec < 120);
+            $effectiveAge = ($sym === 'BANKNIFTY' && $domIsFresh && $tickAgeSec !== null)
+                ? min($tickAgeSec, $domAgeSec)
+                : ($tickAgeSec !== null ? $tickAgeSec : $domAgeSec);
+            $frozenAlert = ($sym === 'BANKNIFTY') ? ($isFrozen && !$domIsFresh) : $isFrozen;
+            $isStale = $isMarketHours && ($effectiveAge === null || $effectiveAge >= $staleThreshold || $frozenAlert);
+            if ($isStale) {
+                $anyDown = true;
+            }
+
+            $status = $isMarketHoliday ? 'MARKET_HOLIDAY' : (!$isMarketHours ? 'MARKET_CLOSED' : ($isStale ? ($isFrozen ? 'FROZEN' : 'STALE') : 'HEALTHY'));
+
+            $daemons[$sym] = [
+                'symbol'         => $sym,
+                'status'         => $status,
+                'is_stale'       => $isStale,
+                'is_frozen'      => $isFrozen,
+                'last_tick_time' => $lastTickTime,
+                'tick_age_sec'   => $tickAgeSec,
+                'dom_age_sec'    => $domAgeSec,
+                'last_ltp'       => $lastLtp,
+            ];
+        }
+
+        $incidents = collect();
+        $openCount = 0;
+        $todayRecoveredCount = 0;
+        $todayDowntimeSec = 0;
+
+        try {
+            if (Schema::hasTable('system_status_incidents')) {
+                $incidents = \App\Models\SystemStatusIncident::query()
+                    ->orderByRaw("CASE WHEN status = 'DOWN' THEN 0 ELSE 1 END ASC")
+                    ->orderByDesc('started_at')
+                    ->limit(15)
+                    ->get();
+
+                $openCount = \App\Models\SystemStatusIncident::query()
+                    ->where('status', 'DOWN')
+                    ->count();
+
+                $todayRecoveredCount = \App\Models\SystemStatusIncident::query()
+                    ->where('status', 'RECOVERED')
+                    ->where('started_at', '>=', "{$today} 00:00:00")
+                    ->count();
+
+                $todayDowntimeSec = (int) \App\Models\SystemStatusIncident::query()
+                    ->where('started_at', '>=', "{$today} 00:00:00")
+                    ->sum('duration_sec');
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal
+        }
+
+        return [
+            'is_market_hours'       => $isMarketHours,
+            'is_market_holiday'     => $isMarketHoliday,
+            'all_healthy'           => !$anyDown && $openCount === 0,
+            'any_down'              => $anyDown || $openCount > 0,
+            'daemons'               => $daemons,
+            'open_count'            => $openCount,
+            'today_recovered_count' => $todayRecoveredCount,
+            'today_downtime_sec'    => $todayDowntimeSec,
+            'incidents'             => $incidents,
         ];
     }
 

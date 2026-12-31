@@ -918,6 +918,19 @@
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const getTodayIst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
+    function getBarAgeMinutes(alert) {
+        if (!alert) return null;
+        const rawTime = String(alert.bar_time || '').trim();
+        const m = rawTime.match(/(\d{1,2}):(\d{2})/) || String(alert.triggered_at || '').match(/(\d{1,2}):(\d{2})/);
+        if (!m) return null;
+        const barMin = (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+        const nowIstStr = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit' });
+        const nm = nowIstStr.match(/(\d{2}):(\d{2})/);
+        if (!nm) return null;
+        const nowMin = (parseInt(nm[1], 10) * 60) + parseInt(nm[2], 10);
+        return nowMin - barMin;
+    }
+
     function ensureAudioCtx() {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
@@ -995,7 +1008,11 @@
         }
 
         document.getElementById('tca-preview-chip').classList.toggle('hidden', !isPreview);
-        document.getElementById('tca-time').textContent = `${alert.bar_time || ''} IST`;
+        const ageMin = !isPreview ? getBarAgeMinutes(alert) : null;
+        const ageSuffix = (ageMin !== null && ageMin >= 0)
+            ? (ageMin === 0 ? ' · LIVE' : (ageMin > 10 ? ` · STALE ${ageMin}m ago` : ` · ${ageMin}m ago`))
+            : '';
+        document.getElementById('tca-time').textContent = `${alert.bar_time || ''} IST${ageSuffix}`;
         document.getElementById('tca-subtitle').textContent = isTierS
             ? '3/3 Independent Pillars Aligned Within 5m'
             : '2/3 Independent Pillars Aligned Within 5m';
@@ -1086,6 +1103,9 @@
 
             const fresh = rows.find((r) => {
                 if (seenIds.has(r.id) || r.acknowledged_at) return false;
+                // Strictly suppress live alarm popups/sirens for stale historical candles (>10m old IST)
+                const ageMin = getBarAgeMinutes(r);
+                if (ageMin !== null && (ageMin > 10 || ageMin < -2)) return false;
                 if (r.alert_type === 'TIER_S_CONFLUENCE') return true;
                 return includeTierA && String(r.alert_type || '').startsWith('TIER_A_');
             });

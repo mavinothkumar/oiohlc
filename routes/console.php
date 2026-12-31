@@ -343,21 +343,17 @@ Schedule::command('live:refresh-5m --symbol=NIFTY')
         ->timezone('Asia/Kolkata')
         ->withoutOverlapping(4)
         ->runInBackground()
+        ->onSuccess(function () {
+            \App\Models\SystemStatusIncident::resolveIfOpen('CRON:live:refresh-5m', 'Next scheduled run completed successfully.');
+        })
         ->onFailure(function () {
-            try {
-                $d = now('Asia/Kolkata')->toDateString();
-                $hm = now('Asia/Kolkata')->format('H:i');
-                \App\Models\UnifiedAlertLog::record([
-                    'alert_key'  => "CRON_FAIL:live-refresh-5m:{$d}:{$hm}",
-                    'source'     => 'CRON_MONITOR',
-                    'alert_type' => 'CRON_FAILED',
-                    'direction'  => 'NEUTRAL',
-                    'badge'      => 'CRON FAIL',
-                    'title'      => 'live:refresh-5m failed',
-                    'detail'     => 'Check storage/logs/live-refresh-5m.log or clear stuck schedule locks from the Command Center homepage.',
-                    'bar_time'   => $hm,
-                ]);
-            } catch (\Throwable $e) {}
+            \App\Models\SystemStatusIncident::openOrUpdate(
+                'CRON:live:refresh-5m',
+                'CRON',
+                'CRITICAL',
+                'live:refresh-5m scheduled run failed',
+                'Check storage/logs/live-refresh-5m.log or clear stuck schedule locks from the Command Center homepage.'
+            );
         })
         ->appendOutputTo(storage_path('logs/live-refresh-5m.log'));
 
@@ -377,21 +373,17 @@ Schedule::command('future-flow:sync --symbol=NIFTY')
         ->timezone('Asia/Kolkata')
         ->withoutOverlapping(4)
         ->runInBackground()
+        ->onSuccess(function () {
+            \App\Models\SystemStatusIncident::resolveIfOpen('CRON:future-flow:sync', 'Next scheduled run completed successfully.');
+        })
         ->onFailure(function () {
-            try {
-                $d = now('Asia/Kolkata')->toDateString();
-                $hm = now('Asia/Kolkata')->format('H:i');
-                \App\Models\UnifiedAlertLog::record([
-                    'alert_key'  => "CRON_FAIL:future-flow-sync:{$d}:{$hm}",
-                    'source'     => 'CRON_MONITOR',
-                    'alert_type' => 'CRON_FAILED',
-                    'direction'  => 'NEUTRAL',
-                    'badge'      => 'CRON FAIL',
-                    'title'      => 'future-flow:sync failed',
-                    'detail'     => 'Check storage/logs/future-flow-sync.log or run php artisan future-flow:sync manually.',
-                    'bar_time'   => $hm,
-                ]);
-            } catch (\Throwable $e) {}
+            \App\Models\SystemStatusIncident::openOrUpdate(
+                'CRON:future-flow:sync',
+                'CRON',
+                'WARNING',
+                'future-flow:sync scheduled run failed',
+                'Check storage/logs/future-flow-sync.log or run php artisan future-flow:sync manually.'
+            );
         })
         ->appendOutputTo(storage_path('logs/future-flow-sync.log'));
 
