@@ -411,7 +411,7 @@
     </script>
 
     <!-- ════════════ MAIN LAYOUT: COL 1 (CHARTS) | COL 2 (TOP-8 OI SLOTS) | COL 3 (TRENDING OI) ════════════ -->
-    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_268px_415px] gap-2 w-full items-start">
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_683px] gap-2 w-full items-start">
 
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
         <!-- COLUMN 1 (FLEX-1): TWO ROWS (NIFTY 50 WEIGHTAGE & OPTIONS BREADTH)           -->
@@ -1119,77 +1119,466 @@
                             <span class="font-mono text-[9px]" id="w-slider-end">15:25</span>
                         </div>
 
-                        <!-- ══ 3-BOX ENTERPRISE VOLUME+DELTA STORY: PAST | CURRENT | FUTURE (90% Detail | 10% Direction Meter) ══ -->
-                        <div id="v2-vd-story-grid" class="hidden grid grid-cols-1 md:grid-cols-3 gap-1.5 mt-1.5 font-mono text-[10px]">
-                            <!-- PAST -->
-                            <div id="v2-story-past-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-slate-700/70 rounded-lg shadow-md">
-                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
-                                    <div class="flex items-center justify-between gap-1">
-                                        <span class="text-[9px] font-black uppercase tracking-wider text-slate-300">⏪ PAST</span>
-                                        <span id="v2-story-past-pill" class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[8px] font-black">--</span>
-                                    </div>
-                                    <div id="v2-story-past-text" class="text-[9.5px] text-slate-300 leading-snug">--</div>
-                                    <div id="v2-story-shift-chips" class="flex flex-wrap gap-1"></div>
-                                    <div class="flex items-center gap-2 pt-0.5">
-                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
-                                            <div id="v2-story-past-meter" class="h-full bg-slate-500 transition-all duration-300" style="width: 50%;"></div>
-                                        </div>
-                                        <span id="v2-story-past-pct" class="text-lg font-black font-mono tabular-nums leading-none text-slate-200 min-w-[3.2rem] text-right shrink-0">--%</span>
-                                    </div>
-                                </div>
-                                <div id="v2-story-past-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-slate-700/60 bg-slate-900/70 text-slate-300 font-black text-base select-none">
-                                    <span>⇄</span>
-                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">HELD</span>
-                                </div>
-                            </div>
+                        <!-- ══ MOVED FROM COL 3: 3-COL GRID (TRENDING OI | NET DIFF OI SKEW | TOP 8 ACTIVITY) ══ -->
+                        <div id="below-chart-oi-grid" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(240px,0.9fr)_minmax(0,1fr)] gap-2 mt-2 items-stretch">
+            <!-- ── COL A: TRENDING OI & SENTIMENT CHART (SINGLE-ROW HEADER) ── -->
+            <div class="cockpit-card p-2 flex flex-col border-rose-900/40 shadow-md min-w-0">
+                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1 flex-nowrap overflow-x-auto scrollbar-none">
+                    <div class="flex items-center gap-1 flex-nowrap shrink-0">
+                        <h3 class="text-[11px] font-bold text-white flex items-center gap-1 whitespace-nowrap shrink-0">
+                            📈 Trending OI
+                        </h3>
 
-                            <!-- CURRENT -->
-                            <div id="v2-story-cur-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-amber-500/45 rounded-lg shadow-md">
-                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
-                                    <div class="flex items-center justify-between gap-1">
-                                        <span class="text-[9px] font-black uppercase tracking-wider text-amber-300">● CURRENT</span>
-                                        <span id="v2-story-cur-pill" class="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-black">--</span>
-                                    </div>
-                                    <div id="v2-story-cur-text" class="text-[9.5px] text-slate-200 leading-snug">--</div>
-                                    <div class="flex items-center gap-2 pt-0.5">
-                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
-                                            <div id="v2-story-cur-meter" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%;"></div>
-                                        </div>
-                                        <span id="v2-story-cur-pct" class="text-lg font-black font-mono tabular-nums leading-none text-amber-300 min-w-[3.2rem] text-right shrink-0">--%</span>
-                                    </div>
-                                </div>
-                                <div id="v2-story-cur-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-950/35 text-amber-300 font-black text-base select-none">
-                                    <span>⇄</span>
-                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">COIL</span>
-                                </div>
-                            </div>
+                        {{-- ⚡ Stream Mode Toggle (Live Stream vs 5 Min) --}}
+                        <div class="flex items-center bg-slate-900/90 p-0.5 rounded border border-slate-700/80 text-[8px] font-bold select-none shrink-0">
+                            <button type="button" id="toi-mode-live" onclick="setToiStreamMode('live')" class="px-1 py-0.5 rounded transition flex items-center gap-0.5 cursor-pointer bg-emerald-600 text-white shadow-xs whitespace-nowrap" title="Live Webstream via Upstox WebSocket (Real-time OI ticks)">
+                                <span id="toi-stream-dot" class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                                <span id="toi-stream-label">Live</span>
+                            </button>
+                            <button type="button" id="toi-mode-5m" onclick="setToiStreamMode('5m')" class="px-1 py-0.5 rounded transition flex items-center gap-0.5 cursor-pointer text-slate-400 hover:text-white whitespace-nowrap" title="5-Minute Sampled Candles &amp; Polling">
+                                <span>5m</span>
+                            </button>
+                        </div>
 
-                            <!-- FUTURE -->
-                            <div id="v2-story-fut-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-emerald-500/45 rounded-lg shadow-md">
-                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
-                                    <div class="flex items-center justify-between gap-1">
-                                        <span class="text-[9px] font-black uppercase tracking-wider text-emerald-300">⏩ FUTURE</span>
-                                        <span id="v2-story-fut-pill" class="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-[8px] font-black">--</span>
-                                    </div>
-                                    <div id="v2-story-fut-bull" class="text-[9.5px] text-emerald-300 leading-snug">--</div>
-                                    <div id="v2-story-fut-bear" class="text-[9.5px] text-rose-300 leading-snug">--</div>
-                                    <div class="flex items-center gap-2 pt-0.5">
-                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
-                                            <div id="v2-story-fut-meter" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%;"></div>
-                                        </div>
-                                        <span id="v2-story-fut-pct" class="text-lg font-black font-mono tabular-nums leading-none text-emerald-300 min-w-[3.2rem] text-right shrink-0">--%</span>
-                                    </div>
-                                </div>
-                                <div id="v2-story-fut-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/35 bg-emerald-950/35 text-emerald-300 font-black text-base select-none">
-                                    <span>⇄</span>
-                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">WAIT</span>
-                                </div>
-                            </div>
+                        {{-- 🎯 ATM Strike Basket Mode Quick Toggle: Static (Morning Open) vs Dynamic (Live Spot) --}}
+                        <div class="flex items-center bg-slate-900/90 p-0.5 rounded border border-slate-700/80 text-[8px] font-bold select-none shrink-0" title="ATM Strike Basket Calculation Mode">
+                            <button type="button" id="toi-basket-fixed" onclick="setStrikeBasketMode('fixed')" class="px-1 py-0.5 rounded transition flex items-center gap-0.5 cursor-pointer bg-amber-600 text-white shadow-xs whitespace-nowrap" title="Static Morning ATM (Default): Locks strikes to 9:15 AM market opening price all day (Shows true cumulative OI build/unwind)">
+                                <span>Static</span>
+                            </button>
+                            <button type="button" id="toi-basket-dynamic" onclick="setStrikeBasketMode('dynamic')" class="px-1 py-0.5 rounded transition flex items-center gap-0.5 cursor-pointer text-slate-400 hover:text-white whitespace-nowrap" title="Dynamic Floating ATM: Shifts ATM strikes dynamically as market spot rallies/falls">
+                                <span>Dyn</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 text-[8.5px] select-none flex-nowrap shrink-0">
+                        <button type="button" id="toi-toggle-call" onclick="toggleToiSeries('call')" class="px-1 py-0.5 rounded border transition flex items-center gap-0.5 cursor-pointer bg-emerald-950/60 border-emerald-500/50 text-emerald-300 font-semibold hover:brightness-125 whitespace-nowrap" title="Call OI Change (Click to toggle)">
+                            <span id="toi-dot-call" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <span>Call</span>
+                        </button>
+                        <button type="button" id="toi-toggle-put" onclick="toggleToiSeries('put')" class="px-1 py-0.5 rounded border transition flex items-center gap-0.5 cursor-pointer bg-rose-950/60 border-rose-500/50 text-rose-300 font-semibold hover:brightness-125 whitespace-nowrap" title="Put OI Change (Click to toggle)">
+                            <span id="toi-dot-put" class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            <span>Put</span>
+                        </button>
+                        <button type="button" id="toi-toggle-sentiment" onclick="toggleToiSeries('sentiment')" class="px-1 py-0.5 rounded border transition flex items-center gap-0.5 cursor-pointer bg-amber-950/60 border-amber-500/50 text-amber-300 font-semibold hover:brightness-125 whitespace-nowrap" title="Sentiment Diff OI (Click to toggle)">
+                            <span id="toi-dot-sentiment" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                            <span>Sent</span>
+                        </button>
+                        <button type="button" id="toi-toggle-spot" onclick="toggleToiSeries('spot')" class="px-1 py-0.5 rounded border transition flex items-center gap-0.5 cursor-pointer bg-cyan-950/60 border-cyan-500/50 text-cyan-300 font-semibold hover:brightness-125 whitespace-nowrap" title="Spot Price (Click to toggle)">
+                            <span id="toi-dot-spot" class="w-2 h-0.5 border-t border-dashed border-cyan-400"></span>
+                            <span>Spot</span>
+                        </button>
+                        <button type="button" id="toi-toggle-skew" onclick="toggleToiSeries('skew')" class="px-1 py-0.5 rounded border transition flex items-center gap-0.5 cursor-pointer bg-purple-950/60 border-purple-500/50 text-purple-300 font-semibold hover:brightness-125 whitespace-nowrap" title="OI Skew % (Click to toggle)">
+                            <span id="toi-dot-skew" class="w-2 h-0.5 border-t border-dashed border-purple-400"></span>
+                            <span>Skew%</span>
+                        </button>
+                        <div class="flex items-center bg-[#151922] border border-gray-700/80 rounded px-1 py-0.5 text-[10px] gap-0.5 shrink-0" title="Trending OI Chart Height">
+                            <span class="text-gray-400 text-[9px] font-bold">H:</span>
+                            <select id="toi-height-select" onchange="setToiChartHeight(this.value)" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[10px]" title="Customize Trending OI Chart Height">
+                                <option value="150" class="bg-[#131722] text-white">150px</option>
+                                <option value="180" class="bg-[#131722] text-white">180px</option>
+                                <option value="200" class="bg-[#131722] text-white">200px</option>
+                                <option value="220" class="bg-[#131722] text-white">220px</option>
+                                <option value="250" class="bg-[#131722] text-white">250px</option>
+                                <option value="280" class="bg-[#131722] text-white">280px</option>
+                                <option value="320" class="bg-[#131722] text-white">320px</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Active Basket Strikes Ribbon with ATM Highlight & Manual Selection --}}
+                <div id="toi-strikes-container" class="flex items-center gap-1.5 py-1 px-1.5 mb-1 bg-[#0e131d]/90 rounded border border-gray-800/70 text-[9.5px] font-mono select-none overflow-hidden">
+                    <div class="flex items-center gap-1 shrink-0 text-slate-400 font-sans font-semibold text-[9px]">
+                        <span class="text-amber-400">🎯</span>
+                        <span>Strikes:</span>
+                        <span id="toi-strikes-count" class="text-slate-500 font-mono text-[8.5px]">(15)</span>
+                        <span id="toi-atm-mode-indicator" class="hidden"></span>
+                    </div>
+                    <button type="button" onclick="stepManualAtmStrike(-1)" class="px-1 py-0.2 rounded bg-slate-900 border border-slate-700 hover:border-amber-400 text-slate-300 hover:text-amber-300 text-[9px] font-bold shrink-0 cursor-pointer transition select-none" title="Step ATM 1 strike down (-50 pts)">◀</button>
+                    <div id="toi-strikes-list" class="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 flex-1 min-w-0">
+                        <span class="text-gray-500 italic text-[9px]">Loading strikes...</span>
+                    </div>
+                    <button type="button" onclick="stepManualAtmStrike(1)" class="px-1 py-0.2 rounded bg-slate-900 border border-slate-700 hover:border-amber-400 text-slate-300 hover:text-amber-300 text-[9px] font-bold shrink-0 cursor-pointer transition select-none" title="Step ATM 1 strike up (+50 pts)">▶</button>
+                </div>
+
+                <div class="relative w-full flex-1 min-h-[160px] overflow-hidden" id="toi-chart-wrapper" style="height: 195px;">
+                    <div id="toi-chart-loading" class="absolute inset-0 bg-[#0d1017]/90 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-xs text-gray-300 font-medium z-30 transition-all duration-200">
+                        <div class="w-6 h-6 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin"></div>
+                        <span id="toi-loading-msg" class="text-[11px] text-amber-300 font-mono font-medium tracking-wide">Loading Trending OI &amp; Sentiment...</span>
+                    </div>
+                    <canvas id="chart-trending-oi"></canvas>
+                </div>
+            </div>
+
+            <!-- ── COL B (CENTER): NET DIFF (OI SKEW) & DECISION WIDGET ── -->
+            <div class="cockpit-card p-2 flex flex-col justify-between border-amber-900/40 shadow-md min-w-0">
+                <div id="toi-decision-widget" class="flex flex-col justify-between gap-1.5 h-full select-none cockpit-data-panel">
+                    <!-- 09:15 Open=High / Open=Low Morning Regime Strip -->
+                    <div id="v2-ohl-decision-bar" class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-md border border-slate-800 bg-[#101521] text-[9.5px] font-mono">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span id="v2-ohl-bar-badge" class="shrink-0 px-1.5 py-0.5 rounded font-black text-[8.5px] uppercase bg-slate-800 text-slate-300 border border-slate-700">
+                                ⏳ 09:15 O=H/L
+                            </span>
+                            <span id="v2-ohl-bar-msg" class="text-slate-300 truncate">
+                                Checking 09:15 option &amp; spot alignment...
+                            </span>
+                        </div>
+                        <a id="v2-ohl-bar-link" href="{{ route('open-high-low.index') }}" target="_blank"
+                           class="shrink-0 text-[9px] font-bold text-cyan-400 hover:text-cyan-300 underline whitespace-nowrap">
+                            Details &rarr;
+                        </a>
+                    </div>
+                    <!-- Top Hero: Net Diff (OI Skew) & Direction Conviction -->
+                    <div class="flex flex-col justify-center bg-gradient-to-r from-[#121622] via-[#161d2d] to-[#121622] px-2.5 py-2 rounded-lg border border-slate-700/60 shadow-inner gap-1.5">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[9px] uppercase font-bold tracking-wider text-slate-400 whitespace-nowrap">NET DIFF (OI SKEW)</span>
+                            <span id="toi-bottom-time" class="text-[9px] font-mono text-slate-400 px-1.5 py-0.5 rounded bg-slate-900/80 border border-slate-800">
+                                --:--
+                            </span>
+                        </div>
+                        <div class="flex items-baseline gap-2 flex-wrap">
+                            <span id="toi-bottom-diff-hero" class="text-2xl font-black font-mono tracking-tight leading-none whitespace-nowrap text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.35)]">
+                                +0.0 L
+                            </span>
+                            <span id="toi-bottom-diff-pct" class="text-xs font-black font-mono tracking-tight px-1.5 py-0.5 rounded border transition-colors cursor-help shadow-xs bg-slate-900 border-slate-700 text-slate-400 whitespace-nowrap" title="% Difference between CE and PE">
+                                (0.0%)
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span id="toi-seller-panic-badge" class="hidden px-2 py-0.5 rounded-md font-mono font-black text-[9.5px] uppercase border shadow-md tracking-wider animate-pulse">
+                                ⚡ SELLER PANIC
+                            </span>
+                            <span id="toi-bottom-direction-pill" class="px-2 py-0.5 rounded-md font-mono font-black text-[10px] uppercase border shadow-md tracking-wider bg-slate-900 border-slate-700 text-slate-300">
+                                ◆ NEUTRAL
+                            </span>
                         </div>
                     </div>
 
-                    <!-- Right: Selected Candle Mini Cockpit (Stocks & Options for Chart 1 Timeframe) -->
-                    <div id="w-cockpit-panel" class="min-w-0 flex flex-col gap-2 border-t lg:border-t-0 lg:border-l border-gray-800 lg:pl-2.5 pt-2 lg:pt-0 cockpit-data-panel overflow-y-auto scrollbar-none" style="height: 420px; max-height: 420px;">
+                    <!-- Bottom Metrics Grid: PE, CE, PE/CE Ratio, Spot Price -->
+                    <div class="grid grid-cols-2 gap-1.5 font-mono">
+                        <!-- PUT OI (PE) -->
+                        <div class="bg-[#151922] p-1.5 rounded border border-rose-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-rose-400 flex items-center justify-between gap-1">
+                                <span class="truncate">PUT OI (PE)</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
+                            </div>
+                            <div id="toi-bottom-pe-val" class="text-[13px] font-black text-rose-300 mt-0.5 leading-tight whitespace-nowrap">
+                                0.0 L
+                            </div>
+                            <div id="toi-bottom-pe-raw" class="text-[8px] text-gray-500 truncate mt-0.5">
+                                0 contracts
+                            </div>
+                        </div>
+
+                        <!-- CALL OI (CE) -->
+                        <div class="bg-[#151922] p-1.5 rounded border border-emerald-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-emerald-400 flex items-center justify-between gap-1">
+                                <span class="truncate">CALL OI (CE)</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                            </div>
+                            <div id="toi-bottom-ce-val" class="text-[13px] font-black text-emerald-300 mt-0.5 leading-tight whitespace-nowrap">
+                                0.0 L
+                            </div>
+                            <div id="toi-bottom-ce-raw" class="text-[8px] text-gray-500 truncate mt-0.5">
+                                0 contracts
+                            </div>
+                        </div>
+
+                        <!-- PE/CE RATIO (PCR) -->
+                        <div class="bg-[#151922] p-1.5 rounded border border-amber-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-amber-400 flex items-center justify-between gap-1">
+                                <span class="truncate">PE/CE RATIO</span>
+                                <span class="text-[8px] text-amber-500/80 font-normal shrink-0">PCR</span>
+                            </div>
+                            <div id="toi-bottom-ratio-val" class="text-[13px] font-black text-amber-300 mt-0.5 leading-tight whitespace-nowrap">
+                                1.00x
+                            </div>
+                            <div id="toi-bottom-bias" class="text-[8px] text-amber-400/80 truncate mt-0.5">
+                                Balanced
+                            </div>
+                        </div>
+
+                        <!-- SPOT PRICE -->
+                        <div class="bg-[#151922] p-1.5 rounded border border-cyan-950/70 text-left min-w-0">
+                            <div class="text-[8.5px] uppercase font-bold text-cyan-400 flex items-center justify-between gap-1">
+                                <span class="truncate">SPOT PRICE</span>
+                                <span class="w-2 h-0.5 border-t border-dashed border-cyan-400 shrink-0"></span>
+                            </div>
+                            <div id="toi-bottom-spot-val" class="text-[13px] font-black text-cyan-300 mt-0.5 leading-tight whitespace-nowrap">
+                                ₹--
+                            </div>
+                            <div id="toi-bottom-spot-time" class="text-[8px] text-cyan-400/70 truncate mt-0.5">
+                                Nifty 50 Spot
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ROW 2: FLOW SYNERGY & OI BUILDUP (TABBED COCKPIT) ── -->
+            <div class="cockpit-card p-2 flex flex-col border-indigo-900/40 shadow-md">
+                <!-- Header with Tab Switcher & Dynamic Controls -->
+                <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-wrap select-none text-[9px] relative z-20">
+                    <!-- Left group: Tabs + Style + Metric + Threshold -->
+                    <div class="flex items-center flex-wrap gap-1 sm:gap-1.5 w-full min-w-0">
+                        <!-- Tab Switcher (Flow Synergy vs OI Buildup) -->
+                        <div class="flex items-center gap-0.5 bg-[#131722] p-0.5 rounded border border-gray-700/80 shrink-0">
+                            <button type="button" id="tab-btn-synergy" onclick="switchBuildupTab('synergy')" 
+                                class="px-1.5 py-0.5 rounded text-[9.5px] font-bold flex items-center gap-1 transition cursor-pointer bg-indigo-600 text-white shadow-xs">
+                                <span>⚡</span>
+                                <span>Synergy</span>
+                            </button>
+                            <button type="button" id="tab-btn-buildup" onclick="switchBuildupTab('buildup')" 
+                                class="px-1.5 py-0.5 rounded text-[9.5px] font-bold flex items-center gap-1 transition cursor-pointer text-gray-400 hover:text-white">
+                                <span>🔥</span>
+                                <span>Buildup</span>
+                            </button>
+                        </div>
+
+                        <!-- Dynamic Controls for Flow Synergy Tab -->
+                        <div id="synergy-controls" class="flex items-center flex-wrap gap-1 flex-1 min-w-0">
+                            <!-- Visual Style Toggle: 📊 Bar | ▦ Matrix -->
+                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8.5px] font-bold shrink-0" title="Synergy Visual Style">
+                                <button type="button" id="synergy-style-hist" onclick="setSynergyChartStyle('hist')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-sky-600 text-white" title="Dual Bars around 0 (Default)">📊 Bar</button>
+                                <button type="button" id="synergy-style-matrix" onclick="setSynergyChartStyle('matrix')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Timeline Barcode Matrix">▦ Matrix</button>
+                            </div>
+
+                            <!-- Metrics Toggle: Both (Weight & Count) | Weight | Count -->
+                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8px] font-bold shrink-0" title="Stocks Metrics to Display">
+                                <button type="button" id="synergy-metric-both" onclick="setSynergyMetricMode('both')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-indigo-600 text-white" title="Show Both Weight % and Count %">Wt+Cnt</button>
+                                <button type="button" id="synergy-metric-weight" onclick="setSynergyMetricMode('weight')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Weight % Only">Wt</button>
+                                <button type="button" id="synergy-metric-count" onclick="setSynergyMetricMode('count')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Count % Only">Cnt</button>
+                            </div>
+
+                            <!-- Custom Alert Threshold Selector Popover (Stk Wt, Stk Cnt & Opt Flow) -->
+                            <div class="relative shrink-0 ml-auto" id="synergy-threshold-dropdown-wrap">
+                                <button type="button" id="synergy-threshold-btn" onclick="toggleSynergyThresholdMenu()" 
+                                    class="flex items-center bg-[#151922] hover:bg-[#1a202c] border border-amber-500/50 hover:border-amber-400 rounded px-1.5 py-0.5 gap-1.5 transition cursor-pointer text-[9px] shadow-xs" 
+                                    title="Click to customize Confluence Alert Criteria for Stk Wt, Stk Cnt & Opt Flow">
+                                    <span class="text-amber-400 text-[10px]">⚙️</span>
+                                    <span class="flex items-center gap-1 font-mono text-[9px] font-bold">
+                                        <span class="text-sky-300" title="Strike Weightage Alert Threshold">W:<strong id="th-btn-val-wt">80</strong>%</span>
+                                        <span class="text-teal-300" title="Strike Count Alert Threshold">C:<strong id="th-btn-val-cnt">80</strong>%</span>
+                                        <span class="text-purple-300" title="Option Flow Alert Threshold">O:<strong id="th-btn-val-opt">70</strong>%</span>
+                                    </span>
+                                    <span id="synergy-th-arrow" class="text-amber-300 text-[8px] transition-transform duration-200">▼</span>
+                                </button>
+
+                                <!-- Floating Dropdown Popover Panel -->
+                                <div id="synergy-threshold-popover" class="hidden absolute right-0 top-full mt-1.5 w-72 bg-[#10141e]/98 border border-amber-500/60 rounded-xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.8),0_0_15px_rgba(245,158,11,0.15)] p-3 z-50 space-y-2.5 backdrop-blur-md">
+                                    {{-- Header --}}
+                                    <div class="flex items-center justify-between pb-1.5 border-b border-gray-800 text-[10px]">
+                                        <div class="flex items-center gap-1.5 font-bold text-amber-300">
+                                            <span>⚙️</span>
+                                            <span>Confluence Alert Criteria (±Threshold)</span>
+                                        </div>
+                                        <button type="button" onclick="toggleSynergyThresholdMenu(false)" class="text-gray-400 hover:text-white font-bold text-xs px-1 py-0.5 rounded hover:bg-slate-800 cursor-pointer">✕</button>
+                                    </div>
+
+                                    {{-- Explanatory hint --}}
+                                    <div class="text-[8.5px] text-gray-400 font-sans leading-tight">
+                                        Set individual criteria for each metric. Enter manually or click <span class="text-amber-300 font-bold">- / +</span> to step by 1 point.
+                                    </div>
+
+                                    {{-- 1. Strike Weightage (Stk Wt) --}}
+                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded bg-[#151922] border border-sky-500/30">
+                                        <div class="flex items-center gap-1.5 text-sky-400 font-bold text-[9.5px] shrink-0" title="Nifty 50 Stocks Weight Dominance">
+                                            <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+                                            <span>Stk Wt (±)</span>
+                                        </div>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" onclick="stepSynergyThreshold('wt', -1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-sky-700 text-sky-300 font-bold text-xs transition cursor-pointer select-none" title="Decrease Stk Wt by 1 point">-</button>
+                                            <div class="flex items-center bg-[#0d1117] border border-gray-700 rounded px-1.5 py-0.5 focus-within:border-sky-400">
+                                                <input type="number" id="th-input-wt" min="10" max="99" step="1" value="80" oninput="onSynergyThresholdInput('wt', this.value)" class="w-7 text-center bg-transparent text-sky-300 font-mono font-bold text-[11px] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <span class="text-gray-400 text-[9px] font-mono">%</span>
+                                            </div>
+                                            <button type="button" onclick="stepSynergyThreshold('wt', 1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-sky-700 text-sky-300 font-bold text-xs transition cursor-pointer select-none" title="Increase Stk Wt by 1 point">+</button>
+                                        </div>
+                                    </div>
+
+                                    {{-- 2. Strike Count (Stk Cnt) --}}
+                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded bg-[#151922] border border-teal-500/30">
+                                        <div class="flex items-center gap-1.5 text-teal-400 font-bold text-[9.5px] shrink-0" title="Nifty 50 Stocks Count Dominance">
+                                            <span class="w-2 h-2 rounded-full bg-teal-400 shrink-0"></span>
+                                            <span>Stk Cnt (±)</span>
+                                        </div>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" onclick="stepSynergyThreshold('cnt', -1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-teal-700 text-teal-300 font-bold text-xs transition cursor-pointer select-none" title="Decrease Stk Cnt by 1 point">-</button>
+                                            <div class="flex items-center bg-[#0d1117] border border-gray-700 rounded px-1.5 py-0.5 focus-within:border-teal-400">
+                                                <input type="number" id="th-input-cnt" min="10" max="99" step="1" value="80" oninput="onSynergyThresholdInput('cnt', this.value)" class="w-7 text-center bg-transparent text-teal-300 font-mono font-bold text-[11px] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <span class="text-gray-400 text-[9px] font-mono">%</span>
+                                            </div>
+                                            <button type="button" onclick="stepSynergyThreshold('cnt', 1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-teal-700 text-teal-300 font-bold text-xs transition cursor-pointer select-none" title="Increase Stk Cnt by 1 point">+</button>
+                                        </div>
+                                    </div>
+
+                                    {{-- 3. Option Flow (Opt Flow) --}}
+                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded bg-[#151922] border border-purple-500/30">
+                                        <div class="flex items-center gap-1.5 text-purple-400 font-bold text-[9.5px] shrink-0" title="Options Flow Dominance">
+                                            <span class="w-2 h-2 rounded-full bg-purple-400 shrink-0"></span>
+                                            <span>Opt Flow (±)</span>
+                                        </div>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" onclick="stepSynergyThreshold('opt', -1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-purple-700 text-purple-300 font-bold text-xs transition cursor-pointer select-none" title="Decrease Opt Flow by 1 point">-</button>
+                                            <div class="flex items-center bg-[#0d1117] border border-gray-700 rounded px-1.5 py-0.5 focus-within:border-purple-400">
+                                                <input type="number" id="th-input-opt" min="10" max="99" step="1" value="70" oninput="onSynergyThresholdInput('opt', this.value)" class="w-7 text-center bg-transparent text-purple-300 font-mono font-bold text-[11px] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <span class="text-gray-400 text-[9px] font-mono">%</span>
+                                            </div>
+                                            <button type="button" onclick="stepSynergyThreshold('opt', 1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-purple-700 text-purple-300 font-bold text-xs transition cursor-pointer select-none" title="Increase Opt Flow by 1 point">+</button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Quick Presets --}}
+                                    <div class="pt-1.5 border-t border-gray-800 flex items-center justify-between gap-1 text-[8.5px]">
+                                        <span class="text-gray-400 font-bold">Presets:</span>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" onclick="setSynergyThresholdPreset(80, 80, 70)" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 font-mono font-bold transition cursor-pointer" title="Recommended: 80% Stk Wt, 80% Stk Cnt, 70% Opt Flow">80/80/70</button>
+                                            <button type="button" onclick="setSynergyThresholdPreset(75, 75, 75)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-gray-300 border border-gray-700 font-mono font-bold transition cursor-pointer" title="Equal 75% for all">75/75/75</button>
+                                            <button type="button" onclick="setSynergyThresholdPreset(85, 85, 75)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-gray-300 border border-gray-700 font-mono font-bold transition cursor-pointer" title="Strict: 85% Stk, 75% Opt">85/85/75</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Controls for Buildup Tab (Hidden by Default) -->
+                        <div id="buildup-controls" class="hidden flex items-center flex-wrap gap-1 min-w-0">
+                            <span id="bld-window-badge" class="text-[9px] bg-slate-800 text-sky-300 font-mono font-bold px-1.5 py-0.5 rounded border border-gray-700 whitespace-nowrap shrink-0">
+                                15:20 - 15:25
+                            </span>
+                            <div class="flex items-center gap-0.5 bg-[#1a1e29] p-0.5 rounded text-[9px] font-bold shrink-0">
+                                <button type="button" data-tf="5m" class="bld-tf-btn px-1.5 py-0.5 rounded bg-blue-600 text-white cursor-pointer transition">5M</button>
+                                <button type="button" data-tf="15m" class="bld-tf-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-white cursor-pointer transition">15M</button>
+                                <button type="button" data-tf="30m" class="bld-tf-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-white cursor-pointer transition">30M</button>
+                                <button type="button" data-tf="today" class="bld-tf-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-white cursor-pointer transition" title="Today">T</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════ TAB 1 CONTENT: FLOW SYNERGY (STOCKS VS OPTIONS TIMELINE) ════ -->
+                <div id="panel-flow-synergy" class="flex flex-col flex-1">
+                    <!-- Sub-header Micro-Legend & Live Active Verdict (Verdict on Left for Full Visibility) -->
+                    <div class="flex items-center justify-between text-[9px] py-0.5 px-0.5 text-gray-400 border-b border-gray-800/60 mb-1 flex-wrap gap-x-2 gap-y-1">
+                        <!-- Active Candle Institutional Confluence Verdict (Left Side, Full Space) -->
+                        <div id="synergy-live-verdict" class="flex items-center gap-1 font-mono font-bold text-[9px] text-gray-300 shrink-0" title="Active Candle Institutional Confluence">
+                            <span>Syncing Flow...</span>
+                        </div>
+
+                        <!-- Micro-Legend & Bar View Mode Toggle (Right Side) -->
+                        <div class="flex items-center gap-2 shrink-0 text-[8.5px] ml-auto">
+                            <!-- Bar View Mode Toggle: Scroll vs Fit -->
+                            <div id="synergy-bar-viewmode-container" class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 mr-1 text-[8px] font-bold">
+                                <button type="button" id="btn-synergy-bar-scroll" onclick="setSynergyBarViewMode('scroll')" class="px-1.5 py-0.2 rounded transition cursor-pointer bg-sky-600 text-white shadow-xs" title="Horizontal Scroll Mode (Generous detailed bars)">↔ Scroll</button>
+                                <button type="button" id="btn-synergy-bar-fit" onclick="setSynergyBarViewMode('fit')" class="px-1.5 py-0.2 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Fit Mode (Squash all candles into current width)">↕ Fit</button>
+                            </div>
+
+                            <!-- Height Selector (Moved down from header to avoid layout overflow) -->
+                            <div class="flex items-center bg-[#151922] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0" title="Card Height">
+                                <span class="text-gray-400 text-[8.5px] font-bold">H:</span>
+                                <select id="bld-height-select" onchange="setBldChartHeight(this.value)" class="bld-height-select bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[9.5px]" title="Customize Chart Height">
+                                    <option value="150" class="bg-[#131722] text-white">150px</option>
+                                    <option value="175" class="bg-[#131722] text-white">175px</option>
+                                    <option value="195" class="bg-[#131722] text-white">195px</option>
+                                    <option value="220" class="bg-[#131722] text-white">220px</option>
+                                    <option value="260" class="bg-[#131722] text-white">260px</option>
+                                    <option value="300" class="bg-[#131722] text-white">300px</option>
+                                </select>
+                            </div>
+
+                            <span class="flex items-center gap-1 text-sky-400 font-semibold" title="Nifty 50 Stocks Weight Dominance (% green if up, % red if down)">
+                                <span class="w-1.5 h-1.5 rounded-xs bg-sky-400 inline-block"></span> Stk Wt
+                            </span>
+                            <span id="synergy-legend-cnt" class="flex items-center gap-1 text-teal-400 font-semibold" title="Nifty 50 Stocks Count Dominance (% green count if up, % red count if down)">
+                                <span class="w-1.5 h-1.5 rounded-xs bg-teal-400 inline-block"></span> Stk Cnt
+                            </span>
+                            <span class="flex items-center gap-1 text-purple-400 font-semibold" title="Options Flow Dominance (% BUY if up, % SELL if down)">
+                                <span class="w-1.5 h-1.5 rounded-xs bg-purple-400 inline-block"></span> Opt Flow
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Chart / Matrix Canvas Wrapper -->
+                    <div id="synergy-chart-wrapper" class="relative w-full flex items-stretch overflow-hidden bg-[#0c1017] rounded-md border border-gray-800/80" style="height: 195px;">
+                        <!-- Fixed Y-Axis Scale Rail on Left (Pinned, Never Scrolls Away) -->
+                        <div id="synergy-yaxis-rail" class="w-10 shrink-0 h-full relative select-none border-r border-gray-800/80 bg-[#0c1017] z-10 block">
+                            <canvas id="chart-synergy-yaxis" class="w-full h-full block"></canvas>
+                        </div>
+
+                        <!-- Horizontally Scrollable Chart Area -->
+                        <div id="synergy-chart-scroll-wrapper" class="flex-1 h-full overflow-x-auto overflow-y-hidden custom-scrollbar relative select-none">
+                            <div id="synergy-canvas-inner-wrapper" class="h-full relative" style="min-width: 100%;">
+                                <canvas id="chart-flow-synergy" class="h-full block"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Matrix / Barcode Strip (Displayed when mode is 'matrix') -->
+                        <div id="synergy-matrix-container" class="hidden absolute inset-0 overflow-x-auto overflow-y-auto scrollbar-thin p-1 bg-[#0f131c] z-20"></div>
+                    </div>
+
+                    <!-- Flow Synergy Session Summary Footer -->
+                    <div class="pt-1 mt-1 border-t border-gray-800 bg-[#181d2a]/80 p-1.5 rounded text-[9.5px] flex items-center justify-between select-none">
+                        <div class="flex items-center gap-2 font-mono text-[9px]">
+                            <span title="Candles where BOTH Stocks & Options broke the Bull Alert Threshold (≥ +75%)">
+                                🔥 Bull Sync: <strong id="synergy-stat-bull" class="text-emerald-400 font-bold">0</strong>
+                            </span>
+                            <span title="Candles where BOTH Stocks & Options broke the Bear Alert Threshold (≤ -75%)">
+                                ⚡ Bear Sync: <strong id="synergy-stat-bear" class="text-rose-400 font-bold">0</strong>
+                            </span>
+                            <span title="Candles with opposing directions (Trap / Divergence)">
+                                ⚠️ Divergent: <strong id="synergy-stat-div" class="text-amber-400 font-bold">0</strong>
+                            </span>
+                        </div>
+                        <span id="synergy-active-time-badge" class="font-mono text-[9px] text-sky-300 font-bold bg-slate-800 px-1.5 py-0.2 rounded border border-gray-700" title="Active Selected Candle Time">09:15</span>
+                    </div>
+                </div>
+
+                <!-- ════ TAB 2 CONTENT: OI BUILDUP (HORIZONTAL STRIKE BAR CHART) ════ -->
+                <div id="panel-oi-buildup" class="hidden flex flex-col flex-1">
+                    <div class="flex items-center justify-between text-[9px] py-0.5 text-gray-400">
+                        <span id="bld-activity-desc" class="font-semibold text-gray-300">Top 8 Activity (5M)</span>
+                        <div class="flex items-center gap-1.5 text-[8.5px]">
+                            <!-- Height Selector for Buildup Tab -->
+                            <div class="flex items-center bg-[#151922] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0 mr-1" title="Card Height">
+                                <span class="text-gray-400 text-[8.5px] font-bold">H:</span>
+                                <select onchange="setBldChartHeight(this.value)" class="bld-height-select bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[9.5px]" title="Customize Chart Height">
+                                    <option value="150" class="bg-[#131722] text-white">150px</option>
+                                    <option value="175" class="bg-[#131722] text-white">175px</option>
+                                    <option value="195" class="bg-[#131722] text-white">195px</option>
+                                    <option value="220" class="bg-[#131722] text-white">220px</option>
+                                    <option value="260" class="bg-[#131722] text-white">260px</option>
+                                    <option value="300" class="bg-[#131722] text-white">300px</option>
+                                </select>
+                            </div>
+                            <span class="text-rose-400" title="Short Buildup"><span class="w-1.5 h-1.5 rounded-xs bg-[#dc2626] inline-block"></span> SB</span>
+                            <span class="text-blue-400" title="Short Covering"><span class="w-1.5 h-1.5 rounded-xs bg-[#1e3a8a] inline-block"></span> SC</span>
+                            <span class="text-emerald-400" title="Long Buildup"><span class="w-1.5 h-1.5 rounded-xs bg-[#16a34a] inline-block"></span> LB</span>
+                            <span class="text-yellow-400" title="Long Unwinding"><span class="w-1.5 h-1.5 rounded-xs bg-[#eab308] inline-block"></span> LU</span>
+                        </div>
+                    </div>
+
+                    <div id="bld-chart-wrapper" class="relative w-full overflow-hidden" style="height: 150px;">
+                        <canvas id="chart-oi-buildup"></canvas>
+                    </div>
+
+                    <!-- Buildup Summary Footer -->
+                    <div class="pt-1 mt-1 border-t border-gray-800 bg-[#181d2a]/80 p-1.5 rounded text-[9.5px] space-y-0.5">
+                        <div class="flex justify-between items-center text-gray-300 font-mono">
+                            <span>CE Net: <strong id="bld-ce-net" class="text-rose-400 font-bold">+0.0 L</strong></span>
+                            <span>PE Net: <strong id="bld-pe-net" class="text-blue-400 font-bold">+0.0 L</strong></span>
+                        </div>
+                        <div class="text-[9px] text-gray-400 flex justify-between items-center">
+                            <span>Dominant Flow:</span>
+                            <span id="bld-dominant" class="font-bold text-sky-300 text-[9px] truncate max-w-[190px] text-right">---</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Selected Candle Mini Cockpit (Full Height: Stocks, Options, Absorption, Accum Zones, collapsible Futures & Limit Abs) -->
+                    <div id="w-cockpit-panel" class="min-w-0 flex flex-col gap-2 border-t lg:border-t-0 lg:border-l border-gray-800 lg:pl-2.5 pt-2 lg:pt-0 cockpit-data-panel">
                         <!-- Unified Candle Header & Moves -->
                         <div class="flex flex-nowrap items-center justify-between gap-1 pb-1.5 border-b border-gray-800 shrink-0">
                             <div class="min-w-0">
@@ -1210,74 +1599,50 @@
                             </div>
                         </div>
 
-                        <!-- Candle & VWAP Telemetry Strip -->
-                        <div id="w-candle-telemetry" class="rounded-md bg-[#131722]/90 border border-gray-800/90 px-2 py-1.5 font-mono text-[9.5px] space-y-1 shrink-0">
-                            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                                <span class="text-gray-400">VWAP <strong id="w-telem-vwap" class="text-fuchsia-300">--</strong> <span class="text-gray-600">|</span> <span id="w-telem-spot-lbl">Spot</span> <strong id="w-telem-spot" class="text-sky-300">--</strong></span>
-                                <span class="flex items-center gap-1 whitespace-nowrap">
-                                    <span class="text-gray-400">Diff:</span>
-                                    <span id="w-telem-vwap-dist" class="font-bold text-gray-300">--</span>
-                                    <span id="w-telem-vwap-badge" class="hidden px-1 py-0.2 rounded text-[8px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">EXT</span>
-                                </span>
-                            </div>
-                            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9.5px] text-gray-400 border-t border-gray-800/70 pt-1">
-                                <span class="whitespace-nowrap">H:<strong id="w-telem-high" class="text-gray-200">--</strong> L:<strong id="w-telem-low" class="text-gray-200">--</strong></span>
-                                <span class="whitespace-nowrap">Rng <strong id="w-telem-range" class="text-sky-300">--</strong> · <span id="w-telem-vol-wrap">Vol <strong id="w-telem-vol" class="text-gray-200">--</strong></span></span>
-                            </div>
-                            <div class="flex items-center justify-between gap-1 text-[9px] border-t border-gray-800/70 pt-1">
-                                <span id="v2-top3-veto-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="Top-3 Heavyweights (HDFC, ICICI, Reliance)">Top-3: --</span>
-                                <span id="v2-vix-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="India VIX &amp; Rolling IV Percentile">VIX: --</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-1 text-[9px] pt-0.5">
-                                <span id="v2-straddle-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold truncate" title="ATM Straddle (CE+PE) vs 5-EMA">Straddle: --</span>
-                                <span id="v2-regime-pill" class="px-1.5 py-0.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 font-bold whitespace-nowrap" title="3-Way Strategy Regime Classifier">Regime: --</span>
-                            </div>
-                        </div>
-
                         <!-- ══ DECK 1: NIFTY 50 STOCKS (CHART 1 TIMEFRAME) ══ -->
-                        <div class="flex flex-col space-y-1.5 rounded-lg bg-[#131722]/95 border border-sky-900/60 p-2 shadow-sm">
+                        <div class="flex flex-col space-y-1 rounded-lg bg-[#131722]/95 border border-sky-900/60 p-1.5 shadow-sm">
                             <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
+                                <span class="text-[10px] font-bold text-sky-300 flex items-center gap-1">
                                     <span>📊</span> <span>NIFTY 50 STOCKS</span>
                                 </span>
-                                <span id="stk-trigger-verdict-badge" class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-gray-800 text-gray-400 border border-gray-700">
+                                <span id="stk-trigger-verdict-badge" class="px-1 py-0.2 rounded text-[8px] font-mono font-bold bg-gray-800 text-gray-400 border border-gray-700">
                                     Normal
                                 </span>
                             </div>
 
                             <!-- UP vs DOWN Compact Grid -->
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <div id="w-box-up" class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                            <div class="grid grid-cols-2 gap-1">
+                                <div id="w-box-up" class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-1.5 py-0.5 shadow-inner flex flex-col justify-between">
                                     <div>
                                         <div class="flex items-center justify-between gap-1">
-                                            <span class="text-base sm:text-lg font-black text-emerald-400 font-mono leading-none" id="w-stat-green-pct">0%</span>
-                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase shrink-0">UP</span>
+                                            <span class="text-sm sm:text-base font-black text-emerald-400 font-mono leading-none" id="w-stat-green-pct">0%</span>
+                                            <span class="px-1 py-0.2 bg-emerald-500/20 text-emerald-300 font-bold text-[7.5px] rounded uppercase shrink-0">UP</span>
                                         </div>
-                                        <div class="text-[9.5px] text-emerald-200/90 font-medium flex flex-col gap-0.5 mt-1 leading-tight">
-                                            <span>Wt: <strong id="w-stat-green-wt" class="text-white">0%</strong></span>
-                                            <span><strong id="w-stat-green-cnt" class="text-white">0</strong> stk &bull; <span id="w-stat-green-pts" class="text-emerald-300">+0</span></span>
+                                        <div class="text-[8.5px] text-emerald-200/90 font-medium flex flex-col gap-0 mt-0.5 leading-tight">
+                                            <span>Wt: <strong id="w-stat-green-wt" class="text-white">0%</strong> · <strong id="w-stat-green-cnt" class="text-white">0</strong> stk</span>
+                                            <span id="w-stat-green-pts" class="text-emerald-300">+0</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-1 mt-1 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
+                                    <div class="pt-0.5 mt-0.5 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 text-[7.5px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
                                         <span class="truncate">Prev: <span id="w-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-prev-green-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
 
-                                <div id="w-box-down" class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div id="w-box-down" class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-1.5 py-0.5 shadow-inner flex flex-col justify-between">
                                     <div>
                                         <div class="flex items-center justify-between gap-1">
-                                            <span class="text-base sm:text-lg font-black text-rose-400 font-mono leading-none" id="w-stat-red-pct">0%</span>
-                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase shrink-0">DN</span>
+                                            <span class="text-sm sm:text-base font-black text-rose-400 font-mono leading-none" id="w-stat-red-pct">0%</span>
+                                            <span class="px-1 py-0.2 bg-rose-500/20 text-rose-300 font-bold text-[7.5px] rounded uppercase shrink-0">DN</span>
                                         </div>
-                                        <div class="text-[9.5px] text-rose-200/90 font-medium flex flex-col gap-0.5 mt-1 leading-tight">
-                                            <span>Wt: <strong id="w-stat-red-wt" class="text-white">0%</strong></span>
-                                            <span><strong id="w-stat-red-cnt" class="text-white">0</strong> stk &bull; <span id="w-stat-red-pts" class="text-rose-300">-0</span></span>
+                                        <div class="text-[8.5px] text-rose-200/90 font-medium flex flex-col gap-0 mt-0.5 leading-tight">
+                                            <span>Wt: <strong id="w-stat-red-wt" class="text-white">0%</strong> · <strong id="w-stat-red-cnt" class="text-white">0</strong> stk</span>
+                                            <span id="w-stat-red-pts" class="text-rose-300">-0</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-1 mt-1 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-rose-300/60 leading-tight overflow-hidden">
+                                    <div class="pt-0.5 mt-0.5 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 text-[7.5px] font-mono text-rose-300/60 leading-tight overflow-hidden">
                                         <span class="truncate">Prev: <span id="w-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-prev-red-delta" class="font-bold shrink-0">--</span>
                                     </div>
@@ -1286,24 +1651,24 @@
 
                             <!-- Weight Influence Split Bar -->
                             <div class="space-y-0.5">
-                                <div class="flex justify-between items-center text-[9px] text-gray-400">
+                                <div class="flex justify-between items-center text-[8px] text-gray-400">
                                     <span>Weight Split</span>
                                     <span id="w-stat-split" class="font-mono text-gray-300 font-bold">50% G / 50% R</span>
                                 </div>
-                                <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden flex">
+                                <div class="w-full h-1 bg-gray-800 rounded-full overflow-hidden flex">
                                     <div id="w-bar-green" class="h-full bg-emerald-500 transition-all duration-150" style="width: 50%;"></div>
                                     <div id="w-bar-red" class="h-full bg-rose-500 transition-all duration-150" style="width: 50%;"></div>
                                 </div>
                             </div>
 
                             <!-- Institutional Verdict Badge -->
-                            <div id="w-insight-card" class="px-2 py-1 rounded bg-gray-800/50 border border-gray-700/70 text-[9.5px]">
+                            <div id="w-insight-card" class="px-1.5 py-0.5 rounded bg-gray-800/50 border border-gray-700/70 text-[8.5px]">
                                 <div class="font-bold text-white truncate" id="w-insight-badge">🚀 Broad Institutional Buying</div>
                                 <div id="w-divergence-banner" class="hidden"></div>
                             </div>
 
                             <!-- Key Movers Compact Ticker -->
-                            <div class="flex items-center justify-between gap-1 text-[9px] font-mono px-0.5">
+                            <div class="flex items-center justify-between gap-1 text-[8px] font-mono px-0.5">
                                 <div id="w-top-drivers" class="truncate text-emerald-300">
                                     <span class="text-gray-500 italic">Drivers: --</span>
                                 </div>
@@ -1313,60 +1678,60 @@
                             </div>
 
                             <!-- Stock Trigger Strength Mini-Pill -->
-                            <div class="flex items-center justify-between text-[8.5px] font-mono text-gray-400 pt-0.5 border-t border-gray-800/60">
+                            <div class="flex items-center justify-between text-[8px] font-mono text-gray-400 pt-0.5 border-t border-gray-800/60">
                                 <span class="flex items-center gap-1">
                                     <span>🎯 STK</span>
-                                    <span id="stk-trigger-val-badge" class="text-[8px] text-sky-400 cursor-pointer" onclick="cycleStocksTriggerThreshold()">(≥80%)</span>
+                                    <span id="stk-trigger-val-badge" class="text-[7.5px] text-sky-400 cursor-pointer" onclick="cycleStocksTriggerThreshold()">(≥80%)</span>
                                 </span>
                                 <span>▲ <strong id="stk-pos-triggers-count" class="text-emerald-400">0</strong> &bull; ▼ <strong id="stk-neg-triggers-count" class="text-rose-400">0</strong></span>
                             </div>
                         </div>
 
                         <!-- ══ DECK 2: OPTIONS FLOW & PARITY (CHART 1 TIMEFRAME) ══ -->
-                        <div class="flex flex-col space-y-1.5 rounded-lg bg-[#131722]/95 border border-purple-900/60 p-2 shadow-sm">
+                        <div class="flex flex-col space-y-1 rounded-lg bg-[#131722]/95 border border-purple-900/60 p-1.5 shadow-sm">
                             <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-bold text-purple-300 flex items-center gap-1.5">
+                                <span class="text-[10px] font-bold text-purple-300 flex items-center gap-1">
                                     <span>⚡</span> <span>OPTIONS FLOW</span>
                                 </span>
-                                <div class="flex items-center gap-1 text-[9px] font-mono">
+                                <div class="flex items-center gap-1 text-[8.5px] font-mono">
                                     <span class="text-gray-400">ATM:</span>
                                     <strong id="w-opt-stat-atm-val" class="text-amber-300">₹24,150</strong>
                                 </div>
                             </div>
 
                             <!-- BUY vs SELL Compact Grid -->
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                            <div class="grid grid-cols-2 gap-1">
+                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-emerald-950/70 to-emerald-900/30 border border-emerald-500/40 rounded-md px-1.5 py-0.5 shadow-inner flex flex-col justify-between">
                                     <div>
                                         <div class="flex items-center justify-between gap-1">
-                                            <span class="text-base sm:text-lg font-black text-emerald-300 font-mono leading-none" id="w-opt-stat-green-ratio">50%</span>
-                                            <span class="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 font-bold text-[8.5px] rounded uppercase shrink-0">BUY</span>
+                                            <span class="text-sm sm:text-base font-black text-emerald-300 font-mono leading-none" id="w-opt-stat-green-ratio">50%</span>
+                                            <span class="px-1 py-0.2 bg-emerald-500/20 text-emerald-300 font-bold text-[7.5px] rounded uppercase shrink-0">BUY</span>
                                         </div>
-                                        <div class="text-[9.5px] text-gray-300 flex flex-col gap-0.5 mt-1 leading-tight">
+                                        <div class="text-[8.5px] text-gray-300 flex items-center justify-between gap-1 mt-0.5 leading-tight">
                                             <span id="w-opt-stat-green-wt">50% Wt</span>
                                             <span><strong id="w-opt-stat-green-cnt" class="text-white">0</strong> strk</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-1 mt-1 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
+                                    <div class="pt-0.5 mt-0.5 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-x-1 text-[7.5px] font-mono text-emerald-300/60 leading-tight overflow-hidden">
                                         <span class="truncate">Prev: <span id="w-opt-prev-green-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-opt-prev-green-delta" class="font-bold shrink-0">--</span>
                                     </div>
                                 </div>
 
-                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-2 py-1 shadow-inner flex flex-col justify-between">
+                                <div class="min-w-0 overflow-hidden bg-gradient-to-br from-rose-950/70 to-rose-900/30 border border-rose-500/40 rounded-md px-1.5 py-0.5 shadow-inner flex flex-col justify-between">
                                     <div>
                                         <div class="flex items-center justify-between gap-1">
-                                            <span class="text-base sm:text-lg font-black text-rose-300 font-mono leading-none" id="w-opt-stat-red-ratio">50%</span>
-                                            <span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-bold text-[8.5px] rounded uppercase shrink-0">SELL</span>
+                                            <span class="text-sm sm:text-base font-black text-rose-300 font-mono leading-none" id="w-opt-stat-red-ratio">50%</span>
+                                            <span class="px-1 py-0.2 bg-rose-500/20 text-rose-300 font-bold text-[7.5px] rounded uppercase shrink-0">SELL</span>
                                         </div>
-                                        <div class="text-[9.5px] text-gray-300 flex flex-col gap-0.5 mt-1 leading-tight">
+                                        <div class="text-[8.5px] text-gray-300 flex items-center justify-between gap-1 mt-0.5 leading-tight">
                                             <span id="w-opt-stat-red-wt">50% Wt</span>
                                             <span><strong id="w-opt-stat-red-cnt" class="text-white">0</strong> strk</span>
                                         </div>
                                     </div>
                                     <!-- Previous Candle Micro-Footer -->
-                                    <div class="pt-1 mt-1 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[8px] font-mono text-rose-300/60 leading-tight overflow-hidden">
+                                    <div class="pt-0.5 mt-0.5 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-x-1 text-[7.5px] font-mono text-rose-300/60 leading-tight overflow-hidden">
                                         <span class="truncate">Prev: <span id="w-opt-prev-red-val" class="text-gray-300 font-semibold">--</span></span>
                                         <span id="w-opt-prev-red-delta" class="font-bold shrink-0">--</span>
                                     </div>
@@ -1375,61 +1740,158 @@
 
                             <!-- Options Balance Bar -->
                             <div class="space-y-0.5">
-                                <div class="flex justify-between items-center text-[9px] text-gray-400">
+                                <div class="flex justify-between items-center text-[8px] text-gray-400">
                                     <span>Tug-of-War</span>
                                     <span id="w-opt-stat-split" class="font-mono text-gray-300 font-bold">50% / 50%</span>
                                 </div>
-                                <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden flex">
+                                <div class="w-full h-1 bg-gray-800 rounded-full overflow-hidden flex">
                                     <div id="w-opt-bar-green" class="h-full bg-emerald-500 transition-all duration-150" style="width: 50%;"></div>
                                     <div id="w-opt-bar-red" class="h-full bg-rose-500 transition-all duration-150" style="width: 50%;"></div>
                                 </div>
                             </div>
 
                             <!-- Options Verdict Badge -->
-                            <div class="px-2 py-1 rounded bg-gray-800/50 border border-gray-700/70 text-[9.5px]">
+                            <div class="px-1.5 py-0.5 rounded bg-gray-800/50 border border-gray-700/70 text-[8.5px]">
                                 <div class="font-bold text-white truncate" id="w-opt-verdict-title">⚖️ Balanced Options Equilibrium</div>
                                 <div id="w-opt-divergence-banner" class="hidden"></div>
                             </div>
 
                             <!-- Greeks 4-Grid Micro Bar -->
                             <div class="grid grid-cols-4 gap-1 text-center font-mono">
-                                <div class="min-w-0 overflow-hidden bg-[#181d2a] p-1 rounded border border-gray-800/80">
-                                    <span class="text-[8px] text-gray-400 block leading-tight">Delta</span>
-                                    <span class="font-bold text-[9px] text-sky-400 block truncate" id="w-opt-greek-delta">0k</span>
+                                <div class="min-w-0 overflow-hidden bg-[#181d2a] px-0.5 py-0.5 rounded border border-gray-800/80">
+                                    <span class="text-[7px] text-gray-400 block leading-tight">Delta</span>
+                                    <span class="font-bold text-[8.5px] text-sky-400 block truncate" id="w-opt-greek-delta">0k</span>
                                 </div>
-                                <div class="bg-[#181d2a] p-1 rounded border border-gray-800/80">
-                                    <span class="text-[8px] text-gray-400 block leading-tight">CE Veg</span>
-                                    <span class="font-bold text-[9.5px] text-emerald-400" id="w-opt-greek-ce-vega">0.0</span>
+                                <div class="bg-[#181d2a] px-0.5 py-0.5 rounded border border-gray-800/80">
+                                    <span class="text-[7px] text-gray-400 block leading-tight">CE Veg</span>
+                                    <span class="font-bold text-[8.5px] text-emerald-400" id="w-opt-greek-ce-vega">0.0</span>
                                 </div>
-                                <div class="bg-[#181d2a] p-1 rounded border border-gray-800/80">
-                                    <span class="text-[8px] text-gray-400 block leading-tight">PE Veg</span>
-                                    <span class="font-bold text-[9.5px] text-rose-400" id="w-opt-greek-pe-vega">0.0</span>
+                                <div class="bg-[#181d2a] px-0.5 py-0.5 rounded border border-gray-800/80">
+                                    <span class="text-[7px] text-gray-400 block leading-tight">PE Veg</span>
+                                    <span class="font-bold text-[8.5px] text-rose-400" id="w-opt-greek-pe-vega">0.0</span>
                                 </div>
-                                <div class="bg-[#181d2a] p-1 rounded border border-gray-800/80">
-                                    <span class="text-[8px] text-gray-400 block leading-tight">PCR</span>
-                                    <span class="font-bold text-[9.5px] text-amber-400" id="w-opt-greek-pcr">1.0</span>
+                                <div class="bg-[#181d2a] px-0.5 py-0.5 rounded border border-gray-800/80">
+                                    <span class="text-[7px] text-gray-400 block leading-tight">PCR</span>
+                                    <span class="font-bold text-[8.5px] text-amber-400" id="w-opt-greek-pcr">1.0</span>
                                 </div>
                             </div>
 
                             <!-- Options Trigger Mini-Pill -->
-                            <div class="flex items-center justify-between text-[8.5px] font-mono text-gray-400 pt-0.5 border-t border-gray-800/60">
+                            <div class="flex items-center justify-between text-[8px] font-mono text-gray-400 pt-0.5 border-t border-gray-800/60">
                                 <span class="flex items-center gap-1">
                                     <span>🎯 OPT</span>
-                                    <span id="opt-trigger-val-badge" class="text-[8px] text-purple-400 cursor-pointer" onclick="cycleOptionsTriggerThreshold()">(≥70%)</span>
+                                    <span id="opt-trigger-val-badge" class="text-[7.5px] text-purple-400 cursor-pointer" onclick="cycleOptionsTriggerThreshold()">(≥70%)</span>
                                 </span>
                                 <span>▲ <strong id="w-opt-pos-triggers-count" class="text-emerald-400">0</strong> &bull; ▼ <strong id="w-opt-neg-triggers-count" class="text-rose-400">0</strong></span>
                             </div>
                         </div>
 
-                        <!-- ══ DECK 3: FUTURES FLOW (VOLUME + DELTA + OBI + OI BUILDUP) ══ -->
+
+            <!-- 2. TOP-N DELTA SO FAR (1-10 Selector, Continuous Alarm & Current-Bar Highlight) -->
+            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
+                <div class="flex flex-wrap items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                        <span id="col2-topn-title" class="text-[9.5px] font-black uppercase tracking-wide text-white whitespace-nowrap">TOP-5 Δ SO FAR</span>
+                        <select id="col2-topn-select" onchange="setCol2TopN(this.value)" title="Top-N Delta list size (1 to 10)" class="bg-[#151924] border border-cyan-500/40 rounded px-1 py-0 text-[10px] font-mono font-bold text-cyan-300 focus:outline-none cursor-pointer">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5" selected>5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span id="col2-topn-cutoff" class="text-[10px] font-mono font-bold text-sky-400">≤ --:--</span>
+                        <button type="button" id="btn-v2-signal-radar" onclick="window.SignalRadarUI?.open()" title="Open Visual Signal Flow & Active/Waiting Rule Pipeline" class="px-1.5 py-0.2 rounded border border-cyan-500/60 bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 text-[9.5px] font-mono font-black cursor-pointer flex items-center gap-1">
+                            🧭 <span id="btn-v2-signal-radar-count">0/2</span>
+                        </button>
+                        <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Alert Sound only (notifications always show)" class="px-1 py-0.2 rounded border text-[10px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
+                            🔔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Compact VP Shape Context Hint -->
+                <div id="col2-vp-shape-hint" onclick="window.VpShapeSystem?.openModal()" class="mb-1.5 px-2 py-1 rounded border border-amber-500/30 bg-amber-950/20 text-[10px] font-mono text-amber-200 flex items-center justify-between gap-1.5 cursor-pointer hover:bg-amber-950/40 transition" title="Click for full Volume Profile Shape breakdown & reason-based alerts">
+                    <span id="col2-vp-shape-hint-text" class="truncate">📐 VP Shape: Loading...</span>
+                    <span id="col2-vp-shape-conf" class="text-[9.5px] font-bold px-1 rounded bg-slate-900 text-amber-300 shrink-0">--%</span>
+                </div>
+
+                <!-- In-Location New Volume / Top-N Alarm Banner (click to open big Visual Flow Popup) -->
+                <div id="col2-topn-alarm-banner" onclick="window.SignalRadarUI?.open()" class="hidden mb-1.5 p-2 rounded-lg border text-[10.5px] font-mono space-y-1 cursor-pointer hover:brightness-110 transition" title="Click to open full Visual Confluence Flow Popup">
+                    <div class="flex items-center justify-between gap-1">
+                        <span id="col2-topn-alarm-title" class="font-black text-[11.5px] truncate">🚨 NEW TOP-5 Δ</span>
+                        <button type="button" onclick="event.stopPropagation(); stopCol2TopNAlarm()" class="px-1.5 py-0.2 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[9.5px] cursor-pointer shrink-0 animate-pulse">
+                            🔇 STOP
+                        </button>
+                    </div>
+                    <div id="col2-topn-alarm-detail" class="text-[10px] leading-snug opacity-95"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-black text-emerald-400 border-b border-emerald-500/30 pb-0.5 mb-0.5">+ POSITIVE</div>
+                        <div id="col2-topn-pos-list" class="space-y-0.5 text-slate-300">
+                            <div class="text-slate-500 text-[10px]">--</div>
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-black text-rose-400 border-b border-rose-500/30 pb-0.5 mb-0.5">- NEGATIVE</div>
+                        <div id="col2-topn-neg-list" class="space-y-0.5 text-slate-300">
+                            <div class="text-slate-500 text-[10px]">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- 1b. ◎ ABSORPTION (Retained Rank-wise above TOP-N Δ SO FAR) -->
+            <div id="col2-abs-card" class="cockpit-card p-1.5 flex flex-col border-cyan-500/40 bg-[#0b101b] shadow-md">
+                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                        <span class="text-[10px] font-black uppercase tracking-wide text-cyan-300 whitespace-nowrap truncate">◎ ABSORB</span>
+                        <span id="col2-abs-count" class="px-1 py-0 rounded bg-cyan-500/20 border border-cyan-400/50 text-[9.5px] font-mono font-black text-cyan-200">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" id="col2-abs-sort-btn" onclick="window.V2LimitAbs?.toggleCol2Sort()" title="Toggle sort order: Time (chronological) vs Strength Score" class="px-1 py-0 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[9px] font-mono font-black cursor-pointer">TIME</button>
+                        <span id="col2-abs-cutoff" class="text-[9.5px] font-mono font-bold text-sky-400 whitespace-nowrap">≤ --:--</span>
+                    </div>
+                </div>
+                <div id="col2-abs-list" class="space-y-0.5 font-mono text-[10.5px] max-h-[145px] overflow-y-auto">
+                    <div class="text-slate-500 text-[10px]">No limit absorption yet</div>
+                </div>
+            </div>
+
+            <!-- 3. TOP-10 ACCUM ZONES (Selected / Active Candle) -->
+            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
+                <div class="flex items-center justify-between pb-0.5 mb-1 border-b border-gray-800 gap-1">
+                    <span class="text-[11px] font-black uppercase tracking-wider text-amber-400">TOP-10 ACCUM ZONES</span>
+                    <span id="col2-accum-time" class="text-[10px] font-mono font-bold text-sky-400">--:--</span>
+                </div>
+                <div id="col2-accum-zones" class="space-y-0.5 font-mono text-[11px]">
+                    <div class="text-slate-600 text-[10px]">None in this 5m bar</div>
+                </div>
+            </div>
+
+                                                <!-- ══ DECK 3: FUTURES FLOW (VOLUME + DELTA + OBI + OI BUILDUP) ══ -->
                         <div id="w-fut-flow-card" class="bg-[#121620] p-2 rounded border border-emerald-900/50 space-y-1.5 shadow-inner mt-2">
                             <div class="flex items-center justify-between gap-1 border-b border-gray-800 pb-1">
                                 <a href="{{ route('nifty.volume-delta-profile') }}" target="_blank" class="text-[9.5px] font-black text-emerald-300 hover:text-emerald-200 uppercase tracking-wider flex items-center gap-1" title="Open full Volume & Delta Profile">
                                     <span>📊</span> <span>FUTURES FLOW</span>
                                 </a>
-                                <span id="w-fut-buildup-pill" class="text-[8px] font-mono font-bold text-slate-300 bg-slate-800/80 border border-slate-700 px-1 py-0.2 rounded truncate max-w-[110px]">LOADING</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span id="w-fut-buildup-pill" class="text-[8px] font-mono font-bold text-slate-300 bg-slate-800/80 border border-slate-700 px-1 py-0.2 rounded truncate max-w-[90px]">LOADING</span>
+                                    <button type="button" onclick="const b=document.getElementById('w-fut-flow-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer" title="Expand / collapse Futures Flow">▸</button>
+                                </div>
                             </div>
 
+                            <div id="w-fut-flow-body" class="hidden space-y-1.5">
                             <div class="grid grid-cols-2 gap-1">
                                 <div class="bg-emerald-950/25 border border-emerald-900/40 rounded px-1.5 py-1">
                                     <div class="flex items-baseline justify-between">
@@ -1488,8 +1950,8 @@
                                 <span id="w-fut-opt-align" class="font-bold text-slate-300">FUT↔OPT: --</span>
                                 <a href="{{ route('nifty.volume-delta-profile') }}" target="_blank" class="text-emerald-400 hover:underline">Profile ↗</a>
                             </div>
+                                                    </div>
                         </div>
-
                         <script>
                         (() => {
                             const fmtK = (n) => {
@@ -1596,128 +2058,7 @@
                         })();
                         </script>
 
-                        <!-- ══ DECK 4: TESTING ALERTS (UNDER TESTING — STRATEGY & TIER MONITOR) ══ -->
-                        <div id="w-testing-alerts-card" class="bg-[#12131f] p-2 rounded border border-amber-500/40 space-y-1.5 shadow-inner mt-2">
-                            <div class="flex items-center justify-between gap-1 border-b border-gray-800 pb-1">
-                                <div class="flex items-center gap-1 min-w-0">
-                                    <span class="text-[9.5px] font-black text-amber-300 uppercase tracking-wider truncate">🧪 TESTING ALERTS</span>
-                                    <span class="text-[7px] font-mono font-black px-1 py-0.2 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 shrink-0">TIER A ONLY</span>
-                                    <span id="w-testing-badge" class="hidden text-[7px] font-mono font-black px-1 py-0.2 rounded bg-amber-400 text-black shrink-0">0</span>
-                                </div>
-                                <button type="button" onclick="const b=document.getElementById('w-testing-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer">▾</button>
-                            </div>
 
-                            <div id="w-testing-body" class="space-y-1.5 text-[9px] font-mono">
-                                <div class="text-slate-400 text-center py-1">Loading Tier A testing alerts…</div>
-                            </div>
-                        </div>
-
-                        <script>
-                        (() => {
-                            let lastTierAAlertKey = null;
-                            async function refreshTestingAlerts() {
-                                try {
-                                    const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
-                                    const params = new URLSearchParams({ sl: '25', tp: '25', tier: 'A' });
-                                    if (dateEl && dateEl.value) params.set('date', dateEl.value);
-
-                                    const res = await fetch(`/api/multi-timeframe-v2/testing-alerts?${params.toString()}`, { headers: { Accept: 'application/json' } });
-                                    const d = await res.json();
-                                    const body = document.getElementById('w-testing-body');
-                                    const badge = document.getElementById('w-testing-badge');
-                                    if (!body || !d || !d.ok || !Array.isArray(d.strategies) || !d.strategies.length) {
-                                        if (body) body.innerHTML = `<div class="text-slate-400 text-center py-1">No testing alerts data.</div>`;
-                                        return;
-                                    }
-
-                                    const totalA = d.strategies.reduce((s, st) => s + ((st.alerts || []).length), 0);
-                                    if (badge) {
-                                        if (totalA > 0) {
-                                            badge.textContent = `${totalA} A`;
-                                            badge.classList.remove('hidden');
-                                        } else {
-                                            badge.classList.add('hidden');
-                                        }
-                                    }
-
-                                    // Highlight card once if a brand-new Tier A alert arrives live
-                                    const newest = d.strategies[0]?.alerts?.[0];
-                                    if (newest) {
-                                        const key = `${d.date}|${newest.time}|${newest.dir}`;
-                                        if (lastTierAAlertKey !== null && lastTierAAlertKey !== key) {
-                                            const card = document.getElementById('w-testing-alerts-card');
-                                            if (card) {
-                                                card.classList.add('ring-2', 'ring-amber-400');
-                                                setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400'), 6000);
-                                            }
-                                            if (body.classList.contains('hidden')) {
-                                                body.classList.remove('hidden');
-                                            }
-                                        }
-                                        lastTierAAlertKey = key;
-                                    }
-
-                                    body.innerHTML = d.strategies.map((st) => {
-                                        const lv = st.levels || {};
-                                        const ts = st.tier_stats || { A:{wins:0,losses:0,open:0}, B:{wins:0,losses:0,open:0}, C:{wins:0,losses:0,open:0} };
-                                        const zoneCls = String(lv.zone || '').includes('CHOP')
-                                            ? 'bg-amber-950/50 border-amber-500/40 text-amber-300'
-                                            : (String(lv.zone || '').includes('BUY') ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300' : 'bg-rose-950/50 border-rose-500/40 text-rose-300');
-
-                                        const alertsHtml = (st.alerts || []).length
-                                            ? st.alerts.map((a) => {
-                                                const dirCls = a.dir === 'BUY' ? 'text-emerald-300 bg-emerald-950/70 border-emerald-500/50' : 'text-rose-300 bg-rose-950/70 border-rose-500/50';
-                                                const outCls = a.outcome === 'WIN' ? 'text-emerald-400' : (a.outcome === 'LOSS' ? 'text-rose-400' : 'text-slate-400');
-                                                const domHtml = a.dom_confirm
-                                                    ? `<div class="text-[7.5px] text-cyan-300">DOM30: OBI ${a.dom_confirm.obi ?? '--'} • Ice ${a.dom_confirm.iceberg} • Spf ${a.dom_confirm.spoof}</div>`
-                                                    : '';
-                                                return `
-                                                    <div class="p-1.5 rounded bg-[#0c0e18] border border-amber-400/50 space-y-0.5">
-                                                        <div class="flex items-center justify-between gap-1">
-                                                            <div class="flex items-center gap-1">
-                                                                <span class="px-1 py-0.2 rounded font-black text-[8px] bg-amber-400 text-black">TIER A</span>
-                                                                <span class="px-1 py-0.2 rounded border font-black text-[8px] ${dirCls}">${a.dir}</span>
-                                                                <span class="text-sky-300 font-bold text-[8.5px]">${a.time}</span>
-                                                            </div>
-                                                            <span class="font-black text-[8.5px] ${outCls}">${a.outcome}${a.pnl_pts ? ` (${a.pnl_pts > 0 ? '+' : ''}${a.pnl_pts})` : ''}</span>
-                                                        </div>
-                                                        <div class="text-[8.5px] text-slate-200 font-semibold">${a.setup}</div>
-                                                        <div class="text-[8px] text-slate-400">E:${a.entry} | SL:${a.sl} | TP:${a.tp} (50%:${a.tp1_50})</div>
-                                                        ${domHtml}
-                                                    </div>
-                                                `;
-                                            }).join('')
-                                            : `<div class="text-[8.5px] text-slate-400 text-center py-1 bg-[#0c0e18] rounded border border-gray-800/70">No Tier A sweep &amp; reclaim triggered today</div>`;
-
-                                        return `
-                                            <div class="space-y-1.5">
-                                                <div class="flex items-center justify-between gap-1">
-                                                    <span class="font-black text-white text-[9.5px] truncate">${st.name}</span>
-                                                    <span class="text-[7.5px] text-slate-400 shrink-0">${st.timeframe}</span>
-                                                </div>
-                                                <div class="grid grid-cols-3 gap-1 text-center text-[8px]">
-                                                    <div class="bg-[#181b2a] rounded px-1 py-0.5 border border-rose-900/40"><span class="text-slate-400 block text-[7px]">PDH</span><span class="font-bold text-rose-300">${lv.pdh ?? '--'}</span></div>
-                                                    <div class="bg-[#181b2a] rounded px-1 py-0.5 border border-amber-700/40"><span class="text-slate-400 block text-[7px]">50%</span><span class="font-bold text-amber-300">${lv.mid_50 ?? '--'}</span></div>
-                                                    <div class="bg-[#181b2a] rounded px-1 py-0.5 border border-emerald-900/40"><span class="text-slate-400 block text-[7px]">PDL</span><span class="font-bold text-emerald-300">${lv.pdl ?? '--'}</span></div>
-                                                </div>
-                                                <div class="px-1.5 py-0.5 rounded border text-center font-bold text-[8px] ${zoneCls}">${lv.zone || '--'}</div>
-                                                <div class="flex items-center justify-between text-[7.5px] text-slate-300 px-0.5">
-                                                    <span><strong>A:</strong> ${ts.A.wins}W/${ts.A.losses}L</span>
-                                                    <span><strong>B:</strong> ${ts.B.wins}W/${ts.B.losses}L</span>
-                                                    <span><strong>C:</strong> ${ts.C.wins}W/${ts.C.losses}L</span>
-                                                    <span class="text-slate-500">BT A:${st.backtest_ref?.tier_a || '--'}</span>
-                                                </div>
-                                                <div class="space-y-1 max-h-[180px] overflow-y-auto">${alertsHtml}</div>
-                                            </div>
-                                        `;
-                                    }).join('');
-                                } catch (_) {}
-                            }
-
-                            setTimeout(refreshTestingAlerts, 1200);
-                            setInterval(() => { if (!document.hidden) refreshTestingAlerts(); }, 30000);
-                        })();
-                        </script>
 
                         <!-- ══ DECK 5: ◎ LIMIT ABSORPTION (MARKET Δ + DOM30 ICEBERG + PRICE STALL) ══ -->
                         <div id="w-limabs-card" class="bg-[#0e151a] p-2 rounded border border-cyan-500/45 space-y-1.5 shadow-inner mt-2">
@@ -1729,10 +2070,10 @@
                                 <div class="flex items-center gap-1 shrink-0">
                                     <button type="button" id="w-limabs-top-btn" onclick="window.V2LimitAbs?.cycleTop()" title="Toggle Top 3 / Top 5 / All ranked absorptions" class="px-1 py-0.2 rounded text-[7.5px] font-mono font-black border border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 cursor-pointer">TOP 5</button>
                                     <button type="button" id="w-limabs-chart-btn" onclick="window.V2LimitAbs?.toggleChart()" title="Show/hide anchored Wall Shelf & rank badges on chart" class="px-1 py-0.2 rounded text-[7.5px] font-mono font-black border border-cyan-400/60 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 cursor-pointer">CHART: ON</button>
-                                    <button type="button" onclick="const b=document.getElementById('w-limabs-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer">▾</button>
+                                    <button type="button" onclick="const b=document.getElementById('w-limabs-body'); b.classList.toggle('hidden'); this.textContent=b.classList.contains('hidden')?'▸':'▾';" class="text-[10px] text-slate-300 hover:text-white px-1 cursor-pointer">▸</button>
                                 </div>
                             </div>
-                            <div id="w-limabs-body" class="space-y-1 text-[8.5px] font-mono max-h-[210px] overflow-y-auto">
+                            <div id="w-limabs-body" class="hidden space-y-1 text-[8.5px] font-mono max-h-[210px] overflow-y-auto">
                                 <div class="text-slate-400 text-center py-1">Checking DOM 30 limit absorption…</div>
                             </div>
                         </div>
@@ -2630,121 +2971,14 @@
         </div>
 
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
-        <!-- COLUMN 2 (218PX ENTERPRISE): CANDLE CONFIDENCE + TOP-N DELTA + TOP-8 OI SLOTS -->
+        <!-- RIGHT PANEL (683PX): SWITCHBOARD (FULL WIDTH) + TOP-8 OI SLOTS | STORY      -->
         <!-- ──────────────────────────────────────────────────────────────────────────── -->
         <div class="w-full flex flex-col space-y-2">
-            <!-- 1. CANDLE CONFIDENCE (Compact % Header + Show/Hide 6-Item Details) -->
-            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
-                <div class="flex items-center justify-between gap-1">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">CONF</span>
-                        <span id="col2-conf-pct" class="text-sm font-mono font-black text-slate-200 leading-none">--%</span>
-                        <span id="col2-conf-dir" class="text-[9.5px] font-mono font-black px-1 py-0.2 rounded bg-slate-800 text-slate-300">--</span>
-                        <span id="col2-conf-count" class="text-[9px] font-mono font-bold text-sky-300 bg-sky-950/70 border border-sky-500/40 px-1 py-0.2 rounded" title="Passed factors out of 6">0/6</span>
-                    </div>
-                    <button type="button" id="col2-conf-toggle-btn" onclick="toggleCol2ConfDetails()" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-[9px] font-mono font-bold text-slate-300 hover:text-white cursor-pointer shrink-0">
-                        ▾ Details
-                    </button>
-                </div>
-                <div id="col2-conf-details" class="hidden mt-1.5 pt-1.5 border-t border-slate-800/80 space-y-1 text-[11px] font-mono">
-                    <div class="flex items-center justify-between text-[10px] text-slate-400 pb-0.5">
-                        <span id="col2-conf-situation" class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-slate-200 font-bold">--</span>
-                        <span id="col2-conf-time" class="text-sky-400 font-bold">--:--</span>
-                    </div>
-                    <div id="col2-conf-factors" class="space-y-0.5"></div>
-                </div>
-            </div>
+            <!-- Always-visible full-width Market Switchboard (650px height) -->
+            <div id="msw-col3-dock" class="w-full"></div>
 
-            <!-- 1b. ◎ ABSORPTION SO FAR (Retained Rank-wise above TOP-N Δ SO FAR) -->
-            <div id="col2-abs-card" class="cockpit-card p-1.5 flex flex-col border-cyan-500/40 bg-[#0b101b] shadow-md">
-                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
-                    <div class="flex items-center gap-1 min-w-0">
-                        <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300 whitespace-nowrap">◎ ABSORPTION SO FAR</span>
-                        <span id="col2-abs-count" class="px-1 py-0 rounded bg-cyan-500/20 border border-cyan-400/50 text-[9.5px] font-mono font-black text-cyan-200">0</span>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" id="col2-abs-sort-btn" onclick="window.V2LimitAbs?.toggleCol2Sort()" title="Toggle sort order: Time (chronological) vs Strength Score" class="px-1 py-0 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[9px] font-mono font-black cursor-pointer">TIME</button>
-                        <span id="col2-abs-cutoff" class="text-[10px] font-mono font-bold text-sky-400">≤ --:--</span>
-                    </div>
-                </div>
-                <div id="col2-abs-list" class="space-y-0.5 font-mono text-[10.5px] max-h-[145px] overflow-y-auto">
-                    <div class="text-slate-500 text-[10px]">No limit absorption yet</div>
-                </div>
-            </div>
-
-            <!-- 2. TOP-N DELTA SO FAR (1-10 Selector, Continuous Alarm & Current-Bar Highlight) -->
-            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
-                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
-                    <div class="flex items-center gap-1 min-w-0">
-                        <span id="col2-topn-title" class="text-[11px] font-black uppercase tracking-wider text-white whitespace-nowrap">TOP-5 Δ SO FAR</span>
-                        <select id="col2-topn-select" onchange="setCol2TopN(this.value)" title="Top-N Delta list size (1 to 10)" class="bg-[#151924] border border-cyan-500/40 rounded px-1 py-0 text-[10px] font-mono font-bold text-cyan-300 focus:outline-none cursor-pointer">
-                            <option value="1">1</option>
-                            <option value="2">2</option>
-                            <option value="3">3</option>
-                            <option value="4">4</option>
-                            <option value="5" selected>5</option>
-                            <option value="6">6</option>
-                            <option value="7">7</option>
-                            <option value="8">8</option>
-                            <option value="9">9</option>
-                            <option value="10">10</option>
-                        </select>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <span id="col2-topn-cutoff" class="text-[10px] font-mono font-bold text-sky-400">≤ --:--</span>
-                        <button type="button" id="btn-v2-signal-radar" onclick="window.SignalRadarUI?.open()" title="Open Visual Signal Flow & Active/Waiting Rule Pipeline" class="px-1.5 py-0.2 rounded border border-cyan-500/60 bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 text-[9.5px] font-mono font-black cursor-pointer flex items-center gap-1">
-                            🧭 <span id="btn-v2-signal-radar-count">0/2</span>
-                        </button>
-                        <button type="button" id="col2-topn-alarm-btn" onclick="toggleCol2TopNAlarm()" title="Toggle Alert Sound only (notifications always show)" class="px-1 py-0.2 rounded border text-[10px] font-bold cursor-pointer bg-emerald-950/80 border-emerald-500/50 text-emerald-300">
-                            🔔
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Compact VP Shape Context Hint -->
-                <div id="col2-vp-shape-hint" onclick="window.VpShapeSystem?.openModal()" class="mb-1.5 px-2 py-1 rounded border border-amber-500/30 bg-amber-950/20 text-[10px] font-mono text-amber-200 flex items-center justify-between gap-1.5 cursor-pointer hover:bg-amber-950/40 transition" title="Click for full Volume Profile Shape breakdown & reason-based alerts">
-                    <span id="col2-vp-shape-hint-text" class="truncate">📐 VP Shape: Loading...</span>
-                    <span id="col2-vp-shape-conf" class="text-[9.5px] font-bold px-1 rounded bg-slate-900 text-amber-300 shrink-0">--%</span>
-                </div>
-
-                <!-- In-Location New Volume / Top-N Alarm Banner (click to open big Visual Flow Popup) -->
-                <div id="col2-topn-alarm-banner" onclick="window.SignalRadarUI?.open()" class="hidden mb-1.5 p-2 rounded-lg border text-[10.5px] font-mono space-y-1 cursor-pointer hover:brightness-110 transition" title="Click to open full Visual Confluence Flow Popup">
-                    <div class="flex items-center justify-between gap-1">
-                        <span id="col2-topn-alarm-title" class="font-black text-[11.5px] truncate">🚨 NEW TOP-5 Δ</span>
-                        <button type="button" onclick="event.stopPropagation(); stopCol2TopNAlarm()" class="px-1.5 py-0.2 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[9.5px] cursor-pointer shrink-0 animate-pulse">
-                            🔇 STOP
-                        </button>
-                    </div>
-                    <div id="col2-topn-alarm-detail" class="text-[10px] leading-snug opacity-95"></div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
-                    <div class="min-w-0">
-                        <div class="text-[10px] font-black text-emerald-400 border-b border-emerald-500/30 pb-0.5 mb-0.5">+ POSITIVE</div>
-                        <div id="col2-topn-pos-list" class="space-y-0.5 text-slate-300">
-                            <div class="text-slate-500 text-[10px]">--</div>
-                        </div>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-[10px] font-black text-rose-400 border-b border-rose-500/30 pb-0.5 mb-0.5">- NEGATIVE</div>
-                        <div id="col2-topn-neg-list" class="space-y-0.5 text-slate-300">
-                            <div class="text-slate-500 text-[10px]">--</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. TOP-10 ACCUM ZONES (Selected / Active Candle) -->
-            <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
-                <div class="flex items-center justify-between pb-0.5 mb-1 border-b border-gray-800 gap-1">
-                    <span class="text-[11px] font-black uppercase tracking-wider text-amber-400">TOP-10 ACCUM ZONES</span>
-                    <span id="col2-accum-time" class="text-[10px] font-mono font-bold text-sky-400">--:--</span>
-                </div>
-                <div id="col2-accum-zones" class="space-y-0.5 font-mono text-[11px]">
-                    <div class="text-slate-600 text-[10px]">None in this 5m bar</div>
-                </div>
-            </div>
-
+            <!-- 2-Column Below Switchboard: Top-8 OI Slots (Left) | Past / Current / Future (Right) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 items-start">
             <div class="cockpit-card p-1.5 flex flex-col border-slate-700/70 bg-[#0b101b] shadow-md">
                 <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1">
                     <h3 class="text-xs font-bold text-white flex items-center gap-1 whitespace-nowrap tracking-wide">
@@ -2765,13 +2999,6 @@
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#1d4ed8] inline-block"></span>SC</span>
                     <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#eab308] inline-block"></span>LU</span>
                 </div>
-                <div id="top8-day-top3-box" class="hidden mb-1 p-1 rounded bg-[#070b14] border border-amber-500/30 font-mono text-[10px] space-y-0.5">
-                    <div class="flex items-center justify-between text-amber-300 font-bold uppercase tracking-wider">
-                        <span>🏆 Day Top-3 (≥09:20)</span>
-                        <button type="button" onclick="document.getElementById('top8-day-top3-body').classList.toggle('hidden')" class="text-[9px] text-slate-400 hover:text-white cursor-pointer">▾</button>
-                    </div>
-                    <div id="top8-day-top3-body" class="space-y-0.5 text-slate-300"></div>
-                </div>
                 <div class="flex items-center justify-between text-[9.5px] uppercase font-mono text-slate-500 px-1 pb-1">
                     <span>Latest · Prob%</span>
                     <span>CE (L) · PE (R)</span>
@@ -2783,465 +3010,78 @@
                     #top8-oi-timeslots-list::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
                     #top8-oi-timeslots-list { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.22) transparent; }
                 </style>
-                <div id="top8-oi-timeslots-list" class="flex flex-col gap-2 max-h-[760px] overflow-y-auto pr-1 font-mono text-[10px] bg-[#060911] p-1 rounded">
+                <div id="top8-oi-timeslots-list" class="relative flex flex-col gap-2 max-h-[560px] overflow-y-auto pr-1 font-mono text-[10px] bg-[#060911] p-1 rounded">
                     <div class="text-center text-gray-500 py-6 text-[9.5px]">Loading 5m OI slots...</div>
                 </div>
             </div>
-        </div>
-
-        <!-- COLUMN 3 (415PX): TWO ROWS (TRENDING OI & SENTIMENT, OI BUILDUP)             -->
-        <!-- ──────────────────────────────────────────────────────────────────────────── -->
-        <div class="w-full flex flex-col space-y-2">
-
-            <!-- ── ROW 1: TRENDING OI & SENTIMENT CHART (ALIGNED WITH ROW 1 WEIGHTAGE) ── -->
-            <div class="cockpit-card p-2 flex flex-col border-rose-900/40 shadow-md">
-                <div class="flex items-center justify-between pb-1 mb-1 border-b border-gray-800 gap-1 flex-wrap">
-                    <div class="flex items-center gap-1 flex-nowrap shrink-0 overflow-x-auto scrollbar-none">
-                        <h3 class="text-xs font-bold text-white flex items-center gap-1">
-                            📈 Trending OI &amp; Sentiment
-                        </h3>
-
-                        {{-- ⚡ Stream Mode Toggle (Live Stream vs 5 Min) --}}
-                        <div class="flex items-center bg-slate-900/90 p-0.5 rounded border border-slate-700/80 text-[8.5px] font-bold select-none shrink-0">
-                            <button type="button" id="toi-mode-live" onclick="setToiStreamMode('live')" class="px-1.5 py-0.5 rounded transition flex items-center gap-1 cursor-pointer bg-emerald-600 text-white shadow-xs" title="Live Webstream via Upstox WebSocket (Real-time OI ticks)">
-                                <span id="toi-stream-dot" class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                                <span id="toi-stream-label">⚡ Live Stream</span>
-                            </button>
-                            <button type="button" id="toi-mode-5m" onclick="setToiStreamMode('5m')" class="px-1.5 py-0.5 rounded transition flex items-center gap-1 cursor-pointer text-slate-400 hover:text-white" title="5-Minute Sampled Candles &amp; Polling">
-                                <span>⏱ 5 Min</span>
-                            </button>
-                        </div>
-
-                        {{-- 🎯 ATM Strike Basket Mode Quick Toggle: Static (Morning Open) vs Dynamic (Live Spot) --}}
-                        <div class="flex items-center bg-slate-900/90 p-0.5 rounded border border-slate-700/80 text-[8.5px] font-bold select-none shrink-0" title="ATM Strike Basket Calculation Mode">
-                            <button type="button" id="toi-basket-fixed" onclick="setStrikeBasketMode('fixed')" class="px-1.5 py-0.5 rounded transition flex items-center gap-0.5 cursor-pointer bg-amber-600 text-white shadow-xs" title="Static Morning ATM (Default): Locks strikes to 9:15 AM market opening price all day (Shows true cumulative OI build/unwind)">
-                                <span>⚓ Static</span>
-                            </button>
-                            <button type="button" id="toi-basket-dynamic" onclick="setStrikeBasketMode('dynamic')" class="px-1.5 py-0.5 rounded transition flex items-center gap-0.5 cursor-pointer text-slate-400 hover:text-white" title="Dynamic Floating ATM: Shifts ATM strikes dynamically as market spot rallies/falls">
-                                <span>🚀 Dynamic</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1 sm:gap-1.5 text-[9px] select-none">
-                        <button type="button" id="toi-toggle-call" onclick="toggleToiSeries('call')" class="px-1.5 py-0.5 rounded border transition flex items-center gap-1 cursor-pointer bg-emerald-950/60 border-emerald-500/50 text-emerald-300 font-semibold hover:brightness-125" title="Call OI Change (Click to toggle)">
-                            <span id="toi-dot-call" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                            <span>Call</span>
-                        </button>
-                        <button type="button" id="toi-toggle-put" onclick="toggleToiSeries('put')" class="px-1.5 py-0.5 rounded border transition flex items-center gap-1 cursor-pointer bg-rose-950/60 border-rose-500/50 text-rose-300 font-semibold hover:brightness-125" title="Put OI Change (Click to toggle)">
-                            <span id="toi-dot-put" class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
-                            <span>Put</span>
-                        </button>
-                        <button type="button" id="toi-toggle-sentiment" onclick="toggleToiSeries('sentiment')" class="px-1.5 py-0.5 rounded border transition flex items-center gap-1 cursor-pointer bg-amber-950/60 border-amber-500/50 text-amber-300 font-semibold hover:brightness-125" title="Sentiment Diff OI (Click to toggle)">
-                            <span id="toi-dot-sentiment" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                            <span>Sentiment</span>
-                        </button>
-                        <button type="button" id="toi-toggle-spot" onclick="toggleToiSeries('spot')" class="px-1.5 py-0.5 rounded border transition flex items-center gap-1 cursor-pointer bg-cyan-950/60 border-cyan-500/50 text-cyan-300 font-semibold hover:brightness-125" title="Spot Price (Click to toggle)">
-                            <span id="toi-dot-spot" class="w-2 h-0.5 border-t border-dashed border-cyan-400"></span>
-                            <span>Spot</span>
-                        </button>
-                        <button type="button" id="toi-toggle-skew" onclick="toggleToiSeries('skew')" class="px-1.5 py-0.5 rounded border transition flex items-center gap-1 cursor-pointer bg-purple-950/60 border-purple-500/50 text-purple-300 font-semibold hover:brightness-125" title="OI Skew % (Click to toggle)">
-                            <span id="toi-dot-skew" class="w-2 h-0.5 border-t border-dashed border-purple-400"></span>
-                            <span>Skew %</span>
-                        </button>
-                        <div class="flex items-center bg-[#151922] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0 ml-1" title="Trending OI Chart Height">
-                            <span class="text-gray-400 text-[10px] font-bold">H:</span>
-                            <select id="toi-height-select" onchange="setToiChartHeight(this.value)" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[11px]" title="Customize Trending OI Chart Height">
-                                <option value="180" class="bg-[#131722] text-white">180px</option>
-                                <option value="220" class="bg-[#131722] text-white">220px</option>
-                                <option value="250" class="bg-[#131722] text-white">250px</option>
-                                <option value="280" class="bg-[#131722] text-white">280px</option>
-                                <option value="320" class="bg-[#131722] text-white">320px</option>
-                                <option value="380" class="bg-[#131722] text-white">380px</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Active Basket Strikes Ribbon with ATM Highlight & Manual Selection --}}
-                <div id="toi-strikes-container" class="flex items-center gap-1.5 py-1 px-1.5 mb-1 bg-[#0e131d]/90 rounded border border-gray-800/70 text-[9.5px] font-mono select-none overflow-hidden">
-                    <div class="flex items-center gap-1 shrink-0 text-slate-400 font-sans font-semibold text-[9px]">
-                        <span class="text-amber-400">🎯</span>
-                        <span>Strikes:</span>
-                        <span id="toi-strikes-count" class="text-slate-500 font-mono text-[8.5px]">(15)</span>
-                        <span id="toi-atm-mode-indicator" class="hidden"></span>
-                    </div>
-                    <button type="button" onclick="stepManualAtmStrike(-1)" class="px-1 py-0.2 rounded bg-slate-900 border border-slate-700 hover:border-amber-400 text-slate-300 hover:text-amber-300 text-[9px] font-bold shrink-0 cursor-pointer transition select-none" title="Step ATM 1 strike down (-50 pts)">◀</button>
-                    <div id="toi-strikes-list" class="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 flex-1 min-w-0">
-                        <span class="text-gray-500 italic text-[9px]">Loading strikes...</span>
-                    </div>
-                    <button type="button" onclick="stepManualAtmStrike(1)" class="px-1 py-0.2 rounded bg-slate-900 border border-slate-700 hover:border-amber-400 text-slate-300 hover:text-amber-300 text-[9px] font-bold shrink-0 cursor-pointer transition select-none" title="Step ATM 1 strike up (+50 pts)">▶</button>
-                </div>
-
-                <div class="relative w-full shrink-0 overflow-hidden" id="toi-chart-wrapper" style="height: 250px;">
-                    <div id="toi-chart-loading" class="absolute inset-0 bg-[#0d1017]/90 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-xs text-gray-300 font-medium z-30 transition-all duration-200">
-                        <div class="w-6 h-6 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin"></div>
-                        <span id="toi-loading-msg" class="text-[11px] text-amber-300 font-mono font-medium tracking-wide">Loading Trending OI &amp; Sentiment...</span>
-                    </div>
-                    <canvas id="chart-trending-oi"></canvas>
-                </div>
-
-                <!-- ── SEPARATE DECISION WIDGET (NET DIFF HERO & OI METRICS) ── -->
-                <div id="toi-decision-widget" class="mt-1.5 pt-1.5 border-t border-gray-800/80 flex flex-col gap-1 select-none cockpit-data-panel">
-                    <!-- 09:15 Open=High / Open=Low Morning Regime Strip -->
-                    <div id="v2-ohl-decision-bar" class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border border-slate-800 bg-[#101521] text-[10.5px] font-mono">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span id="v2-ohl-bar-badge" class="shrink-0 px-1.5 py-0.5 rounded font-black text-[9.5px] uppercase bg-slate-800 text-slate-300 border border-slate-700">
-                                ⏳ 09:15 O=H/L
-                            </span>
-                            <span id="v2-ohl-bar-msg" class="text-slate-300 truncate">
-                                Checking 09:15 option &amp; spot alignment...
-                            </span>
-                        </div>
-                        <a id="v2-ohl-bar-link" href="{{ route('open-high-low.index') }}" target="_blank"
-                           class="shrink-0 text-[9.5px] font-bold text-cyan-400 hover:text-cyan-300 underline whitespace-nowrap">
-                            Details &rarr;
-                        </a>
-                    </div>
-                    <!-- Top Hero: Net Diff (OI Skew) & Direction Conviction -->
-                    <div class="flex items-center justify-between bg-gradient-to-r from-[#121622] via-[#161d2d] to-[#121622] px-2.5 py-1.5 rounded-lg border border-slate-700/60 shadow-inner flex-wrap gap-2">
-                        <div class="flex items-baseline gap-2 flex-nowrap">
-                            <span class="text-[9.5px] uppercase font-bold tracking-wider text-slate-400 whitespace-nowrap">NET DIFF (OI SKEW):</span>
-                            <span id="toi-bottom-diff-hero" class="text-xl xl:text-2xl font-black font-mono tracking-tight leading-none whitespace-nowrap text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.35)]">
-                                +0.0 L
-                            </span>
-                            <span id="toi-bottom-diff-pct" class="text-xs font-black font-mono tracking-tight px-1.5 py-0.5 rounded border transition-colors cursor-help shadow-xs bg-slate-900 border-slate-700 text-slate-400 whitespace-nowrap" title="% Difference between CE and PE">
-                                (0.0%)
-                            </span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span id="toi-seller-panic-badge" class="hidden px-2 py-1 rounded-md font-mono font-black text-[10px] uppercase border shadow-md tracking-wider animate-pulse">
-                                ⚡ SELLER PANIC
-                            </span>
-                            <span id="toi-bottom-direction-pill" class="px-2.5 py-1 rounded-md font-mono font-black text-[10.5px] uppercase border shadow-md tracking-wider bg-slate-900 border-slate-700 text-slate-300">
-                                ◆ NEUTRAL
-                            </span>
-                            <span id="toi-bottom-time" class="text-[9.5px] font-mono text-slate-400 px-1.5 py-0.5 rounded bg-slate-900/80 border border-slate-800">
-                                --:--
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Bottom Metrics Grid: PE, CE, PE/CE Ratio, Spot Price -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono">
-                        <!-- PUT OI (PE) -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-rose-950/70 text-left min-w-0">
-                            <div class="text-[8.5px] uppercase font-bold text-rose-400 flex items-center justify-between gap-1">
-                                <span class="truncate">PUT OI (PE)</span>
-                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
-                            </div>
-                            <div id="toi-bottom-pe-val" class="text-[13px] font-black text-rose-300 mt-0.5 leading-tight whitespace-nowrap">
-                                0.0 L
-                            </div>
-                            <div id="toi-bottom-pe-raw" class="text-[8px] text-gray-500 truncate mt-0.5">
-                                0 contracts
-                            </div>
-                        </div>
-
-                        <!-- CALL OI (CE) -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-emerald-950/70 text-left min-w-0">
-                            <div class="text-[8.5px] uppercase font-bold text-emerald-400 flex items-center justify-between gap-1">
-                                <span class="truncate">CALL OI (CE)</span>
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                            </div>
-                            <div id="toi-bottom-ce-val" class="text-[13px] font-black text-emerald-300 mt-0.5 leading-tight whitespace-nowrap">
-                                0.0 L
-                            </div>
-                            <div id="toi-bottom-ce-raw" class="text-[8px] text-gray-500 truncate mt-0.5">
-                                0 contracts
-                            </div>
-                        </div>
-
-                        <!-- PE/CE RATIO (PCR) -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-amber-950/70 text-left min-w-0">
-                            <div class="text-[8.5px] uppercase font-bold text-amber-400 flex items-center justify-between gap-1">
-                                <span class="truncate">PE/CE RATIO</span>
-                                <span class="text-[8px] text-amber-500/80 font-normal shrink-0">PCR</span>
-                            </div>
-                            <div id="toi-bottom-ratio-val" class="text-[13px] font-black text-amber-300 mt-0.5 leading-tight whitespace-nowrap">
-                                1.00x
-                            </div>
-                            <div id="toi-bottom-bias" class="text-[8px] text-amber-400/80 truncate mt-0.5">
-                                Balanced
-                            </div>
-                        </div>
-
-                        <!-- SPOT PRICE -->
-                        <div class="bg-[#151922] p-1.5 rounded border border-cyan-950/70 text-left min-w-0">
-                            <div class="text-[8.5px] uppercase font-bold text-cyan-400 flex items-center justify-between gap-1">
-                                <span class="truncate">SPOT PRICE</span>
-                                <span class="w-2 h-0.5 border-t border-dashed border-cyan-400 shrink-0"></span>
-                            </div>
-                            <div id="toi-bottom-spot-val" class="text-[13px] font-black text-cyan-300 mt-0.5 leading-tight whitespace-nowrap">
-                                ₹--
-                            </div>
-                            <div id="toi-bottom-spot-time" class="text-[8px] text-cyan-400/70 truncate mt-0.5">
-                                Nifty 50 Spot
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── ROW 2: FLOW SYNERGY & OI BUILDUP (TABBED COCKPIT) ── -->
-            <div class="cockpit-card p-2 flex flex-col border-indigo-900/40 shadow-md">
-                <!-- Header with Tab Switcher & Dynamic Controls -->
-                <div class="flex items-center justify-between gap-1 pb-1 mb-1 border-b border-gray-800 flex-wrap select-none text-[9px] relative z-20">
-                    <!-- Left group: Tabs + Style + Metric + Threshold -->
-                    <div class="flex items-center flex-wrap gap-1 sm:gap-1.5 w-full min-w-0">
-                        <!-- Tab Switcher (Flow Synergy vs OI Buildup) -->
-                        <div class="flex items-center gap-0.5 bg-[#131722] p-0.5 rounded border border-gray-700/80 shrink-0">
-                            <button type="button" id="tab-btn-synergy" onclick="switchBuildupTab('synergy')" 
-                                class="px-1.5 py-0.5 rounded text-[9.5px] font-bold flex items-center gap-1 transition cursor-pointer bg-indigo-600 text-white shadow-xs">
-                                <span>⚡</span>
-                                <span>Synergy</span>
-                            </button>
-                            <button type="button" id="tab-btn-buildup" onclick="switchBuildupTab('buildup')" 
-                                class="px-1.5 py-0.5 rounded text-[9.5px] font-bold flex items-center gap-1 transition cursor-pointer text-gray-400 hover:text-white">
-                                <span>🔥</span>
-                                <span>Buildup</span>
-                            </button>
-                        </div>
-
-                        <!-- Dynamic Controls for Flow Synergy Tab -->
-                        <div id="synergy-controls" class="flex items-center flex-wrap gap-1 flex-1 min-w-0">
-                            <!-- Visual Style Toggle: 📊 Bar | ▦ Matrix -->
-                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8.5px] font-bold shrink-0" title="Synergy Visual Style">
-                                <button type="button" id="synergy-style-hist" onclick="setSynergyChartStyle('hist')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-sky-600 text-white" title="Dual Bars around 0 (Default)">📊 Bar</button>
-                                <button type="button" id="synergy-style-matrix" onclick="setSynergyChartStyle('matrix')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Timeline Barcode Matrix">▦ Matrix</button>
-                            </div>
-
-                            <!-- Metrics Toggle: Both (Weight & Count) | Weight | Count -->
-                            <div class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 text-[8px] font-bold shrink-0" title="Stocks Metrics to Display">
-                                <button type="button" id="synergy-metric-both" onclick="setSynergyMetricMode('both')" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-indigo-600 text-white" title="Show Both Weight % and Count %">Wt+Cnt</button>
-                                <button type="button" id="synergy-metric-weight" onclick="setSynergyMetricMode('weight')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Weight % Only">Wt</button>
-                                <button type="button" id="synergy-metric-count" onclick="setSynergyMetricMode('count')" class="px-1.5 py-0.5 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Show Count % Only">Cnt</button>
-                            </div>
-
-                            <!-- Custom Alert Threshold Selector Popover (Stk Wt, Stk Cnt & Opt Flow) -->
-                            <div class="relative shrink-0 ml-auto" id="synergy-threshold-dropdown-wrap">
-                                <button type="button" id="synergy-threshold-btn" onclick="toggleSynergyThresholdMenu()" 
-                                    class="flex items-center bg-[#151922] hover:bg-[#1a202c] border border-amber-500/50 hover:border-amber-400 rounded px-1.5 py-0.5 gap-1.5 transition cursor-pointer text-[9px] shadow-xs" 
-                                    title="Click to customize Confluence Alert Criteria for Stk Wt, Stk Cnt & Opt Flow">
-                                    <span class="text-amber-400 text-[10px]">⚙️</span>
-                                    <span class="flex items-center gap-1 font-mono text-[9px] font-bold">
-                                        <span class="text-sky-300" title="Strike Weightage Alert Threshold">W:<strong id="th-btn-val-wt">80</strong>%</span>
-                                        <span class="text-teal-300" title="Strike Count Alert Threshold">C:<strong id="th-btn-val-cnt">80</strong>%</span>
-                                        <span class="text-purple-300" title="Option Flow Alert Threshold">O:<strong id="th-btn-val-opt">70</strong>%</span>
-                                    </span>
-                                    <span id="synergy-th-arrow" class="text-amber-300 text-[8px] transition-transform duration-200">▼</span>
-                                </button>
-
-                                <!-- Floating Dropdown Popover Panel -->
-                                <div id="synergy-threshold-popover" class="hidden absolute right-0 top-full mt-1.5 w-72 bg-[#10141e]/98 border border-amber-500/60 rounded-xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.8),0_0_15px_rgba(245,158,11,0.15)] p-3 z-50 space-y-2.5 backdrop-blur-md">
-                                    {{-- Header --}}
-                                    <div class="flex items-center justify-between pb-1.5 border-b border-gray-800 text-[10px]">
-                                        <div class="flex items-center gap-1.5 font-bold text-amber-300">
-                                            <span>⚙️</span>
-                                            <span>Confluence Alert Criteria (±Threshold)</span>
-                                        </div>
-                                        <button type="button" onclick="toggleSynergyThresholdMenu(false)" class="text-gray-400 hover:text-white font-bold text-xs px-1 py-0.5 rounded hover:bg-slate-800 cursor-pointer">✕</button>
+                        <!-- ══ 3-BOX ENTERPRISE VOLUME+DELTA STORY: PAST | CURRENT | FUTURE (90% Detail | 10% Direction Meter) ══ -->
+                        <div id="v2-vd-story-grid" class="hidden grid grid-cols-1 gap-2 font-mono text-[10px]">
+                            <!-- PAST -->
+                            <div id="v2-story-past-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-slate-700/70 rounded-lg shadow-md">
+                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[9px] font-black uppercase tracking-wider text-slate-300">⏪ PAST</span>
+                                        <span id="v2-story-past-pill" class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[8px] font-black">--</span>
                                     </div>
-
-                                    {{-- Explanatory hint --}}
-                                    <div class="text-[8.5px] text-gray-400 font-sans leading-tight">
-                                        Set individual criteria for each metric. Enter manually or click <span class="text-amber-300 font-bold">- / +</span> to step by 1 point.
+                                    <div id="v2-story-past-text" class="text-[9.5px] text-slate-300 leading-snug">--</div>
+                                    <div id="v2-story-shift-chips" class="flex flex-wrap gap-1"></div>
+                                    <div class="flex items-center gap-2 pt-0.5">
+                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                                            <div id="v2-story-past-meter" class="h-full bg-slate-500 transition-all duration-300" style="width: 50%;"></div>
+                                        </div>
+                                        <span id="v2-story-past-pct" class="text-lg font-black font-mono tabular-nums leading-none text-slate-200 min-w-[3.2rem] text-right shrink-0">--%</span>
                                     </div>
+                                </div>
+                                <div id="v2-story-past-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-slate-700/60 bg-slate-900/70 text-slate-300 font-black text-base select-none">
+                                    <span>⇄</span>
+                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">HELD</span>
+                                </div>
+                            </div>
 
-                                    {{-- 1. Strike Weightage (Stk Wt) --}}
-                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded bg-[#151922] border border-sky-500/30">
-                                        <div class="flex items-center gap-1.5 text-sky-400 font-bold text-[9.5px] shrink-0" title="Nifty 50 Stocks Weight Dominance">
-                                            <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
-                                            <span>Stk Wt (±)</span>
-                                        </div>
-                                        <div class="flex items-center gap-1">
-                                            <button type="button" onclick="stepSynergyThreshold('wt', -1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-sky-700 text-sky-300 font-bold text-xs transition cursor-pointer select-none" title="Decrease Stk Wt by 1 point">-</button>
-                                            <div class="flex items-center bg-[#0d1117] border border-gray-700 rounded px-1.5 py-0.5 focus-within:border-sky-400">
-                                                <input type="number" id="th-input-wt" min="10" max="99" step="1" value="80" oninput="onSynergyThresholdInput('wt', this.value)" class="w-7 text-center bg-transparent text-sky-300 font-mono font-bold text-[11px] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-                                                <span class="text-gray-400 text-[9px] font-mono">%</span>
-                                            </div>
-                                            <button type="button" onclick="stepSynergyThreshold('wt', 1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-sky-700 text-sky-300 font-bold text-xs transition cursor-pointer select-none" title="Increase Stk Wt by 1 point">+</button>
-                                        </div>
+                            <!-- CURRENT -->
+                            <div id="v2-story-cur-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-amber-500/45 rounded-lg shadow-md">
+                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[9px] font-black uppercase tracking-wider text-amber-300">● CURRENT</span>
+                                        <span id="v2-story-cur-pill" class="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[8px] font-black">--</span>
                                     </div>
+                                    <div id="v2-story-cur-text" class="text-[9.5px] text-slate-200 leading-snug">--</div>
+                                    <div class="flex items-center gap-2 pt-0.5">
+                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                                            <div id="v2-story-cur-meter" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%;"></div>
+                                        </div>
+                                        <span id="v2-story-cur-pct" class="text-lg font-black font-mono tabular-nums leading-none text-amber-300 min-w-[3.2rem] text-right shrink-0">--%</span>
+                                    </div>
+                                </div>
+                                <div id="v2-story-cur-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-amber-500/35 bg-amber-950/35 text-amber-300 font-black text-base select-none">
+                                    <span>⇄</span>
+                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">COIL</span>
+                                </div>
+                            </div>
 
-                                    {{-- 2. Strike Count (Stk Cnt) --}}
-                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded bg-[#151922] border border-teal-500/30">
-                                        <div class="flex items-center gap-1.5 text-teal-400 font-bold text-[9.5px] shrink-0" title="Nifty 50 Stocks Count Dominance">
-                                            <span class="w-2 h-2 rounded-full bg-teal-400 shrink-0"></span>
-                                            <span>Stk Cnt (±)</span>
-                                        </div>
-                                        <div class="flex items-center gap-1">
-                                            <button type="button" onclick="stepSynergyThreshold('cnt', -1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-teal-700 text-teal-300 font-bold text-xs transition cursor-pointer select-none" title="Decrease Stk Cnt by 1 point">-</button>
-                                            <div class="flex items-center bg-[#0d1117] border border-gray-700 rounded px-1.5 py-0.5 focus-within:border-teal-400">
-                                                <input type="number" id="th-input-cnt" min="10" max="99" step="1" value="80" oninput="onSynergyThresholdInput('cnt', this.value)" class="w-7 text-center bg-transparent text-teal-300 font-mono font-bold text-[11px] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-                                                <span class="text-gray-400 text-[9px] font-mono">%</span>
-                                            </div>
-                                            <button type="button" onclick="stepSynergyThreshold('cnt', 1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-teal-700 text-teal-300 font-bold text-xs transition cursor-pointer select-none" title="Increase Stk Cnt by 1 point">+</button>
-                                        </div>
+                            <!-- FUTURE -->
+                            <div id="v2-story-fut-card" class="flex items-stretch overflow-hidden bg-[#0c111b] border border-emerald-500/45 rounded-lg shadow-md">
+                                <div class="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-[9px] font-black uppercase tracking-wider text-emerald-300">⏩ FUTURE</span>
+                                        <span id="v2-story-fut-pill" class="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-[8px] font-black">--</span>
                                     </div>
-
-                                    {{-- 3. Option Flow (Opt Flow) --}}
-                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded bg-[#151922] border border-purple-500/30">
-                                        <div class="flex items-center gap-1.5 text-purple-400 font-bold text-[9.5px] shrink-0" title="Options Flow Dominance">
-                                            <span class="w-2 h-2 rounded-full bg-purple-400 shrink-0"></span>
-                                            <span>Opt Flow (±)</span>
+                                    <div id="v2-story-fut-bull" class="text-[9.5px] text-emerald-300 leading-snug">--</div>
+                                    <div id="v2-story-fut-bear" class="text-[9.5px] text-rose-300 leading-snug">--</div>
+                                    <div class="flex items-center gap-2 pt-0.5">
+                                        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                                            <div id="v2-story-fut-meter" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%;"></div>
                                         </div>
-                                        <div class="flex items-center gap-1">
-                                            <button type="button" onclick="stepSynergyThreshold('opt', -1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-purple-700 text-purple-300 font-bold text-xs transition cursor-pointer select-none" title="Decrease Opt Flow by 1 point">-</button>
-                                            <div class="flex items-center bg-[#0d1117] border border-gray-700 rounded px-1.5 py-0.5 focus-within:border-purple-400">
-                                                <input type="number" id="th-input-opt" min="10" max="99" step="1" value="70" oninput="onSynergyThresholdInput('opt', this.value)" class="w-7 text-center bg-transparent text-purple-300 font-mono font-bold text-[11px] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-                                                <span class="text-gray-400 text-[9px] font-mono">%</span>
-                                            </div>
-                                            <button type="button" onclick="stepSynergyThreshold('opt', 1)" class="w-6 h-6 flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 active:bg-purple-700 text-purple-300 font-bold text-xs transition cursor-pointer select-none" title="Increase Opt Flow by 1 point">+</button>
-                                        </div>
+                                        <span id="v2-story-fut-pct" class="text-lg font-black font-mono tabular-nums leading-none text-emerald-300 min-w-[3.2rem] text-right shrink-0">--%</span>
                                     </div>
-
-                                    {{-- Quick Presets --}}
-                                    <div class="pt-1.5 border-t border-gray-800 flex items-center justify-between gap-1 text-[8.5px]">
-                                        <span class="text-gray-400 font-bold">Presets:</span>
-                                        <div class="flex items-center gap-1">
-                                            <button type="button" onclick="setSynergyThresholdPreset(80, 80, 70)" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 font-mono font-bold transition cursor-pointer" title="Recommended: 80% Stk Wt, 80% Stk Cnt, 70% Opt Flow">80/80/70</button>
-                                            <button type="button" onclick="setSynergyThresholdPreset(75, 75, 75)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-gray-300 border border-gray-700 font-mono font-bold transition cursor-pointer" title="Equal 75% for all">75/75/75</button>
-                                            <button type="button" onclick="setSynergyThresholdPreset(85, 85, 75)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-gray-300 border border-gray-700 font-mono font-bold transition cursor-pointer" title="Strict: 85% Stk, 75% Opt">85/85/75</button>
-                                        </div>
-                                    </div>
+                                </div>
+                                <div id="v2-story-fut-arrow" class="w-10 shrink-0 flex flex-col items-center justify-center border-l border-emerald-500/35 bg-emerald-950/35 text-emerald-300 font-black text-base select-none">
+                                    <span>⇄</span>
+                                    <span class="text-[7px] tracking-wider opacity-80 mt-0.5">WAIT</span>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Dynamic Controls for Buildup Tab (Hidden by Default) -->
-                        <div id="buildup-controls" class="hidden flex items-center flex-wrap gap-1 min-w-0">
-                            <span id="bld-window-badge" class="text-[9px] bg-slate-800 text-sky-300 font-mono font-bold px-1.5 py-0.5 rounded border border-gray-700 whitespace-nowrap shrink-0">
-                                15:20 - 15:25
-                            </span>
-                            <div class="flex items-center gap-0.5 bg-[#1a1e29] p-0.5 rounded text-[9px] font-bold shrink-0">
-                                <button type="button" data-tf="5m" class="bld-tf-btn px-1.5 py-0.5 rounded bg-blue-600 text-white cursor-pointer transition">5M</button>
-                                <button type="button" data-tf="15m" class="bld-tf-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-white cursor-pointer transition">15M</button>
-                                <button type="button" data-tf="30m" class="bld-tf-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-white cursor-pointer transition">30M</button>
-                                <button type="button" data-tf="today" class="bld-tf-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-white cursor-pointer transition" title="Today">T</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ════ TAB 1 CONTENT: FLOW SYNERGY (STOCKS VS OPTIONS TIMELINE) ════ -->
-                <div id="panel-flow-synergy" class="flex flex-col flex-1">
-                    <!-- Sub-header Micro-Legend & Live Active Verdict (Verdict on Left for Full Visibility) -->
-                    <div class="flex items-center justify-between text-[9px] py-0.5 px-0.5 text-gray-400 border-b border-gray-800/60 mb-1 flex-wrap gap-x-2 gap-y-1">
-                        <!-- Active Candle Institutional Confluence Verdict (Left Side, Full Space) -->
-                        <div id="synergy-live-verdict" class="flex items-center gap-1 font-mono font-bold text-[9px] text-gray-300 shrink-0" title="Active Candle Institutional Confluence">
-                            <span>Syncing Flow...</span>
-                        </div>
-
-                        <!-- Micro-Legend & Bar View Mode Toggle (Right Side) -->
-                        <div class="flex items-center gap-2 shrink-0 text-[8.5px] ml-auto">
-                            <!-- Bar View Mode Toggle: Scroll vs Fit -->
-                            <div id="synergy-bar-viewmode-container" class="flex items-center bg-[#151922] p-0.5 rounded border border-gray-700/80 mr-1 text-[8px] font-bold">
-                                <button type="button" id="btn-synergy-bar-scroll" onclick="setSynergyBarViewMode('scroll')" class="px-1.5 py-0.2 rounded transition cursor-pointer bg-sky-600 text-white shadow-xs" title="Horizontal Scroll Mode (Generous detailed bars)">↔ Scroll</button>
-                                <button type="button" id="btn-synergy-bar-fit" onclick="setSynergyBarViewMode('fit')" class="px-1.5 py-0.2 rounded transition cursor-pointer text-gray-400 hover:text-white" title="Fit Mode (Squash all candles into current width)">↕ Fit</button>
-                            </div>
-
-                            <!-- Height Selector (Moved down from header to avoid layout overflow) -->
-                            <div class="flex items-center bg-[#151922] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0" title="Card Height">
-                                <span class="text-gray-400 text-[8.5px] font-bold">H:</span>
-                                <select id="bld-height-select" onchange="setBldChartHeight(this.value)" class="bld-height-select bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[9.5px]" title="Customize Chart Height">
-                                    <option value="150" class="bg-[#131722] text-white">150px</option>
-                                    <option value="175" class="bg-[#131722] text-white">175px</option>
-                                    <option value="195" class="bg-[#131722] text-white">195px</option>
-                                    <option value="220" class="bg-[#131722] text-white">220px</option>
-                                    <option value="260" class="bg-[#131722] text-white">260px</option>
-                                    <option value="300" class="bg-[#131722] text-white">300px</option>
-                                </select>
-                            </div>
-
-                            <span class="flex items-center gap-1 text-sky-400 font-semibold" title="Nifty 50 Stocks Weight Dominance (% green if up, % red if down)">
-                                <span class="w-1.5 h-1.5 rounded-xs bg-sky-400 inline-block"></span> Stk Wt
-                            </span>
-                            <span id="synergy-legend-cnt" class="flex items-center gap-1 text-teal-400 font-semibold" title="Nifty 50 Stocks Count Dominance (% green count if up, % red count if down)">
-                                <span class="w-1.5 h-1.5 rounded-xs bg-teal-400 inline-block"></span> Stk Cnt
-                            </span>
-                            <span class="flex items-center gap-1 text-purple-400 font-semibold" title="Options Flow Dominance (% BUY if up, % SELL if down)">
-                                <span class="w-1.5 h-1.5 rounded-xs bg-purple-400 inline-block"></span> Opt Flow
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Chart / Matrix Canvas Wrapper -->
-                    <div id="synergy-chart-wrapper" class="relative w-full flex items-stretch overflow-hidden bg-[#0c1017] rounded-md border border-gray-800/80" style="height: 195px;">
-                        <!-- Fixed Y-Axis Scale Rail on Left (Pinned, Never Scrolls Away) -->
-                        <div id="synergy-yaxis-rail" class="w-10 shrink-0 h-full relative select-none border-r border-gray-800/80 bg-[#0c1017] z-10 block">
-                            <canvas id="chart-synergy-yaxis" class="w-full h-full block"></canvas>
-                        </div>
-
-                        <!-- Horizontally Scrollable Chart Area -->
-                        <div id="synergy-chart-scroll-wrapper" class="flex-1 h-full overflow-x-auto overflow-y-hidden custom-scrollbar relative select-none">
-                            <div id="synergy-canvas-inner-wrapper" class="h-full relative" style="min-width: 100%;">
-                                <canvas id="chart-flow-synergy" class="h-full block"></canvas>
-                            </div>
-                        </div>
-
-                        <!-- Matrix / Barcode Strip (Displayed when mode is 'matrix') -->
-                        <div id="synergy-matrix-container" class="hidden absolute inset-0 overflow-x-auto overflow-y-auto scrollbar-thin p-1 bg-[#0f131c] z-20"></div>
-                    </div>
-
-                    <!-- Flow Synergy Session Summary Footer -->
-                    <div class="pt-1 mt-1 border-t border-gray-800 bg-[#181d2a]/80 p-1.5 rounded text-[9.5px] flex items-center justify-between select-none">
-                        <div class="flex items-center gap-2 font-mono text-[9px]">
-                            <span title="Candles where BOTH Stocks & Options broke the Bull Alert Threshold (≥ +75%)">
-                                🔥 Bull Sync: <strong id="synergy-stat-bull" class="text-emerald-400 font-bold">0</strong>
-                            </span>
-                            <span title="Candles where BOTH Stocks & Options broke the Bear Alert Threshold (≤ -75%)">
-                                ⚡ Bear Sync: <strong id="synergy-stat-bear" class="text-rose-400 font-bold">0</strong>
-                            </span>
-                            <span title="Candles with opposing directions (Trap / Divergence)">
-                                ⚠️ Divergent: <strong id="synergy-stat-div" class="text-amber-400 font-bold">0</strong>
-                            </span>
-                        </div>
-                        <span id="synergy-active-time-badge" class="font-mono text-[9px] text-sky-300 font-bold bg-slate-800 px-1.5 py-0.2 rounded border border-gray-700" title="Active Selected Candle Time">09:15</span>
-                    </div>
-                </div>
-
-                <!-- ════ TAB 2 CONTENT: OI BUILDUP (HORIZONTAL STRIKE BAR CHART) ════ -->
-                <div id="panel-oi-buildup" class="hidden flex flex-col flex-1">
-                    <div class="flex items-center justify-between text-[9px] py-0.5 text-gray-400">
-                        <span id="bld-activity-desc" class="font-semibold text-gray-300">Top 8 Activity (5M)</span>
-                        <div class="flex items-center gap-1.5 text-[8.5px]">
-                            <!-- Height Selector for Buildup Tab -->
-                            <div class="flex items-center bg-[#151922] border border-gray-700/80 rounded px-1.5 py-0.5 text-xs gap-0.5 shrink-0 mr-1" title="Card Height">
-                                <span class="text-gray-400 text-[8.5px] font-bold">H:</span>
-                                <select onchange="setBldChartHeight(this.value)" class="bld-height-select bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer text-[9.5px]" title="Customize Chart Height">
-                                    <option value="150" class="bg-[#131722] text-white">150px</option>
-                                    <option value="175" class="bg-[#131722] text-white">175px</option>
-                                    <option value="195" class="bg-[#131722] text-white">195px</option>
-                                    <option value="220" class="bg-[#131722] text-white">220px</option>
-                                    <option value="260" class="bg-[#131722] text-white">260px</option>
-                                    <option value="300" class="bg-[#131722] text-white">300px</option>
-                                </select>
-                            </div>
-                            <span class="text-rose-400" title="Short Buildup"><span class="w-1.5 h-1.5 rounded-xs bg-[#dc2626] inline-block"></span> SB</span>
-                            <span class="text-blue-400" title="Short Covering"><span class="w-1.5 h-1.5 rounded-xs bg-[#1e3a8a] inline-block"></span> SC</span>
-                            <span class="text-emerald-400" title="Long Buildup"><span class="w-1.5 h-1.5 rounded-xs bg-[#16a34a] inline-block"></span> LB</span>
-                            <span class="text-yellow-400" title="Long Unwinding"><span class="w-1.5 h-1.5 rounded-xs bg-[#eab308] inline-block"></span> LU</span>
-                        </div>
-                    </div>
-
-                    <div id="bld-chart-wrapper" class="relative w-full overflow-hidden" style="height: 195px;">
-                        <canvas id="chart-oi-buildup"></canvas>
-                    </div>
-
-                    <!-- Buildup Summary Footer -->
-                    <div class="pt-1 mt-1 border-t border-gray-800 bg-[#181d2a]/80 p-1.5 rounded text-[9.5px] space-y-0.5">
-                        <div class="flex justify-between items-center text-gray-300 font-mono">
-                            <span>CE Net: <strong id="bld-ce-net" class="text-rose-400 font-bold">+0.0 L</strong></span>
-                            <span>PE Net: <strong id="bld-pe-net" class="text-blue-400 font-bold">+0.0 L</strong></span>
-                        </div>
-                        <div class="text-[9px] text-gray-400 flex justify-between items-center">
-                            <span>Dominant Flow:</span>
-                            <span id="bld-dominant" class="font-bold text-sky-300 text-[9px] truncate max-w-[190px] text-right">---</span>
-                        </div>
-                    </div>
-                </div>
             </div>
-
         </div>
 
     </div>
@@ -17348,8 +17188,8 @@
         }
         const wPanel = document.getElementById('w-cockpit-panel');
         if (wPanel) {
-            wPanel.style.height = `${h}px`;
-            wPanel.style.maxHeight = `${h}px`;
+            wPanel.style.height = '';
+            wPanel.style.maxHeight = '';
         }
         const sel = document.getElementById('w-height-select');
         if (sel && sel.value !== String(h)) sel.value = String(h);
@@ -27509,18 +27349,20 @@
 
         if (!window._allowPanicNotify) {
             container.scrollTop = 0;
-        } else if (activeTimeStr) {
+            window._lastTop8ScrolledTime = activeTimeStr || null;
+        } else if (activeTimeStr && window._lastTop8ScrolledTime !== activeTimeStr) {
             const activeEl = container.querySelector(`[data-slot-time="${activeTimeStr}"]`);
             if (activeEl && container.scrollHeight > container.clientHeight) {
-                // Scroll ONLY the Top-8 OI Slots container (never jump the main window)
-                const elTop = activeEl.offsetTop;
-                const elBot = elTop + activeEl.offsetHeight;
-                if (elTop < container.scrollTop) {
-                    container.scrollTo({ top: Math.max(0, elTop - 4), behavior: 'smooth' });
-                } else if (elBot > container.scrollTop + container.clientHeight) {
-                    container.scrollTo({ top: Math.max(0, elBot - container.clientHeight + 4), behavior: 'smooth' });
+                // Scroll ONLY the Top-8 OI Slots container using relative bounding rects (offsetTop was relative to the page!)
+                const cRect = container.getBoundingClientRect();
+                const eRect = activeEl.getBoundingClientRect();
+                const relTop = (eRect.top - cRect.top) + container.scrollTop;
+                const relBot = relTop + eRect.height;
+                if (relTop < container.scrollTop || relBot > container.scrollTop + container.clientHeight) {
+                    container.scrollTo({ top: Math.max(0, relTop - 4), behavior: 'smooth' });
                 }
             }
+            window._lastTop8ScrolledTime = activeTimeStr;
         }
     }
 

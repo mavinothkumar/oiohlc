@@ -116,7 +116,7 @@
                         class="text-[8.5px] text-cyan-300 hover:text-cyan-200 cursor-pointer whitespace-nowrap">Chart ▾</button>
                 </div>
                 <div id="msw-mini-tl-wrap">
-                    <div id="msw-mini-tl-bars" class="relative h-[62px] flex items-center gap-[2px] border-y border-slate-800/80 px-0.5 overflow-x-auto msw-slim-scroll">
+                    <div id="msw-mini-tl-bars" class="relative h-[110px] flex items-center gap-[2px] border-y border-slate-800/80 px-0.5 overflow-x-auto msw-slim-scroll">
                         <div class="w-full text-center text-[9px] text-slate-500">Loading 5m timeline…</div>
                     </div>
                     <div id="msw-mini-tl-ribbon" class="mt-1 flex items-center gap-[2px] px-0.5 h-2"></div>
@@ -131,7 +131,7 @@
                     <button type="button" id="msw-clear-cat-btn" onclick="window.MarketSwitchboard?.setCategoryFilter('ALL')"
                         class="hidden text-[8.5px] text-cyan-300 hover:text-cyan-200 underline cursor-pointer">Clear filter</button>
                 </div>
-                <div id="msw-matrix-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1"></div>
+                <div id="msw-matrix-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-1"></div>
             </div>
 
             {{-- Tabs & Controls (single line) --}}
@@ -367,12 +367,12 @@
             <button type="button"
                 onclick="window.MarketSwitchboard?.setCategoryFilter('${esc(cat.key)}', ${act ? 'false' : (ext ? 'true' : 'false')})"
                 title="${esc(tip)}"
-                class="rounded border px-1.5 py-1 text-left cursor-pointer transition hover:border-cyan-400/70 ${cls}">
-                <div class="flex items-center justify-between gap-1 leading-none">
-                    <span class="text-[8.5px] font-bold truncate">${dirArrow ? `${dirArrow} ` : ''}${esc(cat.label)}</span>
-                    <span class="text-[7.5px] font-black shrink-0">${esc(statusTxt)}</span>
+                class="rounded border px-1 py-0.5 text-left cursor-pointer transition hover:border-cyan-400/70 min-w-0 ${cls}">
+                <div class="flex items-center justify-between gap-0.5 leading-none">
+                    <span class="text-[8px] font-bold truncate">${dirArrow ? `${dirArrow}` : ''}${esc(cat.label)}</span>
+                    <span class="text-[7px] font-black shrink-0">${esc(statusTxt)}</span>
                 </div>
-                <div class="mt-0.5 text-[7.5px] opacity-75 tabular-nums truncate">${esc(timeTxt)}</div>
+                <div class="mt-0.5 text-[7px] opacity-75 tabular-nums truncate">${esc(timeTxt)}</div>
             </button>`;
         }).join('');
     }
@@ -388,7 +388,63 @@
         };
     }
 
+    let isDocked = false;
+
+    function applyDockedStyles(drawer) {
+        if (!drawer) return;
+        drawer.classList.remove('fixed', 'z-[9994]', 'hidden');
+        drawer.classList.add('relative', 'w-full');
+        drawer.style.top = '';
+        drawer.style.left = '';
+        drawer.style.width = '100%';
+        drawer.style.height = 'auto';
+        drawer.style.minWidth = '0';
+        drawer.style.minHeight = '0';
+        drawer.style.maxWidth = '100%';
+        drawer.style.maxHeight = 'none';
+        drawer.style.resize = 'none';
+        drawer.style.translate = 'none';
+        drawer.style.transform = 'none';
+        const body = document.getElementById('msw-body');
+        if (body) {
+            body.classList.add('max-h-[800px]', 'overflow-y-auto', 'msw-slim-scroll');
+        }
+        const handle = document.getElementById('msw-drag-handle');
+        if (handle) handle.classList.remove('cursor-move');
+        const closeBtn = drawer.querySelector('button[onclick*="closeDrawer"]');
+        if (closeBtn) closeBtn.classList.add('hidden');
+    }
+
+    function dockIntoCol3() {
+        const dock = document.getElementById('msw-col3-dock');
+        const drawer = document.getElementById('msw-drawer');
+        const launcher = document.getElementById('msw-launcher');
+        if (!dock || !drawer) return false;
+        isDocked = true;
+        collapsed = false;
+        if (drawer.parentElement !== dock) dock.appendChild(drawer);
+        if (launcher) launcher.classList.add('hidden');
+        applyDockedStyles(drawer);
+        syncButtonUi();
+        syncCollapseUi();
+        syncFromV2(true);
+        if (!syncTimer) {
+            syncTimer = setInterval(() => {
+                if (!document.getElementById('msw-drawer')?.classList.contains('hidden')) {
+                    syncFromV2(false);
+                }
+            }, 450);
+        }
+        if (!autoTimer) {
+            autoTimer = setInterval(() => {
+                if (!document.getElementById('msw-drawer')?.classList.contains('hidden') && !syncWithV2) refresh();
+            }, 60000);
+        }
+        return true;
+    }
+
     function applyGeom() {
+        if (isDocked && !expanded) return;
         const drawer = document.getElementById('msw-drawer');
         if (!drawer) return;
         drawer.style.translate = 'none';
@@ -411,7 +467,7 @@
 
     function saveGeom() {
         const drawer = document.getElementById('msw-drawer');
-        if (!drawer || expanded) return;
+        if (!drawer || expanded || isDocked) return;
         const r = drawer.getBoundingClientRect();
         try {
             localStorage.setItem('msw_geom', JSON.stringify({
@@ -429,7 +485,7 @@
         const btn = document.getElementById('msw-collapse-btn');
         if (body) body.classList.toggle('hidden', collapsed);
         if (btn) btn.textContent = collapsed ? '▸' : '▾';
-        if (drawer) {
+        if (drawer && !isDocked) {
             if (collapsed) {
                 if (!prevGeom) prevGeom = { height: drawer.style.height || '68vh' };
                 drawer.style.minHeight = '92px';
@@ -902,6 +958,12 @@
     }
 
     function openDrawer() {
+        if (isDocked && !expanded) {
+            collapsed = false;
+            syncCollapseUi();
+            syncFromV2(true);
+            return;
+        }
         ensureBodyPortal();
         initDragAndResize();
         syncButtonUi();
@@ -925,6 +987,10 @@
     }
 
     function closeDrawer() {
+        if (isDocked) {
+            if (expanded) toggleExpand();
+            return;
+        }
         document.getElementById('msw-drawer')?.classList.add('hidden');
     }
 
@@ -939,6 +1005,13 @@
         const drawer = document.getElementById('msw-drawer');
         if (!drawer) return;
         if (!expanded) {
+            if (isDocked) {
+                document.body.appendChild(drawer);
+                drawer.classList.remove('relative', 'w-full');
+                drawer.classList.add('fixed', 'z-[9994]');
+                const body = document.getElementById('msw-body');
+                if (body) body.classList.remove('max-h-[800px]');
+            }
             const r = drawer.getBoundingClientRect();
             prevGeom = { left: r.left, top: r.top, width: `${r.width}px`, height: `${r.height}px` };
             expanded = true;
@@ -950,6 +1023,12 @@
             drawer.style.height = `${window.innerHeight - 24}px`;
         } else {
             expanded = false;
+            if (isDocked) {
+                const dock = document.getElementById('msw-col3-dock');
+                if (dock && drawer.parentElement !== dock) dock.appendChild(drawer);
+                applyDockedStyles(drawer);
+                return;
+            }
             drawer.style.width = prevGeom?.width || '860px';
             drawer.style.height = prevGeom?.height || '74vh';
             const pos = clampPos(drawer, prevGeom?.left ?? 24, prevGeom?.top ?? Math.round(window.innerHeight * 0.14));
@@ -1133,7 +1212,9 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         ensureBodyPortal();
-        initDragAndResize();
+        if (!dockIntoCol3()) {
+            initDragAndResize();
+        }
         pollSwitchboardAlerts();
         if (!popupTimer) popupTimer = setInterval(pollSwitchboardAlerts, 30000);
     });
