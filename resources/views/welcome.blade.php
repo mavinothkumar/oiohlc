@@ -37,6 +37,43 @@
         </div>
     @endif
 
+    <!-- HOLIDAY / WEEKEND FEED ALERT DISABLED NOTICE (HOMEPAGE ONLY) -->
+    @if($isMarketHoliday)
+        <div id="holiday-feed-alert-notice" class="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+                <div class="p-2.5 rounded-xl bg-amber-200/70 text-amber-800 shrink-0 mt-0.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="font-extrabold text-amber-950 text-sm sm:text-base">
+                            Feed Alert & Siren Disabled Today — {{ $isWeekday ? 'Market Holiday' : 'Weekend' }}
+                        </h3>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-200 text-amber-900 uppercase">
+                            Alerts Off
+                        </span>
+                    </div>
+                    <p class="text-xs text-amber-900/90 max-w-4xl leading-relaxed">
+                        Today (<strong>{{ $now->format('D, d M Y') }}</strong>) is marked as a <strong>{{ $isWeekday ? 'market holiday' : 'weekend' }}</strong> (not found in <code class="px-1 py-0.5 rounded bg-amber-100 font-mono text-[11px]">nse_working_days</code>). The emergency daemon feed banner, siren alarm, and browser failover alerts are disabled for today.
+                    </p>
+                    <p class="text-xs text-amber-950 font-semibold leading-relaxed">
+                        Important: If today is actually a live trading day (e.g., holiday calendar mismatch or special session), feed alerts will NOT trigger automatically — please verify <code class="px-1 py-0.5 rounded bg-amber-100 font-mono text-[11px]">nse_working_days</code> and daemon feeds manually.
+                    </p>
+                </div>
+            </div>
+            <div class="shrink-0 flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-white border border-amber-300 text-amber-900 shadow-2xs">
+                    <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Next Trading Day: {{ $nextTradingFull }}
+                </span>
+            </div>
+        </div>
+    @endif
+
     <!-- STUCK SCHEDULE MUTEX ALERT BANNER -->
     @if(!empty($stuckLocks))
         <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -111,6 +148,7 @@
             ->sortBy(fn($j) => $j['status'] === 'danger' ? 0 : 1)
             ->values();
         $pendingJobs = $allJobs->filter(fn($j) => $j['status'] === 'pending')->values();
+        $holidayJobsCount = $allJobs->filter(fn($j) => $j['status'] === 'holiday')->count();
         $verifiedJobsCount = $allJobs->filter(fn($j) => $j['status'] === 'success')->count();
         $totalJobsCount = $allJobs->count();
 
@@ -151,7 +189,12 @@
                         IST <span id="clock-display" class="font-bold text-slate-900 tabular-nums">{{ $now->format('h:i:s A') }}</span>
                     </span>
 
-                    @if($preMarketAllReady)
+                    @if($isMarketHoliday)
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                            Holiday · {{ $holidayJobsCount }} Scheduled for {{ $nextTradingLabel }}
+                        </span>
+                    @elseif($preMarketAllReady)
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Pre-Market Ready ({{ $preMarketSuccessCount }}/{{ $preMarketCriticalTotal }})
@@ -276,6 +319,117 @@
         </div>
     </div>
 
+    <!-- LIVE FEED HEALTH & DOWNTIME INCIDENT LOG (System Status Only — Separate from Trade unified_alert_logs) -->
+    @php
+        $ops = $opsHealth ?? ['all_healthy' => true, 'any_down' => false, 'daemons' => [], 'open_count' => 0, 'today_recovered_count' => 0, 'today_downtime_sec' => 0, 'incidents' => collect()];
+        $opsIncidents = $ops['incidents'] ?? collect();
+    @endphp
+    <div class="bg-white rounded-2xl border {{ $ops['any_down'] ? 'border-rose-300' : 'border-emerald-200' }} shadow-xs overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 {{ $ops['any_down'] ? 'bg-rose-50/70' : 'bg-emerald-50/50' }} flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full {{ $ops['any_down'] ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500' }}"></span>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-sm font-bold {{ $ops['any_down'] ? 'text-rose-900' : 'text-emerald-900' }}">
+                            @if($ops['any_down'])
+                                Active Downtime Detected — Check Affected Component
+                            @else
+                                System Operations Status: Everything Working as Expected
+                            @endif
+                        </h2>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md {{ $ops['any_down'] ? 'bg-rose-200/80 text-rose-800' : 'bg-emerald-200/70 text-emerald-800' }}">
+                            Ops Only · Not in Trade Alerts
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 mt-0.5">
+                        @if($ops['today_recovered_count'] > 0)
+                            Today: <strong>{{ $ops['today_recovered_count'] }}</strong> recovered incident(s) ({{ $ops['today_downtime_sec'] }}s total downtime) · Currently {{ $ops['open_count'] }} open.
+                        @elseif($ops['open_count'] > 0)
+                            Today: <strong>{{ $ops['open_count'] }}</strong> active incident(s) in progress.
+                        @else
+                            No feed or cron downtime incidents recorded today.
+                        @endif
+                    </p>
+                </div>
+            </div>
+
+            <!-- Live Daemon Pills -->
+            <div class="flex items-center gap-2 flex-wrap">
+                @foreach(($ops['daemons'] ?? []) as $sym => $dm)
+                    @php
+                        $dmHealthy = ($dm['status'] === 'HEALTHY');
+                        $dmClosed = in_array($dm['status'], ['MARKET_CLOSED', 'MARKET_HOLIDAY'], true);
+                        $dmBadgeClass = $dmHealthy
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : ($dmClosed ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-rose-100 text-rose-800 border-rose-300');
+                        $dmAge = $dm['tick_age_sec'] !== null ? $dm['tick_age_sec'] . 's' : ($dm['dom_age_sec'] !== null ? $dm['dom_age_sec'] . 's' : 'n/a');
+                    @endphp
+                    <div class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 {{ $dmBadgeClass }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $dmHealthy ? 'bg-emerald-500' : ($dmClosed ? 'bg-slate-400' : 'bg-rose-500 animate-pulse') }}"></span>
+                        <span>{{ $sym }}</span>
+                        <span class="font-mono opacity-80">{{ $dm['status'] }}</span>
+                        @if($dm['last_tick_time'])
+                            <span class="font-mono text-[10px] opacity-70">({{ $dmAge }} ago · ₹{{ number_format((float) $dm['last_ltp'], 1) }})</span>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Recent Downtime & Recovery Timeline -->
+        @if($opsIncidents->isNotEmpty())
+            <div class="overflow-x-auto max-h-56 overflow-y-auto">
+                <table class="min-w-full divide-y divide-slate-100 text-xs">
+                    <thead class="bg-slate-50/90 sticky top-0 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                        <tr>
+                            <th class="px-4 py-2 text-left">Status</th>
+                            <th class="px-4 py-2 text-left">Component</th>
+                            <th class="px-4 py-2 text-left">Down At (IST)</th>
+                            <th class="px-4 py-2 text-left">Recovered At (IST)</th>
+                            <th class="px-4 py-2 text-left">Duration</th>
+                            <th class="px-4 py-2 text-left">Reason / Details</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        @foreach($opsIncidents as $inc)
+                            <tr class="{{ $inc->status === 'DOWN' ? 'bg-rose-50/40' : 'hover:bg-slate-50/60' }}">
+                                <td class="px-4 py-2 whitespace-nowrap">
+                                    @if($inc->status === 'DOWN')
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                                            DOWN
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                            RECOVERED
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-2 font-mono font-semibold text-slate-800 whitespace-nowrap">{{ $inc->component }}</td>
+                                <td class="px-4 py-2 font-mono text-slate-700 whitespace-nowrap">{{ optional($inc->started_at)->format('d M, h:i:s A') }}</td>
+                                <td class="px-4 py-2 font-mono whitespace-nowrap {{ $inc->recovered_at ? 'text-emerald-700' : 'text-rose-600 font-semibold' }}">
+                                    {{ $inc->recovered_at ? $inc->recovered_at->format('d M, h:i:s A') : 'Still Down' }}
+                                </td>
+                                <td class="px-4 py-2 font-mono text-slate-700 whitespace-nowrap">{{ $inc->formatted_duration }}</td>
+                                <td class="px-4 py-2 text-slate-600">
+                                    <span class="font-medium text-slate-800">{{ $inc->reason }}</span>
+                                    @if($inc->details)
+                                        <span class="block text-[10px] font-mono text-slate-500 truncate max-w-md" title="{{ $inc->details }}">{{ $inc->details }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="px-4 py-2.5 text-xs text-slate-500 flex items-center justify-between">
+                <span>All downtime & recovery events for daemons and scheduled crons will be logged here automatically.</span>
+                <span class="font-mono text-[10px] text-slate-400">table: system_status_incidents</span>
+            </div>
+        @endif
+    </div>
+
     <!-- TOP ATTENTION & PENDING WATCHLIST WIDGET (No Scrolling Needed) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- Left: Pending & Attention Queue -->
@@ -325,11 +479,22 @@
             <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
                 @if($attentionJobs->isEmpty() && $pendingJobs->isEmpty())
                     <div class="p-6 text-center">
-                        <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 mb-2">
-                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                        </div>
-                        <p class="text-sm font-bold text-slate-900">All Operations Nominal</p>
-                        <p class="text-xs text-slate-500 mt-0.5">0 attention or pending cron items remaining for today.</p>
+                        @if($isMarketHoliday)
+                            <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 mb-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            </div>
+                            <p class="text-sm font-bold text-slate-900">No Items Due Today — Market Closed</p>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Next trading session: <strong class="text-indigo-700">{{ $nextTradingFull }}</strong> (09:15 AM IST).
+                                {{ $holidayJobsCount }} weekday job(s) are paused until then.
+                            </p>
+                        @else
+                            <div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 mb-2">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            </div>
+                            <p class="text-sm font-bold text-slate-900">All Operations Nominal</p>
+                            <p class="text-xs text-slate-500 mt-0.5">0 attention or pending cron items remaining for today.</p>
+                        @endif
                     </div>
                 @else
                     @foreach($attentionJobs->merge($pendingJobs) as $item)
@@ -697,6 +862,128 @@
         </div>
     </div>
 
+    <!-- SECTION 2B: Weekly & Post-Expiry Historical Sync Operations -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    <h2 class="text-lg font-bold text-slate-900 tracking-tight">Weekly & Post-Expiry History Sync Operations</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                    Run every week or after weekly OPT / monthly FUT expiry to sync contracts, index & option OHLC, gaps, ATM day data, futures, and build-up in one pipeline.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                    Manual / Post-Expiry
+                </span>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        <th class="py-3 px-4 w-44">Schedule / Cadence</th>
+                        <th class="py-3 px-4">Task & Command</th>
+                        <th class="py-3 px-4 w-32">Status</th>
+                        <th class="py-3 px-4">Synced Expiries & Metrics</th>
+                        <th class="py-3 px-4 w-32 text-center">Log Snippet</th>
+                        <th class="py-3 px-4 w-56 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                    @foreach($weeklyJobs ?? [] as $job)
+                        <tr id="job-weekly-{{ $loop->index }}" class="hover:bg-slate-50/50 transition-colors">
+                            <td class="py-3.5 px-4 font-mono font-medium text-slate-700 whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                                    {{ $job['schedule'] }}
+                                </span>
+                            </td>
+
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-slate-900 text-sm">{{ $job['name'] }}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">{{ $job['description'] }}</div>
+                                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <code class="inline-block text-[10px] font-mono text-indigo-700 bg-indigo-50/80 px-1.5 py-0.5 rounded border border-indigo-100">
+                                        php artisan {{ $job['command'] }} --pending
+                                    </code>
+                                    <button type="button"
+                                            onclick="copyCliCommand('php artisan {{ $job['command'] }} --pending', this)"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition-colors">
+                                        Copy
+                                    </button>
+                                    <code class="inline-block text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                        --dry-run
+                                    </code>
+                                    <code class="inline-block text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                        --expiry=YYYY-MM-DD
+                                    </code>
+                                    <code class="inline-block text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                        --with-3m-buildup
+                                    </code>
+                                </div>
+                            </td>
+
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                @if($job['status'] === 'success')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                        Up to Date
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                        Pending Sync
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-800">
+                                <div>{{ $job['verified_value'] }}</div>
+                                <div class="text-[11px] text-slate-400 font-sans mt-0.5">{{ $job['status_label'] }}</div>
+                            </td>
+
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <button type="button"
+                                        onclick="openLogViewer('{{ $job['log_file'] }}', '{{ $job['name'] }}')"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 transition-colors">
+                                    <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    View Log
+                                </button>
+                            </td>
+
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="return handleSingleRun(this, 'History Sync (Dry Run)');">
+                                        @csrf
+                                        <input type="hidden" name="command" value="{{ $job['command'] }}">
+                                        <input type="hidden" name="dry_run" value="1">
+                                        <button type="submit"
+                                                title="Preview pending OPT/FUT expiries without executing API calls"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-colors shadow-2xs">
+                                            Dry Run
+                                        </button>
+                                    </form>
+                                    <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="if(!confirm('Run upstox:sync-history-pipeline --pending? For multiple expiries, CLI is recommended due to API cooldowns.')) return false; return handleSingleRun(this, '{{ $job['name'] }}');">
+                                        @csrf
+                                        <input type="hidden" name="command" value="{{ $job['command'] }}">
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-colors shadow-2xs">
+                                            Run Sync
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- SECTION 3: Dependent Trading Pages Readiness Matrix -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
@@ -880,10 +1167,27 @@
         }
     }
 
-    // Single Task execution via AJAX
+    // Single Task execution via AJAX with live progress & completion state
     function handleSingleRun(form, taskName) {
-        showToast(`Executing ${taskName}...`, 'Running artisan command in background...');
-        
+        const btn = form.querySelector('button[type="submit"]');
+        const origHtml = btn ? btn.innerHTML : 'Run';
+        const origClass = btn ? btn.className : '';
+        const startedAt = Date.now();
+        let tickTimer = null;
+
+        if (btn) {
+            if (btn.disabled) return false;
+            btn.disabled = true;
+            btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold shadow-xs cursor-wait';
+            btn.innerHTML = `<span class="inline-block w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin"></span><span>Running 0s</span>`;
+            tickTimer = setInterval(() => {
+                const sec = Math.floor((Date.now() - startedAt) / 1000);
+                btn.innerHTML = `<span class="inline-block w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin"></span><span>Running ${sec}s</span>`;
+            }, 1000);
+        }
+
+        showToast(`Executing ${taskName}...`, 'Running command and updating log status...');
+
         const formData = new FormData(form);
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
@@ -898,15 +1202,35 @@
         })
         .then(res => res.json())
         .then(data => {
+            if (tickTimer) clearInterval(tickTimer);
+            const dur = data.duration ?? ((Date.now() - startedAt) / 1000).toFixed(1);
             if (data.success) {
-                showToast(`Success: ${taskName}`, data.message, true);
-                setTimeout(() => window.location.reload(), 1200);
+                if (btn) {
+                    btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-xs';
+                    btn.innerHTML = `<span>✓ Done ${dur}s</span>`;
+                }
+                showToast(`Completed: ${taskName}`, data.message || `Finished in ${dur}s.`, true);
+                setTimeout(() => window.location.reload(), 1400);
             } else {
+                if (btn) {
+                    btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold shadow-xs';
+                    btn.innerHTML = `<span>✕ Failed</span>`;
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.className = origClass;
+                        btn.innerHTML = origHtml;
+                    }, 3000);
+                }
                 showToast(`Failed: ${taskName}`, data.message || 'Error occurred.', false);
             }
         })
-        .catch(err => {
-            // Fallback to normal form submit if fetch fails
+        .catch(() => {
+            if (tickTimer) clearInterval(tickTimer);
+            if (btn) {
+                btn.disabled = false;
+                btn.className = origClass;
+                btn.innerHTML = origHtml;
+            }
             form.submit();
         });
 
@@ -1075,6 +1399,17 @@
         setTimeout(() => {
             el.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50/40');
         }, 1800);
+    }
+
+    // Copy CLI command helper
+    function copyCliCommand(text, btn) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                const orig = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = orig; }, 1500);
+            });
+        }
     }
 
     // Start auto-refresh on load

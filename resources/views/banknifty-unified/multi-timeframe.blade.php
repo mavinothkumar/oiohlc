@@ -6403,7 +6403,7 @@
             riskPts: levels.riskPts,
             rr: levels.rr,
             payload: {
-                category: 'LOCAL_SERVER',
+                category: 'OIOHLC_BNF_MTF_MANUAL',
                 signal: signal,
                 action: 'SELL',
                 trade_type: 'SELL',
@@ -6463,7 +6463,7 @@
                 lots: zeroClickSettings.lots,
                 mode: zeroClickSettings.mode,
                 product: zeroClickSettings.product,
-                category: 'LOCAL_SERVER',
+                category: 'OIOHLC_BNF_MTF_MANUAL',
                 breadth_pct: alertData.score || alertData.countPct || 80,
                 breadth_weight_pct: alertData.weight || 80,
                 breadth_count: alertData.count || 40,

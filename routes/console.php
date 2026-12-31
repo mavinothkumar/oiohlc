@@ -314,3 +314,100 @@ Schedule::command('oi:build-5m-summary --today --symbol=ALL')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/oi-5m-summary.log'));
 
+// EOD Next-Day Signal Scanner: Flag validated 15:25 setups right after oi:build-5m-summary completes
+Schedule::command('eod:scan-next-day-signals --symbol=NIFTY')
+        ->weekdays()
+        ->dailyAt('15:37')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/eod-next-day-signals.log'));
+
+// 30-DOM Phase 1/2 safety-net backfill & out-of-session pruning for NIFTY & BANKNIFTY
+Schedule::command('orderflow:backfill-dom-intel --date=' . now('Asia/Kolkata')->toDateString() . ' --symbol=ALL --prune')
+        ->weekdays()
+        ->dailyAt('15:50')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/orderflow-backfill.log'));
+
+// Unified Live 5m Pipeline (Market Story Matrix + CPR Intelligence):
+// Runs every 5m during live hours in strict order:
+//   1. ohlc:aggregate-daily-5m (1m ohlc_quotes -> ohlc_5m_quotes)
+//   2. oi:build-5m-summary (live option_chains -> oi_5m_summary)
+//   3. story:backfill (updates market_story_5m_snapshots for /labs/market-story-matrix)
+//   4. cpr:scan-live (scans 1m candles + 1m DOM-30 against TC/P/BC/PDH/PDL/PDC/R1-R3/S1-S3/VCPR for /cpr-intelligence)
+Schedule::command('live:refresh-5m --symbol=NIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:15', '15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->onSuccess(function () {
+            \App\Models\SystemStatusIncident::resolveIfOpen('CRON:live:refresh-5m', 'Next scheduled run completed successfully.');
+        })
+        ->onFailure(function () {
+            \App\Models\SystemStatusIncident::openOrUpdate(
+                'CRON:live:refresh-5m',
+                'CRON',
+                'CRITICAL',
+                'live:refresh-5m scheduled run failed',
+                'Check storage/logs/live-refresh-5m.log or clear stuck schedule locks from the Command Center homepage.'
+            );
+        })
+        ->appendOutputTo(storage_path('logs/live-refresh-5m.log'));
+
+// Final EOD grading after 15:50 DOM backfill
+Schedule::command('story:backfill --days=1 --symbol=NIFTY')
+        ->weekdays()
+        ->dailyAt('15:55')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/market-story.log'));
+
+// Server-side 5m Futures Flow Candles sync (replaces browser-only /nifty-future-flow-chart persistence)
+Schedule::command('future-flow:sync --symbol=NIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:15', '15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->onSuccess(function () {
+            \App\Models\SystemStatusIncident::resolveIfOpen('CRON:future-flow:sync', 'Next scheduled run completed successfully.');
+        })
+        ->onFailure(function () {
+            \App\Models\SystemStatusIncident::openOrUpdate(
+                'CRON:future-flow:sync',
+                'CRON',
+                'WARNING',
+                'future-flow:sync scheduled run failed',
+                'Check storage/logs/future-flow-sync.log or run php artisan future-flow:sync manually.'
+            );
+        })
+        ->appendOutputTo(storage_path('logs/future-flow-sync.log'));
+
+Schedule::command('future-flow:sync --symbol=NIFTY')
+        ->weekdays()
+        ->dailyAt('15:56')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/future-flow-sync.log'));
+
+// High-conviction Switchboard alerts (4 rules only, persisted to unified_alert_logs with source=SWITCHBOARD)
+Schedule::command('switchboard:scan-alerts --symbol=NIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:20', '15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/switchboard-alerts.log'));
+
+Schedule::command('cpr:scan-live')
+        ->weekdays()
+        ->dailyAt('15:56')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/cpr-scan-live.log'));
+

@@ -30,20 +30,93 @@ class ZeroClickBridgeService
         $mode = strtoupper((string) ($data['mode'] ?? 'SIMULATION'));
         $mode = in_array($mode, ['LIVE', 'SIMULATION'], true) ? $mode : 'SIMULATION';
 
+        $rawTier = strtoupper((string) ($data['grade'] ?? $data['tier'] ?? 'STANDARD'));
+        $grade = match (true) {
+            str_contains($rawTier, 'DIAMOND') || str_contains($rawTier, 'ELITE') => 'DIAMOND',
+            str_contains($rawTier, 'GOLD') || str_contains($rawTier, 'HIGH') => 'GOLD',
+            default => 'SILVER',
+        };
+        $rawSetupTier = strtoupper((string) ($data['setup_tier'] ?? 'TIER_B'));
+        $setupTier = in_array($rawSetupTier, ['TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'], true) ? $rawSetupTier : 'TIER_B';
+
+        // Enforce manual tier allowlist (from UI toggle payload if provided, else optional .env fallback)
+        $validTiers = ['TIER_S', 'TIER_A', 'TIER_B', 'TIER_C'];
+        $allowedTiers = null;
+        if (array_key_exists('allowed_tiers', $data) && is_array($data['allowed_tiers'])) {
+            $allowedTiers = array_values(array_intersect(
+                $validTiers,
+                array_map(fn($t) => strtoupper(trim((string) $t)), $data['allowed_tiers'])
+            ));
+        } elseif (($envTiers = trim((string) env('ZEROCLICK_ALLOWED_TIERS', ''))) !== '') {
+            $allowedTiers = array_values(array_intersect(
+                $validTiers,
+                array_map(fn($t) => strtoupper(trim((string) $t)), explode(',', $envTiers))
+            ));
+        }
+        if ($allowedTiers !== null && !in_array($setupTier, $allowedTiers, true)) {
+            $allowedLabel = empty($allowedTiers) ? 'NONE' : implode(', ', $allowedTiers);
+            return [
+                'success' => false,
+                'skipped' => true,
+                'setup_tier' => $setupTier,
+                'allowed_tiers' => $allowedTiers,
+                'message' => "Skipped 0click.in dispatch: {$setupTier} is disabled (allowed: {$allowedLabel}).",
+            ];
+        }
+
+        $setupTierBadge = (string) ($data['setup_tier_badge'] ?? str_replace('_', ' ', $setupTier));
+        $signalMeta = [
+            'setup_tier'        => $setupTier,
+            'setup_tier_badge'  => $setupTierBadge,
+            'setup_tier_wr'     => (string) ($data['setup_tier_wr'] ?? ''),
+            'setup_tier_reason' => (string) ($data['setup_tier_reason'] ?? ''),
+            'grade'             => $grade,
+            'grade_badge'       => (string) ($data['grade_badge'] ?? $grade),
+            'grade_rank'        => isset($data['grade_rank']) ? (int) $data['grade_rank'] : ($grade === 'DIAMOND' ? 3 : ($grade === 'GOLD' ? 2 : 1)),
+            'confidence_pct'    => isset($data['confidence_pct']) && $data['confidence_pct'] !== '' ? (float) $data['confidence_pct'] : null,
+            'live30_score'      => isset($data['live30_score']) && $data['live30_score'] !== '' ? (float) $data['live30_score'] : null,
+            'setup_type'        => (string) ($data['setup_type'] ?? 'STANDARD'),
+            'engine_version'    => (string) ($data['engine_version'] ?? 'V1'),
+            'win_rate_label'    => (string) ($data['win_rate_label'] ?? 'STANDARD'),
+            'rec_lots'          => isset($data['rec_lots']) ? (int) $data['rec_lots'] : max(1, (int) ($data['lots'] ?? 1)),
+            'factors'           => is_array($data['factors'] ?? null) ? $data['factors'] : [],
+        ];
+
+        $optSlPts = (isset($data['opt_sl_pts']) && is_numeric($data['opt_sl_pts']) && (float) $data['opt_sl_pts'] > 0)
+            ? round((float) $data['opt_sl_pts'], 2)
+            : 30.0;
+
         $payload = [
-            'action'           => $signalAction,
-            'order_side'       => strtoupper((string) ($data['order_side'] ?? 'BUY')),
-            'symbol'           => 'NIFTY',
-            'strike'           => (int) ($data['strike'] ?? 0),
-            'opt_type'         => strtoupper((string) ($data['opt_type'] ?? 'CE')),
-            'price'            => (float) ($data['entry_spot'] ?? 0),
-            'sl'               => (float) ($data['sl_spot'] ?? 0),
-            'tp'               => (float) ($data['tp_spot'] ?? 0),
-            'protection_basis' => 'NIFTY',
-            'lots'             => max(1, (int) ($data['lots'] ?? 1)),
-            'product'          => (string) ($data['product'] ?? 'MARGIN'),
-            'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
+            'action'            => $signalAction,
+            'order_side'        => strtoupper((string) ($data['order_side'] ?? 'BUY')),
+            'symbol'            => 'NIFTY',
+            'strike'            => (int) ($data['strike'] ?? 0),
+            'opt_type'          => strtoupper((string) ($data['opt_type'] ?? 'CE')),
+            'price'             => (float) ($data['entry_spot'] ?? 0),
+            'sl'                => 0,
+            'tp'                => 0,
+            'sl_points'         => $optSlPts,
+            'tp_points'         => 0,
+            'protection_basis'  => 'STRIKE',
+            'lots'              => max(1, (int) ($data['lots'] ?? 1)),
+            'product'           => (string) ($data['product'] ?? 'MARGIN'),
+            'mode'              => $mode,
+            'category'          => 'OIOHLC_MTF_V2_AUTO',
+            'engine_version'    => $signalMeta['engine_version'],
+            'setup_type'        => $signalMeta['setup_type'],
+            'setup_tier'        => $signalMeta['setup_tier'],
+            'setup_tier_badge'  => $signalMeta['setup_tier_badge'],
+            'setup_tier_wr'     => $signalMeta['setup_tier_wr'],
+            'setup_tier_reason' => $signalMeta['setup_tier_reason'],
+            'grade'             => $signalMeta['grade'],
+            'grade_badge'      => $signalMeta['grade_badge'],
+            'grade_rank'       => $signalMeta['grade_rank'],
+            'confidence_pct'   => $signalMeta['confidence_pct'],
+            'live30_score'     => $signalMeta['live30_score'],
+            'win_rate_label'   => $signalMeta['win_rate_label'],
+            'rec_lots'         => $signalMeta['rec_lots'],
+            'factors'          => $signalMeta['factors'],
+            'signal_meta'      => $signalMeta,
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'entry_reason'     => (string) ($data['entry_reason'] ?? ''),
         ];
@@ -66,7 +139,7 @@ class ZeroClickBridgeService
             'opt_type'         => strtoupper((string) ($data['opt_type'] ?? '')),
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
+            'category'         => 'OIOHLC_MTF_V2_AUTO',
         ]);
 
         $log = $this->createLog('CHECK_POSITION', $data, $query, $mode, $this->statusUrl);
@@ -174,7 +247,7 @@ class ZeroClickBridgeService
             'opt_type'         => strtoupper((string) ($data['opt_type'] ?? '')),
             'price'            => (float) ($data['exit_spot'] ?? 0),
             'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
+            'category'         => 'OIOHLC_MTF_V2_AUTO',
             'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
             'exit_reason'      => $exitReason,
         ];
@@ -192,28 +265,16 @@ class ZeroClickBridgeService
 
     /**
      * Sync trailing Stop Loss to 0click.in when V2 trails SL.
+     * Option A: 0click.in holds a fixed strike-based emergency SL (fill ± opt_sl_pts),
+     * while OIOHLC manages T1/T2 partial exits and trailing exits via CLOSE.
      */
     public function syncTrailingSl(array $data): array
     {
-        $mode = strtoupper((string) ($data['mode'] ?? 'SIMULATION'));
-        $mode = in_array($mode, ['LIVE', 'SIMULATION'], true) ? $mode : 'SIMULATION';
-
-        $payload = [
-            'action'           => 'UPDATE_SL',
-            'symbol'           => 'NIFTY',
-            'strike'           => (int) ($data['strike'] ?? 0),
-            'opt_type'         => strtoupper((string) ($data['opt_type'] ?? '')),
-            'price'            => (float) ($data['current_spot'] ?? 0),
-            'sl'               => (float) ($data['sl_spot'] ?? 0),
-            'trail_peak'       => (float) ($data['peak_spot'] ?? 0),
-            'mode'             => $mode,
-            'category'         => 'OIOHLC_V2',
-            'client_trade_uid' => (string) ($data['trade_uid'] ?? ''),
-            'sl_reason'        => (string) ($data['sl_reason'] ?? 'V2 Trailing SL'),
+        return [
+            'success' => true,
+            'skipped' => true,
+            'message' => 'Option A active: 0click.in retains fixed strike SL shield; OIOHLC manages trailing/target exits.',
         ];
-
-        $log = $this->createLog('UPDATE_SL', $data, $payload, $mode);
-        return $this->postToZeroClick($log, $payload);
     }
 
     /**
@@ -305,7 +366,7 @@ class ZeroClickBridgeService
             'lots'         => max(1, (int) ($data['lots'] ?? 1)),
             'mode'         => $mode,
             'product'      => (string) ($data['product'] ?? 'MARGIN'),
-            'category'     => 'OIOHLC_V2',
+            'category'     => 'OIOHLC_MTF_V2_AUTO',
             'payload'      => $payload,
             'status'       => 'PENDING',
             'endpoint_url' => $endpointUrl ?: $this->webhookUrl,

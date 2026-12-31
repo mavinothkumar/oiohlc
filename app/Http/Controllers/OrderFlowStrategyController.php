@@ -36,8 +36,22 @@ class OrderFlowStrategyController extends Controller
      */
     public function index(Request $request): View
     {
-        // Exclusively NIFTY 50 & Nifty Futures
-        $symbol = 'NIFTY';
+        return view('order-flow-depth.index', $this->buildOrderFlowViewData($request, 'NIFTY'));
+    }
+
+    /**
+     * Build full 30-Depth Order Flow view data for any supported symbol (NIFTY / BANKNIFTY).
+     */
+    public function buildOrderFlowViewData(Request $request, string $symbol = 'NIFTY'): array
+    {
+        $symbol = strtoupper($symbol);
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
+        $flowConfig = config("order_flow.symbols.{$symbol}", []);
+        $strikeStep = (int) ($flowConfig['strike_step'] ?? ($symbol === 'BANKNIFTY' ? 100 : 50));
+        $defaultSpot = $symbol === 'BANKNIFTY' ? 54000.0 : 24500.0;
+        $corridorPts = $symbol === 'BANKNIFTY' ? 1500 : 600;
 
         // 1. Resolve working date (respect user query param ?date=YYYY-MM-DD if provided)
         $requestedDate = $request->input('date');
@@ -105,23 +119,32 @@ class OrderFlowStrategyController extends Controller
             }
         }
 
-        $spotPrice = 24500.0;
-        $openPrice = 24450.0;
-        $detectedAtm = 24500;
+        $spotPrice = $defaultSpot;
+        $openPrice = $defaultSpot;
+        $detectedAtm = (int) $defaultSpot;
 
         if ($currentTrend) {
-            $spotPrice = (float) ($currentTrend->index_close ?? $currentTrend->current_day_index_open ?? 24500.0);
+            $spotPrice = (float) ($currentTrend->index_close ?? $currentTrend->current_day_index_open ?? $defaultSpot);
             $openPrice = (float) ($currentTrend->current_day_index_open ?? $spotPrice);
             if (! empty($currentTrend->atm_index_open)) {
-                $detectedAtm = (int) (round($currentTrend->atm_index_open / 50) * 50);
+                $detectedAtm = (int) (round($currentTrend->atm_index_open / $strikeStep) * $strikeStep);
             } elseif (! empty($currentTrend->strike)) {
                 $detectedAtm = (int) $currentTrend->strike;
             } else {
-                $detectedAtm = (int) (round($spotPrice / 50) * 50);
+                $detectedAtm = (int) (round($spotPrice / $strikeStep) * $strikeStep);
+            }
+        } elseif ($symbol === 'BANKNIFTY' && Schema::hasTable('index_daily_ohlc')) {
+            $bnfSpotRow = DB::table('index_daily_ohlc')
+                ->where('symbol', 'LIKE', '%BANK%')
+                ->orderByDesc('trade_date')
+                ->first();
+            if ($bnfSpotRow) {
+                $spotPrice = (float) ($bnfSpotRow->close ?? $bnfSpotRow->open ?? $defaultSpot);
+                $openPrice = (float) ($bnfSpotRow->open ?? $spotPrice);
+                $detectedAtm = (int) (round($spotPrice / $strikeStep) * $strikeStep);
             }
         }
 
-        $strikeStep = $symbol === 'BANKNIFTY' ? 100 : 50;
         $atmStrike = $request->filled('atm') ? (int) $request->input('atm') : $detectedAtm;
 
         // 5. Resolve Active Contracts (Future, ATM CE, ATM PE, ATM±1, ATM±2)
@@ -153,7 +176,7 @@ class OrderFlowStrategyController extends Controller
                 ->where('quantity', '<=', 35000);
 
             if ($spotPrice > 1000) {
-                $tvQuery->whereBetween('price', [$spotPrice - 600, $spotPrice + 600]);
+                $tvQuery->whereBetween('price', [$spotPrice - $corridorPts, $spotPrice + $corridorPts]);
             }
 
             $tvRecords = $tvQuery->orderBy('trade_time', 'asc')
@@ -319,8 +342,9 @@ class OrderFlowStrategyController extends Controller
             }
         }
 
-        return view('order-flow-depth.index', [
+        return [
             'symbol' => $symbol,
+            'flowConfig' => $flowConfig,
             'workingDate' => $workingDate,
             'todayDate' => $todayDate,
             'isHistorical' => $isHistorical,
@@ -339,7 +363,7 @@ class OrderFlowStrategyController extends Controller
             'sessionAlertsAsk' => $sessionAskRecords,
             'sessionAlertsBid' => $sessionBidRecords,
             'sessionTotals' => $sessionTotals,
-        ]);
+        ];
     }
 
     /**
@@ -479,7 +503,10 @@ class OrderFlowStrategyController extends Controller
      */
     public function getStrategySignals(Request $request): JsonResponse
     {
-        $symbol = 'NIFTY';
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $date = $request->input('date', today()->toDateString());
         $expiry = $request->input('expiry');
         $atm = (int) $request->input('atm', 24500);
@@ -506,7 +533,10 @@ class OrderFlowStrategyController extends Controller
      */
     public function getContracts(Request $request): JsonResponse
     {
-        $symbol = 'NIFTY';
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $expiry = $request->input('expiry');
         $atm = (int) $request->input('atm', 24500);
         $step = 50;
@@ -1116,6 +1146,38 @@ class OrderFlowStrategyController extends Controller
             'meta' => $request->input('meta'),
         ]);
 
+        // Mirror high-signal predictive & volume-surge alerts straight into centralized unified_alert_logs
+        // (works immediately even if the Order Flow browser tab hasn't been hard-refreshed).
+        if (str_starts_with(strtoupper($alertType), 'PRED_') || in_array(strtoupper($alertType), ['5M_VOLUME_SURGE', 'WHALE_RADAR'], true)) {
+            try {
+                $minStr = substr($alert->alert_time, 0, 5);
+                $shortType = preg_replace('/^PRED_/', '', strtoupper($alertType));
+                \App\Models\UnifiedAlertLog::record([
+                    'alert_key'  => "OF_PRED|{$symbol}|{$today}|{$minStr}|{$shortType}",
+                    'source'     => 'ORDER_FLOW_PRED',
+                    'alert_type' => strtoupper($alertType),
+                    'symbol'     => $symbol,
+                    'trade_date' => $today,
+                    'timeframe'  => strtoupper($alertType) === '5M_VOLUME_SURGE' ? '5m' : '1m',
+                    'direction'  => $side,
+                    'badge'      => $shortType,
+                    'title'      => $alert->title,
+                    'detail'     => $alert->details,
+                    'price'      => $alert->price,
+                    'bar_time'   => $minStr,
+                    'payload'    => [
+                        'id' => $alert->id,
+                        'alert_type' => $alert->alert_type,
+                        'side' => $alert->side,
+                        'quantity' => $alert->quantity,
+                        'guidance' => $alert->guidance,
+                    ],
+                ]);
+            } catch (\Throwable $e) {
+                // Never block Order Flow alert persistence
+            }
+        }
+
         return response()->json([
             'success' => true,
             'data' => $alert,
@@ -1544,8 +1606,13 @@ class OrderFlowStrategyController extends Controller
 
         // Persist Stealth Slicing to order_flow_liquidity_alerts & attach Iceberg/Spoof/Stealth counts per bucket
         if (Schema::hasTable('order_flow_liquidity_alerts') && !empty($buckets)) {
+            $liqSymbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+            if (!in_array($liqSymbol, ['NIFTY', 'BANKNIFTY'], true)) {
+                $liqSymbol = 'NIFTY';
+            }
             $existingAlerts = DB::table('order_flow_liquidity_alerts')
                 ->where('trade_date', $tradeDate)
+                ->where('symbol', $liqSymbol)
                 ->get(['bucket_time', 'alert_type', 'side']);
 
             $alertMap = [];
@@ -1577,6 +1644,7 @@ class OrderFlowStrategyController extends Controller
                     try {
                         DB::table('order_flow_liquidity_alerts')->insert([
                             'trade_date'  => $tradeDate,
+                            'symbol'      => $liqSymbol,
                             'bucket_time' => $bt,
                             'alert_time'  => $bt . ':00',
                             'alert_type'  => 'SLICING',
@@ -2515,12 +2583,17 @@ class OrderFlowStrategyController extends Controller
      */
     public function getLiquidityAlerts(Request $request): JsonResponse
     {
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
 
         $rows = DB::table('order_flow_liquidity_alerts')
             ->where('trade_date', $tradeDate)
+            ->where('symbol', $symbol)
             ->orderByDesc('id')
             ->limit(250)
             ->get()
@@ -2547,6 +2620,10 @@ class OrderFlowStrategyController extends Controller
      */
     public function saveLiquidityAlert(Request $request): JsonResponse
     {
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
@@ -2561,6 +2638,7 @@ class OrderFlowStrategyController extends Controller
 
         $exists = DB::table('order_flow_liquidity_alerts')
             ->where('trade_date', $tradeDate)
+            ->where('symbol', $symbol)
             ->where('alert_time', $alertTime)
             ->where('alert_type', $type)
             ->where('side', $side)
@@ -2570,6 +2648,7 @@ class OrderFlowStrategyController extends Controller
         if (!$exists && $title !== '') {
             DB::table('order_flow_liquidity_alerts')->insert([
                 'trade_date'  => $tradeDate,
+                'symbol'      => $symbol,
                 'bucket_time' => $bucketTime,
                 'alert_time'  => $alertTime,
                 'alert_type'  => $type,
@@ -2580,6 +2659,9 @@ class OrderFlowStrategyController extends Controller
                 'created_at'  => now('Asia/Kolkata'),
                 'updated_at'  => now('Asia/Kolkata'),
             ]);
+            if ($symbol === 'BANKNIFTY') {
+                \Illuminate\Support\Facades\Log::channel('banknifty_orderflow')->info("[LIQ_ALERT] {$type} {$side} @ {$price} | {$title}");
+            }
         }
 
         return response()->json(['success' => true]);
@@ -2590,12 +2672,17 @@ class OrderFlowStrategyController extends Controller
      */
     public function clearLiquidityAlerts(Request $request): JsonResponse
     {
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
 
         DB::table('order_flow_liquidity_alerts')
             ->where('trade_date', $tradeDate)
+            ->where('symbol', $symbol)
             ->delete();
 
         return response()->json(['success' => true]);
@@ -2629,6 +2716,23 @@ class OrderFlowStrategyController extends Controller
             ? Carbon::parse($request->input('trade_date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
         $minuteTime = substr((string) $request->input('minute_time', Carbon::now('Asia/Kolkata')->format('H:i')), 0, 5);
+
+        // Enforce market session storage window (09:00 – 15:45 IST) to avoid empty pre/post-market cron rows
+        if ($minuteTime < '09:00' || $minuteTime > '15:45') {
+            return response()->json([
+                'success' => true,
+                'skipped' => true,
+                'reason'  => "Outside session window (09:00-15:45 IST): {$minuteTime}",
+            ]);
+        }
+
+        if ((float) $request->input('ltp', 0) <= 0) {
+            return response()->json([
+                'success' => true,
+                'skipped' => true,
+                'reason'  => 'Empty snapshot (ltp <= 0)',
+            ]);
+        }
 
         $existing = \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
             ->where('trade_date', $tradeDate)
@@ -2698,12 +2802,21 @@ class OrderFlowStrategyController extends Controller
             'asks_30_json'       => (is_array($asks30) && count($asks30) > 0) ? $asks30 : ($existing?->asks_30_json ?? []),
             'bid_stack_json'     => $request->filled('bid_stack_json') ? $request->input('bid_stack_json') : $existing?->bid_stack_json,
             'ask_stack_json'     => $request->filled('ask_stack_json') ? $request->input('ask_stack_json') : $existing?->ask_stack_json,
-            'iceberg_count'      => max((int) $request->input('iceberg_count', 0), (int) ($existing?->iceberg_count ?? 0)),
-            'spoof_count'        => max((int) $request->input('spoof_count', 0), (int) ($existing?->spoof_count ?? 0)),
-            'wall_setup_signal'  => $request->input('wall_setup_signal') ?: $existing?->wall_setup_signal,
-            'wall_setup_price'   => $request->filled('wall_setup_price') ? (float) $request->input('wall_setup_price') : $existing?->wall_setup_price,
-            'wall_setup_reason'  => $request->input('wall_setup_reason') ?: $existing?->wall_setup_reason,
-            'meta_json'          => $request->filled('meta_json') ? $request->input('meta_json') : $existing?->meta_json,
+            'iceberg_count'       => max((int) $request->input('iceberg_count', 0), (int) ($existing?->iceberg_count ?? 0)),
+            'iceberg_max_score'   => max((int) $request->input('iceberg_max_score', 0), (int) ($existing?->iceberg_max_score ?? 0)),
+            'reload_events_count' => max((int) $request->input('reload_events_count', 0), (int) ($existing?->reload_events_count ?? 0)),
+            'sweep_events_count'  => max((int) $request->input('sweep_events_count', 0), (int) ($existing?->sweep_events_count ?? 0)),
+            'spoof_count'         => max((int) $request->input('spoof_count', 0), (int) ($existing?->spoof_count ?? 0)),
+            'wall_setup_signal'   => $request->input('wall_setup_signal') ?: $existing?->wall_setup_signal,
+            'wall_setup_price'    => $request->filled('wall_setup_price') ? (float) $request->input('wall_setup_price') : $existing?->wall_setup_price,
+            'wall_setup_reason'   => $request->input('wall_setup_reason') ?: $existing?->wall_setup_reason,
+            'meta_json'           => $request->filled('meta_json') ? $request->input('meta_json') : $existing?->meta_json,
+            'mtf_confluence_json' => $request->filled('mtf_confluence_json') ? $request->input('mtf_confluence_json') : $existing?->mtf_confluence_json,
+            'market_state'        => $request->input('market_state') ?: $existing?->market_state,
+            'regime_label'        => $request->input('regime_label') ?: $existing?->regime_label,
+            'ad_phase'            => $request->input('ad_phase') ?: $existing?->ad_phase,
+            'bull_rev_prob'       => $request->has('bull_rev_prob') ? max(0, min(100, (int) $request->input('bull_rev_prob'))) : (int) ($existing?->bull_rev_prob ?? 0),
+            'bear_rev_prob'       => $request->has('bear_rev_prob') ? max(0, min(100, (int) $request->input('bear_rev_prob'))) : (int) ($existing?->bear_rev_prob ?? 0),
         ];
 
         $snap = \App\Models\OrderFlowDomSnapshot1m::updateOrCreate(
@@ -2715,40 +2828,77 @@ class OrderFlowStrategyController extends Controller
             $payload
         );
 
+        if ($symbol === 'BANKNIFTY') {
+            \Illuminate\Support\Facades\Log::channel('banknifty_orderflow')->info(
+                "[DOM_1M] {$tradeDate} {$minuteTime} | src={$payload['source']} | ltp={$payload['ltp']} | depth={$payload['total_bid_depth']}/{$payload['total_ask_depth']} | obi={$payload['obi_ratio']} | minDelta={$payload['min_net_delta']}"
+            );
+        }
+
         return response()->json(['success' => true, 'id' => $snap->id]);
     }
 
     /**
-     * Retrieve stored 1-minute cumulative 30-DOM snapshots for a date.
+     * Retrieve stored 1-minute cumulative 30-DOM snapshots for a date (checks live + history tables).
      */
     public function getDomSnapshots1m(Request $request): JsonResponse
     {
         $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
         $tradeDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : Carbon::today('Asia/Kolkata')->toDateString();
 
         $rows = \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
             ->where('trade_date', $tradeDate)
+            ->where('minute_time', '>=', '09:00')
+            ->where('minute_time', '<=', '15:45')
+            ->where('ltp', '>', 0)
             ->orderBy('minute_time')
             ->get();
 
-        return response()->json(['success' => true, 'date' => $tradeDate, 'count' => $rows->count(), 'snapshots' => $rows]);
+        if ($rows->isEmpty() && Schema::hasTable('order_flow_dom_snapshots_1m_history')) {
+            $rows = \App\Models\OrderFlowDomSnapshot1mHistory::where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->where('minute_time', '>=', '09:00')
+                ->where('minute_time', '<=', '15:45')
+                ->where('ltp', '>', 0)
+                ->orderBy('minute_time')
+                ->get();
+        }
+
+        return response()->json(['success' => true, 'symbol' => $symbol, 'date' => $tradeDate, 'count' => $rows->count(), 'snapshots' => $rows]);
     }
 
     /**
-     * Dedicated page to inspect & filter stored 1-minute 30-DOM snapshots for any date.
+     * Dedicated page to inspect & filter stored 1-minute 30-DOM snapshots for any date (live + archived history).
      */
     public function domSnapshots1mPage(Request $request)
     {
         $symbol = strtoupper($request->input('symbol', 'NIFTY'));
+        if (!in_array($symbol, ['NIFTY', 'BANKNIFTY'], true)) {
+            $symbol = 'NIFTY';
+        }
 
-        $availableDates = \App\Models\OrderFlowDomSnapshot1m::query()
+        $liveDates = \App\Models\OrderFlowDomSnapshot1m::query()
             ->where('symbol', $symbol)
             ->selectRaw("trade_date, COUNT(*) as row_count, SUM(CASE WHEN total_bid_depth > 0 AND total_ask_depth > 0 THEN 1 ELSE 0 END) as depth_rows, MIN(minute_time) as first_min, MAX(minute_time) as last_min")
             ->groupBy('trade_date')
-            ->orderByDesc('trade_date')
-            ->get();
+            ->get()
+            ->keyBy(fn($r) => Carbon::parse($r->trade_date)->toDateString());
+
+        $historyDates = collect();
+        if (Schema::hasTable('order_flow_dom_snapshots_1m_history')) {
+            $historyDates = \App\Models\OrderFlowDomSnapshot1mHistory::query()
+                ->where('symbol', $symbol)
+                ->selectRaw("trade_date, COUNT(*) as row_count, SUM(CASE WHEN total_bid_depth > 0 AND total_ask_depth > 0 THEN 1 ELSE 0 END) as depth_rows, MIN(minute_time) as first_min, MAX(minute_time) as last_min")
+                ->groupBy('trade_date')
+                ->get()
+                ->keyBy(fn($r) => Carbon::parse($r->trade_date)->toDateString());
+        }
+
+        $availableDates = $historyDates->merge($liveDates)->sortKeysDesc()->values();
 
         $defaultDate = $availableDates->first()?->trade_date
             ? Carbon::parse($availableDates->first()->trade_date)->toDateString()
@@ -2763,6 +2913,14 @@ class OrderFlowStrategyController extends Controller
             ->where('trade_date', $selectedDate)
             ->orderBy('minute_time')
             ->get();
+
+        if ($snapshots->isEmpty() && Schema::hasTable('order_flow_dom_snapshots_1m_history')) {
+            $snapshots = \App\Models\OrderFlowDomSnapshot1mHistory::query()
+                ->where('symbol', $symbol)
+                ->where('trade_date', $selectedDate)
+                ->orderBy('minute_time')
+                ->get();
+        }
 
         $summary = [
             'total_rows'       => $snapshots->count(),
@@ -2792,6 +2950,208 @@ class OrderFlowStrategyController extends Controller
             'availableDates' => $availableDates,
             'snapshots'      => $snapshots,
             'summary'        => $summary,
+        ]);
+    }
+
+    /**
+     * Persist a Phase-1 microstructure event (ICEBERG, RELOAD, LIQ_SWEEP) for replay & backtesting.
+     */
+    public function saveMicroEvent(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_micro_events')) {
+            return response()->json(['success' => false, 'message' => 'order_flow_micro_events table not migrated'], 503);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('trade_date')
+            ? Carbon::parse($request->input('trade_date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $minuteTime = substr((string) $request->input('minute_time', $nowIst->format('H:i')), 0, 5);
+        if ($minuteTime < '09:00' || $minuteTime > '15:45') {
+            return response()->json([
+                'success' => true,
+                'skipped' => true,
+                'reason'  => "Outside session window (09:00-15:45 IST): {$minuteTime}",
+            ]);
+        }
+        $eventMs = (int) $request->input('event_ms', (int) round(microtime(true) * 1000));
+
+        $eventType = strtoupper((string) $request->input('event_type', ''));
+        if (!in_array($eventType, ['ICEBERG', 'RELOAD', 'LIQ_SWEEP', 'ABSORPTION', 'EXHAUSTION', 'BULL_TRAP', 'BEAR_TRAP'], true)) {
+            return response()->json(['success' => false, 'message' => 'Invalid event_type'], 422);
+        }
+
+        $row = \App\Models\OrderFlowMicroEvent::create([
+            'symbol'             => $symbol,
+            'instrument'         => $request->input('instrument'),
+            'trade_date'         => $tradeDate,
+            'minute_time'        => $minuteTime,
+            'event_ts'           => $nowIst,
+            'event_ms'           => $eventMs,
+            'event_type'         => $eventType,
+            'side'               => strtoupper(substr((string) $request->input('side', 'BID'), 0, 8)),
+            'price'              => (float) $request->input('price', 0),
+            'qty'                => max(0, (int) $request->input('qty', 0)),
+            'levels_cleared'     => max(0, min(255, (int) $request->input('levels_cleared', 0))),
+            'score'              => max(0, min(100, (int) $request->input('score', 0))),
+            'price_displacement' => $request->filled('price_displacement') ? (float) $request->input('price_displacement') : null,
+            'details_json'       => $request->input('details_json'),
+        ]);
+
+        // Keep 1m snapshot counters atomically in sync with micro events (prevents minute-rollover misses)
+        if ($eventType === 'LIQ_SWEEP') {
+            \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->where('minute_time', $minuteTime)
+                ->increment('sweep_events_count');
+        } elseif ($eventType === 'RELOAD') {
+            \App\Models\OrderFlowDomSnapshot1m::where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->where('minute_time', $minuteTime)
+                ->increment('reload_events_count');
+        } elseif ($eventType === 'ICEBERG') {
+            \Illuminate\Support\Facades\DB::table('order_flow_dom_snapshots_1m')
+                ->where('symbol', $symbol)
+                ->where('trade_date', $tradeDate)
+                ->where('minute_time', $minuteTime)
+                ->update([
+                    'iceberg_max_score' => \Illuminate\Support\Facades\DB::raw('GREATEST(COALESCE(iceberg_max_score, 0), ' . (int) $row->score . ')'),
+                ]);
+        }
+
+        return response()->json(['success' => true, 'id' => $row->id]);
+    }
+
+    /**
+     * Retrieve stored microstructure events for backtesting, audit, or replay.
+     */
+    public function getMicroEvents(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_micro_events')) {
+            return response()->json(['success' => true, 'events' => []]);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $eventType = $request->filled('event_type') ? strtoupper((string) $request->input('event_type')) : null;
+        $limit = max(1, min(1000, (int) $request->input('limit', 200)));
+
+        $query = \App\Models\OrderFlowMicroEvent::query()
+            ->where('symbol', $symbol)
+            ->where('trade_date', $tradeDate);
+
+        if ($eventType) {
+            $query->where('event_type', $eventType);
+        }
+
+        $events = $query
+            ->orderByDesc('event_ms')
+            ->limit($limit)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'symbol'  => $symbol,
+            'date'    => $tradeDate,
+            'count'   => $events->count(),
+            'events'  => $events,
+        ]);
+    }
+
+    /**
+     * Upsert dynamic S/R zones tracked from live liquidity behaviour (Phase 2).
+     */
+    public function syncDynamicLevels(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_dynamic_levels')) {
+            return response()->json(['success' => false, 'message' => 'order_flow_dynamic_levels table not migrated'], 503);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('trade_date')
+            ? Carbon::parse($request->input('trade_date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+        $levels = $request->input('levels', []);
+        if (!is_array($levels)) {
+            return response()->json(['success' => false, 'message' => 'Invalid levels array'], 422);
+        }
+
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $saved = 0;
+
+        foreach (array_slice($levels, 0, 20) as $lv) {
+            if (!is_array($lv)) {
+                continue;
+            }
+            $priceZone = round((float) ($lv['price_zone'] ?? 0), 2);
+            if ($priceZone <= 0) {
+                continue;
+            }
+            $side = strtoupper((string) ($lv['side'] ?? 'SUPPORT'));
+            if (!in_array($side, ['SUPPORT', 'RESISTANCE'], true)) {
+                $side = 'SUPPORT';
+            }
+            $status = strtoupper((string) ($lv['status'] ?? 'ACTIVE'));
+            if (!in_array($status, ['ACTIVE', 'BROKEN', 'FLIPPED', 'EXPIRED'], true)) {
+                $status = 'ACTIVE';
+            }
+
+            \App\Models\OrderFlowDynamicLevel::updateOrCreate(
+                [
+                    'symbol'     => $symbol,
+                    'trade_date' => $tradeDate,
+                    'price_zone' => $priceZone,
+                ],
+                [
+                    'side'             => $side,
+                    'status'           => $status,
+                    'score'            => max(0, min(100, (int) ($lv['score'] ?? 0))),
+                    'touches'          => max(0, (int) ($lv['touches'] ?? 0)),
+                    'absorptions'      => max(0, (int) ($lv['absorptions'] ?? 0)),
+                    'reloads'          => max(0, (int) ($lv['reloads'] ?? 0)),
+                    'spoof_pulls'      => max(0, (int) ($lv['spoof_pulls'] ?? 0)),
+                    'peak_resting_qty' => max(0, (int) ($lv['peak_resting_qty'] ?? 0)),
+                    'last_event_ts'    => $nowIst,
+                    'meta_json'        => $lv['meta_json'] ?? null,
+                ]
+            );
+            $saved++;
+        }
+
+        return response()->json(['success' => true, 'saved' => $saved]);
+    }
+
+    /**
+     * Retrieve stored dynamic S/R zones for a date/symbol (reload recovery & backtesting).
+     */
+    public function getDynamicLevels(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('order_flow_dynamic_levels')) {
+            return response()->json(['success' => true, 'levels' => []]);
+        }
+
+        $symbol = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        $tradeDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : Carbon::today('Asia/Kolkata')->toDateString();
+
+        $levels = \App\Models\OrderFlowDynamicLevel::query()
+            ->where('symbol', $symbol)
+            ->where('trade_date', $tradeDate)
+            ->orderByDesc('score')
+            ->orderByDesc('touches')
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'symbol'  => $symbol,
+            'date'    => $tradeDate,
+            'count'   => $levels->count(),
+            'levels'  => $levels,
         ]);
     }
 }

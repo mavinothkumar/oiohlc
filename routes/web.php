@@ -39,6 +39,22 @@ Route::get( '/api/delta-neutral/ws-url', [ \App\Http\Controllers\DeltaNeutralStr
 Route::get( '/order-flow-depth', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'index' ] )->name( 'order-flow-depth.index' );
 Route::get( '/order-flow-depth/report', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'dailyReport' ] )->name( 'order-flow-depth.report' );
 Route::get( '/order-flow-depth/dom-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'domSnapshots1mPage' ] )->name( 'order-flow-depth.dom-1m' );
+Route::get( '/order-flow-depth/confluence', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'confluence' ] )->name( 'order-flow-depth.confluence' );
+Route::get( '/order-flow-depth/confluence-lab', [ \App\Http\Controllers\DualDomConfluenceLabController::class, 'index' ] )->name( 'order-flow-depth.confluence-lab' );
+Route::get( '/api/order-flow/confluence-lab/data', [ \App\Http\Controllers\DualDomConfluenceLabController::class, 'data' ] )->name( 'api.order-flow.confluence-lab.data' );
+Route::get( '/order-flow-depth/feature-lab', [ \App\Http\Controllers\DomFeatureLabController::class, 'index' ] )->name( 'order-flow-depth.feature-lab' );
+Route::get( '/api/order-flow/feature-lab/data', [ \App\Http\Controllers\DomFeatureLabController::class, 'data' ] )->name( 'api.order-flow.feature-lab.data' );
+
+// Dedicated Isolated BANKNIFTY 30-DOM Order Flow Pages
+Route::get( '/banknifty-order-flow-depth', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'index' ] )->name( 'banknifty-order-flow-depth.index' );
+Route::get( '/banknifty-order-flow-depth/dom-1m', [ \App\Http\Controllers\BankNiftyOrderFlowController::class, 'domSnapshots1mPage' ] )->name( 'banknifty-order-flow-depth.dom-1m' );
+Route::get( '/banknifty-multi-timeframe-v2', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'index' ] )->name( 'banknifty.multi.timeframe.v2' );
+Route::get( '/api/banknifty-mtf-v2/chart-data', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'chartData' ] )->name( 'api.banknifty.mtf-v2.chart-data' );
+Route::get( '/api/banknifty-mtf-v2/ui-settings', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'getUiSettings' ] )->name( 'api.banknifty.mtf-v2.ui-settings.get' );
+Route::post( '/api/banknifty-mtf-v2/ui-settings', [ \App\Http\Controllers\BankNiftyMtfV2Controller::class, 'saveUiSettings' ] )->name( 'api.banknifty.mtf-v2.ui-settings.save' );
+Route::get( '/banknifty-alarm-settings', [ \App\Http\Controllers\BankNiftyAlarmSettingsController::class, 'index' ] )->name( 'banknifty.alarm-settings' );
+Route::get( '/api/banknifty-alarm-settings', [ \App\Http\Controllers\BankNiftyAlarmSettingsController::class, 'get' ] )->name( 'api.banknifty.alarm-settings.get' );
+Route::post( '/api/banknifty-alarm-settings', [ \App\Http\Controllers\BankNiftyAlarmSettingsController::class, 'save' ] )->name( 'api.banknifty.alarm-settings.save' );
 Route::get( '/api/order-flow/ws-url', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getWsUrl' ] )->name( 'api.order-flow.ws-url' );
 Route::get( '/api/order-flow/strategy-signals', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getStrategySignals' ] )->name( 'api.order-flow.strategy-signals' );
 Route::get( '/api/order-flow/contracts', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getContracts' ] )->name( 'api.order-flow.contracts' );
@@ -56,6 +72,10 @@ Route::get( '/api/order-flow/5m-volume-flow', [ \App\Http\Controllers\OrderFlowS
 Route::get( '/api/order-flow/vp-shape', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getVpShape' ] )->name( 'api.order-flow.vp-shape' );
 Route::post( '/api/order-flow/dom-snapshot-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveDomSnapshot1m' ] )->name( 'api.order-flow.dom-snapshot-1m.save' );
 Route::get( '/api/order-flow/dom-snapshots-1m', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getDomSnapshots1m' ] )->name( 'api.order-flow.dom-snapshot-1m.index' );
+Route::post( '/api/order-flow/micro-events', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveMicroEvent' ] )->name( 'api.order-flow.micro-events.save' );
+Route::get( '/api/order-flow/micro-events', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getMicroEvents' ] )->name( 'api.order-flow.micro-events.index' );
+Route::post( '/api/order-flow/dynamic-levels', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'syncDynamicLevels' ] )->name( 'api.order-flow.dynamic-levels.sync' );
+Route::get( '/api/order-flow/dynamic-levels', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getDynamicLevels' ] )->name( 'api.order-flow.dynamic-levels.index' );
 Route::post( '/api/order-flow/intelligence/snapshot', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'saveIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.snapshot' );
 Route::get( '/api/order-flow/intelligence/latest', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getLatestIntelligenceSnapshot' ] )->name( 'api.order-flow.intelligence.latest' );
 Route::get( '/api/order-flow/intelligence/snapshots', [ \App\Http\Controllers\OrderFlowStrategyController::class, 'getIntelligenceSnapshots' ] )->name( 'api.order-flow.intelligence.snapshots' );
@@ -383,6 +403,12 @@ Route::get('/nifty-unified-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonito
 // Multi-Timeframe Unified Monitor Version 2 (Backtest Bar Replay & High-Probability Trade Engine)
 Route::get('/nifty-multi-timeframe-monitor-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'index'])->name('nifty.multi.timeframe.monitor.v2');
 Route::get('/nifty-future-flow-chart', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'futureFlowChart'])->name('nifty.future.flow.chart');
+Route::get('/nifty-volume-delta-profile', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'index'])->name('nifty.volume-delta-profile');
+Route::get('/api/volume-delta-profile/data', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'getData'])->name('api.volume-delta-profile.data');
+Route::get('/api/multi-timeframe-v2/futures-flow', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'futuresFlow'])->name('api.multi-timeframe-v2.futures-flow');
+Route::get('/api/multi-timeframe-v2/limit-absorption', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'limitAbsorptionAlerts'])->name('api.multi-timeframe-v2.limit-absorption');
+Route::get('/api/order-flow/daemon-health', [\App\Http\Controllers\NiftyVolumeDeltaProfileController::class, 'daemonHealth'])->name('api.order-flow.daemon-health');
+Route::get('/api/multi-timeframe-v2/testing-alerts', [\App\Http\Controllers\OneDayCandleTestingController::class, 'getAlerts'])->name('api.multi-timeframe-v2.testing-alerts');
 Route::post('/api/future-flow-chart/persist', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'persistFutureFlowCandles'])->name('api.future-flow-chart.persist');
 Route::get('/api/future-flow-chart/stored', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getStoredFutureFlowCandles'])->name('api.future-flow-chart.stored');
 Route::get('/nifty-trade-telemetry-v2', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'telemetryReport'])->name('nifty.trade.telemetry.v2');
@@ -393,6 +419,8 @@ Route::post('/api/multi-timeframe-v2/persist-session', [\App\Http\Controllers\Ni
 Route::get('/api/multi-timeframe-v2/session-trades', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getSessionTrades'])->name('api.multi-timeframe-v2.session-trades');
 Route::get('/api/multi-timeframe-v2/decision-logs', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'queryDecisionLogs'])->name('api.multi-timeframe-v2.decision-logs');
 Route::get('/api/multi-timeframe-v2/oai-v2-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getOaiV2Signal'])->name('api.multi-timeframe-v2.oai-v2-signal');
+Route::get('/api/multi-timeframe-v2/trend-eh-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getTrendEhTestingSignal'])->name('api.multi-timeframe-v2.trend-eh-signal');
+Route::get('/api/multi-timeframe-v2/trend-eh-alerts', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getTrendEhTestingAlerts'])->name('api.multi-timeframe-v2.trend-eh-alerts');
 Route::get('/api/multi-timeframe-v2/midpoint-cross-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getMidpointCrossSignal'])->name('api.multi-timeframe-v2.midpoint-cross-signal');
 Route::get('/api/multi-timeframe-v2/vp-shape-signal', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getVpShapeSignal'])->name('api.multi-timeframe-v2.vp-shape-signal');
 Route::get('/api/multi-timeframe-v2/candle-micro-anchors', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getCandleMicroAnchors'])->name('api.multi-timeframe-v2.candle-micro-anchors');
@@ -400,6 +428,7 @@ Route::get('/api/multi-timeframe-v2/footprint', [\App\Http\Controllers\NiftyMult
 Route::get('/api/multi-timeframe-v2/heatmap', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getHeatMapData'])->name('api.multi-timeframe-v2.heatmap');
 Route::get('/api/multi-timeframe-v2/cycle-top-volumes', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'getCycleTopVolumes'])->name('api.multi-timeframe-v2.cycle-top-volumes');
 Route::get('/multi-timeframe-v2/candle-audit', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'candleAudit'])->name('nifty.v2.candle-audit');
+Route::get('/multi-timeframe-v2/tier-dashboard', [\App\Http\Controllers\NiftyMultiTimeframeMonitorV2Controller::class, 'tierDashboard'])->name('nifty.v2.tier-dashboard');
 Route::get('/oi-2candle-research', [\App\Http\Controllers\Oi2CandleResearchController::class, 'index'])->name('oi.2candle.research');
 
 // Automated Trading Engine (V2 Backtest & Multi-Day Performance Analytics)
@@ -444,6 +473,11 @@ Route::post('/api/gamma-blast/alerts/log', [\App\Http\Controllers\GammaBlastRada
 Route::get('/api/gamma-blast/alerts', [\App\Http\Controllers\GammaBlastRadarController::class, 'getAlertLogs'])->name('api.gamma-blast.alerts');
 Route::delete('/api/gamma-blast/alerts', [\App\Http\Controllers\GammaBlastRadarController::class, 'clearAlertLogs'])->name('api.gamma-blast.alerts.clear');
 
+// V2 Dedicated Video Alert System (TESTING · VIDEO · TIER_S)
+Route::get('/api/v2/video-alerts/evaluate', [\App\Http\Controllers\V2VideoAlertController::class, 'evaluate'])->name('v2.video-alerts.evaluate');
+Route::get('/api/v2/video-alerts', [\App\Http\Controllers\V2VideoAlertController::class, 'index'])->name('v2.video-alerts.index');
+Route::delete('/api/v2/video-alerts', [\App\Http\Controllers\V2VideoAlertController::class, 'clear'])->name('v2.video-alerts.clear');
+
 Route::get('/nifty-weightage-monitor', [\App\Http\Controllers\NiftyWeightageMonitorController::class, 'index'])->name('nifty.weightage.monitor');
 Route::get('/api/nifty-weightage-monitor/data', [\App\Http\Controllers\NiftyWeightageMonitorController::class, 'getData'])->name('api.nifty.weightage.monitor.data');
 
@@ -451,6 +485,10 @@ Route::get('/api/nifty-weightage-monitor/data', [\App\Http\Controllers\NiftyWeig
 Route::get('/breadth-impulse-calendar', [\App\Http\Controllers\BreadthImpulseCalendarController::class, 'index'])->name('breadth.impulse.calendar');
 Route::get('/api/breadth-impulse-calendar/summary', [\App\Http\Controllers\BreadthImpulseCalendarController::class, 'summary'])->name('api.breadth.impulse.summary');
 Route::get('/api/breadth-impulse-calendar/day', [\App\Http\Controllers\BreadthImpulseCalendarController::class, 'dayDetail'])->name('api.breadth.impulse.day');
+
+// EOD 15:25 Next-Day Signal Scanner (Validated 2-Year Options + Futures Setups)
+Route::get('/eod-next-day-signals', [\App\Http\Controllers\EodNextDaySignalController::class, 'index'])->name('eod-signals.index');
+Route::post('/api/eod-next-day-signals/run', [\App\Http\Controllers\EodNextDaySignalController::class, 'run'])->name('api.eod-signals.run');
 
 // S4 + OI 3-Bar Clean Runner Research Lab (6-Month Forensics)
 Route::get('/scalper-s4-lab', [\App\Http\Controllers\ScalperS4LabController::class, 'index'])->name('scalper.s4.lab');
@@ -491,6 +529,42 @@ Route::post('/api/market-pulse/briefing/send', [\App\Http\Controllers\MarketPuls
 // NIFTY 09:15 Open=High / Open=Low Directional Confidence Monitor
 Route::get('/open-high-low', [\App\Http\Controllers\OpenHighLowController::class, 'index'])->name('open-high-low.index');
 Route::get('/api/open-high-low/data', [\App\Http\Controllers\OpenHighLowController::class, 'getData'])->name('api.open-high-low.data');
+
+// NIFTY Trend Level Lab (Flexible 2x2 Breadth Matrix on /trend RES/SUP/EARTH levels)
+Route::get('/labs/nifty-trend-levels', [\App\Http\Controllers\NiftyTrendLevelLabController::class, 'index'])->name('labs.nifty-trend-levels');
+
+// Market Story Matrix (Isolated 38-Factor x 3-Timeframe Experimental Shadow Engine)
+Route::get('/labs/market-story-matrix', [\App\Http\Controllers\MarketStoryMatrixController::class, 'index'])->name('labs.market-story-matrix');
+Route::get('/api/labs/market-story-matrix/data', [\App\Http\Controllers\MarketStoryMatrixController::class, 'data'])->name('api.labs.market-story-matrix.data');
+
+// Alert Audit & Governance Lab (Daily Scorecards, Multi-Day Leaderboard & Prune Queue)
+Route::get('/labs/alert-audit', [\App\Http\Controllers\AlertAuditLabController::class, 'index'])->name('labs.alert-audit');
+Route::get('/api/labs/alert-audit/data', [\App\Http\Controllers\AlertAuditLabController::class, 'data'])->name('api.labs.alert-audit.data');
+Route::post('/api/labs/alert-audit/run', [\App\Http\Controllers\AlertAuditLabController::class, 'runAudit'])->name('api.labs.alert-audit.run');
+Route::post('/api/labs/alert-audit/findings/{id}/status', [\App\Http\Controllers\AlertAuditLabController::class, 'updateFindingStatus'])->name('api.labs.alert-audit.findings.status');
+Route::get('/api/labs/alert-audit/calibration', [\App\Http\Controllers\AlertAuditLabController::class, 'calibration'])->name('api.labs.alert-audit.calibration');
+Route::post('/api/labs/alert-audit/classifications', [\App\Http\Controllers\AlertAuditLabController::class, 'saveClassification'])->name('api.labs.alert-audit.classifications.save');
+
+// NIFTY CPR Intelligence Engine & DOM-30 Level Proximity Radar
+Route::get('/cpr-intelligence', [\App\Http\Controllers\CprIntelligenceController::class, 'index'])->name('cpr.intelligence.index');
+Route::get('/api/cpr-intelligence/data', [\App\Http\Controllers\CprIntelligenceController::class, 'getData'])->name('api.cpr-intelligence.data');
+Route::post('/api/cpr-intelligence/alerts/log', [\App\Http\Controllers\CprIntelligenceController::class, 'logAlert'])->name('api.cpr-intelligence.alerts.log');
+Route::get('/api/cpr-intelligence/alerts', [\App\Http\Controllers\CprIntelligenceController::class, 'getAlerts'])->name('api.cpr-intelligence.alerts');
+Route::post('/api/cpr-intelligence/alerts/{id}/outcome', [\App\Http\Controllers\CprIntelligenceController::class, 'updateOutcome'])->name('api.cpr-intelligence.alerts.outcome');
+Route::delete('/api/cpr-intelligence/alerts', [\App\Http\Controllers\CprIntelligenceController::class, 'clearAlerts'])->name('api.cpr-intelligence.alerts.clear');
+Route::get('/api/cpr-intelligence/alerts/export', [\App\Http\Controllers\CprIntelligenceController::class, 'exportCsv'])->name('api.cpr-intelligence.alerts.export');
+
+// Centralized Unified Alert & Event Logs (all sources, persistent DB history for missed alerts & backtesting)
+Route::get('/api/alerts/logs', [\App\Http\Controllers\UnifiedAlertLogController::class, 'index'])->name('api.alerts.logs.index');
+Route::post('/api/alerts/logs', [\App\Http\Controllers\UnifiedAlertLogController::class, 'store'])->name('api.alerts.logs.store');
+Route::post('/api/alerts/logs/ack-all', [\App\Http\Controllers\UnifiedAlertLogController::class, 'acknowledgeAll'])->name('api.alerts.logs.ack-all');
+Route::post('/api/alerts/logs/{id}/ack', [\App\Http\Controllers\UnifiedAlertLogController::class, 'acknowledge'])->name('api.alerts.logs.ack');
+
+// Stateful Market Switchboard Engine (Active/Stacked/Exited switches for Nifty MTF V2)
+Route::get('/api/switchboard', [\App\Http\Controllers\MarketSwitchboardController::class, 'index'])->name('api.switchboard.index');
+Route::get('/api/switchboard/timeline', [\App\Http\Controllers\MarketSwitchboardController::class, 'timelineData'])->name('api.switchboard.timeline');
+Route::get('/labs/switchboard-timeline', [\App\Http\Controllers\MarketSwitchboardController::class, 'timelinePage'])->name('labs.switchboard-timeline');
+
 
 
 

@@ -16,6 +16,10 @@ class HomeController extends Controller
      */
     protected array $allowedCommands = [
         'app:run-trading-pipeline'          => 'Run All Pre-Market Tasks (Pipeline)',
+        'market:collect-pulse'              => 'Collect Market Pulse (News & Events)',
+        'market:collect-fii-dii'            => 'Collect FII/DII Flows (Upstox v2)',
+        'market:send-daily-briefing'        => 'Send Daily Pre-Market Briefing',
+        'market:send-pre-event-alerts'      => 'Check High-Impact Pre-Event Alerts',
         'nse:update-working-day-flags'      => 'Update Working Day Flags',
         'upstox:fetch-instruments'          => 'Fetch Upstox Instruments Master',
         'expiries:update-benchmarks'        => 'Update Benchmark Expiries',
@@ -23,12 +27,46 @@ class HomeController extends Controller
         'trend:populate-daily'              => 'Populate Daily Trend & Earth Levels',
         'trend:update-index-open'           => 'Update Index Open & ATM Strikes',
         'trading:generate-daily-strategies' => 'Generate Daily Strategy Panels',
+        'premarket:generate-outlook'        => 'Generate 09:15 Pre-Market Outlook',
         'ohlc:collect-1min'                 => 'Collect 1-Min OHLC (Single Iteration)',
         'ohlc:sync-nifty50-stocks'          => 'Sync NIFTY 50 Stocks OHLC (Single Iteration)',
+        'ohlc:sync-nifty50'                 => 'Sync Nifty 50 5m EOD Candles',
+        'ohlc:sync-banknifty'               => 'Sync Bank Nifty 5m EOD Candles',
+        'oi:build-5m-summary'               => 'Build OI 5m Summary (All Symbols)',
         'ohlc:aggregate-daily-5m'           => 'Aggregate Daily 5-Min Quotes',
         'option-chains:archive'             => 'Archive Option Chains',
-        'orderflow:archive-history'         => 'Archive Order Flow Analytics (_history)',
-        'ohlc:sync-nifty50'                 => 'Sync Nifty 50 5m EOD Candles',
+        'trade:auto-engine-backtest'        => 'Auto-Trade V2 Daily Backtest',
+        'orderflow:archive-history'         => 'Archive Order Flow & DOM 1m (_history)',
+        'upstox:sync-history-pipeline'      => 'Weekly / Post-Expiry NIFTY History Sync Pipeline',
+        'future-flow:sync'                  => 'Sync Futures 5m Flow Candles (Server-Side)',
+    ];
+
+    /**
+     * Map commands to their scheduler log files so manual runs update status accurately.
+     */
+    protected array $commandLogFiles = [
+        'nse:update-working-day-flags'      => 'update-working-day-flags.log',
+        'upstox:fetch-instruments'          => 'instruments.log',
+        'expiries:update-benchmarks'        => 'expiry.log',
+        'indices:collect-daily-ohlc'        => 'working-days.log',
+        'trend:populate-daily'              => 'populate-daily.log',
+        'trend:update-index-open'           => 'update-index-open.log',
+        'trading:generate-daily-strategies' => 'generate-daily-strategies.log',
+        'ohlc:collect-1min'                 => 'ohlc-1min.log',
+        'ohlc:sync-nifty50-stocks'          => 'nifty50-stocks-sync.log',
+        'ohlc:sync-nifty50'                 => 'nifty50-5m-eod-sync.log',
+        'ohlc:sync-banknifty'               => 'banknifty-5m-eod-sync.log',
+        'oi:build-5m-summary'               => 'oi-5m-summary.log',
+        'ohlc:aggregate-daily-5m'           => 'ohlc-aggregate-daily-5m.log',
+        'option-chains:archive'             => 'option-chains-archive.log',
+        'orderflow:archive-history'         => 'orderflow-archive.log',
+        'market:collect-pulse'              => 'market-pulse.log',
+        'market:send-daily-briefing'        => 'market-pulse.log',
+        'market:send-pre-event-alerts'      => 'market-pulse.log',
+        'market:collect-fii-dii'            => 'fii-dii.log',
+        'premarket:generate-outlook'        => 'pre-market-outlook.log',
+        'trade:auto-engine-backtest'        => 'auto-trade-v2-daily.log',
+        'upstox:sync-history-pipeline'      => 'history-sync-pipeline.log',
     ];
 
     /**
@@ -74,6 +112,23 @@ class HomeController extends Controller
             $params = [];
             if ($command === 'app:run-trading-pipeline' && $skipInstruments) {
                 $params['--skip-instruments'] = true;
+            } elseif ($command === 'oi:build-5m-summary') {
+                $params['--today'] = true;
+                $params['--symbol'] = 'ALL';
+            } elseif ($command === 'market:collect-fii-dii') {
+                $params['--interval'] = '1D';
+            } elseif ($command === 'trade:auto-engine-backtest') {
+                $params['--days'] = 1;
+            } elseif ($command === 'upstox:sync-history-pipeline') {
+                @set_time_limit(600);
+                if ($request->boolean('dry_run', false)) {
+                    $params['--dry-run'] = true;
+                } else {
+                    $params['--pending'] = true;
+                }
+                if ($request->boolean('with_3m_buildup', false)) {
+                    $params['--with-3m-buildup'] = true;
+                }
             }
 
             $startTime = microtime(true);
@@ -83,6 +138,18 @@ class HomeController extends Controller
 
             $commandLabel = $this->allowedCommands[$command] ?? $command;
             $success = ($exitCode === 0);
+
+            // Append manual run output to the job's log file so Command Center reflects completion immediately
+            if (isset($this->commandLogFiles[$command])) {
+                $logPath = storage_path('logs/' . $this->commandLogFiles[$command]);
+                $stamp = Carbon::now('Asia/Kolkata')->format('Y-m-d H:i:s');
+                $statusTag = $success ? 'OK' : "EXIT={$exitCode}";
+                $entry = "[{$stamp} IST] [MANUAL RUN: {$command}] ({$statusTag}, {$duration}s)\n";
+                if (trim($output) !== '') {
+                    $entry .= trim($output) . "\n";
+                }
+                @File::append($logPath, $entry);
+            }
 
             $msg = $success
                 ? "Successfully executed '{$commandLabel}' in {$duration}s."
@@ -223,6 +290,13 @@ class HomeController extends Controller
             'option-chains-archive.log',
             'orderflow-archive.log',
             'nifty50-5m-eod-sync.log',
+            'banknifty-5m-eod-sync.log',
+            'oi-5m-summary.log',
+            'market-pulse.log',
+            'pre-market-outlook.log',
+            'fii-dii.log',
+            'auto-trade-v2-daily.log',
+            'history-sync-pipeline.log',
             'laravel.log',
         ];
 
@@ -254,16 +328,32 @@ class HomeController extends Controller
     protected function gatherSystemStatus(): array
     {
         $now = Carbon::now('Asia/Kolkata');
-        $today = $now->toDateString(); // e.g. '2026-11-06'
+        $today = $now->toDateString(); // e.g. '2026-12-20'
         $currentTime = $now->format('H:i');
         $isWeekday = $now->isWeekday();
+
+        // Check real NSE trading calendar (handles weekends AND weekday market holidays)
+        $hasWorkingDaysTable = Schema::hasTable('nse_working_days');
+        $isTodayInCalendar = $hasWorkingDaysTable
+            ? DB::table('nse_working_days')->where('working_date', $today)->exists()
+            : $isWeekday;
+        $isTradingDay = $isWeekday && $isTodayInCalendar;
+        $isMarketHoliday = !$isTradingDay;
+        $nextTradingRow = $hasWorkingDaysTable
+            ? DB::table('nse_working_days')->where('working_date', '>', $today)->orderBy('working_date')->first()
+            : null;
+        $nextTradingDate = $nextTradingRow
+            ? $nextTradingRow->working_date
+            : $now->copy()->nextWeekday()->toDateString();
+        $nextTradingLabel = Carbon::parse($nextTradingDate, 'Asia/Kolkata')->format('D, d M');
+        $nextTradingFull = Carbon::parse($nextTradingDate, 'Asia/Kolkata')->format('D, d M Y');
 
         // 1. Session Status
         $session = 'closed';
         $sessionLabel = 'Market Closed';
         $sessionColor = 'slate';
 
-        if ($isWeekday) {
+        if ($isTradingDay) {
             if ($currentTime >= '08:45' && $currentTime < '09:15') {
                 $session = 'pre_market';
                 $sessionLabel = 'Pre-Market Discovery (08:45 - 09:15)';
@@ -282,7 +372,10 @@ class HomeController extends Controller
                 $sessionColor = 'slate';
             }
         } else {
-            $sessionLabel = 'Weekend (Market Closed)';
+            $session = 'holiday';
+            $sessionLabel = $isWeekday
+                ? "Market Holiday · Next: {$nextTradingLabel}"
+                : "Weekend (Market Closed) · Next: {$nextTradingLabel}";
         }
 
         // 2. Working Days Check
@@ -317,8 +410,8 @@ class HomeController extends Controller
         $instrumentsUpdatedToday = $instrumentsLogTime && date('Y-m-d', $instrumentsLogTime) === $today;
 
         $instrumentsStatus = 'pending';
-        if ($instrumentsCount > 50000) {
-            $instrumentsStatus = $instrumentsUpdatedToday ? 'success' : 'success';
+        if ($instrumentsCount >= 5000 || ($instrumentsCount > 0 && $instrumentsUpdatedToday)) {
+            $instrumentsStatus = 'success';
             $instrumentsLabel = number_format($instrumentsCount) . ' instruments active' . ($instrumentsUpdatedToday ? ' (Updated Today)' : '');
         } elseif ($instrumentsCount > 0) {
             $instrumentsStatus = 'warning';
@@ -523,12 +616,48 @@ class HomeController extends Controller
         $archiveLog = storage_path('logs/option-chains-archive.log');
         $archiveLogTime = File::exists($archiveLog) ? File::lastModified($archiveLog) : null;
         $archiveDoneToday = $archiveLogTime && date('Y-m-d', $archiveLogTime) === $today;
+        $archiveUpToDate = $archiveDoneToday || ($isMarketHoliday && $archiveLogTime && $previousTradingDate && date('Y-m-d', $archiveLogTime) >= $previousTradingDate);
 
         $ofArchiveLog = storage_path('logs/orderflow-archive.log');
         $ofArchiveLogTime = File::exists($ofArchiveLog) ? File::lastModified($ofArchiveLog) : null;
         $ofArchiveDoneToday = $ofArchiveLogTime && date('Y-m-d', $ofArchiveLogTime) === $today;
         $ofLiveCandles = Schema::hasTable('order_flow_5m_candles') ? DB::table('order_flow_5m_candles')->count() : 0;
         $ofHistCandles = Schema::hasTable('order_flow_5m_candles_history') ? DB::table('order_flow_5m_candles_history')->count() : 0;
+        $domLiveCount = Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->count() : 0;
+        $domHistCount = Schema::hasTable('order_flow_dom_snapshots_1m_history') ? DB::table('order_flow_dom_snapshots_1m_history')->count() : 0;
+        $bnfDomLiveCount = Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->where('symbol', 'BANKNIFTY')->count() : 0;
+        $ofUnarchivedPast = (Schema::hasTable('order_flow_5m_candles') ? DB::table('order_flow_5m_candles')->where('trade_date', '<', $today)->count() : 0)
+            + (Schema::hasTable('order_flow_dom_snapshots_1m') ? DB::table('order_flow_dom_snapshots_1m')->where('trade_date', '<', $today)->count() : 0);
+        $ofArchiveUpToDate = $ofArchiveDoneToday || ($isMarketHoliday && $ofUnarchivedPast === 0);
+
+        // Additional scheduled jobs (Bank Nifty EOD, Nifty EOD, OI 5m, Pulse, FII/DII, Pre-Market Outlook, Auto-Trade Backtest)
+        $bnf5mLog = storage_path('logs/banknifty-5m-eod-sync.log');
+        $bnf5mLogTime = File::exists($bnf5mLog) ? File::lastModified($bnf5mLog) : null;
+        $bnf5mDoneToday = $bnf5mLogTime && date('Y-m-d', $bnf5mLogTime) === $today;
+
+        $n50_5mLog = storage_path('logs/nifty50-5m-eod-sync.log');
+        $n50_5mLogTime = File::exists($n50_5mLog) ? File::lastModified($n50_5mLog) : null;
+        $n50_5mDoneToday = $n50_5mLogTime && date('Y-m-d', $n50_5mLogTime) === $today;
+
+        $oi5mLog = storage_path('logs/oi-5m-summary.log');
+        $oi5mLogTime = File::exists($oi5mLog) ? File::lastModified($oi5mLog) : null;
+        $oi5mDoneToday = $oi5mLogTime && date('Y-m-d', $oi5mLogTime) === $today;
+
+        $pulseLog = storage_path('logs/market-pulse.log');
+        $pulseLogTime = File::exists($pulseLog) ? File::lastModified($pulseLog) : null;
+        $pulseDoneToday = $pulseLogTime && date('Y-m-d', $pulseLogTime) === $today;
+
+        $fiiDiiLog = storage_path('logs/fii-dii.log');
+        $fiiDiiLogTime = File::exists($fiiDiiLog) ? File::lastModified($fiiDiiLog) : null;
+        $fiiDiiDoneToday = $fiiDiiLogTime && date('Y-m-d', $fiiDiiLogTime) === $today;
+
+        $outlookLog = storage_path('logs/pre-market-outlook.log');
+        $outlookLogTime = File::exists($outlookLog) ? File::lastModified($outlookLog) : null;
+        $outlookDoneToday = $outlookLogTime && date('Y-m-d', $outlookLogTime) === $today;
+
+        $autoBacktestLog = storage_path('logs/auto-trade-v2-daily.log');
+        $autoBacktestLogTime = File::exists($autoBacktestLog) ? File::lastModified($autoBacktestLog) : null;
+        $autoBacktestDoneToday = $autoBacktestLogTime && date('Y-m-d', $autoBacktestLogTime) === $today;
 
         // Structured Pre-Market Jobs List (The Core requirement)
         $preMarketJobs = [
@@ -668,32 +797,232 @@ class HomeController extends Controller
                 'name'           => 'Option Chains Daily Archive',
                 'schedule'       => 'Daily at 15:40',
                 'command'        => 'option-chains:archive',
-                'status'         => $archiveDoneToday ? 'success' : ($currentTime > '15:40' && $isWeekday ? 'warning' : 'pending'),
-                'status_label'   => $archiveDoneToday ? 'Archived today' : ($currentTime > '15:40' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:40'),
+                'status'         => $archiveUpToDate ? 'success' : ($isMarketHoliday ? 'holiday' : ($currentTime > '15:40' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $archiveDoneToday ? 'Archived today' : ($archiveUpToDate ? "Up to date (since {$previousTradingDate})" : ($isMarketHoliday ? "Next run: {$nextTradingLabel} · 15:40" : ($currentTime > '15:40' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:40'))),
                 'description'    => 'Moves high-frequency intraday option chains to historical cold storage.',
                 'log_file'       => 'option-chains-archive.log',
                 'last_log'       => $this->getLastLogSnippet('option-chains-archive.log'),
-                'verified_value' => $archiveDoneToday ? 'Archived today' : 'Pending',
+                'verified_value' => $archiveUpToDate ? 'Up to date' : 'Pending',
+            ],
+            [
+                'id'             => 'nifty50_eod_5m',
+                'name'           => 'Nifty 50 5m EOD Candles Sync',
+                'schedule'       => 'Weekdays at 15:35',
+                'command'        => 'ohlc:sync-nifty50',
+                'status'         => $n50_5mDoneToday ? 'success' : ($currentTime > '15:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $n50_5mDoneToday ? 'Synced today' : ($currentTime > '15:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:35'),
+                'description'    => 'Syncs official NIFTY 50 index 5-minute historical OHLC candles after market close.',
+                'log_file'       => 'nifty50-5m-eod-sync.log',
+                'last_log'       => $this->getLastLogSnippet('nifty50-5m-eod-sync.log'),
+                'verified_value' => $n50_5mLogTime ? 'Last run: ' . date('d M h:i A', $n50_5mLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'banknifty_eod_5m',
+                'name'           => 'Bank Nifty 5m EOD Candles Sync',
+                'schedule'       => 'Weekdays at 15:35',
+                'command'        => 'ohlc:sync-banknifty',
+                'status'         => $bnf5mDoneToday ? 'success' : ($currentTime > '15:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $bnf5mDoneToday ? 'Synced today' : ($currentTime > '15:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:35'),
+                'description'    => 'Syncs official BANK NIFTY index 5-minute historical OHLC candles after market close.',
+                'log_file'       => 'banknifty-5m-eod-sync.log',
+                'last_log'       => $this->getLastLogSnippet('banknifty-5m-eod-sync.log'),
+                'verified_value' => $bnf5mLogTime ? 'Last run: ' . date('d M h:i A', $bnf5mLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'oi_5m_summary',
+                'name'           => 'OI 5m Summary Builder (ALL Symbols)',
+                'schedule'       => 'Weekdays at 15:35',
+                'command'        => 'oi:build-5m-summary',
+                'status'         => $oi5mDoneToday ? 'success' : ($currentTime > '15:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $oi5mDoneToday ? 'Built today' : ($currentTime > '15:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:35'),
+                'description'    => 'Accumulates daily option_chains into fast oi_5m_summary table for NIFTY & BANKNIFTY.',
+                'log_file'       => 'oi-5m-summary.log',
+                'last_log'       => $this->getLastLogSnippet('oi-5m-summary.log'),
+                'verified_value' => $oi5mLogTime ? 'Last run: ' . date('d M h:i A', $oi5mLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'market_pulse',
+                'name'           => 'Market Pulse (News, Events & Alerts)',
+                'schedule'       => 'Daily 08:30 / 13:00 / 18:30 · 1m Pre-Event',
+                'command'        => 'market:collect-pulse',
+                'status'         => $pulseDoneToday ? 'success' : ($currentTime > '08:30' ? 'warning' : 'pending'),
+                'status_label'   => $pulseDoneToday ? 'Active today' : ($currentTime > '08:30' ? 'Pending execution' : 'Scheduled at 08:30'),
+                'description'    => 'Collects global/India news, high-impact economic events, 08:45 briefing & 10m pre-event alerts.',
+                'log_file'       => 'market-pulse.log',
+                'last_log'       => $this->getLastLogSnippet('market-pulse.log'),
+                'verified_value' => $pulseLogTime ? 'Last run: ' . date('d M h:i A', $pulseLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'fii_dii_flows',
+                'name'           => 'FII / DII Cash & Flows Collector',
+                'schedule'       => 'Weekdays at 08:35 & 19:30',
+                'command'        => 'market:collect-fii-dii',
+                'status'         => $fiiDiiDoneToday ? 'success' : ($currentTime > '08:35' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $fiiDiiDoneToday ? 'Collected today' : ($currentTime > '08:35' && $isWeekday ? 'Pending execution' : 'Scheduled at 08:35'),
+                'description'    => 'Fetches daily FII/DII flows from Upstox v2 into fii_dii_flows table.',
+                'log_file'       => 'fii-dii.log',
+                'last_log'       => $this->getLastLogSnippet('fii-dii.log'),
+                'verified_value' => $fiiDiiLogTime ? 'Last run: ' . date('d M h:i A', $fiiDiiLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'premarket_outlook',
+                'name'           => 'Pre-Market Outlook & EOD Evaluator',
+                'schedule'       => 'Weekdays at 09:15 & 15:45',
+                'command'        => 'premarket:generate-outlook',
+                'status'         => $outlookDoneToday ? 'success' : ($currentTime > '09:15' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $outlookDoneToday ? 'Updated today' : ($currentTime > '09:15' && $isWeekday ? 'Pending execution' : 'Scheduled at 09:15'),
+                'description'    => 'Generates 09:15 market outlook and evaluates actual EOD moves at 15:45 IST.',
+                'log_file'       => 'pre-market-outlook.log',
+                'last_log'       => $this->getLastLogSnippet('pre-market-outlook.log'),
+                'verified_value' => $outlookLogTime ? 'Last run: ' . date('d M h:i A', $outlookLogTime) : 'No log yet',
+            ],
+            [
+                'id'             => 'auto_trade_backtest',
+                'name'           => 'Auto-Trade V2 Daily Backtest Log',
+                'schedule'       => 'Weekdays at 15:45',
+                'command'        => 'trade:auto-engine-backtest',
+                'status'         => $autoBacktestDoneToday ? 'success' : ($currentTime > '15:45' && $isWeekday ? 'warning' : 'pending'),
+                'status_label'   => $autoBacktestDoneToday ? 'Completed today' : ($currentTime > '15:45' && $isWeekday ? 'Pending execution' : 'Scheduled at 15:45'),
+                'description'    => 'Runs automated trading engine daily session backtest and performance logging.',
+                'log_file'       => 'auto-trade-v2-daily.log',
+                'last_log'       => $this->getLastLogSnippet('auto-trade-v2-daily.log'),
+                'verified_value' => $autoBacktestLogTime ? 'Last run: ' . date('d M h:i A', $autoBacktestLogTime) : 'No log yet',
             ],
             [
                 'id'             => 'orderflow_archive',
-                'name'           => 'Order Flow Analytics Archival (_history)',
+                'name'           => 'Order Flow & DOM 1m Archival (_history)',
                 'schedule'       => 'Daily at 20:00 & 08:45 IST',
                 'command'        => 'orderflow:archive-history',
-                'status'         => $ofArchiveDoneToday ? 'success' : ($currentTime > '20:00' ? 'warning' : 'pending'),
-                'status_label'   => $ofArchiveDoneToday ? 'Archived today' : ($currentTime > '20:00' ? 'Pending execution' : 'Scheduled at 20:00'),
-                'description'    => 'Moves completed 5-min candles, session summaries & liquidity alerts into *_history for fast backtesting.',
+                'status'         => $ofArchiveUpToDate ? 'success' : ($isMarketHoliday && $ofUnarchivedPast > 0 ? 'pending' : ($currentTime > '20:00' ? 'warning' : 'pending')),
+                'status_label'   => $ofArchiveDoneToday ? 'Archived today' : ($ofArchiveUpToDate ? 'Up to date (0 unarchived)' : ($isMarketHoliday && $ofUnarchivedPast > 0 ? "Catch-up: {$ofUnarchivedPast} past-day rows unarchived" : ($currentTime > '20:00' ? 'Pending execution' : 'Scheduled at 20:00'))),
+                'description'    => 'Moves completed NIFTY & BANKNIFTY 5m candles, session summaries, alerts & 1m DOM snapshots into *_history.',
                 'log_file'       => 'orderflow-archive.log',
                 'last_log'       => $this->getLastLogSnippet('orderflow-archive.log'),
-                'verified_value' => "Live: {$ofLiveCandles} | History: {$ofHistCandles}",
+                'verified_value' => "5m: {$ofLiveCandles}/{$ofHistCandles} | DOM1m: {$domLiveCount}/{$domHistCount} (BNF: {$bnfDomLiveCount})",
+            ],
+            [
+                'id'             => 'future_5m_flow',
+                'name'           => 'Futures 5m Flow Candles Sync',
+                'schedule'       => 'Every 5m (09:15 - 15:35) · EOD 15:56',
+                'command'        => 'future-flow:sync',
+                'status'         => ($ffTodayCount = Schema::hasTable('future_5m_flow_candles') ? DB::table('future_5m_flow_candles')->whereDate('trade_date', $today)->count() : 0) > 0
+                    ? 'success'
+                    : ($isMarketHoliday ? 'holiday' : ($currentTime >= '09:20' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $ffTodayCount > 0
+                    ? "{$ffTodayCount} bars synced today"
+                    : ($isMarketHoliday ? "Next run: {$nextTradingLabel}" : 'Pending execution'),
+                'description'    => 'Server-side 5m futures flow candles (zero browser dependency) powering Story Matrix, Trend Level Lab & Switchboard.',
+                'log_file'       => 'future-flow-sync.log',
+                'last_log'       => $this->getLastLogSnippet('future-flow-sync.log'),
+                'verified_value' => $ffTodayCount > 0
+                    ? "{$ffTodayCount} bars for {$today}"
+                    : ('0 today · Last: ' . ((Schema::hasTable('future_5m_flow_candles') ? DB::table('future_5m_flow_candles')->max('trade_date') : null) ?: 'none')),
+            ],
+            [
+                'id'             => 'market_story_5m',
+                'name'           => 'Market Story 5m Snapshots',
+                'schedule'       => 'Intraday 5m (09:15 - 15:30)',
+                'command'        => 'story:backfill-5m',
+                'status'         => ($msTodayCount = Schema::hasTable('market_story_5m_snapshots') ? DB::table('market_story_5m_snapshots')->whereDate('trade_date', $today)->count() : 0) > 0
+                    ? 'success'
+                    : ($isMarketHoliday ? 'holiday' : ($currentTime >= '09:25' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $msTodayCount > 0
+                    ? "{$msTodayCount} snapshots today"
+                    : ($isMarketHoliday ? "Next run: {$nextTradingLabel}" : 'Missing today'),
+                'description'    => '5-minute 50-factor Market Story Matrix snapshots powering regime tracking and Switchboard fallbacks.',
+                'log_file'       => null,
+                'last_log'       => null,
+                'verified_value' => $msTodayCount > 0
+                    ? "{$msTodayCount} snapshots for {$today}"
+                    : ('0 today · Last: ' . ((Schema::hasTable('market_story_5m_snapshots') ? DB::table('market_story_5m_snapshots')->max('trade_date') : null) ?: 'none')),
+            ],
+            [
+                'id'             => 'vp_shape_5m',
+                'name'           => 'Volume Profile Shape 5m Snapshots',
+                'schedule'       => 'Intraday 5m (09:15 - 15:30)',
+                'command'        => 'vp:shape-5m',
+                'status'         => ($vpTodayCount = Schema::hasTable('volume_profile_shape_snapshots') ? DB::table('volume_profile_shape_snapshots')->whereDate('trade_date', $today)->count() : 0) > 0
+                    ? 'success'
+                    : ($isMarketHoliday ? 'holiday' : ($currentTime >= '09:25' && $isWeekday ? 'warning' : 'pending')),
+                'status_label'   => $vpTodayCount > 0
+                    ? "{$vpTodayCount} profiles today"
+                    : ($isMarketHoliday ? "Next run: {$nextTradingLabel}" : 'Missing today'),
+                'description'    => '5-minute POC, VAH, VAL, VWAP & profile shape snapshots used by VD Profile and Switchboard.',
+                'log_file'       => null,
+                'last_log'       => null,
+                'verified_value' => $vpTodayCount > 0
+                    ? "{$vpTodayCount} profiles for {$today}"
+                    : ('0 today · Last: ' . ((Schema::hasTable('volume_profile_shape_snapshots') ? DB::table('volume_profile_shape_snapshots')->max('trade_date') : null) ?: 'none')),
             ],
         ];
+
+        // Lightweight health scan: check last 4KB of each job log for fatal errors + check stuck schedule locks
+        $annotateJobErrors = function (array $jobs): array {
+            return array_map(function (array $job) {
+                if (($job['status'] ?? '') === 'holiday' || empty($job['log_file'])) {
+                    return $job;
+                }
+                $err = $this->scanLogTailForError($job['log_file']);
+                if ($err) {
+                    $job['status'] = 'warning';
+                    $job['status_label'] = 'Error in log — ' . $err['fix_hint'];
+                    $job['verified_value'] = trim(($job['verified_value'] ?? '') . ' | ERR: ' . $err['error_line']);
+                }
+                return $job;
+            }, $jobs);
+        };
+        $preMarketJobs = $annotateJobErrors($preMarketJobs);
+        $intradayJobs = $annotateJobErrors($intradayJobs);
+
+        // Surface any active stuck schedule mutex locks (>15m old) in Attention & Pending Queue
+        try {
+            if (Schema::hasTable('cache_locks')) {
+                $stuckLocks = DB::table('cache_locks')
+                    ->where('key', 'like', '%schedule-%')
+                    ->where('expiration', '>', time())
+                    ->count();
+                if ($stuckLocks > 0) {
+                    array_unshift($intradayJobs, [
+                        'id'             => 'stuck_schedule_locks',
+                        'name'           => "Stuck Scheduler Locks ({$stuckLocks} active)",
+                        'schedule'       => 'Health Check',
+                        'command'        => 'app:run-trading-pipeline',
+                        'status'         => 'warning',
+                        'status_label'   => 'Active mutex lock detected — use Clear Locks if a job stopped updating',
+                        'description'    => 'A withoutOverlapping() lock is currently held. If no artisan process is running, clear stuck locks from the Command Center.',
+                        'log_file'       => null,
+                        'last_log'       => null,
+                        'verified_value' => "{$stuckLocks} lock(s) in cache_locks",
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        // Mark market-day-only jobs as 'holiday' on weekends/NSE holidays with explicit next run date
+        $dailyOnlyJobIds = ['market_pulse', 'orderflow_archive', 'instruments'];
+        if ($isMarketHoliday) {
+            $preMarketJobs = array_map(function ($job) use ($dailyOnlyJobIds, $nextTradingLabel) {
+                if (!in_array($job['id'], $dailyOnlyJobIds, true) && $job['status'] !== 'success') {
+                    $job['status'] = 'holiday';
+                    $job['status_label'] = "Next run: {$nextTradingLabel} · {$job['time']}";
+                }
+                return $job;
+            }, $preMarketJobs);
+
+            $intradayJobs = array_map(function ($job) use ($dailyOnlyJobIds, $nextTradingLabel) {
+                if (!in_array($job['id'], $dailyOnlyJobIds, true) && $job['status'] !== 'success') {
+                    $job['status'] = 'holiday';
+                    $job['status_label'] = "Next run: {$nextTradingLabel} · {$job['schedule']}";
+                }
+                return $job;
+            }, $intradayJobs);
+        }
 
         // Overall Health Assessment
         $preMarketCriticalTotal = count(array_filter($preMarketJobs, fn($j) => $j['critical']));
         $preMarketSuccessCount = count(array_filter($preMarketJobs, fn($j) => $j['critical'] && $j['status'] === 'success'));
         $missedCriticalJobs = array_filter($preMarketJobs, fn($j) => $j['critical'] && $j['status'] === 'danger');
-        $preMarketAllReady = ($preMarketSuccessCount === $preMarketCriticalTotal);
+        $preMarketAllReady = $isMarketHoliday ? true : ($preMarketSuccessCount === $preMarketCriticalTotal);
 
         // Dependent Pages Readiness Matrix
         $pageReadiness = [
@@ -741,8 +1070,8 @@ class HomeController extends Controller
                 'name'        => 'Option Chain View & Trending OI',
                 'route'       => 'option-chain-view',
                 'category'    => 'Option Analytics',
-                'is_ready'    => ($expiriesStatus === 'success' && $instrumentsCount > 50000),
-                'reason'      => ($expiriesStatus === 'success' && $instrumentsCount > 50000)
+                'is_ready'    => ($expiriesStatus === 'success' && $instrumentsCount >= 5000),
+                'reason'      => ($expiriesStatus === 'success' && $instrumentsCount >= 5000)
                     ? 'Instruments catalog & current weekly expiry linked.'
                     : 'Expiries or instrument definitions incomplete.',
                 'fix_command' => 'expiries:update-benchmarks',
@@ -757,16 +1086,116 @@ class HomeController extends Controller
                     : 'Constituent stock candles not streaming yet.',
                 'fix_command' => 'ohlc:sync-nifty50-stocks',
             ],
+            [
+                'name'        => 'Bank Nifty 30-Depth & MTF V2',
+                'route'       => 'banknifty-order-flow-depth.index',
+                'category'    => 'Bank Nifty',
+                'is_ready'    => ($expiriesStatus === 'success' && $currentBankNiftyOpt !== null),
+                'reason'      => ($expiriesStatus === 'success' && $currentBankNiftyOpt !== null)
+                    ? "BNF active expiry {$currentBankNiftyOpt->expiry_date} · DOM1m rows: {$bnfDomLiveCount}."
+                    : 'Missing active BANKNIFTY expiry in nse_expiries.',
+                'fix_command' => 'ohlc:sync-banknifty',
+            ],
+            [
+                'name'        => 'DOM 30 Feature Research Lab',
+                'route'       => 'order-flow-depth.feature-lab',
+                'category'    => 'Labs',
+                'is_ready'    => ($domLiveCount > 0 || $domHistCount > 0),
+                'reason'      => "DOM 1m Live: {$domLiveCount} | History: {$domHistCount} (Expanded cols populate on live sessions).",
+                'fix_command' => 'orderflow:archive-history',
+            ],
+        ];
+
+        // Weekly / Post-Expiry Historical Sync Jobs
+        $historyPipelineLog = storage_path('logs/history-sync-pipeline.log');
+        $historyPipelineLogTime = File::exists($historyPipelineLog) ? File::lastModified($historyPipelineLog) : null;
+        $pendingOptExpiries = 0;
+        $pendingFutExpiries = 0;
+        $latestSyncedOptExpiry = null;
+        $latestSyncedFutExpiry = null;
+
+        if (Schema::hasTable('expired_expiries') && Schema::hasTable('expired_ohlc')) {
+            try {
+                $pendingOptExpiries = DB::table('expired_expiries')
+                    ->where('underlying_instrument_key', 'NSE_INDEX|Nifty 50')
+                    ->where('instrument_type', 'OPT')
+                    ->whereDate('expiry_date', '<=', $today)
+                    ->whereNotExists(function ($q) {
+                        $q->select(DB::raw(1))
+                            ->from('expired_ohlc')
+                            ->where('expired_ohlc.underlying_symbol', 'NIFTY')
+                            ->whereIn('expired_ohlc.instrument_type', ['CE', 'PE'])
+                            ->where('expired_ohlc.interval', 'day')
+                            ->whereColumn('expired_ohlc.expiry', 'expired_expiries.expiry_date');
+                    })
+                    ->count();
+
+                $pendingFutExpiries = DB::table('expired_expiries')
+                    ->where('underlying_instrument_key', 'NSE_INDEX|Nifty 50')
+                    ->where('instrument_type', 'FUT')
+                    ->whereDate('expiry_date', '<=', $today)
+                    ->whereNotExists(function ($q) {
+                        $q->select(DB::raw(1))
+                            ->from('expired_ohlc')
+                            ->where('expired_ohlc.underlying_symbol', 'NIFTY')
+                            ->where('expired_ohlc.instrument_type', 'FUT')
+                            ->where('expired_ohlc.interval', 'day')
+                            ->whereColumn('expired_ohlc.expiry', 'expired_expiries.expiry_date');
+                    })
+                    ->count();
+
+                $latestSyncedOptExpiry = DB::table('expired_ohlc')
+                    ->where('underlying_symbol', 'NIFTY')
+                    ->whereIn('instrument_type', ['CE', 'PE'])
+                    ->where('interval', 'day')
+                    ->max('expiry');
+
+                $latestSyncedFutExpiry = DB::table('expired_ohlc')
+                    ->where('underlying_symbol', 'NIFTY')
+                    ->where('instrument_type', 'FUT')
+                    ->where('interval', 'day')
+                    ->max('expiry');
+            } catch (\Throwable $e) {
+                // Keep dashboard resilient if tables are temporarily unavailable
+            }
+        }
+
+        $totalPendingExpiries = $pendingOptExpiries + $pendingFutExpiries;
+        $weeklyJobs = [
+            [
+                'id'             => 'history_sync_pipeline',
+                'name'           => 'NIFTY History Sync Pipeline (All-in-One)',
+                'schedule'       => 'Weekly / After Expiry (OPT & FUT)',
+                'command'        => 'upstox:sync-history-pipeline',
+                'status'         => $totalPendingExpiries === 0 ? 'success' : 'warning',
+                'status_label'   => $totalPendingExpiries === 0
+                    ? 'All past expiries synced'
+                    : "{$pendingOptExpiries} OPT & {$pendingFutExpiries} FUT pending",
+                'description'    => 'Runs expiries sync, future expiries, expired contracts, index & option OHLC, index gap, ATM day data, expired futures & OHLC, and ohlc:update-buildup in strict sequence.',
+                'log_file'       => 'history-sync-pipeline.log',
+                'last_log'       => $this->getLastLogSnippet('history-sync-pipeline.log'),
+                'verified_value' => 'OPT: ' . ($latestSyncedOptExpiry ?: 'N/A') . ' | FUT: ' . ($latestSyncedFutExpiry ?: 'N/A') . ($historyPipelineLogTime ? ' · Last run: ' . date('d M h:i A', $historyPipelineLogTime) : ''),
+                'pending_opt'    => $pendingOptExpiries,
+                'pending_fut'    => $pendingFutExpiries,
+            ],
         ];
 
         // Check for active/stale scheduler mutex locks
         $stuckLocks = $this->getScheduleLocks();
+
+        // Live Operational Health & Downtime Incident History (separate from trade unified_alert_logs)
+        $opsHealth = $this->gatherOpsHealthAndIncidents($now, $today, $isTradingDay, $isMarketHoliday);
 
         return [
             'now'                    => $now,
             'today'                  => $today,
             'currentTime'            => $currentTime,
             'isWeekday'              => $isWeekday,
+            'isTradingDay'           => $isTradingDay,
+            'isMarketHoliday'        => $isMarketHoliday,
+            'nextTradingDate'        => $nextTradingDate,
+            'nextTradingLabel'       => $nextTradingLabel,
+            'nextTradingFull'        => $nextTradingFull,
             'session'                => $session,
             'sessionLabel'           => $sessionLabel,
             'sessionColor'           => $sessionColor,
@@ -774,8 +1203,11 @@ class HomeController extends Controller
             'previousTradingDate'    => $previousTradingDate,
             'stuckLocks'             => $stuckLocks,
             'hasStuckLocks'          => !empty($stuckLocks),
+            'opsHealth'              => $opsHealth,
+            'recentIncidents'        => $opsHealth['incidents'],
             'preMarketJobs'          => $preMarketJobs,
             'intradayJobs'           => $intradayJobs,
+            'weeklyJobs'             => $weeklyJobs,
             'preMarketCriticalTotal' => $preMarketCriticalTotal,
             'preMarketSuccessCount'  => $preMarketSuccessCount,
             'missedCriticalJobs'     => $missedCriticalJobs,
@@ -797,6 +1229,133 @@ class HomeController extends Controller
                 'candlesCount'         => $candlesTodayCount,
                 'latestCandleTime'     => $latestOhlcTime ? $latestOhlcTime->format('h:i:s A') : 'N/A',
             ],
+        ];
+    }
+
+    /**
+     * Gather live feed daemon health and recent operational downtime/recovery incidents.
+     * Kept strictly separate from trade-related unified_alert_logs.
+     */
+    protected function gatherOpsHealthAndIncidents(Carbon $now, string $today, bool $isTradingDay, bool $isMarketHoliday): array
+    {
+        $mins = ($now->hour * 60) + $now->minute;
+        $isMarketHours = $isTradingDay && ($mins >= (9 * 60 + 16) && $mins <= (15 * 60 + 26));
+
+        $daemons = [];
+        $anyDown = false;
+
+        foreach (['NIFTY', 'BANKNIFTY'] as $sym) {
+            $tickAgeSec = null;
+            $domAgeSec = null;
+            $lastTickTime = null;
+            $lastLtp = null;
+            $isFrozen = false;
+
+            try {
+                if (Schema::hasTable('order_flow_traded_volumes')) {
+                    $tRow = DB::table('order_flow_traded_volumes')
+                        ->where('trade_date', $today)
+                        ->where('symbol', $sym)
+                        ->where('source', 'HEADLESS_DAEMON')
+                        ->orderByDesc('id')
+                        ->first(['trade_time', 'price']);
+                    if ($tRow) {
+                        $lastTickTime = substr((string) $tRow->trade_time, 0, 8);
+                        $lastLtp = (float) $tRow->price;
+                        $tickCarbon = Carbon::createFromFormat('Y-m-d H:i:s', "{$today} {$lastTickTime}", 'Asia/Kolkata');
+                        $tickAgeSec = max(0, (int) $tickCarbon->diffInSeconds($now, false));
+                    }
+                }
+
+                if (Schema::hasTable('order_flow_dom_snapshots_1m')) {
+                    $recentDom = DB::table('order_flow_dom_snapshots_1m')
+                        ->where('trade_date', $today)
+                        ->where('symbol', $sym)
+                        ->where('source', 'HEADLESS_DAEMON')
+                        ->orderByDesc('minute_time')
+                        ->limit(3)
+                        ->get(['ltp', 'vtt', 'updated_at']);
+                    if ($recentDom->isNotEmpty()) {
+                        $latest = $recentDom->first();
+                        $lastLtp = $lastLtp ?? (float) $latest->ltp;
+                        if (!empty($latest->updated_at)) {
+                            $uCarbon = Carbon::parse((string) $latest->updated_at, 'Asia/Kolkata');
+                            $domAgeSec = max(0, (int) $uCarbon->diffInSeconds($now, false));
+                        }
+                        if ($recentDom->count() >= 3 && $recentDom->pluck('vtt')->unique()->count() === 1 && $recentDom->pluck('ltp')->unique()->count() === 1) {
+                            $isFrozen = true;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Non-fatal
+            }
+
+            $staleThreshold = ($sym === 'BANKNIFTY') ? 240 : 90;
+            $domIsFresh = ($domAgeSec !== null && $domAgeSec < 120);
+            $effectiveAge = ($sym === 'BANKNIFTY' && $domIsFresh && $tickAgeSec !== null)
+                ? min($tickAgeSec, $domAgeSec)
+                : ($tickAgeSec !== null ? $tickAgeSec : $domAgeSec);
+            $frozenAlert = ($sym === 'BANKNIFTY') ? ($isFrozen && !$domIsFresh) : $isFrozen;
+            $isStale = $isMarketHours && ($effectiveAge === null || $effectiveAge >= $staleThreshold || $frozenAlert);
+            if ($isStale) {
+                $anyDown = true;
+            }
+
+            $status = $isMarketHoliday ? 'MARKET_HOLIDAY' : (!$isMarketHours ? 'MARKET_CLOSED' : ($isStale ? ($isFrozen ? 'FROZEN' : 'STALE') : 'HEALTHY'));
+
+            $daemons[$sym] = [
+                'symbol'         => $sym,
+                'status'         => $status,
+                'is_stale'       => $isStale,
+                'is_frozen'      => $isFrozen,
+                'last_tick_time' => $lastTickTime,
+                'tick_age_sec'   => $tickAgeSec,
+                'dom_age_sec'    => $domAgeSec,
+                'last_ltp'       => $lastLtp,
+            ];
+        }
+
+        $incidents = collect();
+        $openCount = 0;
+        $todayRecoveredCount = 0;
+        $todayDowntimeSec = 0;
+
+        try {
+            if (Schema::hasTable('system_status_incidents')) {
+                $incidents = \App\Models\SystemStatusIncident::query()
+                    ->orderByRaw("CASE WHEN status = 'DOWN' THEN 0 ELSE 1 END ASC")
+                    ->orderByDesc('started_at')
+                    ->limit(15)
+                    ->get();
+
+                $openCount = \App\Models\SystemStatusIncident::query()
+                    ->where('status', 'DOWN')
+                    ->count();
+
+                $todayRecoveredCount = \App\Models\SystemStatusIncident::query()
+                    ->where('status', 'RECOVERED')
+                    ->where('started_at', '>=', "{$today} 00:00:00")
+                    ->count();
+
+                $todayDowntimeSec = (int) \App\Models\SystemStatusIncident::query()
+                    ->where('started_at', '>=', "{$today} 00:00:00")
+                    ->sum('duration_sec');
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal
+        }
+
+        return [
+            'is_market_hours'       => $isMarketHours,
+            'is_market_holiday'     => $isMarketHoliday,
+            'all_healthy'           => !$anyDown && $openCount === 0,
+            'any_down'              => $anyDown || $openCount > 0,
+            'daemons'               => $daemons,
+            'open_count'            => $openCount,
+            'today_recovered_count' => $todayRecoveredCount,
+            'today_downtime_sec'    => $todayDowntimeSec,
+            'incidents'             => $incidents,
         ];
     }
 
@@ -914,5 +1473,61 @@ class HomeController extends Controller
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Ultra-lightweight scan of only the last 4KB of a cron log file for fatal error signatures.
+     * Never loads full log files into memory.
+     */
+    private function scanLogTailForError(string $logFile): ?array
+    {
+        $path = storage_path('logs/' . basename($logFile));
+        if (!is_file($path) || !is_readable($path)) {
+            return null;
+        }
+
+        // Only flag errors written today (ignore stale past-day errors)
+        if (date('Y-m-d', (int) @filemtime($path)) !== date('Y-m-d')) {
+            return null;
+        }
+
+        $size = (int) @filesize($path);
+        if ($size <= 0) {
+            return null;
+        }
+
+        $fh = @fopen($path, 'rb');
+        if (!$fh) {
+            return null;
+        }
+        $readLen = min(4096, $size);
+        @fseek($fh, -$readLen, SEEK_END);
+        $tail = (string) @fread($fh, $readLen);
+        @fclose($fh);
+
+        $patterns = [
+            '/Token expired|401 Unauthorized|UDAPI100050/i' => 'Refresh Upstox token',
+            '/SQLSTATE|QueryException/i'                    => 'Check DB query/migration',
+            '/cURL error|Connection timed out|Could not resolve/i' => 'Network/API timeout — retry job',
+            '/Fatal error|Uncaught|ErrorException|TypeError/i'     => 'Inspect View Log & fix exception',
+            '/Permission denied/i'                          => 'Check storage/log permissions',
+        ];
+
+        $lines = preg_split('/\r\n|\r|\n/', trim($tail)) ?: [];
+        foreach (array_reverse($lines) as $line) {
+            $trim = trim($line);
+            if ($trim === '') {
+                continue;
+            }
+            foreach ($patterns as $regex => $hint) {
+                if (preg_match($regex, $trim)) {
+                    return [
+                        'error_line' => mb_substr($trim, 0, 110),
+                        'fix_hint'   => $hint,
+                    ];
+                }
+            }
+        }
+        return null;
     }
 }

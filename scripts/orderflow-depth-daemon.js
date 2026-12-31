@@ -14,6 +14,9 @@ import protobuf from 'protobufjs';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
+import { createMicrostructureTracker } from './lib/microstructure-tracker.js';
+
+const microTracker = createMicrostructureTracker({ symbol: 'NIFTY' });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,6 +71,8 @@ const state = {
     prevVtt: 0,
     tbq: 0,
     tsq: 0,
+    oi: 0,
+    prevSnapshotOi: null,
     bestBid: null,
     bestAsk: null,
     bids: [],
@@ -209,30 +214,70 @@ async function getAuthorizedWsUrl(token) {
     });
 }
 
-// 3. Resolve Current Active NIFTY Future Contract from MySQL
-async function resolveActiveInstrument() {
-    try {
-        const [rows] = await pool.execute(
-            `SELECT instrument_key, trading_symbol, expiry FROM instruments 
-             WHERE name = ? AND instrument_type = 'FUT' 
-             ORDER BY expiry ASC LIMIT 1`,
-            [CONFIG.symbol]
-        );
+// 3. Resolve Current Active NIFTY Future Contract from MySQL (safe against mid-sync instruments table)
+async function resolveActiveInstrument({ isRecheck = false } = {}) {
+    const maxAttempts = isRecheck ? 1 : 4;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const [rows] = await pool.execute(
+                `SELECT instrument_key, trading_symbol, expiry FROM instruments 
+                 WHERE name = ? AND instrument_type = 'FUT'
+                   AND expiry >= (UNIX_TIMESTAMP(CURDATE()) * 1000)
+                 ORDER BY expiry ASC LIMIT 5`,
+                [CONFIG.symbol]
+            );
 
-        if (rows && rows.length > 0) {
-            state.activeInstrumentKey = rows[0].instrument_key;
-            state.activeTradingSymbol = rows[0].trading_symbol;
-            console.log(`🎯 Active Future Contract: ${state.activeTradingSymbol} (${state.activeInstrumentKey})`);
-        } else {
-            // Fallback
-            state.activeInstrumentKey = 'NSE_FO|61471';
-            state.activeTradingSymbol = 'NIFTY FUT';
-            console.warn(`⚠️ Instruments table empty. Using fallback contract: ${state.activeInstrumentKey}`);
+            if (rows && rows.length > 0) {
+                const candidate = rows[0];
+                const expiryMs = Number(candidate.expiry);
+                const daysToExpiry = Math.round((expiryMs - Date.now()) / 86400000);
+                const looksIncomplete = !isRecheck && attempt < maxAttempts && (rows.length < 2 || daysToExpiry > 35);
+
+                if (looksIncomplete) {
+                    console.warn(`⏳ [${attempt}/${maxAttempts}] instruments looks mid-sync for ${CONFIG.symbol} (found ${rows.length} FUT row(s), nearest=${candidate.trading_symbol}, ${daysToExpiry}d away). Retrying in 5s...`);
+                    await new Promise(r => setTimeout(r, 5000));
+                    continue;
+                }
+
+                const prevKey = state.activeInstrumentKey;
+                const prevExpiry = state.activeInstrumentExpiry ? Number(state.activeInstrumentExpiry) : null;
+
+                // During recheck, only switch if an EARLIER active expiry appeared (e.g. post-sync correction)
+                if (isRecheck && prevKey) {
+                    if (candidate.instrument_key === prevKey) {
+                        return false;
+                    }
+                    if (prevExpiry !== null && expiryMs >= prevExpiry) {
+                        return false;
+                    }
+                    console.warn(`🔄 AUTO-CORRECTING CONTRACT: ${state.activeTradingSymbol} (${prevKey}) -> EARLIER EXPIRY ${candidate.trading_symbol} (${candidate.instrument_key}, ${daysToExpiry}d away)! Reconnecting feed...`);
+                }
+
+                state.activeInstrumentKey = candidate.instrument_key;
+                state.activeTradingSymbol = candidate.trading_symbol;
+                state.activeInstrumentExpiry = expiryMs;
+                console.log(`🎯 Active Future Contract: ${state.activeTradingSymbol} (${state.activeInstrumentKey}) | expiry_ms=${expiryMs} | days=${daysToExpiry} | candidates=${rows.length}`);
+                return true;
+            } else if (!isRecheck && attempt < maxAttempts) {
+                console.warn(`⏳ [${attempt}/${maxAttempts}] No active ${CONFIG.symbol} FUT found yet. Retrying in 5s...`);
+                await new Promise(r => setTimeout(r, 5000));
+                continue;
+            } else if (!isRecheck) {
+                // Fallback
+                state.activeInstrumentKey = 'NSE_FO|61471';
+                state.activeTradingSymbol = 'NIFTY FUT';
+                state.activeInstrumentExpiry = null;
+                console.warn(`⚠️ Instruments table empty. Using fallback contract: ${state.activeInstrumentKey}`);
+                return true;
+            }
+        } catch (e) {
+            console.error('Error resolving active contract:', e.message);
+            if (!isRecheck && !state.activeInstrumentKey) {
+                state.activeInstrumentKey = 'NSE_FO|61471';
+            }
         }
-    } catch (e) {
-        console.error('Error resolving active contract:', e.message);
-        state.activeInstrumentKey = 'NSE_FO|61471';
     }
+    return false;
 }
 
 // 4. Fetch Yesterday's Anchors (Top Ask / Demand & Top Bid / Supply) from MySQL
@@ -329,10 +374,18 @@ async function connectFeed() {
         state.ws.on('open', () => {
             console.log('🚀 WebSocket Connected to Upstox 30-depth feed!');
             state.isReconnecting = true;
+            state.lastMessageAt = Date.now();
+            state.lastVttChangeAt = Date.now();
+            state.lastPongAt = Date.now();
             subscribeStream();
         });
 
+        state.ws.on('pong', () => {
+            state.lastPongAt = Date.now();
+        });
+
         state.ws.on('message', (data) => {
+            state.lastMessageAt = Date.now();
             handleBinaryFeed(data);
         });
 
@@ -415,6 +468,10 @@ function parseTargetFeed(feed) {
     const vtt = mff.vtt ? parseInt(mff.vtt) : state.vtt;
     const tbq = mff.tbq ? parseFloat(mff.tbq) : state.tbq;
     const tsq = mff.tsq ? parseFloat(mff.tsq) : state.tsq;
+    const oi = mff.oi ? Math.round(parseFloat(mff.oi)) : state.oi;
+    if (oi > 0) {
+        state.oi = oi;
+    }
 
     const quotes = mff.marketLevel?.bidAskQuote || [];
     const bids = [];
@@ -437,6 +494,7 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
     state.asks = asks;
     state.prevLtp = state.ltp;
     state.ltp = ltp;
+    microTracker.onDepth(bids, asks, ltp, getTodayDateStr(), getMinuteStr(), state.activeTradingSymbol);
     state.atp = atp;
     state.tbq = tbq;
     state.tsq = tsq;
@@ -467,6 +525,9 @@ function applyDepthUpdate(bids, asks, ltp, atp, vtt, tbq, tsq) {
 
     // Trade derivation from volume traded today (VTT)
     const deltaV = vtt - state.vtt;
+    if (deltaV !== 0 || (ltp && ltp !== state.prevLtp)) {
+        state.lastVttChangeAt = Date.now();
+    }
     state.prevVtt = state.vtt;
     state.vtt = vtt;
 
@@ -539,6 +600,7 @@ function recordTradePrint(side, price, qty) {
 
     // Record 1-minute DOM trade/bubble/whale metrics
     recordDom1mTrade(side, roundP, qty);
+    microTracker.onTrade(side, roundP, qty, getTodayDateStr(), getMinuteStr(), state.activeTradingSymbol);
 
     // Check Whale alert (>= 8000 qty)
     if (qty >= CONFIG.minWhaleQty) {
@@ -571,9 +633,9 @@ async function persistDaemonLiquidityAlert(type, side, price, title, detail) {
 
         await pool.execute(
             `INSERT INTO order_flow_liquidity_alerts
-             (trade_date, bucket_time, alert_time, alert_type, side, price, title, detail, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-            [today, bucketTime, alertTime, type, side, price !== null ? Number(price.toFixed(2)) : null, title.slice(0, 100), detail.slice(0, 255)]
+             (trade_date, symbol, bucket_time, alert_time, alert_type, side, price, title, detail, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+            [today, CONFIG.symbol, bucketTime, alertTime, type, side, price !== null ? Number(price.toFixed(2)) : null, title.slice(0, 100), detail.slice(0, 255)]
         );
     } catch (e) {
         console.warn(`Error persisting ${type} alert:`, e.message);
@@ -1009,6 +1071,8 @@ async function persistDomSnapshot1m() {
     if (!state.ltp || state.ltp <= 0) return;
     const today = getTodayDateStr();
     const minuteTime = getMinuteStr();
+    // Skip pre-market and post-market writes outside 09:00 – 15:45 IST
+    if (minuteTime < '09:00' || minuteTime > '15:45') return;
     ensureDom1mBucket(minuteTime);
     const b = state.dom1m;
 
@@ -1170,6 +1234,50 @@ async function persistDomSnapshot1m() {
             ]
         );
         b.lastFlushedMinute = minuteTime;
+
+        // Compute & persist Phase 1/2 intelligence fields + micro-events + dynamic S/R headless
+        const intel = microTracker.computeMinuteIntel(minuteTime, {
+            minute_time: minuteTime,
+            ltp: state.ltp,
+            open_price: b.open ?? state.ltp,
+            high_price: b.high ?? state.ltp,
+            low_price: b.low ?? state.ltp,
+            close_price: b.close ?? state.ltp,
+            min_buy_qty: b.buyQty,
+            min_sell_qty: b.sellQty,
+            cvd: state.cvd,
+            obi_ratio: obiRatio,
+            total_bid_depth: totalBidDepth,
+            total_ask_depth: totalAskDepth,
+        });
+        const minOiDelta = (state.oi > 0 && state.prevSnapshotOi !== null) ? (state.oi - state.prevSnapshotOi) : null;
+        if (state.oi > 0) {
+            state.prevSnapshotOi = state.oi;
+        }
+        await pool.execute(
+            `UPDATE order_flow_dom_snapshots_1m
+             SET oi = IF(? > 0, ?, oi),
+                 min_oi_delta = COALESCE(?, min_oi_delta),
+                 iceberg_max_score = GREATEST(COALESCE(iceberg_max_score, 0), ?),
+                 reload_events_count = GREATEST(COALESCE(reload_events_count, 0), ?),
+                 sweep_events_count = GREATEST(COALESCE(sweep_events_count, 0), ?),
+                 mtf_confluence_json = ?,
+                 market_state = ?,
+                 regime_label = ?,
+                 ad_phase = ?,
+                 bull_rev_prob = GREATEST(COALESCE(bull_rev_prob, 0), ?),
+                 bear_rev_prob = GREATEST(COALESCE(bear_rev_prob, 0), ?)
+             WHERE symbol = ? AND trade_date = ? AND minute_time = ?`,
+            [
+                state.oi || 0, state.oi || 0, minOiDelta,
+                intel.iceberg_max_score, intel.reload_events_count, intel.sweep_events_count,
+                intel.mtf_confluence_json, intel.market_state, intel.regime_label,
+                intel.ad_phase, intel.bull_rev_prob, intel.bear_rev_prob,
+                CONFIG.symbol, today, minuteTime,
+            ]
+        );
+        await microTracker.syncDynamicLevels(pool, today, minuteTime);
+        await microTracker.flushEvents(pool);
     } catch (e) {
         console.warn('Error saving 1m DOM snapshot:', e.message);
     }
@@ -1177,16 +1285,61 @@ async function persistDomSnapshot1m() {
 
 // Timer for 1m DOM snapshot consolidation
 setInterval(persistDomSnapshot1m, 60000);
+// Flush queued micro-events every 10s
+setInterval(() => { if (pool) microTracker.flushEvents(pool); }, 10000);
 
 // Timer for batch flush
 setInterval(flushTradeBatch, CONFIG.tradeBatchFlushMs);
 
-// Periodic keepalive / status ticker every 30s
+// Periodic contract sanity check every 3m (auto-switches if an earlier active expiry appears after morning instruments sync)
+setInterval(async () => {
+    const switched = await resolveActiveInstrument({ isRecheck: true });
+    if (switched && state.ws) {
+        try {
+            state.ws.close(4001, 'Switching to earlier active future expiry');
+        } catch (_) {}
+    }
+}, 180000);
+
+// Periodic keepalive / status ticker every 30s + Active Stale-Feed Watchdog (prevents silent half-open freezes)
+function isLiquidMarketHoursIST() {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const day = now.getDay();
+    if (day === 0 || day === 6) return false;
+    const mins = now.getHours() * 60 + now.getMinutes();
+    return mins >= (9 * 60 + 16) && mins <= (15 * 60 + 25);
+}
+
 setInterval(() => {
+    const nowMs = Date.now();
+    const isOpen = state.ws && state.ws.readyState === WebSocket.OPEN;
+    if (isOpen) {
+        try { state.ws.ping(); } catch (_) {}
+    }
+
+    const msgAgeSec = state.lastMessageAt ? Math.round((nowMs - state.lastMessageAt) / 1000) : null;
+    const dataAgeSec = state.lastVttChangeAt ? Math.round((nowMs - state.lastVttChangeAt) / 1000) : null;
+
+    if (isOpen && isLiquidMarketHoursIST()) {
+        if (msgAgeSec !== null && msgAgeSec >= 45) {
+            console.error(`🚨 WATCHDOG: No WebSocket message for ${msgAgeSec}s! Terminating stale socket and forcing reconnect...`);
+            try { state.ws.terminate(); } catch (_) {}
+            scheduleReconnect();
+            return;
+        }
+        if (dataAgeSec !== null && dataAgeSec >= 90) {
+            console.error(`🚨 WATCHDOG: No LTP/VTT change for ${dataAgeSec}s during market hours! Terminating frozen feed and forcing reconnect...`);
+            try { state.ws.terminate(); } catch (_) {}
+            scheduleReconnect();
+            return;
+        }
+    }
+
     const timeStr = getTimeStr();
     const ltpStr = state.ltp ? `₹${state.ltp.toFixed(1)}` : 'Waiting for ticks';
-    console.log(`⏱️ [${timeStr}] Status: ${state.ws && state.ws.readyState === WebSocket.OPEN ? 'FEED ONLINE' : 'CONNECTING'} | LTP: ${ltpStr} | Bias: ${state.bias} (${state.dominanceRatio}x) | Conviction: ${state.convictionScore}% | Pending Trades: ${state.pendingTrades.length}`);
-}, 30000);
+    const statusLbl = !isOpen ? 'CONNECTING' : ((msgAgeSec !== null && msgAgeSec > 20) ? `STALE (${msgAgeSec}s)` : 'FEED ONLINE');
+    console.log(`⏱️ [${timeStr}] Status: ${statusLbl} | LTP: ${ltpStr} | OI: ${state.oi || 0} | msgAge=${msgAgeSec ?? '-'}s dataAge=${dataAgeSec ?? '-'}s | Bias: ${state.bias} (${state.dominanceRatio}x) | Pending Trades: ${state.pendingTrades.length}`);
+}, 15000);
 
 // Global Error Boundaries to ensure 100% daemon uptime
 process.on('uncaughtException', (err) => {

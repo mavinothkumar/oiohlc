@@ -1,0 +1,2 @@
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$env:PATH = 'C:\Users\mavin\AppData\Local\Python;C:/Users/mavin/AppData/Local/Python/bin;' + $env:PATH #FlyEnv-ID-JuhDfSQjMMkMg59g0Zvh0M8mZmGN5Aow

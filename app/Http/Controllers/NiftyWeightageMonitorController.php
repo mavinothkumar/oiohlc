@@ -164,10 +164,10 @@ class NiftyWeightageMonitorController extends Controller
             : "nifty_weightage_data_{$date}_{$interval}_{$basis}{$rangeSuffix}";
 
         if ($request->boolean('refresh')) {
-            Cache::store('file')->forget($cacheKey);
+            Cache::forget($cacheKey);
         }
 
-        $data = Cache::store('file')->remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days, $historyDays, $historyRange) {
+        $data = Cache::remember($cacheKey, $cacheTtl, function () use ($date, $isToday, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $isWeekday, $interval, $basis, $days, $historyDays, $historyRange) {
             // Multi-Day Day-wise view (1D / 375m): Load historical daily candles with daily stock breadth
             if ($interval === 375) {
                 return $this->getDailyMultiDayWeightageData($date, $basis, $isMarketHours, $isPreMarket, $nowKolkata, $curTimeStr, $days);
@@ -182,12 +182,20 @@ class NiftyWeightageMonitorController extends Controller
             $d2Date = $prevTradingDate ? $this->getPreviousTradingDate($prevTradingDate) : null;
             $d3Date = $d2Date ? $this->getPreviousTradingDate($d2Date) : null;
 
-            $loadDayCandles = function (?string $targetDate, bool $isCurrentDay) use ($basis, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket, $interval) {
+            $effectiveBasis = 'spot';
+            $loadDayCandles = function (?string $targetDate, bool $isCurrentDay) use ($basis, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket, $interval, &$effectiveBasis) {
                 if (!$targetDate) return [];
                 if ($basis === 'future') {
                     $candles = \App\Services\FuturesCandleService::loadCandlesForDate('NIFTY', $targetDate, $interval);
-                    if (!empty($candles)) return $candles;
+                    if (!empty($candles)) {
+                        if ($isCurrentDay) $effectiveBasis = 'future';
+                        return $candles;
+                    }
+                    if ($isCurrentDay && $isMarketHours) {
+                        \Illuminate\Support\Facades\Log::warning("NiftyWeightageMonitorController: Futures candles empty for {$targetDate} ({$interval}m); falling back to Spot basis.");
+                    }
                 }
+                if ($isCurrentDay) $effectiveBasis = 'spot';
                 return $this->loadCandlesForDate(
                     $targetDate,
                     $isCurrentDay,
@@ -362,6 +370,7 @@ class NiftyWeightageMonitorController extends Controller
             return [
                 'success'            => true,
                 'basis'              => $basis,
+                'effective_basis'    => $effectiveBasis,
                 'date'               => $date,
                 'interval'           => $interval,
                 'interval_label'     => ($interval === 375 ? '1D' : ($interval === 60 ? '60m' : "{$interval}m")),
@@ -389,6 +398,10 @@ class NiftyWeightageMonitorController extends Controller
                 'summary'            => $summary,
             ];
         });
+
+        if ($isToday && $interval !== 375 && (empty($data['nifty_candles']) || ($basis === 'future' && ($data['effective_basis'] ?? 'spot') !== 'future'))) {
+            Cache::forget($cacheKey);
+        }
 
         return response()->json($data);
     }
@@ -1538,7 +1551,7 @@ class NiftyWeightageMonitorController extends Controller
         $stockDaily = collect([]);
         if ($histEndDay !== null) {
             $histCacheKey = "nifty_weightage_daily_stock_hist_{$tradingDays[0]}_{$histEndDay}";
-            $histRows = Cache::store('file')->remember($histCacheKey, 86400 * 7, function () use ($tradingDays, $histEndDay) {
+            $histRows = Cache::remember($histCacheKey, 86400 * 7, function () use ($tradingDays, $histEndDay) {
                 return DB::table('ohlc_5m_quotes')
                     ->where('instrument_type', 'EQ')
                     ->where('ts_at', '>=', "{$tradingDays[0]} 00:00:00")
@@ -2006,8 +2019,10 @@ class NiftyWeightageMonitorController extends Controller
             }
         }
 
+        // Never synthesize fake random candles in production for missing, holiday, or future dates.
+        // Return an empty array cleanly so UI displays "No Data" honestly.
         if (empty($niftyCandles)) {
-            $niftyCandles = $this->generateRealisticNiftyCandles($date, $isToday, $isMarketHours, $curTimeStr, $isWeekday, $isPreMarket);
+            $niftyCandles = [];
         }
 
         // 1d. If during live market hours today and the active 5-min bucket is missing from $niftyCandles,

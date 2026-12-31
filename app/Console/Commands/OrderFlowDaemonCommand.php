@@ -28,12 +28,17 @@ class OrderFlowDaemonCommand extends Command
     {
         $symbol = strtoupper($this->option('symbol') ?: 'NIFTY');
 
+        $scriptFile = $symbol === 'BANKNIFTY'
+            ? 'scripts/banknifty-depth-daemon.js'
+            : 'scripts/orderflow-depth-daemon.js';
+
         $this->info("=================================================");
         $this->info("🚀 Starting Headless 30-Depth Order Flow Engine");
         $this->info("Target Symbol: {$symbol}");
+        $this->info("Script: {$scriptFile}");
         $this->info("=================================================");
 
-        $scriptPath = base_path('scripts/orderflow-depth-daemon.js');
+        $scriptPath = base_path($scriptFile);
         if (!file_exists($scriptPath)) {
             $this->error("Daemon script not found at: {$scriptPath}");
             return 1;

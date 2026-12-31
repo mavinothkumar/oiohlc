@@ -1604,7 +1604,7 @@
                 sl,
                 tp,
                 payload: {
-                    category: 'LOCAL_SERVER',
+                    category: 'OIOHLC_WEIGHTAGE_MANUAL',
                     signal: signal,
                     action: 'SELL',
                     trade_type: 'SELL',
@@ -1835,7 +1835,7 @@
                     lots: zeroClickSettings.lots,
                     mode: zeroClickSettings.mode,
                     product: zeroClickSettings.product,
-                    category: 'LOCAL_SERVER',
+                    category: 'OIOHLC_WEIGHTAGE_MANUAL',
                     breadth_pct: alertData.score,
                     breadth_weight_pct: alertData.weight,
                     breadth_count: alertData.count,
