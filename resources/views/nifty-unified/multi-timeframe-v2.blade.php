@@ -2151,12 +2151,13 @@
                                 const isBull = a.side === 'BULL';
                                 const lvl = Number(a.price || (isBull ? bars[idx].low : bars[idx].high));
                                 const afterBars = bars.slice(idx + 1).filter(b => b && b.isToday);
+                                const breakPad = (window.MTF_CONFIG && window.MTF_CONFIG.symbol === 'BANKNIFTY') ? 3.5 : 1.25;
                                 for (let k = 0; k < afterBars.length; k++) {
                                     const nb = afterBars[k];
-                                    if (isBull && Number(nb.close) < lvl - 1.25) {
+                                    if (isBull && Number(nb.close) < lvl - breakPad) {
                                         return { status: 'BROKEN', brokenAtTime: nb.timeStr };
                                     }
-                                    if (!isBull && Number(nb.close) > lvl + 1.25) {
+                                    if (!isBull && Number(nb.close) > lvl + breakPad) {
                                         return { status: 'BROKEN', brokenAtTime: nb.timeStr };
                                     }
                                 }
@@ -12524,11 +12525,17 @@
             const opt = breadthByTime[tStr] || null;
             const optUpWt = opt?.up_weight !== undefined ? Number(opt.up_weight) : null;
             const optDownWt = opt?.down_weight !== undefined ? Number(opt.down_weight) : null;
+            const optUpCntPct = opt?.up_count_pct !== undefined ? Number(opt.up_count_pct) : null;
+            const optDownCntPct = opt?.down_count_pct !== undefined ? Number(opt.down_count_pct) : null;
             const stk = stkBreadthByTime[tStr] || null;
             const rawStkUp = stk ? (stk.green_weight ?? stk.up_weight) : null;
             const rawStkDn = stk ? (stk.red_weight ?? stk.down_weight) : null;
             const stkUpWt = (rawStkUp !== null && rawStkUp !== undefined && Number.isFinite(Number(rawStkUp))) ? Number(rawStkUp) : null;
             const stkDownWt = (rawStkDn !== null && rawStkDn !== undefined && Number.isFinite(Number(rawStkDn))) ? Number(rawStkDn) : null;
+            const rawStkUpCnt = stk ? (stk.green_count_pct ?? stk.up_count_pct) : null;
+            const rawStkDnCnt = stk ? (stk.red_count_pct ?? stk.down_count_pct) : null;
+            const stkUpCntPct = (rawStkUpCnt !== null && rawStkUpCnt !== undefined && Number.isFinite(Number(rawStkUpCnt))) ? Number(rawStkUpCnt) : null;
+            const stkDownCntPct = (rawStkDnCnt !== null && rawStkDnCnt !== undefined && Number.isFinite(Number(rawStkDnCnt))) ? Number(rawStkDnCnt) : null;
             const diffPct = Number(opt?.diff_pct ?? opt?.oi_diff_pct ?? 0);
             const oiBias = diffPct > 10 ? 'BULL' : (diffPct < -10 ? 'BEAR' : 'NEUTRAL');
 
@@ -12576,15 +12583,22 @@
                 buyQty, sellQty, totalQty, netDelta, ratio, zeroSideType,
                 avgClipQty, icebergBuy, icebergSell,
                 posDeltaRank: null, negDeltaRank: null, posIcebergRank: null, negIcebergRank: null,
-                topVolZones, optUpWt, optDownWt, stkUpWt, stkDownWt,
+                topVolZones, optUpWt, optDownWt, optUpCntPct, optDownCntPct,
+                stkUpWt, stkDownWt, stkUpCntPct, stkDownCntPct,
                 diffPct, oiBias, situation, topWickCause, botWickCause,
                 tier: 'STANDARD', pctScore: 0, optBull: isPriceUp, activityWidthMult,
                 medianRange, medianVol, isHighVol
             };
         });
 
-        // Chronological Top-N Delta & Iceberg ranks (today bars only)
+        // Chronological Top-N Delta & Iceberg ranks + max directional body so far (today bars only)
         const posSoFar = [], negSoFar = [], iceBuySoFar = [], iceSellSoFar = [];
+        let maxBullBodySoFar = 0;
+        let maxBearBodySoFar = 0;
+        const sUpThHeat = Number((typeof alarmSettings !== 'undefined' && alarmSettings.stocksUpThreshold) || 80);
+        const sDnThHeat = Number((typeof alarmSettings !== 'undefined' && alarmSettings.stocksDownThreshold) || 80);
+        const oUpThHeat = Number((typeof alarmSettings !== 'undefined' && alarmSettings.optionsUpThreshold) || 70);
+        const oDnThHeat = Number((typeof alarmSettings !== 'undefined' && alarmSettings.optionsDownThreshold) || 70);
         for (let i = 0; i < bars.length; i++) {
             const b = bars[i];
             if (!b.isToday) continue;
@@ -12636,6 +12650,73 @@
             if (b.situation.includes('COILING')) {
                 heatReasons.push('COIL');
             }
+
+            // Adjustable Stocks Breadth (BOTH Count% & Weight% >= settings threshold) + Futures Δ aligned
+            const bodySize = Math.abs(Number(b.close) - Number(b.open));
+            const bullStkFut = (b.stkUpCntPct !== null && b.stkUpWt !== null)
+                && b.stkUpCntPct >= sUpThHeat && b.stkUpWt >= sUpThHeat
+                && b.netDelta > 0 && b.close >= b.open;
+            const bearStkFut = (b.stkDownCntPct !== null && b.stkDownWt !== null)
+                && b.stkDownCntPct >= sDnThHeat && b.stkDownWt >= sDnThHeat
+                && b.netDelta < 0 && b.close <= b.open;
+
+            let isOptDivergent = false;
+            let optOppWt = null;
+            if (bullStkFut || bearStkFut) {
+                if (bullStkFut && b.optDownWt !== null && b.optDownWt >= oDnThHeat) {
+                    isOptDivergent = true;
+                    optOppWt = Math.round(b.optDownWt);
+                } else if (bearStkFut && b.optUpWt !== null && b.optUpWt >= oUpThHeat) {
+                    isOptDivergent = true;
+                    optOppWt = Math.round(b.optUpWt);
+                }
+                b.stkFutMeta = {
+                    isBull: bullStkFut,
+                    th: bullStkFut ? sUpThHeat : sDnThHeat,
+                    cntPct: Math.round(bullStkFut ? b.stkUpCntPct : b.stkDownCntPct),
+                    wt: Math.round(bullStkFut ? b.stkUpWt : b.stkDownWt),
+                    isOptDivergent,
+                    optOppWt,
+                };
+                if (!heatReasons.includes('STK_FUT')) heatReasons.push('STK_FUT');
+            } else {
+                b.stkFutMeta = null;
+            }
+
+            // Chronological Largest Directional Candle Body So Far (zero look-ahead; catches 12:55-style first expansion)
+            const medRng = Number(b.medianRange || 0);
+            const minExpBody = medRng > 0 ? medRng * 1.1 : 12;
+            const prevMaxBull = maxBullBodySoFar;
+            const prevMaxBear = maxBearBodySoFar;
+            if (b.close > b.open && b.netDelta > 0 && bodySize >= minExpBody && bodySize > prevMaxBull) {
+                const opp = (b.optDownWt !== null && b.optDownWt >= oDnThHeat);
+                if (opp) { isOptDivergent = true; optOppWt = Math.round(b.optDownWt); }
+                b.rangeBrkMeta = {
+                    isBull: true,
+                    body: Number(bodySize.toFixed(1)),
+                    prevMax: Number(prevMaxBull.toFixed(1)),
+                    isOptDivergent: opp,
+                    optOppWt: opp ? Math.round(b.optDownWt) : null,
+                };
+                if (!heatReasons.includes('RANGE_BRK')) heatReasons.push('RANGE_BRK');
+            } else if (b.close < b.open && b.netDelta < 0 && bodySize >= minExpBody && bodySize > prevMaxBear) {
+                const opp = (b.optUpWt !== null && b.optUpWt >= oUpThHeat);
+                if (opp) { isOptDivergent = true; optOppWt = Math.round(b.optUpWt); }
+                b.rangeBrkMeta = {
+                    isBull: false,
+                    body: Number(bodySize.toFixed(1)),
+                    prevMax: Number(prevMaxBear.toFixed(1)),
+                    isOptDivergent: opp,
+                    optOppWt: opp ? Math.round(b.optUpWt) : null,
+                };
+                if (!heatReasons.includes('RANGE_BRK')) heatReasons.push('RANGE_BRK');
+            } else {
+                b.rangeBrkMeta = null;
+            }
+            if (b.close > b.open && bodySize > maxBullBodySoFar) maxBullBodySoFar = bodySize;
+            if (b.close < b.open && bodySize > maxBearBodySoFar) maxBearBodySoFar = bodySize;
+            b.isOptDivergent = isOptDivergent;
+            b.optOppWt = optOppWt;
 
             // Dynamic Effort-vs-Result Trap Detector (zero fixed 15k blind spot, strictly point-in-time)
             const closePos = (b.close - b.low) / Math.max(0.05, b.span);
@@ -12795,8 +12876,17 @@
                 : (optBull ? 'rgba(16, 185, 129, 0.92)' : 'rgba(244, 63, 94, 0.92)');
             ctx.fillRect(rRailX, railTop + railSpan - fillH, rRailW, fillH);
         }
-        // Absorption top cap (cyan) / Failed-trap dashed outline (amber/magenta)
-        if (isAbs && !isFailed) {
+        // Absorption top cap (cyan) / Failed-trap or Options-Divergent dashed outline (amber)
+        if (b.isOptDivergent) {
+            ctx.save();
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(rRailX - 0.5 * hR, railTop - 1.5 * vR, rRailW + 1 * hR, 2.4 * vR);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = Math.max(1.2, 1.4 * scale);
+            ctx.setLineDash([2 * scale, 1.5 * scale]);
+            ctx.strokeRect(rRailX, railTop, rRailW, railSpan);
+            ctx.restore();
+        } else if (isAbs && !isFailed) {
             ctx.fillStyle = '#22d3ee';
             ctx.fillRect(rRailX - 0.5 * hR, railTop - 1 * vR, rRailW + 1 * hR, 2.2 * vR);
         } else if (isFailed) {
@@ -12933,7 +13023,50 @@
         };
     }
 
+    let _wHeatHoverTimer = null;
+    let _wHeatHoverTime = null;
+    let _wHeatHoverShownTime = null;
+
+    function cancelHeatCandleHoverTooltip() {
+        if (_wHeatHoverTimer) {
+            clearTimeout(_wHeatHoverTimer);
+            _wHeatHoverTimer = null;
+        }
+        _wHeatHoverTime = null;
+        _wHeatHoverShownTime = null;
+        const tip = document.getElementById('w-heat-hover-tooltip');
+        if (tip) tip.classList.add('hidden');
+    }
+
     function updateHeatCandleHoverTooltip(param) {
+        const container = document.getElementById('w-chart-container');
+        if (!container) return;
+        if (wCandleDisplaySettings.showSignalShapes === false || !param || !param.point || !param.time) {
+            cancelHeatCandleHoverTooltip();
+            return;
+        }
+        const pTime = Number(param.time);
+        // If already displaying this candle's popover, keep it smoothly anchored without resetting the delay
+        if (_wHeatHoverShownTime === pTime) {
+            renderHeatCandleHoverTooltipNow(param);
+            return;
+        }
+        // Moving to a different candle: hide current popover immediately and wait 2s on the new candle
+        if (_wHeatHoverTime !== pTime) {
+            cancelHeatCandleHoverTooltip();
+            _wHeatHoverTime = pTime;
+            const snapshotParam = { time: param.time, point: { x: param.point.x, y: param.point.y } };
+            _wHeatHoverTimer = setTimeout(() => {
+                _wHeatHoverTimer = null;
+                if (_wHeatHoverTime === pTime) {
+                    _wHeatHoverShownTime = pTime;
+                    renderHeatCandleHoverTooltipNow(snapshotParam);
+                }
+            }, 2000);
+        }
+    }
+
+    function renderHeatCandleHoverTooltipNow(param) {
         const container = document.getElementById('w-chart-container');
         if (!container) return;
         let tip = document.getElementById('w-heat-hover-tooltip');
@@ -12951,7 +13084,7 @@
         if (!tip) {
             tip = document.createElement('div');
             tip.id = 'w-heat-hover-tooltip';
-            tip.className = 'hidden pointer-events-none absolute z-40 w-[265px] rounded-xl border border-slate-600/80 bg-[#0b1120]/95 backdrop-blur-md shadow-2xl px-3 py-2.5 text-[12px] leading-snug text-slate-100 font-sans';
+            tip.className = 'hidden pointer-events-none absolute z-40 w-[345px] rounded-xl border border-slate-600/80 bg-[#0b1120]/95 backdrop-blur-md shadow-2xl px-3 py-2.5 text-[12px] leading-snug text-slate-100 font-sans';
             container.appendChild(tip);
         }
 
@@ -12986,6 +13119,16 @@
         }
         if (reasons.includes('COIL')) {
             rows.push(`<div class="flex items-start gap-2"><span class="text-sky-400 font-black text-[13px] leading-none mt-0.5">■</span><div><span class="font-bold text-sky-300">Volume Coiling</span><span class="block text-[11px] text-slate-300">Range ${rangeRatio}× median · Vol ${volMult}× median</span></div></div>`);
+        }
+        if (reasons.includes('STK_FUT') && b.stkFutMeta) {
+            const m = b.stkFutMeta;
+            const oppTag = m.isOptDivergent ? ` <span class="ml-1 px-1 py-0.2 rounded text-[9px] font-black bg-amber-500/25 text-amber-300 border border-amber-400/50">OPT-DIV ${m.optOppWt ?? ''}%</span>` : '';
+            rows.push(`<div class="flex items-start gap-2"><span class="${m.isBull ? 'text-emerald-400' : 'text-rose-400'} font-black text-[13px] leading-none mt-0.5">█</span><div><span class="font-bold ${m.isBull ? 'text-emerald-300' : 'text-rose-300'}">Stocks + Futures Drive (≥${m.th}%)</span>${oppTag}<span class="block text-[11px] text-slate-300">Count ${m.cntPct}% · Weight ${m.wt}% aligned with Δ ${deltaFmt}${m.isOptDivergent ? ' (Right Options rail flagged amber)' : ''}</span></div></div>`);
+        }
+        if (reasons.includes('RANGE_BRK') && b.rangeBrkMeta) {
+            const rm = b.rangeBrkMeta;
+            const oppTag = rm.isOptDivergent ? ` <span class="ml-1 px-1 py-0.2 rounded text-[9px] font-black bg-amber-500/25 text-amber-300 border border-amber-400/50">OPT-DIV ${rm.optOppWt ?? ''}%</span>` : '';
+            rows.push(`<div class="flex items-start gap-2"><span class="${rm.isBull ? 'text-emerald-400' : 'text-rose-400'} font-black text-[13px] leading-none mt-0.5">⇕</span><div><span class="font-bold ${rm.isBull ? 'text-emerald-300' : 'text-rose-300'}">Largest ${rm.isBull ? 'Bullish' : 'Bearish'} Body So Far</span>${oppTag}<span class="block text-[11px] text-slate-300">Body ${rm.body} pts (prev max ${rm.prevMax} pts) · Δ ${deltaFmt} aligned</span></div></div>`);
         }
         if (b.tier !== 'STANDARD') {
             const tc = b.tier === 'DIAMOND' ? 'text-cyan-300' : (b.tier === 'GOLD' ? 'text-amber-300' : (b.tier === 'CROWN' ? 'text-pink-300' : 'text-slate-200'));
@@ -13039,6 +13182,41 @@
         const fbTipEl = document.getElementById('w-fb-tooltip');
         if (fbTipEl) fbTipEl.classList.add('hidden');
 
+        const flowSnap = (typeof buildCandleFlowSnapshot === 'function')
+            ? buildCandleFlowSnapshot(pTime, b.timeStr)
+            : null;
+        const flowBreakdownHtml = flowSnap ? `
+            <div class="border-t border-slate-700/80 pt-1.5 mt-1.5 space-y-1 font-mono text-[10px]">
+                <div class="flex items-center justify-between text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                    <span>Breadth &amp; Flow Breakdown</span>
+                    ${flowSnap.peakBadgeHtml || ''}
+                </div>
+                <div class="rounded border border-slate-700/70 bg-slate-900/60 p-1 space-y-1">
+                    <div class="flex items-center justify-between gap-1 whitespace-nowrap">
+                        <span class="text-[9px] font-bold text-sky-300/90 w-[48px] shrink-0">STK ≥${flowSnap.sUpTh}</span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border flex-1 justify-center whitespace-nowrap ${flowSnap.sUpBoxCls}">
+                            <span class="text-[8.5px] font-bold text-emerald-400">+</span>${flowSnap.sUpPctHtml}<span class="text-slate-600">·</span>${flowSnap.sUpWtHtml}<span class="text-slate-400 text-[9px]">(${flowSnap.sUpCnt !== null ? flowSnap.sUpCnt : '--'})</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border flex-1 justify-center whitespace-nowrap ${flowSnap.sDnBoxCls}">
+                            <span class="text-[8.5px] font-bold text-rose-400">−</span>${flowSnap.sDnPctHtml}<span class="text-slate-600">·</span>${flowSnap.sDnWtHtml}<span class="text-slate-400 text-[9px]">(${flowSnap.sDnCnt !== null ? flowSnap.sDnCnt : '--'})</span>
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1 whitespace-nowrap">
+                        <span class="text-[9px] font-bold text-purple-300/90 w-[48px] shrink-0">OPT ≥${flowSnap.oUpTh}</span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border flex-1 justify-center whitespace-nowrap ${flowSnap.oUpBoxCls}">
+                            <span class="text-[8.5px] font-bold text-emerald-400">+</span>${flowSnap.oUpPctHtml}<span class="text-slate-600">·</span>${flowSnap.oUpWtHtml}<span class="text-slate-400 text-[9px]">(${flowSnap.oUpCnt !== null ? flowSnap.oUpCnt : '--'})</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border flex-1 justify-center whitespace-nowrap ${flowSnap.oDnBoxCls}">
+                            <span class="text-[8.5px] font-bold text-rose-400">−</span>${flowSnap.oDnPctHtml}<span class="text-slate-600">·</span>${flowSnap.oDnWtHtml}<span class="text-slate-400 text-[9px]">(${flowSnap.oDnCnt !== null ? flowSnap.oDnCnt : '--'})</span>
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1 pt-0.5 border-t border-slate-800/80">
+                        <span class="text-[9px] font-bold text-amber-300/90 w-[50px] shrink-0">FUT</span>
+                        <span class="flex-1 text-right text-[9.5px]">${flowSnap.futHtml}</span>
+                    </div>
+                </div>
+            </div>` : '';
+
         tip.innerHTML = `
             <div class="flex items-center justify-between border-b border-slate-700/80 pb-1.5 mb-1.5">
                 <span class="font-mono font-black text-[13px] text-white">${b.timeStr} <span class="font-normal text-[11px] ${chg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${chgSign}${chg.toFixed(1)})</span></span>
@@ -13052,7 +13230,8 @@
                 <span>Δ: <strong class="${delta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${deltaFmt}</strong></span>
                 <span>Vol: <strong class="text-sky-200">${volFmt}</strong></span>
             </div>
-            <div class="border-t border-slate-700/80 pt-1.5 space-y-1.5">
+            ${flowBreakdownHtml}
+            <div class="border-t border-slate-700/80 pt-1.5 mt-1.5 space-y-1.5">
                 ${rows.length > 0 ? rows.join('') : '<div class="text-[11px] text-slate-400">No Heat trigger hit (Not Top-3 Δ, no Absorption, no Coiling, Confluence &lt; 75%).</div>'}
             </div>
             ${extraHtml}
@@ -13072,6 +13251,280 @@
         tip.style.left = `${left}px`;
         tip.style.top = `${top}px`;
     }
+
+    function buildCandleFlowSnapshot(pTimeInput, timeStrInput) {
+        let pTime = Number(pTimeInput || 0);
+        const timeStr = String(timeStrInput || '');
+
+        const stkData = (typeof wWeightageData !== 'undefined' && wWeightageData) ? wWeightageData : (typeof weightageData !== 'undefined' ? weightageData : null);
+        const optData = (typeof wBreadthData !== 'undefined' && wBreadthData) ? wBreadthData : (typeof breadthData !== 'undefined' ? breadthData : null);
+        const flowBars = Array.isArray(window._v2EnrichedFlowBars) ? window._v2EnrichedFlowBars : [];
+        const stkCandles = (stkData && (stkData.candles || stkData.nifty_candles)) ? (stkData.candles || stkData.nifty_candles) : [];
+
+        let flowBar = null;
+        if (pTime) {
+            flowBar = flowBars.find(x => Number(x.time) === pTime) || null;
+        } else if (timeStr) {
+            flowBar = flowBars.find(x => x.timeStr === timeStr) || null;
+        }
+
+        let candle = null;
+        if (pTime) {
+            candle = stkCandles.find(c => Number(c.time || c.timestamp) === pTime) || null;
+            if (!candle && flowBar && flowBar.timeStr && typeof findCandleForTime === 'function') {
+                candle = findCandleForTime(stkCandles, flowBar.timeStr);
+            }
+        } else if (timeStr) {
+            candle = (typeof findCandleForTime === 'function' ? findCandleForTime(stkCandles, timeStr) : null)
+                || stkCandles.find(c => c.time_str === timeStr)
+                || null;
+        }
+
+        const resolvedTime = (candle && candle.time_str)
+            || (flowBar && flowBar.timeStr)
+            || timeStr
+            || (pTime ? new Date(pTime * 1000).toISOString().slice(11, 16) : '');
+
+        if (!pTime && candle) {
+            pTime = Number(candle.time || candle.timestamp || 0);
+        } else if (!pTime && flowBar) {
+            pTime = Number(flowBar.time || 0);
+        }
+
+        const bStk = stkData?.breadth_by_time?.[resolvedTime] || (timeStr ? stkData?.breadth_by_time?.[timeStr] : null) || null;
+
+        let bOpt = optData?.breadth_by_time?.[resolvedTime] || (timeStr ? optData?.breadth_by_time?.[timeStr] : null) || null;
+        if (!bOpt && optData && Array.isArray(optData.nifty_candles) && resolvedTime && typeof findCandleForTime === 'function') {
+            const oCandle = findCandleForTime(optData.nifty_candles, resolvedTime);
+            if (oCandle && oCandle.time_str) {
+                bOpt = optData.breadth_by_time?.[oCandle.time_str] || null;
+            }
+        }
+
+        const allBadges = Array.isArray(window._wCircleBadges) ? window._wCircleBadges : [];
+        const matchedBadge = allBadges.find(b =>
+            (pTime && Number(b.time) === pTime) ||
+            (resolvedTime && b.meta && b.meta.timeStr === resolvedTime)
+        ) || null;
+
+        const sUpTh = Number((typeof alarmSettings !== 'undefined' && alarmSettings.stocksUpThreshold) || 80);
+        const sDnTh = Number((typeof alarmSettings !== 'undefined' && alarmSettings.stocksDownThreshold) || 80);
+        const oUpTh = Number((typeof alarmSettings !== 'undefined' && alarmSettings.optionsUpThreshold) || 70);
+        const oDnTh = Number((typeof alarmSettings !== 'undefined' && alarmSettings.optionsDownThreshold) || 70);
+        const symShort = (window.MTF_CONFIG && window.MTF_CONFIG.shortName) ? String(window.MTF_CONFIG.shortName) : 'NIFTY';
+
+        const fmtPctPill = (val, th, isBull, prefix = '', suffix = '%') => {
+            if (val === null || val === undefined || isNaN(val)) {
+                return `<span class="text-slate-500">${prefix}--${suffix}</span>`;
+            }
+            const n = Math.round(Number(val));
+            if (n >= th) {
+                const cls = isBull
+                    ? 'px-1 py-0.2 rounded bg-emerald-500/35 text-emerald-100 ring-1 ring-emerald-400 font-black shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                    : 'px-1 py-0.2 rounded bg-rose-500/35 text-rose-100 ring-1 ring-rose-400 font-black shadow-[0_0_8px_rgba(244,63,94,0.45)]';
+                return `<span class="${cls}" title="Activated: ${n}% ≥ ${th}%">${prefix}${n}${suffix}</span>`;
+            }
+            const baseCls = isBull ? 'text-emerald-300/90 font-semibold' : 'text-rose-300/90 font-semibold';
+            return `<span class="${baseCls}">${prefix}${n}${suffix}</span>`;
+        };
+
+        const sUpPct = bStk ? Number(bStk.green_count_pct ?? 0) : null;
+        const sUpWt = bStk ? Number(bStk.green_weight ?? 0) : null;
+        const sUpCnt = bStk ? Number(bStk.green_count ?? 0) : null;
+        const sDnPct = bStk ? Number(bStk.red_count_pct ?? 0) : null;
+        const sDnWt = bStk ? Number(bStk.red_weight ?? 0) : null;
+        const sDnCnt = bStk ? Number(bStk.red_count ?? 0) : null;
+
+        const sUpAct = !!(bStk && (sUpPct >= sUpTh || sUpWt >= sUpTh));
+        const sDnAct = !!(bStk && (sDnPct >= sDnTh || sDnWt >= sDnTh));
+
+        const sUpBoxCls = sUpAct
+            ? 'border-emerald-400/80 bg-emerald-950/60 shadow-[0_0_10px_rgba(16,185,129,0.28)]'
+            : 'border-slate-700/70 bg-slate-900/60';
+        const sDnBoxCls = sDnAct
+            ? 'border-rose-400/80 bg-rose-950/60 shadow-[0_0_10px_rgba(244,63,94,0.28)]'
+            : 'border-slate-700/70 bg-slate-900/60';
+
+        let oUpPct = null, oUpWt = null, oUpCnt = null, oDnPct = null, oDnWt = null, oDnCnt = null;
+        if (bOpt) {
+            const totBsk = bOpt.basket_count || ((bOpt.up_count || 0) + (bOpt.down_count || 0) + (bOpt.flat_count || 0)) || 11;
+            oUpCnt = Number(bOpt.up_count ?? 0);
+            oDnCnt = Number(bOpt.down_count ?? 0);
+            oUpPct = (bOpt.up_count_pct !== undefined) ? Number(bOpt.up_count_pct) : Math.round((oUpCnt / totBsk) * 100);
+            oDnPct = (bOpt.down_count_pct !== undefined) ? Number(bOpt.down_count_pct) : Math.round((oDnCnt / totBsk) * 100);
+            oUpWt = Number(bOpt.up_weight ?? 0);
+            oDnWt = Number(bOpt.down_weight ?? 0);
+        }
+        const oUpAct = !!(bOpt && (oUpPct >= oUpTh || oUpWt >= oUpTh));
+        const oDnAct = !!(bOpt && (oDnPct >= oDnTh || oDnWt >= oDnTh));
+
+        const oUpBoxCls = oUpAct
+            ? 'border-emerald-400/80 bg-emerald-950/60 shadow-[0_0_10px_rgba(16,185,129,0.28)]'
+            : 'border-slate-700/70 bg-slate-900/60';
+        const oDnBoxCls = oDnAct
+            ? 'border-rose-400/80 bg-rose-950/60 shadow-[0_0_10px_rgba(244,63,94,0.28)]'
+            : 'border-slate-700/70 bg-slate-900/60';
+
+        let peakBadgeHtml = '';
+        if (matchedBadge && matchedBadge.text) {
+            const m = matchedBadge.meta || {};
+            const isBelow = matchedBadge.pos === 'belowBar';
+            const badgeBg = matchedBadge.color === '#f59e0b'
+                ? 'bg-amber-500/30 border-amber-400 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.45)]'
+                : (matchedBadge.color === '#a855f7'
+                    ? 'bg-purple-500/30 border-purple-400 text-purple-100 shadow-[0_0_10px_rgba(168,85,247,0.45)]'
+                    : (isBelow
+                        ? 'bg-emerald-500/30 border-emerald-400 text-emerald-100 shadow-[0_0_10px_rgba(16,185,129,0.45)]'
+                        : 'bg-rose-500/30 border-rose-400 text-rose-100 shadow-[0_0_10px_rgba(244,63,94,0.45)]'));
+            const kindLbl = m.kind || (isBelow ? 'BULL' : 'BEAR');
+            peakBadgeHtml = `<span class="inline-flex items-center justify-center min-w-[22px] h-[18px] px-1 rounded-full border text-[9.5px] font-black ${badgeBg}" title="Candle badge: ${kindLbl} (${matchedBadge.text}%)">${matchedBadge.text}</span>`;
+        } else {
+            const candidates = [];
+            if (sUpAct) candidates.push({ val: Math.round(Math.max(sUpPct, sUpWt)), bull: true, lbl: `${symShort} UP` });
+            if (sDnAct) candidates.push({ val: Math.round(Math.max(sDnPct, sDnWt)), bull: false, lbl: `${symShort} DN` });
+            if (oUpAct) candidates.push({ val: Math.round(Math.max(oUpPct, oUpWt)), bull: true, lbl: 'OPT BUY' });
+            if (oDnAct) candidates.push({ val: Math.round(Math.max(oDnPct, oDnWt)), bull: false, lbl: 'OPT SELL' });
+            if (candidates.length > 0) {
+                candidates.sort((a, b) => b.val - a.val);
+                const top = candidates[0];
+                const topCls = top.bull
+                    ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100 shadow-[0_0_8px_rgba(16,185,129,0.35)]'
+                    : 'bg-rose-500/25 border-rose-400 text-rose-100 shadow-[0_0_8px_rgba(244,63,94,0.35)]';
+                peakBadgeHtml = `<span class="inline-flex items-center justify-center h-[18px] px-1.5 rounded-full border text-[9.5px] font-black ${topCls}" title="Peak activated reading: ${top.lbl} ${top.val}%">${top.val}%</span>`;
+            }
+        }
+
+        let futHtml = '<span class="text-slate-500">No bar</span>';
+        const fRef = flowBar || candle;
+        if (fRef) {
+            const fClose = Number(fRef.close ?? 0);
+            const fOpen = Number(fRef.open ?? fClose);
+            const fMove = fClose - fOpen;
+            const fMoveSign = fMove >= 0 ? '+' : '';
+            const fMoveCls = fMove >= 0 ? 'text-emerald-300' : 'text-rose-300';
+            const fDelta = flowBar ? Number(flowBar.netDelta ?? 0) : null;
+            const fVol = flowBar ? Number(flowBar.totalQty ?? 0) : null;
+            const fDeltaHtml = (fDelta !== null && !isNaN(fDelta))
+                ? ` <span class="text-slate-600">|</span> Δ <strong class="${fDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fDelta >= 0 ? '+' : ''}${Math.round(fDelta).toLocaleString()}</strong>`
+                : '';
+            const fVolHtml = (fVol !== null && !isNaN(fVol) && fVol > 0)
+                ? ` <span class="text-slate-600">|</span> V <strong class="text-sky-200">${fVol >= 1000 ? (fVol / 1000).toFixed(1) + 'k' : Math.round(fVol)}</strong>`
+                : '';
+            futHtml = `<strong class="text-white">${fClose.toFixed(1)}</strong> <span class="${fMoveCls} font-bold">(${fMoveSign}${fMove.toFixed(1)})</span>${fDeltaHtml}${fVolHtml}`;
+        }
+
+        return {
+            resolvedTime,
+            sUpTh, sDnTh, oUpTh, oDnTh,
+            sUpCnt, sDnCnt, oUpCnt, oDnCnt,
+            sUpPctHtml: fmtPctPill(sUpPct, sUpTh, true),
+            sUpWtHtml: fmtPctPill(sUpWt, sUpTh, true, 'Wt '),
+            sDnPctHtml: fmtPctPill(sDnPct, sDnTh, false),
+            sDnWtHtml: fmtPctPill(sDnWt, sDnTh, false, 'Wt '),
+            oUpPctHtml: fmtPctPill(oUpPct, oUpTh, true),
+            oUpWtHtml: fmtPctPill(oUpWt, oUpTh, true, 'Wt '),
+            oDnPctHtml: fmtPctPill(oDnPct, oDnTh, false),
+            oDnWtHtml: fmtPctPill(oDnWt, oDnTh, false, 'Wt '),
+            sUpBoxCls, sDnBoxCls, oUpBoxCls, oDnBoxCls,
+            peakBadgeHtml, futHtml,
+            isAnyAct: sUpAct || sDnAct || oUpAct || oDnAct,
+        };
+    }
+
+    function updateCandleFlowHud(paramOrTimeStr, opts = {}) {
+        const hud = document.getElementById('w-candle-flow-hud');
+        if (!hud) return;
+
+        const isHoverEvent = !!(paramOrTimeStr && typeof paramOrTimeStr === 'object');
+        let pTime = 0;
+        let timeStr = '';
+
+        if (isHoverEvent) {
+            if (!paramOrTimeStr.time || !paramOrTimeStr.point) {
+                window._wHudIsHovering = false;
+                const selTime = (typeof timestampsList !== 'undefined' && Array.isArray(timestampsList) && typeof activeCandleIndex !== 'undefined')
+                    ? timestampsList[activeCandleIndex]
+                    : '';
+                if (selTime) {
+                    updateCandleFlowHud(selTime, { mode: 'SEL' });
+                }
+                return;
+            }
+            window._wHudIsHovering = true;
+            pTime = Number(paramOrTimeStr.time);
+        } else {
+            if (opts.force !== true && window._wHudIsHovering) return;
+            timeStr = String(paramOrTimeStr || '');
+            if (!timeStr) return;
+        }
+
+        const snap = buildCandleFlowSnapshot(pTime, timeStr);
+        const tfLbl = (typeof wTimeframe !== 'undefined' && wTimeframe) ? wTimeframe : '5m';
+        const modeLbl = isHoverEvent ? 'HOVER' : (opts.mode || 'SEL');
+        const modeCls = isHoverEvent
+            ? 'bg-sky-500/25 border-sky-400/70 text-sky-200'
+            : 'bg-slate-800 border-slate-600/70 text-slate-300';
+
+        hud.className = `flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-1 mb-1 rounded-md border text-[10px] font-mono select-none shadow-inner transition-colors ${
+            snap.isAnyAct
+                ? 'bg-[#0c1324]/95 border-slate-500/80'
+                : 'bg-[#0a0f1c]/95 border-slate-700/80'
+        }`;
+
+        hud.innerHTML = `
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-1.5 py-0.5 rounded border text-[8.5px] font-black tracking-wider ${modeCls}">${modeLbl}</span>
+                <span class="font-black text-white text-[11px]">${snap.resolvedTime || '--:--'}</span>
+                <span class="text-slate-500 text-[9px]">${tfLbl}</span>
+                ${snap.peakBadgeHtml}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center gap-1">
+                    <span class="text-[8.5px] font-bold tracking-wide text-sky-300/90 uppercase">STK <span class="text-slate-500 font-normal">≥${snap.sUpTh}</span></span>
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${snap.sUpBoxCls}">
+                        <span class="text-[8.5px] font-bold text-emerald-400">+</span>
+                        ${snap.sUpPctHtml}
+                        <span class="text-slate-600">·</span>
+                        ${snap.sUpWtHtml}
+                        <span class="text-slate-400 text-[9px]">(${snap.sUpCnt !== null ? snap.sUpCnt : '--'})</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${snap.sDnBoxCls}">
+                        <span class="text-[8.5px] font-bold text-rose-400">−</span>
+                        ${snap.sDnPctHtml}
+                        <span class="text-slate-600">·</span>
+                        ${snap.sDnWtHtml}
+                        <span class="text-slate-400 text-[9px]">(${snap.sDnCnt !== null ? snap.sDnCnt : '--'})</span>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-1">
+                    <span class="text-[8.5px] font-bold tracking-wide text-purple-300/90 uppercase">OPT <span class="text-slate-500 font-normal">≥${snap.oUpTh}</span></span>
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${snap.oUpBoxCls}">
+                        <span class="text-[8.5px] font-bold text-emerald-400">+</span>
+                        ${snap.oUpPctHtml}
+                        <span class="text-slate-600">·</span>
+                        ${snap.oUpWtHtml}
+                        <span class="text-slate-400 text-[9px]">(${snap.oUpCnt !== null ? snap.oUpCnt : '--'})</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${snap.oDnBoxCls}">
+                        <span class="text-[8.5px] font-bold text-rose-400">−</span>
+                        ${snap.oDnPctHtml}
+                        <span class="text-slate-600">·</span>
+                        ${snap.oDnWtHtml}
+                        <span class="text-slate-400 text-[9px]">(${snap.oDnCnt !== null ? snap.oDnCnt : '--'})</span>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-700/70 bg-slate-900/60">
+                    <span class="text-[8.5px] font-bold tracking-wide text-amber-300/90 uppercase">FUT</span>
+                    ${snap.futHtml}
+                </div>
+            </div>
+        `;
+    }
+    window.buildCandleFlowSnapshot = buildCandleFlowSnapshot;
+    window.updateCandleFlowHud = updateCandleFlowHud;
 
     function v2FmtFpQty(val) {
         const n = Math.abs(Math.round(Number(val || 0)));
@@ -13292,24 +13745,11 @@
             // - Active (PROVISIONAL / HOLDING): always show at least 10 candles length immediately
             //   (even if future candles haven't formed yet), and grow up to 15 candles as bars form.
             const isBroken = a.status === 'BROKEN';
-            let x2;
-            if (isBroken && a.brokenAtTime && barIdxByTime[a.brokenAtTime] !== undefined) {
-                const endIdx = barIdxByTime[a.brokenAtTime];
-                const endBar = bars[endIdx];
-                const xEndCss = endBar ? timeScale.timeToCoordinate(endBar.time) : null;
-                x2 = (xEndCss !== null && Number.isFinite(xEndCss)) ? (xEndCss * hR) : (x1 + Math.max(1, endIdx - idx) * barStep);
-                x2 = Math.min(bitmapW - 60 * hR, Math.max(x1 + 26 * hR, x2));
-            } else {
-                const endIdx = Math.min(bars.length - 1, idx + 15);
-                const endBar = bars[endIdx];
-                const xEndCss = endBar ? timeScale.timeToCoordinate(endBar.time) : null;
-                const naturalEndX = (xEndCss !== null && Number.isFinite(xEndCss))
-                    ? (xEndCss * hR)
-                    : (x1 + Math.max(10, endIdx - idx) * barStep);
-                const minTenCandleX = x1 + (10 * barStep);
-                x2 = Math.max(naturalEndX, minTenCandleX);
-                x2 = Math.min(bitmapW - 60 * hR, Math.max(x1 + 42 * hR, x2));
-            }
+            // Hide broken absorption shelves completely so only active holding levels remain visible
+            if (isBroken) continue;
+            // Active (PROVISIONAL / HOLDING): extend full line from the absorption candle
+            // all the way to the right edge until it breaks or the session ends.
+            const x2 = Math.max(x1 + 42 * hR, bitmapW - 60 * hR);
 
             const isTop1 = a.rank === 1;
             const isTop3 = a.rank <= 3;
@@ -13927,11 +14367,12 @@
 
                 // One-shot dismissible high-priority alert banner inside Chart 1 + DB persistence
                 const curDate = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
-                const alertKey = `${curDate}_${b.timeStr}_M${bestM}_W${bestW}`;
+                const dcSym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+                const alertKey = `${dcSym}_${curDate}_${b.timeStr}_M${bestM}_W${bestW}`;
                 window._v2DualCycleAlerted = window._v2DualCycleAlerted || new Set();
                 if (!window._v2DualCycleAlerted.has(alertKey)) {
                     window._v2DualCycleAlerted.add(alertKey);
-                    const dcStorageKey = `v2_dual_cycle_seen_${curDate}`;
+                    const dcStorageKey = `v2_dual_cycle_seen_${dcSym}_${curDate}`;
                     let seenDualSet = new Set();
                     try {
                         const savedDc = JSON.parse(localStorage.getItem(dcStorageKey) || '[]');
@@ -13942,20 +14383,32 @@
                         seenDualSet.add(alertKey);
                         try { localStorage.setItem(dcStorageKey, JSON.stringify([...seenDualSet])); } catch (_) {}
                     }
+                    // Always persist to unified_alert_logs (deterministic key prevents duplicates)
                     try {
                         window.UnifiedAlertLog?.record({
-                            alert_key: `DUAL_CYCLE|${curDate}|${b.timeStr}|M${bestM}|W${bestW}`,
+                            alert_key: `DUAL_CYCLE|${dcSym}|${curDate}|${b.timeStr}|M${bestM}|W${bestW}`,
                             source: 'V3_MACRO',
                             alert_type: 'DUAL_CYCLE_SURGE',
+                            symbol: dcSym,
                             direction: isBearClose ? 'BEARISH' : 'BULLISH',
                             badge: `M#${bestM}+W#${bestW}`,
                             title: `DUAL CYCLE SURGE (${b.timeStr})`,
                             detail: `M#${bestM} + W#${bestW} formed together — Watch ${isBearClose ? 'Rejection / Downside Reversal' : 'Support / Upside Reversal'}.`,
                             bar_time: b.timeStr,
-                            payload: { bestM, bestW, time: b.timeStr, isBearClose, close: b.close },
+                            payload: { symbol: dcSym, bestM, bestW, time: b.timeStr, isBearClose, close: b.close },
                         });
                     } catch (_) {}
-                    if (!alreadyShownBefore) {
+                    // Only show popup banner & sound chime if the Dual Cycle bar is fresh (<= 15 mins old on today's date)
+                    const todayIstDc = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+                    const isDcFresh = (curDate === todayIstDc) && (() => {
+                        if (!/^\d{2}:\d{2}/.test(String(b.timeStr || ''))) return false;
+                        const [hh, mm] = String(b.timeStr).split(':').map(Number);
+                        const nowStr = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+                        const [nh, nm] = nowStr.split(':').map(Number);
+                        const diffMins = (nh * 60 + nm) - (hh * 60 + mm);
+                        return diffMins >= -2 && diffMins <= 15;
+                    })();
+                    if (!alreadyShownBefore && isDcFresh) {
                         const cEl = document.getElementById('w-chart-container');
                         if (cEl) {
                             let banner = document.getElementById('w-dual-cycle-alert');
@@ -17714,8 +18167,12 @@
             });
             if (wContainer) {
                 wContainer.addEventListener('mouseleave', () => {
-                    const tip = document.getElementById('w-heat-hover-tooltip');
-                    if (tip) tip.classList.add('hidden');
+                    if (typeof cancelHeatCandleHoverTooltip === 'function') {
+                        cancelHeatCandleHoverTooltip();
+                    } else {
+                        const tip = document.getElementById('w-heat-hover-tooltip');
+                        if (tip) tip.classList.add('hidden');
+                    }
                 }, { passive: true });
             }
         }
@@ -29969,10 +30426,10 @@
         }
 
         if (trade && trade.status === 'ACTIVE') {
-            // 1. Entry Line (Cyan)
+            // 1. Entry Line (Lime — distinct from cyan Buy Absorption)
             const entryLine = wCandleSeries.createPriceLine({
                 price: mapSpotToChartPrice(trade.entrySpot, trade.entryTime),
-                color: '#06b6d4',
+                color: '#a3e635',
                 lineWidth: 2,
                 lineStyle: 0, // Solid
                 axisLabelVisible: true,
@@ -35805,6 +36262,33 @@
 
         alarmLog.unshift(`${new Date().toLocaleTimeString()} · ${tag}${tierLabel} · ${payload.direction} @ ${payload.midpoint}`);
         renderLog();
+
+        // Persist real (non-test) Daily OAI V2 alerts to unified_alert_logs
+        if (!isTest) {
+            const sym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+            const dStr = payload.date || document.getElementById('date-select')?.value || '';
+            window.UnifiedAlertLog?.record({
+                alert_key: `OAI_V2|${sym}|${dStr}|${payload.tier}|${payload.time || ''}`,
+                source: 'DAILY_OAI_V2',
+                alert_type: payload.tier || 'OAI_V2_ALERT',
+                symbol: sym,
+                trade_date: dStr || undefined,
+                timeframe: '5m',
+                direction: String(payload.direction || '').toUpperCase().includes('BULL') ? 'BULLISH' : 'BEARISH',
+                badge: isAPlus ? 'OAI V2 A+' : 'OAI V2 70%+',
+                title: `${tierLabel}: ${payload.direction} · Spot ${payload.spot} → Midpoint ${payload.midpoint}`,
+                detail: `DTE: ${payload.dte} | OI Strength: ${payload.strength_pct}% | Gap: ${payload.gap_pts} pts`,
+                reasons: [
+                    `OI Strength ${payload.strength_pct}%`,
+                    `DTE ${payload.dte}`,
+                    `Gap ${payload.gap_pts} pts`,
+                    `Basket legs: ${(payload.basket_legs || []).length}`,
+                ],
+                price: Number(payload.spot || 0) || null,
+                bar_time: payload.time || null,
+                payload,
+            });
+        }
     }
 
     async function checkSignal() {
@@ -36152,6 +36636,29 @@
         }
         logs.unshift(`${new Date().toLocaleTimeString()} · ${prefix}[${tag}] ${dir} ${strike} ${optType} @ ₹${ltp} — ${reason}`);
         renderLogs();
+
+        // Persist real (non-test) Midpoint Cross alerts to unified_alert_logs
+        if (!isTest) {
+            const sym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+            const dStr = document.getElementById('date-select')?.value || '';
+            const tStr = lastSignalData?.time || new Date().toTimeString().slice(0, 5);
+            window.UnifiedAlertLog?.record({
+                alert_key: `MID_CROSS|${sym}|${dStr}|${tag}|${dir}|${strike}|${optType}|${tStr}`,
+                source: 'MIDPOINT_CROSS',
+                alert_type: tag,
+                symbol: sym,
+                trade_date: dStr || undefined,
+                timeframe: '5m',
+                direction: String(dir || '').toUpperCase().includes('BULL') ? 'BULLISH' : 'BEARISH',
+                badge: tag,
+                title: `${dir} BUY ${strike} ${optType} @ ₹${ltp ?? '—'}`,
+                detail: reason,
+                reasons: [reason],
+                price: Number(ltp || 0) || null,
+                bar_time: tStr,
+                payload: { tag, dir, strike, optType, ltp, reason, mid_point: lastSignalData?.mid_point ?? null },
+            });
+        }
     }
 
     async function checkMidpointSignal() {
@@ -39450,6 +39957,7 @@
         const topExList = state.showDeltaExhaustion ? computeTopDeltaExhaustions(timeMap, deltaMap, 5) : [];
         const topExMap = {};
         topExList.forEach((ex) => { topExMap[ex.time] = ex; });
+        const limAbsMap = window._v2LimitAbsByTime || {};
         const pts = [];
         const absList = [];
         let divCount = 0;
@@ -39577,6 +40085,39 @@
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(exTxt, p.x, pyEx + 0.4);
+                ctx.restore();
+            }
+
+            // Limit Absorption badge inside Delta Strip (▲B1 cyan for BUY wall, ▼S1 orange for SELL wall)
+            const absItem = limAbsMap[p.hm];
+            if (absItem && absItem.status !== 'BROKEN') {
+                const isBullAbs = absItem.side === 'BULL';
+                const hasExSameSide = exItem && ((exItem.side === 'BOTTOM' && isBullAbs) || (exItem.side === 'TOP' && !isBullAbs));
+                const pyAbs = isBullAbs ? (hasExSameSide ? (H - 21) : (H - 8.5)) : (hasExSameSide ? 27 : 15);
+                const absColor = isBullAbs ? '#22d3ee' : '#fb923c';
+                const absBg = isBullAbs ? 'rgba(8, 51, 68, 0.96)' : 'rgba(67, 20, 7, 0.96)';
+                const absTxt = `${isBullAbs ? '▲B' : '▼S'}${absItem.rank || 1}`;
+                ctx.save();
+                ctx.strokeStyle = isBullAbs ? 'rgba(34, 211, 238, 0.5)' : 'rgba(251, 146, 60, 0.5)';
+                ctx.lineWidth = 0.8;
+                ctx.setLineDash([2, 2]);
+                ctx.beginPath();
+                ctx.moveTo(p.x, pyAbs + (isBullAbs ? -5.5 : 5.5));
+                ctx.lineTo(p.x, isBullAbs ? Math.max(by + h, midY) : Math.min(by, midY));
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.font = '900 7.2px ui-monospace, SFMono-Regular, Menlo, monospace';
+                const aw = ctx.measureText(absTxt).width + 6;
+                const ah = 11;
+                ctx.fillStyle = absBg;
+                ctx.strokeStyle = absColor;
+                ctx.lineWidth = 1.0;
+                ctx.fillRect(p.x - aw / 2, pyAbs - ah / 2, aw, ah);
+                ctx.strokeRect(p.x - aw / 2, pyAbs - ah / 2, aw, ah);
+                ctx.fillStyle = isBullAbs ? '#a5f3fc' : '#fed7aa';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(absTxt, p.x, pyAbs + 0.4);
                 ctx.restore();
             }
 

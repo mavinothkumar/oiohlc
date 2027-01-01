@@ -671,6 +671,18 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 }
                 $dir = substr((string) ($t['direction'] ?? 'BULL'), 0, 10);
                 $entryTime = substr((string) $t['entry_time'], 0, 8);
+                $instStr = isset($t['instrument']) ? (string) $t['instrument'] : '';
+                $strikeVal = isset($t['strike']) && $t['strike'] !== null ? (int) $t['strike'] : 0;
+                $spotVal = (float) ($t['entry_spot'] ?? 0);
+
+                // Prevent cross-symbol contamination (e.g., Bank Nifty 62xxx saved under NIFTY)
+                if ($symbol === 'NIFTY' && ($spotVal > 40000 || $strikeVal > 40000 || str_starts_with(strtoupper($instStr), 'BN '))) {
+                    continue;
+                }
+                if ($symbol === 'BANKNIFTY' && (($spotVal > 0 && $spotVal < 35000) || ($strikeVal > 0 && $strikeVal < 35000))) {
+                    continue;
+                }
+
                 $rawUid = !empty($t['trade_uid'])
                     ? substr((string) $t['trade_uid'], 0, 68)
                     : sprintf('UI_%s_%s_%s_%d', $tradeDate, str_replace(':', '', $entryTime), $dir, $idx + 1);

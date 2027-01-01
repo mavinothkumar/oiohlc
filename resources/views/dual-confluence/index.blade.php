@@ -66,6 +66,41 @@
         </div>
     </div>
 
+    {{-- Top Full-Width 5-Minute Backtrack Timeline (09:15 → 15:30 IST) --}}
+    <section class="bg-[#0d1424] border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+        <div class="px-3 py-1.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10.5px] font-black uppercase tracking-wider text-cyan-300">🕒 09:15 → 15:30 Timeline</span>
+                <span id="bt-count" class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">0 bars</span>
+                <span id="bt-ce-cnt" class="text-[9.5px] font-mono font-black px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-400/70 text-emerald-300" title="DUAL LOCKED Bullish (BUY CE)">CE: 0</span>
+                <span id="bt-pe-cnt" class="text-[9.5px] font-mono font-black px-1.5 py-0.5 rounded bg-rose-950 border border-rose-400/70 text-rose-300" title="DUAL LOCKED Bearish (BUY PE)">PE: 0</span>
+                <span id="bt-lead-cnt" class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-400/60 text-amber-300" title="Lead-Lag / Momentum Ignition (PREPARE CE/PE)">Lead: 0</span>
+                <span id="bt-conf-cnt" class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-purple-950/70 border border-purple-400/60 text-purple-300" title="Conflict Trap (NO TRADE)">⚔ 0</span>
+                <span id="bt-selected-lbl" class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/40 text-cyan-200">LIVE</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[9px] font-bold">
+                <span class="flex items-center gap-1" title="Dual-Locked Bullish"><span class="px-1 rounded-sm bg-emerald-400 text-slate-950 font-black text-[7.5px]">C</span>BUY CE</span>
+                <span class="flex items-center gap-1" title="Dual-Locked Bearish"><span class="px-1 rounded-sm bg-rose-400 text-slate-950 font-black text-[7.5px]">P</span>BUY PE</span>
+                <span class="flex items-center gap-1" title="Combined >= +20"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80"></span>Bull</span>
+                <span class="flex items-center gap-1" title="Combined <= -20"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/80"></span>Bear</span>
+                <span class="flex items-center gap-1" title="Lead-Lag / Ignition"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>Lead</span>
+                <span class="flex items-center gap-1" title="Opposite Conflict Trap"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>Conflict</span>
+                <span class="flex items-center gap-1" title="Neutral / Chop"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span>Chop</span>
+                <button id="bt-prev-btn" type="button" title="Previous 5m bar (←)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer">◀</button>
+                <button id="bt-next-btn" type="button" title="Next 5m bar (→)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer">▶</button>
+                <button id="bt-live-btn" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer">Live</button>
+            </div>
+        </div>
+        <div class="px-2.5 py-1.5">
+            <div id="bt-strip" class="flex w-full gap-0.5 min-h-[28px] items-center">
+                <span class="text-[10px] text-slate-500">Loading 5m timeline...</span>
+            </div>
+            <div id="bt-ruler" class="flex w-full justify-between text-[8.5px] font-mono text-slate-500 mt-1 px-0.5">
+                <span>09:15</span><span>10:30</span><span>11:45</span><span>13:00</span><span>14:15</span><span>15:30</span>
+            </div>
+        </div>
+    </section>
+
     {{-- 3-COLUMN LAYOUT: NIFTY (LEFT) | COMBINED SCORECARD (CENTER) | BN (RIGHT) --}}
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
@@ -110,31 +145,68 @@
                         <span id="comb-badge" class="px-3 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-slate-800 text-slate-300">WAITING</span>
                         <span id="comb-asof" class="text-[10px] font-mono text-slate-400">--:--</span>
                     </div>
-                    <div class="mt-2 flex items-baseline justify-center gap-2">
-                        <span id="comb-score" class="text-5xl font-black font-mono text-white leading-none">0</span>
-                        <span class="text-xs font-bold text-slate-400">/ ±100</span>
+                    {{-- Single CIBIL-Style Semicircular Readiness Gauge (0.5s Glance) --}}
+                    <div class="mt-2 flex flex-col items-center">
+                        <svg viewBox="0 0 220 124" class="w-56 h-auto overflow-visible">
+                            <defs>
+                                <linearGradient id="cibilGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#f43f5e"/>
+                                    <stop offset="38%" stop-color="#f59e0b"/>
+                                    <stop offset="72%" stop-color="#eab308"/>
+                                    <stop offset="100%" stop-color="#10b981"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M 20 106 A 90 90 0 0 1 200 106" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+                            <path d="M 20 106 A 90 90 0 0 1 200 106" fill="none" stroke="url(#cibilGrad)" stroke-width="18" stroke-linecap="round" opacity="0.92"/>
+                            <text x="16" y="122" fill="#94a3b8" font-size="8.5" font-weight="700" font-family="ui-monospace">CHOP</text>
+                            <text x="110" y="11" fill="#fbbf24" font-size="8.5" font-weight="700" text-anchor="middle" font-family="ui-monospace">WATCH</text>
+                            <text x="204" y="122" fill="#34d399" font-size="8.5" font-weight="700" text-anchor="end" font-family="ui-monospace">TRADE</text>
+                            <g id="cibil-needle" transform="rotate(-90 110 106)" style="transition: transform 0.6s cubic-bezier(.22,1,.36,1);">
+                                <line x1="110" y1="106" x2="110" y2="28" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
+                                <circle cx="110" cy="106" r="7" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+                            </g>
+                        </svg>
+                        <div id="cibil-verdict" class="-mt-1 text-2xl sm:text-3xl font-black tracking-tight text-slate-300 leading-none">NO TRADE</div>
+                        <div class="mt-1 flex items-center gap-2 text-xs font-mono">
+                            <span id="comb-sat-pct" class="font-black text-amber-300">0%</span>
+                            <span class="text-slate-600">•</span>
+                            <span id="comb-score" class="font-bold text-slate-300">0</span>
+                            <span id="comb-dir" class="text-[10px] font-black uppercase text-slate-400">NEUTRAL</span>
+                        </div>
                     </div>
-                    <div id="comb-dir" class="text-xs font-black uppercase tracking-widest mt-1 text-slate-400">NEUTRAL</div>
 
-                    {{-- Saturation Bar --}}
-                    <div class="mt-3 text-left">
-                        <div class="flex items-center justify-between text-[10px] font-bold mb-1">
-                            <span class="text-slate-400 uppercase tracking-wider">Saturation Meter</span>
-                            <span id="comb-sat-pct" class="font-mono text-amber-300">0%</span>
-                        </div>
-                        <div class="w-full h-3 rounded-full bg-slate-900 border border-slate-700 overflow-hidden relative">
-                            <div id="comb-sat-bar" class="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-sky-500 via-amber-400 to-emerald-400" style="width: 0%"></div>
-                            <div class="absolute inset-y-0 left-[45%] w-px bg-white/40" title="Saturation Watch (45%)"></div>
-                            <div class="absolute inset-y-0 left-[60%] w-px bg-amber-300/70" title="Dual Lock Threshold (NF≥60 / BN≥55)"></div>
-                        </div>
-                        <div class="flex justify-between text-[9px] text-slate-500 mt-0.5 font-mono">
-                            <span>0%</span><span>45% Watch</span><span>60% Lock</span><span>100%</span>
-                        </div>
-                    </div>
+                    <div id="comb-sat-bar" class="hidden"></div>
 
                     <p id="comb-headline" class="mt-2.5 text-xs font-semibold text-slate-200 bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-2">
                         Loading dual-index confluence state...
                     </p>
+                    <div id="comb-next-action" class="mt-1.5 text-[10.5px] font-bold text-amber-200 bg-amber-950/30 border border-amber-500/35 rounded-lg px-2.5 py-1.5 text-left">
+                        ⏳ Waiting for next trigger...
+                    </div>
+                    <div id="comb-anchor-trap" class="hidden mt-1.5 text-[10.5px] rounded-lg px-2.5 py-2 text-left border-2"></div>
+                    <div class="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+                        <div class="rounded bg-slate-900/90 border border-slate-800 px-1.5 py-1">
+                            <span class="text-slate-400 block text-[8.5px] uppercase">10-Factor</span>
+                            <span id="comb-factor-score" class="font-black text-slate-200">0</span>
+                        </div>
+                        <div class="rounded bg-slate-900/90 border border-slate-800 px-1.5 py-1">
+                            <span class="text-slate-400 block text-[8.5px] uppercase">4-Pillar</span>
+                            <span id="comb-pillar-score" class="font-black text-slate-200">0</span>
+                        </div>
+                        <div class="rounded bg-slate-900/90 border border-slate-800 px-1.5 py-1">
+                            <span class="text-slate-400 block text-[8.5px] uppercase">Δ5m / Δ15m</span>
+                            <span id="comb-velocity" class="font-black text-cyan-300">0 / 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 10-Factor Head-to-Head Match Matrix --}}
+                <div class="p-2.5 bg-slate-950/70 border-b border-slate-800">
+                    <div class="flex items-center justify-between mb-1.5 text-[10px] font-black uppercase tracking-wider">
+                        <span class="text-cyan-300">🎯 10-Factor Match Matrix</span>
+                        <span id="mx-summary" class="font-mono text-[9.5px] text-slate-300">0B / 0S / 0⚔</span>
+                    </div>
+                    <div id="mx-rows" class="space-y-1 text-[10px] font-mono"></div>
                 </div>
 
                 {{-- Head-to-Head Balance Bar --}}
@@ -206,42 +278,6 @@
             </div>
         </section>
     </div>
-
-    {{-- 5-Minute Backtrack Timeline (09:15 → 15:30 IST) --}}
-    <section class="bg-[#0d1424] border border-slate-800 rounded-xl overflow-hidden shadow-lg">
-        <div class="px-3 py-2 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">🕒 09:15 → 15:30 5-Minute Backtrack Timeline</span>
-                <span id="bt-count" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">0 bars</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 text-[9.5px] font-bold">
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Bull</span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Bear</span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>Lead-Lag</span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>Divergence</span>
-                <button id="bt-live-btn" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer">Reset to Live</button>
-            </div>
-        </div>
-        <div id="bt-strip" class="px-3 py-2 flex gap-1 overflow-x-auto custom-scroll border-b border-slate-800/80 min-h-[42px] items-center">
-            <span class="text-[10px] text-slate-500">Loading 5m backtrack bars...</span>
-        </div>
-        <div class="max-h-72 overflow-y-auto custom-scroll">
-            <table class="w-full text-[11px] font-mono">
-                <thead class="sticky top-0 bg-slate-950 text-[10px] uppercase text-slate-400 border-b border-slate-800">
-                    <tr>
-                        <th class="px-3 py-1.5 text-left">Time</th>
-                        <th class="px-2 py-1.5 text-right text-sky-400">NIFTY Score</th>
-                        <th class="px-2 py-1.5 text-right">NF SW / OI / St</th>
-                        <th class="px-2 py-1.5 text-right text-indigo-400">BN Score</th>
-                        <th class="px-2 py-1.5 text-right">BN SW / OI / St</th>
-                        <th class="px-2 py-1.5 text-right text-amber-300">Combined</th>
-                        <th class="px-3 py-1.5 text-center">State</th>
-                    </tr>
-                </thead>
-                <tbody id="bt-tbody" class="divide-y divide-slate-800/60"></tbody>
-            </table>
-        </div>
-    </section>
 </div>
 
 <script>
@@ -390,9 +426,110 @@
         combDirEl.textContent = cb.direction;
         combDirEl.className = `text-xs font-black uppercase tracking-widest mt-1 ${dirColor(cb.direction)}`;
 
-        document.getElementById('comb-sat-pct').textContent = `${cb.saturation_pct}%`;
-        document.getElementById('comb-sat-bar').style.width = `${Math.max(2, cb.saturation_pct)}%`;
+        // CIBIL Needle + Single Plain-English Action Verdict
+        const satVal = Math.max(0, Math.min(100, Number(cb.saturation_pct || 0)));
+        const needle = document.getElementById('cibil-needle');
+        if (needle) {
+            const angle = -90 + (satVal * 1.8); // 0% => -90deg (left/red), 100% => +90deg (right/green)
+            needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 110 106)`);
+        }
+        const verdictEl = document.getElementById('cibil-verdict');
+        if (verdictEl) {
+            const isBull = cb.direction === 'BULLISH';
+            const opt = isBull ? 'CE' : 'PE';
+            if (cb.is_dual_locked) {
+                verdictEl.textContent = `⚡ BUY ${opt}`;
+                verdictEl.className = `-mt-1 text-2xl sm:text-3xl font-black tracking-tight leading-none ${isBull ? 'text-emerald-400' : 'text-rose-400'}`;
+            } else if (cb.is_divergence) {
+                verdictEl.textContent = '⛔ NO TRADE';
+                verdictEl.className = '-mt-1 text-2xl sm:text-3xl font-black tracking-tight leading-none text-purple-300';
+            } else if (cb.is_lead_lag) {
+                verdictEl.textContent = `⏳ PREPARE ${opt}`;
+                verdictEl.className = '-mt-1 text-2xl sm:text-3xl font-black tracking-tight leading-none text-amber-300';
+            } else if (cb.state === 'SATURATION_WATCH') {
+                verdictEl.textContent = `👀 WATCH ${cb.direction === 'NEUTRAL' ? '' : opt}`.trim();
+                verdictEl.className = '-mt-1 text-2xl sm:text-3xl font-black tracking-tight leading-none text-cyan-300';
+            } else {
+                verdictEl.textContent = 'NO TRADE';
+                verdictEl.className = '-mt-1 text-2xl sm:text-3xl font-black tracking-tight leading-none text-slate-400';
+            }
+        }
+
+        document.getElementById('comb-sat-pct').textContent = `${satVal}% READY`;
         document.getElementById('comb-headline').textContent = cb.headline;
+
+        const naEl = document.getElementById('comb-next-action');
+        if (naEl) naEl.textContent = cb.next_action || '';
+
+        // Proven Anchor Retest Trap banner (shown whenever a trap occurred today)
+        const atEl = document.getElementById('comb-anchor-trap');
+        const at = data.anchor_trap;
+        if (atEl) {
+            if (at) {
+                const isBull = at.dir === 'BULL';
+                const opt = isBull ? 'CE' : 'PE';
+                atEl.className = `mt-1.5 text-[10.5px] rounded-lg px-2.5 py-2 text-left border-2 ${at.is_recent ? (isBull ? 'border-emerald-400 bg-emerald-950/60 text-emerald-100' : 'border-rose-400 bg-rose-950/60 text-rose-100') : 'border-slate-700 bg-slate-900/70 text-slate-300'}`;
+                atEl.innerHTML = `<div class="flex items-center justify-between gap-2 font-black">
+                    <span>🎯 ${at.hidden ? 'HIDDEN ' : ''}ANCHOR TRAP → BUY ${opt} ${at.is_recent ? '⚡ LIVE' : `(${at.bars_ago} bars ago)`}</span>
+                    <span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-black/40">${esc(at.anchor_time)} → ${esc(at.trig_time)}</span>
+                </div>
+                <div class="mt-0.5 text-[10px] font-mono">Δ: <strong>${at.delta > 0 ? '+' : ''}${Number(at.delta).toLocaleString()}</strong> • Vol: <strong>${at.vol_x}×</strong> • SL: <strong>${at.sl_level}</strong>${at.bn_sync ? ' • <span class="text-amber-300 font-bold">BN SYNC ✓</span>' : ''}</div>`;
+                atEl.classList.remove('hidden');
+            } else {
+                atEl.classList.add('hidden');
+            }
+        }
+
+        const fsEl = document.getElementById('comb-factor-score');
+        if (fsEl) {
+            const fs = cb.factor_score ?? 0;
+            fsEl.textContent = (fs > 0 ? '+' : '') + fs;
+            fsEl.className = `font-black ${scoreColor(fs)}`;
+        }
+        const psEl = document.getElementById('comb-pillar-score');
+        if (psEl) {
+            const ps = cb.pillar_score ?? 0;
+            psEl.textContent = (ps > 0 ? '+' : '') + ps;
+            psEl.className = `font-black ${scoreColor(ps)}`;
+        }
+        const velEl = document.getElementById('comb-velocity');
+        if (velEl && data.velocity) {
+            const d5 = Number(data.velocity.comb_d5m || 0);
+            const d15 = Number(data.velocity.comb_d15m || 0);
+            velEl.textContent = `${d5 > 0 ? '+' : ''}${d5} / ${d15 > 0 ? '+' : ''}${d15}`;
+            velEl.className = `font-black ${d5 >= 10 ? 'text-emerald-400' : (d5 <= -10 ? 'text-rose-400' : 'text-cyan-300')}`;
+        }
+
+        // Render 10-Factor Head-to-Head Match Matrix
+        const mx = data.matrix;
+        const mxRowsEl = document.getElementById('mx-rows');
+        const mxSumEl = document.getElementById('mx-summary');
+        if (mx && mxRowsEl) {
+            if (mxSumEl) {
+                mxSumEl.textContent = `${mx.matched_bull || 0}▲ / ${mx.matched_bear || 0}▼ / ${mx.conflicts || 0}⚔`;
+            }
+            const sideBadge = (s) => {
+                if (!s) return '<span class="text-slate-600">OFF</span>';
+                const bull = s.dir === 'BULL';
+                return `<span class="px-1 py-0.2 rounded font-bold ${bull ? 'text-emerald-300 bg-emerald-950/60' : 'text-rose-300 bg-rose-950/60'}">${bull ? '▲' : '▼'}${s.stack > 1 ? '×' + s.stack : ''}</span>`;
+            };
+            const stBadge = (r) => {
+                if (r.status === 'MATCH_BULL') return `<span class="px-1.5 py-0.2 rounded bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 font-black">MATCH ▲</span>`;
+                if (r.status === 'MATCH_BEAR') return `<span class="px-1.5 py-0.2 rounded bg-rose-500/25 border border-rose-400/60 text-rose-200 font-black">MATCH ▼</span>`;
+                if (r.status === 'CONFLICT') return `<span class="px-1.5 py-0.2 rounded bg-purple-500/30 border border-purple-400/70 text-purple-200 font-black">CONFLICT ⚔</span>`;
+                if (r.status === 'NF_LEAD') return `<span class="px-1.5 py-0.2 rounded bg-sky-500/20 border border-sky-400/40 text-sky-300">NF LEAD</span>`;
+                if (r.status === 'BN_LEAD') return `<span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300">BN LEAD</span>`;
+                return `<span class="text-slate-600">OFF</span>`;
+            };
+            mxRowsEl.innerHTML = (mx.rows || []).map((r) => `
+                <div class="grid grid-cols-12 items-center gap-1 rounded px-1.5 py-1 ${r.status.startsWith('MATCH') ? 'bg-slate-900/90 border border-amber-500/25' : (r.status === 'CONFLICT' ? 'bg-purple-950/25 border border-purple-500/30' : 'bg-slate-900/40')}">
+                    <div class="col-span-2 text-left">${sideBadge(r.nf)}</div>
+                    <div class="col-span-4 text-left text-slate-200 font-bold truncate">${r.core ? '★ ' : ''}${esc(r.label)}</div>
+                    <div class="col-span-4 text-center text-[9px]">${stBadge(r)}</div>
+                    <div class="col-span-2 text-right">${sideBadge(r.bn)}</div>
+                </div>
+            `).join('');
+        }
 
         const card = document.getElementById('comb-card');
         const badge = document.getElementById('comb-badge');
@@ -426,8 +563,8 @@
         document.getElementById('comb-waiting').innerHTML = wl.map((w) => {
             const cls = w.status === 'READY'
                 ? 'border-emerald-500/50 bg-emerald-950/40 text-emerald-200'
-                : (w.status === 'WATCH' ? 'border-cyan-500/50 bg-cyan-950/30 text-cyan-200' : 'border-amber-500/35 bg-amber-950/20 text-amber-100');
-            const icon = w.status === 'READY' ? '✅' : (w.status === 'WATCH' ? '👀' : '⏳');
+                : (w.status === 'CONFLICT' ? 'border-purple-500/50 bg-purple-950/30 text-purple-200' : (w.status === 'WATCH' ? 'border-cyan-500/50 bg-cyan-950/30 text-cyan-200' : 'border-amber-500/35 bg-amber-950/20 text-amber-100'));
+            const icon = w.status === 'READY' ? '✅' : (w.status === 'CONFLICT' ? '⚔️' : (w.status === 'WATCH' ? '👀' : '⏳'));
             return `<li class="rounded-lg border ${cls} px-2.5 py-1.5 flex items-start gap-2"><span>${icon}</span><span>${esc(w.label)}</span></li>`;
         }).join('');
 
@@ -474,17 +611,35 @@
     }[st] || 'bg-slate-800 text-slate-400');
 
     const stripCls = (b) => {
-        if (b.state === 'DUAL_LOCKED') return b.dir === 'BULLISH' ? 'bg-emerald-400 ring-1 ring-amber-300' : 'bg-rose-400 ring-1 ring-amber-300';
-        if (b.state === 'LEAD_LAG_NIFTY' || b.state === 'LEAD_LAG_BN') return 'bg-amber-400';
-        if (b.state === 'DIVERGENCE') return 'bg-purple-500';
+        if (b.state === 'DUAL_LOCKED' || b.state === 'ANCHOR_TRAP_HIDDEN' || b.state === 'ANCHOR_TRAP') {
+            return b.dir === 'BULLISH' ? 'bg-emerald-400 ring-1 ring-amber-300' : 'bg-rose-400 ring-1 ring-amber-300';
+        }
+        if (b.state === 'MOMENTUM_IGNITION' || b.state === 'LEAD_LAG_NIFTY' || b.state === 'LEAD_LAG_BN') return 'bg-amber-400';
+        if (b.state === 'CONFLICT_TRAP' || b.state === 'DIVERGENCE') return 'bg-purple-500';
         if (b.combined >= 20) return 'bg-emerald-500/80';
         if (b.combined <= -20) return 'bg-rose-500/80';
         return 'bg-slate-700';
     };
 
+    let cachedBars = [];
+
+    function renderStripHighlight() {
+        const activeHm = document.getElementById('dc-asof')?.value || '';
+        const lbl = document.getElementById('bt-selected-lbl');
+        if (lbl) lbl.textContent = activeHm ? `REPLAY ${activeHm}` : 'LIVE';
+        document.querySelectorAll('#bt-strip button[data-hm]').forEach((btn) => {
+            const isSel = activeHm && btn.dataset.hm === activeHm;
+            btn.classList.toggle('ring-2', isSel);
+            btn.classList.toggle('ring-white', isSel);
+            btn.classList.toggle('scale-y-125', isSel);
+            btn.classList.toggle('z-10', isSel);
+        });
+    }
+
     function jumpToBar(hm) {
         const el = document.getElementById('dc-asof');
         if (el) el.value = hm || '';
+        renderStripHighlight();
         fetchData(false);
     }
     window.dcJumpToBar = jumpToBar;
@@ -495,31 +650,43 @@
             const res = await fetch(`/api/dual-index-confluence/timeline?date=${encodeURIComponent(d)}`, { headers: { Accept: 'application/json' } });
             const json = await res.json();
             const bars = (json?.ok && Array.isArray(json.data?.bars)) ? json.data.bars : [];
+            cachedBars = bars;
             document.getElementById('bt-count').textContent = `${bars.length} bars`;
 
             const strip = document.getElementById('bt-strip');
-            const tbody = document.getElementById('bt-tbody');
             if (!bars.length) {
                 strip.innerHTML = '<span class="text-[10px] text-slate-500">No 5m bars yet for this date.</span>';
-                tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">No data</td></tr>';
                 return;
             }
-            strip.innerHTML = bars.map((b) => `
-                <button type="button" onclick="window.dcJumpToBar('${esc(b.time)}')" title="${esc(b.time)} | NF:${b.nf.score} BN:${b.bn.score} Comb:${b.combined} (${esc(b.state)})"
-                    class="w-4 h-7 rounded-sm shrink-0 cursor-pointer hover:scale-110 transition ${stripCls(b)}"></button>
-            `).join('');
+            let ceCnt = 0, peCnt = 0, leadCnt = 0, confCnt = 0;
+            bars.forEach((b) => {
+                if (b.state === 'DUAL_LOCKED' || b.state === 'ANCHOR_TRAP_HIDDEN' || b.state === 'ANCHOR_TRAP') {
+                    if (b.dir === 'BULLISH' || (b.dir !== 'BEARISH' && b.combined >= 0)) ceCnt++;
+                    else peCnt++;
+                } else if (b.state === 'MOMENTUM_IGNITION' || b.state === 'LEAD_LAG_NIFTY' || b.state === 'LEAD_LAG_BN') {
+                    leadCnt++;
+                } else if (b.state === 'CONFLICT_TRAP' || b.state === 'DIVERGENCE') {
+                    confCnt++;
+                }
+            });
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('bt-ce-cnt', `CE: ${ceCnt}`);
+            setTxt('bt-pe-cnt', `PE: ${peCnt}`);
+            setTxt('bt-lead-cnt', `Lead: ${leadCnt}`);
+            setTxt('bt-conf-cnt', `⚔ ${confCnt}`);
 
-            tbody.innerHTML = [...bars].reverse().map((b) => `
-                <tr onclick="window.dcJumpToBar('${esc(b.time)}')" class="hover:bg-slate-800/60 cursor-pointer transition">
-                    <td class="px-3 py-1 font-bold text-slate-200">${esc(b.time)}</td>
-                    <td class="px-2 py-1 text-right font-bold ${scoreColor(b.nf.score)}">${b.nf.score > 0 ? '+' : ''}${b.nf.score}</td>
-                    <td class="px-2 py-1 text-right text-[10px] text-slate-400">${b.nf.sw ?? '--'} / ${b.nf.oi_skew ?? '--'}% / ${b.nf.story ?? '--'}</td>
-                    <td class="px-2 py-1 text-right font-bold ${scoreColor(b.bn.score)}">${b.bn.score > 0 ? '+' : ''}${b.bn.score}</td>
-                    <td class="px-2 py-1 text-right text-[10px] text-slate-400">${b.bn.sw ?? '--'} / ${b.bn.oi_skew ?? '--'}% / ${b.bn.story ?? '--'}</td>
-                    <td class="px-2 py-1 text-right font-black ${scoreColor(b.combined)}">${b.combined > 0 ? '+' : ''}${b.combined}</td>
-                    <td class="px-3 py-1 text-center"><span class="px-1.5 py-0.5 rounded text-[9px] font-black ${stateCls(b.state)}">${esc(b.state)}</span></td>
-                </tr>
-            `).join('');
+            strip.innerHTML = bars.map((b) => {
+                const isLock = b.state === 'DUAL_LOCKED' || b.state === 'ANCHOR_TRAP_HIDDEN' || b.state === 'ANCHOR_TRAP';
+                const isBullLock = isLock && (b.dir === 'BULLISH' || (b.dir !== 'BEARISH' && b.combined >= 0));
+                const callLbl = isLock ? (isBullLock ? 'BUY CE' : 'BUY PE') : ((b.state === 'LEAD_LAG_NIFTY' || b.state === 'LEAD_LAG_BN' || b.state === 'MOMENTUM_IGNITION') ? `PREPARE ${b.dir === 'BEARISH' ? 'PE' : 'CE'}` : b.state);
+                const marker = isLock
+                    ? `<span class="text-[8px] font-black leading-none text-slate-950">${isBullLock ? 'C' : 'P'}</span>`
+                    : '';
+                return `<button type="button" data-hm="${esc(b.time)}" onclick="window.dcJumpToBar('${esc(b.time)}')"
+                    title="${esc(b.time)} | ${esc(callLbl)} (${esc(b.state)}) | NF: ${b.nf.score > 0 ? '+' : ''}${b.nf.score} | BN: ${b.bn.score > 0 ? '+' : ''}${b.bn.score} | Comb: ${b.combined > 0 ? '+' : ''}${b.combined}"
+                    class="flex-1 min-w-[4px] h-7 rounded-[2px] flex items-center justify-center cursor-pointer hover:brightness-125 transition ${stripCls(b)}">${marker}</button>`;
+            }).join('');
+            renderStripHighlight();
         } catch (_) {}
     }
 
@@ -530,9 +697,31 @@
     }
 
     document.getElementById('dc-date').addEventListener('change', () => { fetchData(false); loadTimeline(); });
-    document.getElementById('dc-asof').addEventListener('change', () => fetchData(false));
+    document.getElementById('dc-asof').addEventListener('change', () => { renderStripHighlight(); fetchData(false); });
     document.getElementById('dc-poll').addEventListener('change', resetPoll);
     document.getElementById('dc-scan-btn').addEventListener('click', () => { fetchData(true); loadTimeline(); });
+    function stepBar(delta) {
+        if (!cachedBars.length) return;
+        const activeHm = document.getElementById('dc-asof')?.value || '';
+        let idx = activeHm ? cachedBars.findIndex((b) => b.time === activeHm) : (cachedBars.length - 1);
+        if (idx === -1) idx = delta < 0 ? (cachedBars.length - 1) : 0;
+        const nextIdx = Math.max(0, Math.min(cachedBars.length - 1, idx + delta));
+        const targetHm = cachedBars[nextIdx]?.time || '';
+        if (targetHm && targetHm !== activeHm) {
+            jumpToBar(targetHm);
+        }
+    }
+
+    document.getElementById('bt-prev-btn')?.addEventListener('click', () => stepBar(-1));
+    document.getElementById('bt-next-btn')?.addEventListener('click', () => stepBar(1));
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        const tag = (document.activeElement?.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        stepBar(e.key === 'ArrowLeft' ? -1 : 1);
+    });
+
     document.getElementById('bt-live-btn').addEventListener('click', () => jumpToBar(''));
     document.getElementById('dc-sound-btn').addEventListener('click', (e) => {
         state.soundOn = !state.soundOn;
@@ -542,23 +731,40 @@
 
     function syncFullscreenUI() {
         const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        const isZen = document.body.classList.contains('zen-mode');
+        const active = isFs || isZen;
         const btn = document.getElementById('dc-fullscreen-btn');
         const fab = document.getElementById('dc-exit-fs-fab');
-        if (btn) btn.textContent = isFs ? '✕ Exit Full' : '⛶ Full';
-        if (fab) fab.classList.toggle('hidden', !isFs);
+        if (btn) btn.textContent = active ? '✕ Exit Full' : '⛶ Full';
+        if (fab) fab.classList.toggle('hidden', !active);
     }
 
     async function toggleFullscreen() {
-        try {
-            if (document.fullscreenElement || document.webkitFullscreenElement) {
-                if (document.exitFullscreen) await document.exitFullscreen();
-                else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        const isZen = document.body.classList.contains('zen-mode');
+        if (isFs || isZen) {
+            try {
+                if (isFs) {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                }
+            } catch (_) {}
+            if (typeof window.toggleGlobalZenMode === 'function') {
+                window.toggleGlobalZenMode(false);
             } else {
+                document.body.classList.remove('zen-mode');
+                try { sessionStorage.setItem('zen_mode', '0'); } catch (_) {}
+            }
+        } else {
+            if (typeof window.toggleGlobalZenMode === 'function') {
+                window.toggleGlobalZenMode(true);
+            }
+            try {
                 const el = document.documentElement;
                 if (el.requestFullscreen) await el.requestFullscreen();
                 else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-            }
-        } catch (_) {}
+            } catch (_) {}
+        }
         syncFullscreenUI();
     }
 
@@ -566,6 +772,9 @@
     document.getElementById('dc-exit-fs-fab')?.addEventListener('click', toggleFullscreen);
     document.addEventListener('fullscreenchange', syncFullscreenUI);
     document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+    if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(syncFullscreenUI).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
     syncFullscreenUI();
 
     fetchData(false);
