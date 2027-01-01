@@ -411,3 +411,73 @@ Schedule::command('cpr:scan-live')
         ->withoutOverlapping()
         ->appendOutputTo(storage_path('logs/cpr-scan-live.log'));
 
+// ── BANKNIFTY Multi-Timeframe V2 & Cross-Symbol Confluence Pipeline ──
+// Live 5m OI summary so BN Trending OI + Market Story stay fresh intraday (not just EOD)
+Schedule::command('oi:build-5m-summary --today --symbol=BANKNIFTY --force')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:15', '15:35')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/bnf-oi-5m-summary.log'));
+
+Schedule::command('top8:backfill --symbol=BANKNIFTY --days=2')
+        ->weekdays()
+        ->dailyAt('15:40')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/bnf-top8-backfill.log'));
+
+Schedule::command('story:backfill --days=1 --symbol=BANKNIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:16', '15:36')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/bnf-market-story.log'));
+
+Schedule::command('story:backfill --days=1 --symbol=BANKNIFTY')
+        ->weekdays()
+        ->dailyAt('15:56')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/bnf-market-story.log'));
+
+Schedule::command('future-flow:sync --symbol=BANKNIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:16', '15:36')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/bnf-future-flow-sync.log'));
+
+Schedule::command('future-flow:sync --symbol=BANKNIFTY')
+        ->weekdays()
+        ->dailyAt('15:57')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping()
+        ->appendOutputTo(storage_path('logs/bnf-future-flow-sync.log'));
+
+Schedule::command('switchboard:scan-alerts --symbol=BANKNIFTY')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:21', '15:36')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/bnf-switchboard-alerts.log'));
+
+// Dual-Index Confluence (NIFTY × BN): lightweight read-only local DB scan, zero external API calls.
+// Runs in background every 5m offset from 1m collectors; persists to unified_alert_logs (source=DUAL_CONFLUENCE).
+Schedule::command('dual-confluence:scan')
+        ->weekdays()
+        ->everyFiveMinutes()
+        ->between('09:22', '15:37')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(4)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/dual-confluence-alerts.log'));
+

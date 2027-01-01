@@ -5,7 +5,7 @@
 
     // Route group active helpers
     $isNiftyMenuActive = request()->routeIs([
-        'nifty.multi.timeframe.monitor.v2', 'nifty.volume-delta-profile', 'order-flow-depth.*', 'labs.market-story-matrix'
+        'nifty.multi.timeframe.monitor.v2', 'nifty.volume-delta-profile', 'order-flow-depth.*', 'labs.market-story-matrix', 'dual-index-confluence.*'
     ]);
     $isBankNiftyMenuActive = request()->routeIs([
         'banknifty-order-flow-depth.*', 'banknifty.multi.timeframe.*'
@@ -502,6 +502,10 @@
                             <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('nifty.multi.timeframe.monitor.v2') ? 'bg-sky-50 text-sky-700' : 'text-slate-700 hover:bg-slate-50 hover:text-sky-700' }}">
                                 <span>🚀</span><span>Multi-TF V2</span>
                             </a>
+                            <a href="{{ route('dual-index-confluence.index') }}" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg font-bold {{ request()->routeIs('dual-index-confluence.*') ? 'bg-amber-50 text-amber-700' : 'text-slate-700 hover:bg-amber-50 hover:text-amber-700' }}">
+                                <span class="flex items-center gap-2"><span>⚡</span><span>Dual-Index Confluence</span></span>
+                                <span class="text-[9px] font-black uppercase bg-amber-100 text-amber-700 px-1 rounded">NF×BN</span>
+                            </a>
                             <a href="{{ route('nifty.volume-delta-profile') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold {{ request()->routeIs('nifty.volume-delta-profile') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
                                 <span>📊</span><span>Volume &amp; Delta Profile</span>
                             </a>
@@ -708,6 +712,7 @@
                     <a href="{{ route('nifty.unified.monitor') }}" class="block py-1 text-indigo-600 font-bold">⚡ Unified Cockpit (Flagship)</a>
                     <a href="{{ route('nifty.multi.timeframe.monitor') }}" class="block py-1 text-sky-700 font-bold">⏱️ Nifty Multi-TF</a>
                     <a href="{{ route('nifty.multi.timeframe.monitor.v2') }}" class="block py-1 text-sky-700 font-bold">🚀 Multi-TF V2</a>
+                    <a href="{{ route('dual-index-confluence.index') }}" class="block py-1 text-amber-700 font-bold">⚡ Dual-Index Confluence (NF×BN)</a>
                     <a href="{{ route('automated.trading.backtest') }}" class="block py-1 text-emerald-700 font-bold">🤖 Auto Trading Backtest (V2)</a>
                     <a href="{{ route('nifty.participation.engine') }}" class="block py-1 text-indigo-600 font-semibold">⚡ Participation Engine</a>
                     <a href="{{ route('banknifty.multi.timeframe.monitor') }}" class="block py-1 text-emerald-700 font-semibold">🏦 Bank Nifty Multi-TF</a>

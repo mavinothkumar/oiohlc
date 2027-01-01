@@ -170,6 +170,7 @@ class SyncFuture5mFlowCommand extends Command
             $candleTs = Carbon::parse("{$date} {$hm}:00", 'Asia/Kolkata')->timestamp * 1000;
 
             $upsertRows[] = [
+                'symbol'              => $symbol,
                 'trade_date'          => $date,
                 'expiry'              => $expiry,
                 'candle_time'         => $hm,
@@ -222,7 +223,7 @@ class SyncFuture5mFlowCommand extends Command
         if (!empty($upsertRows)) {
             Future5mFlowCandle::upsert(
                 $upsertRows,
-                ['trade_date', 'expiry', 'candle_time'],
+                ['symbol', 'trade_date', 'expiry', 'candle_time'],
                 [
                     'candle_ts', 'open', 'high', 'low', 'close', 'is_price_up',
                     'price_span', 'body_size', 'upper_wick', 'lower_wick',

@@ -31,6 +31,12 @@ class UnifiedAlertLogController extends Controller
             }
         }
 
+        if ($symbol = $request->query('symbol')) {
+            if (strtoupper($symbol) !== 'ALL') {
+                $query->where('symbol', strtoupper($symbol));
+            }
+        }
+
         if ($alertType = $request->query('alert_type')) {
             if ($alertType !== 'ALL') {
                 $query->where('alert_type', strtoupper($alertType));

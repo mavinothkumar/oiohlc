@@ -33,13 +33,18 @@ class MarketSwitchboardEngine
         $date = Carbon::parse($tradeDate, 'Asia/Kolkata')->toDateString();
 
         // Load all inputs in one read-only batch
-        $spot1m = $this->loadSpot1m($date, $asOfTime);
-        $flow5m = $this->loadFlow5m($date, $asOfTime);
+        $spot1m = $this->loadSpot1m($date, $symbol, $asOfTime);
+        $flow5m = $this->loadFlow5m($date, $symbol, $asOfTime);
         $of5m = $this->loadOrderFlow5m($date, $symbol, $asOfTime);
         $vp5m = $this->loadVolumeProfile5m($date, $symbol, $asOfTime);
         $oi5m = $this->loadOi5m($date, $symbol, $asOfTime);
         $story5m = $this->loadStory5m($date, $symbol, $asOfTime);
         $alerts = $this->loadRelevantAlerts($date, $symbol, $asOfTime);
+
+        if ($zoneTol === self::ZONE_TOLERANCE_PTS && $symbol === 'BANKNIFTY') {
+            $zoneTol = 35.0;
+        }
+        $scale = $symbol === 'BANKNIFTY' ? 2.3 : 1.0;
 
         // Build unified sorted 5m bar timeline
         $timeline = array_unique(array_merge(
@@ -99,7 +104,7 @@ class MarketSwitchboardEngine
             $futBar   = $futClose > 0 ? ['h' => $futHigh, 'l' => $futLow, 'c' => $futClose] : null;
 
             // 1) Update existing active zoned switches (Spot zones vs Spot 1m; Futures zones vs Futures 5m!)
-            $this->checkPriceInvalidations($states, $events, $spot1m, $spotTimes, $hm, $barClose, $futBar);
+            $this->checkPriceInvalidations($states, $events, $spot1m, $spotTimes, $hm, $barClose, $futBar, $zoneTol, $scale);
 
             // 2) ABSORPTION switch (from order_flow_5m_candles + unified_alert_logs)
             $bullAbs = (int) ($o->bull_abs_count ?? 0);
@@ -567,7 +572,9 @@ class MarketSwitchboardEngine
         array $spotTimes,
         string $hm5m,
         float $fallbackClose,
-        ?array $futBar = null
+        ?array $futBar = null,
+        float $zoneTol = self::ZONE_TOLERANCE_PTS,
+        float $scale = 1.0
     ): void {
         if (empty($spotTimes) && $futBar === null) {
             return;
@@ -622,10 +629,10 @@ class MarketSwitchboardEngine
                 $refClose = $fallbackClose;
             }
 
-            $span = max(8.0, $s['anchor_high'] - $s['anchor_low']);
+            $span = max(8.0 * $scale, $s['anchor_high'] - $s['anchor_low']);
             $mid = ($s['zone_low'] + $s['zone_high']) / 2.0;
             // Mark if price left the zone so future return counts as a distinct POC visit
-            if (abs($refClose - $mid) > (self::ZONE_TOLERANCE_PTS * 1.5)) {
+            if (abs($refClose - $mid) > ($zoneTol * 1.5)) {
                 $s['meta_json']['left_zone'] = true;
             }
 
@@ -635,14 +642,15 @@ class MarketSwitchboardEngine
             $prevPeakFav = (float) ($s['meta_json']['peak_favor_pts'] ?? 0.0);
             $s['meta_json']['peak_favor_pts'] = round(max($prevPeakFav, $barFav), 1);
 
+            $breakPad = 6.0 * $scale;
             if ($s['direction'] === 'BULL') {
                 $liveRetrace = ($s['anchor_high'] - $refClose) / $span * 100.0;
                 $wickRetrace = ($s['anchor_high'] - $winLow) / $span * 100.0;
-                $broken = $winLow < ($s['anchor_low'] - 6.0);
+                $broken = $winLow < ($s['anchor_low'] - $breakPad);
             } else {
                 $liveRetrace = ($refClose - $s['anchor_low']) / $span * 100.0;
                 $wickRetrace = ($winHigh - $s['anchor_low']) / $span * 100.0;
-                $broken = $winHigh > ($s['anchor_high'] + 6.0);
+                $broken = $winHigh > ($s['anchor_high'] + $breakPad);
             }
             $liveRetrace = max(0.0, round($liveRetrace, 1));
             $wickRetrace = max(0.0, round($wickRetrace, 1));
@@ -951,14 +959,15 @@ class MarketSwitchboardEngine
         return ['high' => $high, 'low' => $low, 'close' => $close];
     }
 
-    private function loadSpot1m(string $date, ?string $asOf): array
+    private function loadSpot1m(string $date, string $symbol, ?string $asOf): array
     {
+        $instrumentKey = $symbol === 'BANKNIFTY' ? 'NSE_INDEX|Nifty Bank' : 'NSE_INDEX|Nifty 50';
         $bars = [];
         foreach (['ohlc_quotes', 'ohlc_quotes_history'] as $tbl) {
             if (!Schema::hasTable($tbl)) continue;
             $q = DB::table($tbl)
                 ->selectRaw('TIME(ts_at) as t, open, high, low, close')
-                ->where('instrument_key', 'NSE_INDEX|Nifty 50')
+                ->where('instrument_key', $instrumentKey)
                 ->where('instrument_type', 'INDEX')
                 ->where('ts_at', '>=', "{$date} 09:15:00")
                 ->where('ts_at', '<=', "{$date} " . ($asOf ? "{$asOf}:59" : '15:40:00'))
@@ -977,10 +986,16 @@ class MarketSwitchboardEngine
         return $bars;
     }
 
-    private function loadFlow5m(string $date, ?string $asOf): array
+    private function loadFlow5m(string $date, string $symbol, ?string $asOf): array
     {
         if (!Schema::hasTable('future_5m_flow_candles')) return [];
-        $rows = DB::table('future_5m_flow_candles')->whereDate('trade_date', $date)->orderBy('candle_time')->get();
+        $q = DB::table('future_5m_flow_candles')->whereDate('trade_date', $date);
+        if (Schema::hasColumn('future_5m_flow_candles', 'symbol')) {
+            $q->where('symbol', $symbol);
+        } elseif ($symbol !== 'NIFTY') {
+            return [];
+        }
+        $rows = $q->orderBy('candle_time')->get();
         $out = [];
         foreach ($rows as $r) {
             $hm = substr((string) $r->candle_time, 0, 5);
@@ -992,13 +1007,18 @@ class MarketSwitchboardEngine
 
     private function loadOrderFlow5m(string $date, string $symbol, ?string $asOf): array
     {
-        if (!Schema::hasTable('order_flow_5m_candles')) return [];
-        $rows = DB::table('order_flow_5m_candles')->whereDate('trade_date', $date)->where('symbol', $symbol)->orderBy('window_time')->get();
         $out = [];
-        foreach ($rows as $r) {
-            $hm = substr((string) $r->window_time, 0, 5);
-            if ($asOf && $hm > $asOf) continue;
-            $out[$hm] = $r;
+        foreach (['order_flow_5m_candles', 'order_flow_5m_candles_history'] as $tbl) {
+            if (!Schema::hasTable($tbl)) continue;
+            $rows = DB::table($tbl)->whereDate('trade_date', $date)->where('symbol', $symbol)->orderBy('window_time')->get();
+            if ($rows->isNotEmpty()) {
+                foreach ($rows as $r) {
+                    $hm = substr((string) $r->window_time, 0, 5);
+                    if ($asOf && $hm > $asOf) continue;
+                    $out[$hm] = $r;
+                }
+                break;
+            }
         }
         return $out;
     }

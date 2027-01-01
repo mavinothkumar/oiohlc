@@ -194,7 +194,7 @@
         { key: 'VWAP',            label: 'VWAP' },
         { key: 'OI_SKEW',         label: 'OI Diff Skew' },
         { key: 'DELTA_TOP10',     label: 'Top-10 Delta' },
-        { key: 'STOCK_WEIGHT_80', label: 'Nifty50 ≥80%' },
+        { key: 'STOCK_WEIGHT_80', label: (window.MTF_CONFIG && window.MTF_CONFIG.symbol === 'BANKNIFTY' ? 'BN Banks ≥80%' : 'Nifty50 ≥80%') },
         { key: 'OPT_FLOW_70',     label: 'Opt Flow >70' },
         { key: 'EXPANSION',       label: 'Vol Expansion' },
         { key: 'DUAL_SURGE',      label: 'Dual Surge' },
@@ -781,10 +781,12 @@
         if (icon) icon.classList.add('animate-spin');
         const dateEl = document.getElementById('msw-date');
         if (dateEl && !dateEl.value) dateEl.value = getPageDate();
+        const mswSym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+        const mswDefaultTol = (window.MTF_CONFIG && window.MTF_CONFIG.zoneTol) ? String(window.MTF_CONFIG.zoneTol) : (mswSym === 'BANKNIFTY' ? '35' : '15');
         const params = new URLSearchParams({
             date: dateEl?.value || getPageDate(),
-            symbol: 'NIFTY',
-            zone_tol: document.getElementById('msw-tol')?.value || '15',
+            symbol: mswSym,
+            zone_tol: document.getElementById('msw-tol')?.value || mswDefaultTol,
         });
         const asOfVal = document.getElementById('msw-asof')?.value;
         if (asOfVal) params.set('as_of', asOfVal);
@@ -797,7 +799,7 @@
                 lastData = json.data;
                 render();
             }
-            loadMiniTimeline(params.get('date'), params.get('zone_tol') || '15');
+            loadMiniTimeline(params.get('date'), params.get('zone_tol') || mswDefaultTol);
         } catch (_) {}
         finally {
             if (icon) icon.classList.remove('animate-spin');
@@ -880,8 +882,9 @@
 
     async function loadMiniTimeline(dateStr, zoneTol) {
         if (!dateStr) return;
+        const mswSym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
         try {
-            const res = await fetch(`/api/switchboard/timeline?date=${encodeURIComponent(dateStr)}&symbol=NIFTY&zone_tol=${encodeURIComponent(zoneTol)}`, { headers: { Accept: 'application/json' } });
+            const res = await fetch(`/api/switchboard/timeline?date=${encodeURIComponent(dateStr)}&symbol=${encodeURIComponent(mswSym)}&zone_tol=${encodeURIComponent(zoneTol)}`, { headers: { Accept: 'application/json' } });
             if (!res.ok) return;
             const json = await res.json();
             miniTimeline = Array.isArray(json.timeline) ? json.timeline : [];
@@ -1173,20 +1176,31 @@
     async function pollSwitchboardAlerts() {
         try {
             const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-            const res = await fetch(`/api/alerts/logs?source=SWITCHBOARD&date=${encodeURIComponent(todayIst)}&limit=5`, { headers: { Accept: 'application/json' } });
-            if (!res.ok) return;
-            const json = await res.json();
-            const rows = Array.isArray(json.data) ? json.data : [];
+            const mswSym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+            const [resSw, resDual] = await Promise.all([
+                fetch(`/api/alerts/logs?source=SWITCHBOARD&symbol=${encodeURIComponent(mswSym)}&date=${encodeURIComponent(todayIst)}&limit=5`, { headers: { Accept: 'application/json' } }),
+                fetch(`/api/alerts/logs?source=DUAL_CONFLUENCE&symbol=DUAL_NF_BN&date=${encodeURIComponent(todayIst)}&limit=5`, { headers: { Accept: 'application/json' } }),
+            ]);
+            const rows = [];
+            if (resSw.ok) {
+                const j1 = await resSw.json();
+                if (Array.isArray(j1.data)) rows.push(...j1.data);
+            }
+            if (resDual.ok) {
+                const j2 = await resDual.json();
+                if (Array.isArray(j2.data)) rows.push(...j2.data);
+            }
             if (!rows.length) return;
+            rows.sort((a, b) => Number(b.id) - Number(a.id));
             const latest = rows[0];
-            const lastSeenId = Number(localStorage.getItem('msw_last_popup_id') || 0);
+            const lastSeenId = Number(localStorage.getItem(`msw_last_popup_id_${mswSym}`) || 0);
             if (lastSeenId === 0) {
                 // Seed baseline on first load so historical alerts don't spam immediately
-                localStorage.setItem('msw_last_popup_id', String(latest.id));
+                localStorage.setItem(`msw_last_popup_id_${mswSym}`, String(latest.id));
                 return;
             }
             if (Number(latest.id) > lastSeenId) {
-                localStorage.setItem('msw_last_popup_id', String(latest.id));
+                localStorage.setItem(`msw_last_popup_id_${mswSym}`, String(latest.id));
                 showSwitchboardPopup(latest);
             }
         } catch (_) {}

@@ -44,45 +44,7 @@ class BankNiftyMtfV2Controller extends Controller
 
     public function index(Request $request): View
     {
-        $uiSettings = $this->loadSavedUiSettings();
-
-        $rawSym = strtoupper((string) $request->input('symbol', $uiSettings['symbol'] ?? 'BANKNIFTY'));
-        $symbol = in_array($rawSym, ['BANKNIFTY', 'NIFTY'], true) ? $rawSym : 'BANKNIFTY';
-
-        $todayDate = Carbon::today('Asia/Kolkata')->toDateString();
-        $bnfDates = $this->service->getAvailableDates('BANKNIFTY');
-        $niftyDates = $this->service->getAvailableDates('NIFTY');
-        $dates = $symbol === 'BANKNIFTY' ? $bnfDates : $niftyDates;
-
-        if ($request->filled('date')) {
-            $selectedDate = Carbon::parse($request->input('date'))->toDateString();
-        } elseif (!empty($uiSettings['date'])) {
-            $selectedDate = Carbon::parse($uiSettings['date'])->toDateString();
-        } else {
-            $selectedDate = $dates->first() ?? $todayDate;
-        }
-
-        $rawTf = (string) $request->input('tf', $uiSettings['tf'] ?? '5m');
-        $tf = in_array($rawTf, ['1m', '5m', '15m'], true) ? $rawTf : '5m';
-
-        $activeFut = \Illuminate\Support\Facades\DB::table('instruments')
-            ->where('name', $symbol)
-            ->where('instrument_type', 'FUT')
-            ->where('expiry', '>=', (int) (now()->startOfDay()->timestamp * 1000))
-            ->orderBy('expiry')
-            ->first(['instrument_key', 'trading_symbol']);
-
-        return view('banknifty-mtf-v2.index', [
-            'symbol'       => $symbol,
-            'todayDate'    => $todayDate,
-            'selectedDate' => $selectedDate,
-            'tf'           => $tf,
-            'uiSettings'   => $uiSettings,
-            'bnfDates'     => $bnfDates,
-            'niftyDates'   => $niftyDates,
-            'activeFutKey' => $activeFut?->instrument_key ?? ($symbol === 'BANKNIFTY' ? 'NSE_FO|58872' : 'NSE_FO|58875'),
-            'indexKey'     => $symbol === 'BANKNIFTY' ? 'NSE_INDEX|Nifty Bank' : 'NSE_INDEX|Nifty 50',
-        ]);
+        return app(NiftyMultiTimeframeMonitorV2Controller::class)->renderForSymbol($request, 'BANKNIFTY');
     }
 
     public function getUiSettings(): JsonResponse

@@ -20,6 +20,20 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
      */
     public function index(Request $request): View
     {
+        $reqSym = strtoupper((string) $request->input('symbol', 'NIFTY'));
+        return $this->renderForSymbol($request, in_array($reqSym, ['NIFTY', 'BANKNIFTY'], true) ? $reqSym : 'NIFTY');
+    }
+
+    /**
+     * Shared enterprise Multi-Timeframe V2 cockpit for any supported index symbol.
+     * Ensures NIFTY and BANKNIFTY share one maintainable view & API contract, ready
+     * for side-by-side comparison and cross-symbol confluence alerts.
+     */
+    public function renderForSymbol(Request $request, string $symbol = 'NIFTY'): View
+    {
+        $symbol = in_array(strtoupper($symbol), ['NIFTY', 'BANKNIFTY'], true) ? strtoupper($symbol) : 'NIFTY';
+        $isBnf = $symbol === 'BANKNIFTY';
+        $indexKey = $isBnf ? 'NSE_INDEX|Nifty Bank' : 'NSE_INDEX|Nifty 50';
         $nowKolkata = Carbon::now('Asia/Kolkata');
         $todayStr = $nowKolkata->toDateString();
 
@@ -42,7 +56,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         $latestQuoteDate = null;
         try {
             $latestTs = DB::table('ohlc_5m_quotes')
-                ->where('instrument_key', 'NSE_INDEX|Nifty 50')
+                ->where('instrument_key', $indexKey)
                 ->orderByDesc('ts')
                 ->value('ts_at');
             if ($latestTs) {
@@ -72,12 +86,12 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             : $latestPastOrToday;
         $selectedDate = $request->input('date', $defaultDate);
 
-        // 2. Fetch available Expiries for NIFTY
+        // 2. Fetch available Expiries for symbol
         $expiries = [];
         if ($selectedDate < $todayStr) {
             if (Schema::hasTable('option_chains_history')) {
                 $pastExpiries = DB::table(DB::raw("option_chains_history USE INDEX (idx_och_sym_exp_cap)"))
-                    ->where('trading_symbol', 'NIFTY')
+                    ->where('trading_symbol', $symbol)
                     ->where('captured_at', '>=', "{$selectedDate} 09:00:00")
                     ->where('captured_at', '<=', "{$selectedDate} 15:35:00")
                     ->distinct()
@@ -91,7 +105,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
 
             if (empty($expiries) && Schema::hasTable('expired_expiries')) {
                 $expiries = DB::table('expired_expiries')
-                    ->where('underlying_symbol', 'NIFTY')
+                    ->where('underlying_symbol', $symbol)
                     ->where('instrument_type', 'OPT')
                     ->where('expiry_date', '>=', $selectedDate)
                     ->orderBy('expiry_date')
@@ -103,7 +117,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
 
         if (empty($expiries) && Schema::hasTable('nse_expiries')) {
             $expiries = DB::table('nse_expiries')
-                ->where('trading_symbol', 'NIFTY')
+                ->where('trading_symbol', $symbol)
                 ->where('instrument_type', 'OPT')
                 ->orderBy('expiry_date')
                 ->pluck('expiry_date')
@@ -112,7 +126,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
 
         if (empty($expiries) && Schema::hasTable('option_chains')) {
             $expiries = DB::table('option_chains')
-                ->where('underlying_key', 'like', '%Nifty%')
+                ->where('underlying_key', 'like', $isBnf ? '%Nifty Bank%' : '%Nifty%')
                 ->select('expiry')
                 ->distinct()
                 ->orderBy('expiry')
@@ -160,7 +174,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             default => '5m',
         };
 
-        // 4. Institutional Quant S/R Levels (Nifty Spot)
+        // 4. Institutional Quant S/R Levels
         $quantPlaybook = null;
         try {
             $reportService = app(\App\Services\OrderFlow\OrderFlowCumulativeReportService::class);
@@ -170,6 +184,20 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             $quantPlaybook = null;
         }
 
+        $mtfConfig = [
+            'symbol'       => $symbol,
+            'shortName'    => $isBnf ? 'BN' : 'NIFTY',
+            'displayName'  => $isBnf ? 'BN Cockpit' : 'NIFTY 50',
+            'stocksLabel'  => $isBnf ? 'BN 12 BANKS' : 'NIFTY 50 STOCKS',
+            'spotLabel'    => $isBnf ? 'BN Spot' : 'Nifty 50 Spot',
+            'indexKey'     => $indexKey,
+            'strikeStep'   => $isBnf ? 100 : 50,
+            'fpStep'       => $isBnf ? 20 : 5,
+            'zoneTol'      => $isBnf ? 35 : 15,
+            'weightageApi' => $isBnf ? '/api/banknifty-weightage-monitor/data' : '/api/nifty-weightage-monitor/data',
+            'settingsKey'  => $isBnf ? 'banknifty_mtf_v2' : 'mtf_v2',
+        ];
+
         return view('nifty-unified.multi-timeframe-v2', compact(
             'selectedDate',
             'availableDates',
@@ -178,7 +206,8 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             'quantPlaybook',
             'availableTimeframes',
             'selectedTimeframe',
-            'tfMinutes'
+            'tfMinutes',
+            'mtfConfig'
         ));
     }
 
@@ -208,6 +237,10 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
      */
     public function getOptionSnapshot(Request $request): JsonResponse
     {
+        $symbol = in_array(strtoupper((string) $request->input('symbol', 'NIFTY')), ['NIFTY', 'BANKNIFTY'], true)
+            ? strtoupper((string) $request->input('symbol', 'NIFTY'))
+            : 'NIFTY';
+        $indexKey = $symbol === 'BANKNIFTY' ? 'NSE_INDEX|Nifty Bank' : 'NSE_INDEX|Nifty 50';
         $date = $request->input('date', Carbon::today('Asia/Kolkata')->toDateString());
         $time = substr((string) $request->input('time', '09:15'), 0, 5);
         $expiry = (string) ($request->input('expiry') ?? '');
@@ -219,8 +252,8 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         $isAfterHours = $isToday && $nowKolkata->format('H:i:s') >= '15:40:00';
         $isImmutable = ($date < $todayStr) || $isAfterHours;
 
-        // Serve immutable/already-captured 5m option snapshots from cache (avoids repeated 7-12s full DB scans).
-        $cacheKey = 'v2_opt_snap:' . $date . ':' . $time . ':' . ($expiry ?: 'auto');
+        // Serve immutable/already-captured 5m option snapshots from cache (isolated per symbol).
+        $cacheKey = 'v2_opt_snap:' . $symbol . ':' . $date . ':' . $time . ':' . ($expiry ?: 'auto');
         if ($isImmutable && \Illuminate\Support\Facades\Cache::has($cacheKey)) {
             $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
             if (is_array($cached)) {
@@ -239,7 +272,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         $table = 'option_chains_history';
         if ($isToday && Schema::hasTable('option_chains')) {
             $hasLive = DB::table('option_chains')
-                ->where('underlying_key', 'NSE_INDEX|Nifty 50')
+                ->where('underlying_key', $indexKey)
                 ->whereBetween('captured_at', ["{$date} 09:00:00", "{$date} 15:35:00"])
                 ->exists();
             if ($hasLive) {
@@ -252,7 +285,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             $targetDateTime = "{$date} {$time}:59";
 
             $query = DB::table($table)
-                ->where('underlying_key', 'NSE_INDEX|Nifty 50');
+                ->where('underlying_key', $indexKey);
 
             if ($expiry !== '') {
                 $query->where('expiry', $expiry);
@@ -561,6 +594,9 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             return response()->json(['success' => false, 'message' => 'Invalid trade_date'], 422);
         }
 
+        $symbol = in_array(strtoupper((string) $request->input('symbol', 'NIFTY')), ['NIFTY', 'BANKNIFTY'], true)
+            ? strtoupper((string) $request->input('symbol', 'NIFTY'))
+            : 'NIFTY';
         $timeframe = substr((string) $request->input('timeframe', '5m'), 0, 8) ?: '5m';
         $candles = $request->input('candles', []);
         $trades = $request->input('trades', []);
@@ -573,6 +609,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                     continue;
                 }
                 $candleRows[] = [
+                    'symbol'            => $symbol,
                     'trade_date'        => $tradeDate,
                     'timeframe'         => $timeframe,
                     'candle_time'       => substr((string) $c['candle_time'], 0, 8),
@@ -613,7 +650,7 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
         if (!empty($candleRows)) {
             V2CandleDecisionLog::upsert(
                 $candleRows,
-                ['trade_date', 'timeframe', 'candle_time'],
+                ['symbol', 'trade_date', 'timeframe', 'candle_time'],
                 [
                     'spot', 'vwap', 'direction', 'total_score', 'conf_threshold',
                     'meets_score', 'vwap_valid', 'vwap_state', 'vwap_dist',
@@ -634,11 +671,15 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
                 }
                 $dir = substr((string) ($t['direction'] ?? 'BULL'), 0, 10);
                 $entryTime = substr((string) $t['entry_time'], 0, 8);
-                $uid = !empty($t['trade_uid'])
-                    ? substr((string) $t['trade_uid'], 0, 80)
+                $rawUid = !empty($t['trade_uid'])
+                    ? substr((string) $t['trade_uid'], 0, 68)
                     : sprintf('UI_%s_%s_%s_%d', $tradeDate, str_replace(':', '', $entryTime), $dir, $idx + 1);
+                $uid = ($symbol !== 'NIFTY' && !str_starts_with($rawUid, $symbol . '_'))
+                    ? substr($symbol . '_' . $rawUid, 0, 80)
+                    : $rawUid;
 
                 $tradeRows[] = [
+                    'symbol'           => $symbol,
                     'trade_date'       => $tradeDate,
                     'trade_uid'        => $uid,
                     'direction'        => $dir,
@@ -702,13 +743,18 @@ class NiftyMultiTimeframeMonitorV2Controller extends NiftyMultiTimeframeMonitorC
             return response()->json(['success' => false, 'message' => 'Invalid date'], 422);
         }
 
-        $rows = V2SessionTrade::where('trade_date', $date)
+        $symbol = in_array(strtoupper((string) $request->query('symbol', 'NIFTY')), ['NIFTY', 'BANKNIFTY'], true)
+            ? strtoupper((string) $request->query('symbol', 'NIFTY'))
+            : 'NIFTY';
+        $rows = V2SessionTrade::where('symbol', $symbol)
+            ->where('trade_date', $date)
             ->orderBy('entry_time')
             ->orderBy('id')
             ->get();
 
         return response()->json([
             'success'    => true,
+            'symbol'     => $symbol,
             'trade_date' => $date,
             'trades'     => $rows,
         ]);

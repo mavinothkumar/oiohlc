@@ -1,8 +1,26 @@
 @extends('layouts.app')
 
-@section('title', 'NIFTY 50 Unified Command Center | 75/25 Confluence Cockpit')
+@section('title', ($mtfConfig['displayName'] ?? 'NIFTY 50') . ' Unified Command Center | 75/25 Confluence Cockpit')
 
 @push('styles')
+    @php
+        $__mtfConfig = $mtfConfig ?? [
+            'symbol' => 'NIFTY',
+            'shortName' => 'NIFTY',
+            'displayName' => 'NIFTY 50',
+            'stocksLabel' => 'NIFTY 50 STOCKS',
+            'spotLabel' => 'Nifty 50 Spot',
+            'indexKey' => 'NSE_INDEX|Nifty 50',
+            'strikeStep' => 50,
+            'fpStep' => 5,
+            'zoneTol' => 15,
+            'weightageApi' => '/api/nifty-weightage-monitor/data',
+            'settingsKey' => 'mtf_v2',
+        ];
+    @endphp
+    <script>
+        window.MTF_CONFIG = @json($__mtfConfig);
+    </script>
     <!-- TradingView Lightweight Charts -->
     <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
     <!-- Chart.js 4.4 -->
@@ -429,7 +447,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
                                 <span id="w-chart-title" class="text-xs font-bold text-white tracking-wide shrink-0 whitespace-nowrap">NIFTY 50</span>
                                 <!-- Chart 1 Dedicated Timeframe Selector -->
-                                <select id="w-tf-select" onchange="setChart1Timeframe(this.value)" title="Nifty 50 Stocks Timeframe" class="bg-[#151924] border border-sky-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-sky-300 cursor-pointer focus:outline-none ml-1 shrink-0 shadow-inner">
+                                <select id="w-tf-select" onchange="setChart1Timeframe(this.value)" title="{{ $__mtfConfig['stocksLabel'] }} Timeframe" class="bg-[#151924] border border-sky-500/40 rounded px-1.5 py-0.5 font-mono font-bold text-[10px] text-sky-300 cursor-pointer focus:outline-none ml-1 shrink-0 shadow-inner">
                                     <option value="1m">1M</option>
                                     <option value="3m">3M</option>
                                     <option value="5m" selected>5M</option>
@@ -498,7 +516,7 @@
                                 </div>
                                 <!-- Toggle Right Flow Sidebar (Nifty 50 Stocks / Options Flow / Futures Flow) for Wider Chart -->
                                 <button type="button" id="w-toggle-flow-panel-btn" onclick="toggleWFlowPanel()"
-                                    title="Show / Hide Nifty 50 Stocks, Options Flow & Futures Flow sidebar to widen Chart 1"
+                                    title="Show / Hide {{ $__mtfConfig['stocksLabel'] }}, Options Flow & Futures Flow sidebar to widen Chart 1"
                                     class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px] border border-cyan-500/50 bg-[#151924] text-cyan-300 hover:bg-cyan-950/60 transition cursor-pointer shrink-0 ml-0.5 whitespace-nowrap">
                                     ⇥ Wide
                                 </button>
@@ -1308,7 +1326,7 @@
                                 ₹--
                             </div>
                             <div id="toi-bottom-spot-time" class="text-[8px] text-cyan-400/70 truncate mt-0.5">
-                                Nifty 50 Spot
+                                {{ $__mtfConfig['spotLabel'] }}
                             </div>
                         </div>
                     </div>
@@ -1603,7 +1621,7 @@
                         <div class="flex flex-col space-y-1 rounded-lg bg-[#131722]/95 border border-sky-900/60 p-1.5 shadow-sm">
                             <div class="flex items-center justify-between">
                                 <span class="text-[10px] font-bold text-sky-300 flex items-center gap-1">
-                                    <span>📊</span> <span>NIFTY 50 STOCKS</span>
+                                    <span>📊</span> <span>{{ $__mtfConfig['stocksLabel'] }}</span>
                                 </span>
                                 <span id="stk-trigger-verdict-badge" class="px-1 py-0.2 rounded text-[8px] font-mono font-bold bg-gray-800 text-gray-400 border border-gray-700">
                                     Normal
@@ -1971,7 +1989,7 @@
                                 try {
                                     const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
                                     const tfEl = document.getElementById('w-tf-select') || document.getElementById('o-tf-select');
-                                    const params = new URLSearchParams({ symbol: 'NIFTY' });
+                                    const params = new URLSearchParams({ symbol: (window.MTF_CONFIG?.symbol || 'NIFTY') });
                                     if (dateEl && dateEl.value) params.set('date', dateEl.value);
                                     if (tfEl && tfEl.value) params.set('tf', tfEl.value);
 
@@ -2088,7 +2106,7 @@
                                 byTime: {},
                                 retainedByKey: {},
                                 col2Sort: 'time', // 'time' | 'score'
-                                meta: { date: '', tf: '5m', symbol: 'NIFTY' },
+                                meta: { date: '', tf: '5m', symbol: (window.MTF_CONFIG?.symbol || 'NIFTY') },
                                 pulseTime: null,
                                 pulseUntil: 0,
                                 seenKeys: new Set(),
@@ -2428,7 +2446,7 @@
                                 try {
                                     const dateEl = document.getElementById('date-select') || document.querySelector('input[type="date"]');
                                     const tfEl = document.getElementById('w-tf-select') || document.getElementById('o-tf-select');
-                                    const params = new URLSearchParams({ symbol: 'NIFTY', tf: tfEl?.value || '5m' });
+                                    const params = new URLSearchParams({ symbol: (window.MTF_CONFIG?.symbol || 'NIFTY'), tf: tfEl?.value || '5m' });
                                     if (dateEl && dateEl.value) params.set('date', dateEl.value);
 
                                     const res = await fetch(`/api/multi-timeframe-v2/limit-absorption?${params.toString()}`, { headers: { Accept: 'application/json' } });
@@ -2787,7 +2805,7 @@
                         <div class="flex flex-col space-y-1.5 rounded-lg bg-[#131722]/95 border border-sky-900/60 p-2 shadow-sm">
                             <div class="flex items-center justify-between">
                                 <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
-                                    <span>📊</span> <span>NIFTY 50 STOCKS</span>
+                                    <span>📊</span> <span>{{ $__mtfConfig['stocksLabel'] }}</span>
                                 </span>
                                 <span id="o-stk-trigger-verdict-badge" class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-gray-800 text-gray-400 border border-gray-700">
                                     Normal
@@ -3219,7 +3237,7 @@
                 <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#1a1e29] border border-gray-800">
                     <div>
                         <div class="text-xs font-bold text-white flex items-center gap-1.5">
-                            <span>NIFTY 50 Stocks Breadth Alert</span>
+                            <span>{{ $__mtfConfig['stocksLabel'] }} Breadth Alert</span>
                             <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-blue-950 text-blue-300 border border-blue-600/40">50 CONSTITUENTS</span>
                         </div>
                         <span class="text-[10px] text-gray-400 block mt-0.5">Triggers on extreme stock breadth surge or decline</span>
@@ -3272,7 +3290,7 @@
 
                 <!-- Trigger Metric Criteria for Stocks -->
                 <div class="p-2.5 rounded-lg bg-[#1a1e29] border border-gray-800 space-y-1 text-xs">
-                    <span class="font-bold text-gray-300 block mb-1">Nifty 50 Stocks Trigger Criteria:</span>
+                    <span class="font-bold text-gray-300 block mb-1">{{ $__mtfConfig['stocksLabel'] }} Trigger Criteria:</span>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-white font-bold p-1.5 rounded bg-blue-950/60 border border-blue-600/40 hover:bg-blue-900/60">
                             <input type="radio" name="stocks-trigger-by" value="both" checked class="text-blue-500 accent-blue-500 cursor-pointer">
@@ -5792,7 +5810,7 @@
                             <span id="at-action-badge" class="px-2 py-0.5 rounded text-xs font-black tracking-wide bg-emerald-950 text-emerald-300 border border-emerald-600/60">
                                 🟢 BUY CALL
                             </span>
-                            <span id="at-instrument" class="font-mono font-black text-sm sm:text-base tracking-wide text-white">NIFTY 24200 CE</span>
+                            <span id="at-instrument" class="font-mono font-black text-sm sm:text-base tracking-wide text-white">{{ $__mtfConfig['shortName'] }} -- CE</span>
                             <span id="at-tier-badge" class="hidden px-1.5 py-0.2 rounded text-[9.5px] font-mono font-black border">--</span>
                             <span id="at-setup-badge" class="px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-800">
                                 🎯 STANDARD
@@ -5874,7 +5892,7 @@
                             </div>
                             <div class="bg-[#151c2e] p-2.5 rounded-lg border border-gray-800 flex flex-col justify-center">
                                 <span class="text-gray-400 block text-[11px] font-bold tracking-wider">ENTRY SPOT</span>
-                                <span id="at-entry-spot" class="text-lg sm:text-xl font-black text-white mt-0.5">24,185.00</span>
+                                <span id="at-entry-spot" class="text-lg sm:text-xl font-black text-white mt-0.5">--</span>
                             </div>
                             <div class="bg-[#151c2e] p-2.5 rounded-lg border border-gray-800 flex flex-col justify-center">
                                 <span class="text-gray-400 block text-[11px] font-bold tracking-wider">OPT ENTRY</span>
@@ -5892,7 +5910,7 @@
                                 <div>
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs text-gray-400 font-bold tracking-wider">NET P&amp;L</span>
-                                        <span id="at-lots-summary" class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 text-amber-300 text-sm sm:text-base font-black tracking-wide font-mono">3 LOTS · 195 QTY @ 65</span>
+                                        <span id="at-lots-summary" class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 text-amber-300 text-sm sm:text-base font-black tracking-wide font-mono">0 LOTS · 0 QTY @ {{ $__mtfConfig['symbol'] === 'BANKNIFTY' ? 30 : 65 }}</span>
                                     </div>
                                     <div class="flex items-baseline gap-2.5 mt-1">
                                         <span id="at-pnl-rupees" class="text-3xl sm:text-4xl font-black text-emerald-400 font-mono leading-none">+₹0</span>
@@ -14531,7 +14549,7 @@
         }
         v2CycleTopData.loading = true;
         try {
-            const url = `/api/multi-timeframe-v2/cycle-top-volumes?date=${encodeURIComponent(dStr)}&symbol=NIFTY&step=5`;
+            const url = `/api/multi-timeframe-v2/cycle-top-volumes?date=${encodeURIComponent(dStr)}&symbol=${window.MTF_CONFIG.symbol}&step=${window.MTF_CONFIG.fpStep}`;
             const res = await fetch(url).then(r => r.json());
             if (res && res.success) {
                 v2CycleTopData = {
@@ -14785,7 +14803,7 @@
         }
         v2FootprintMeta.loading = true;
         try {
-            const url = `/api/multi-timeframe-v2/footprint?date=${encodeURIComponent(dStr)}&symbol=NIFTY&tf=${encodeURIComponent(tfStr)}&step=${encodeURIComponent(stepVal)}`;
+            const url = `/api/multi-timeframe-v2/footprint?date=${encodeURIComponent(dStr)}&symbol=${window.MTF_CONFIG.symbol}&tf=${encodeURIComponent(tfStr)}&step=${encodeURIComponent(stepVal)}`;
             const res = await fetch(url).then(r => r.json());
             if (res && res.success && res.bars) {
                 v2FootprintBarsMap = res.bars;
@@ -15489,9 +15507,9 @@
             const currentToiMode = (typeof selectedDate !== 'undefined' && selectedDate === todayStr) ? 'live' : 'history';
             const atmParam = (manualToiAtmStrike !== null && manualToiAtmStrike > 0) ? `&atm_strike=${manualToiAtmStrike}` : '';
             const bMode = alarmSettings.optionsBasketMode || 'fixed';
-            let resToi = await fetch(`/api/trending-oi/data?mode=${currentToiMode}&expiry=${selectedExpiry}&date=${selectedDate}&underlying=NSE_INDEX|Nifty 50&interval=${interval}&lookback=auto&skip_open=0${atmParam}&basket_mode=${bMode}`).then(r => r.json());
+            let resToi = await fetch(`/api/trending-oi/data?mode=${currentToiMode}&expiry=${selectedExpiry}&date=${selectedDate}&underlying=${encodeURIComponent(window.MTF_CONFIG.indexKey)}&interval=${interval}&lookback=auto&skip_open=0${atmParam}&basket_mode=${bMode}`).then(r => r.json());
             if (currentToiMode === 'live' && (!resToi || !resToi.chart || !resToi.chart.labels || resToi.chart.labels.length === 0)) {
-                resToi = await fetch(`/api/trending-oi/data?mode=history&expiry=${selectedExpiry}&date=${selectedDate}&underlying=NSE_INDEX|Nifty 50&interval=${interval}&lookback=auto&skip_open=0${atmParam}&basket_mode=${bMode}`).then(r => r.json());
+                resToi = await fetch(`/api/trending-oi/data?mode=history&expiry=${selectedExpiry}&date=${selectedDate}&underlying=${encodeURIComponent(window.MTF_CONFIG.indexKey)}&interval=${interval}&lookback=auto&skip_open=0${atmParam}&basket_mode=${bMode}`).then(r => r.json());
             }
             if (resToi && !resToi.error) {
                 trendingOiData = resToi;
@@ -15730,7 +15748,7 @@
             return window._orMid5mCache[b][dateKey];
         }
         if (!window._orMid5mPending[b][dateKey]) {
-            window._orMid5mPending[b][dateKey] = fetch(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(dateKey)}&interval=5&basis=${b}&_t=${Date.now()}`)
+            window._orMid5mPending[b][dateKey] = fetch(`${window.MTF_CONFIG.weightageApi}?date=${encodeURIComponent(dateKey)}&interval=5&basis=${b}&_t=${Date.now()}`)
                 .then(r => r.json())
                 .then(res => {
                     const raw = res?.candles || res?.nifty_candles || [];
@@ -16272,7 +16290,7 @@
         const strike = isBull
             ? (Math.floor(spotPrice / 100.0) + 1) * 100
             : (Math.ceil(spotPrice / 100.0) - 1) * 100;
-        const strikeName = `NIFTY ${strike} ${instrument}`;
+        const strikeName = `${window.MTF_CONFIG.shortName} ${strike} ${instrument}`;
 
         // Calculate dynamic SL and TP (Candle High/Low ± Buffer and Fixed 100/150 Targets)
         const levels = calculateTradeLevels(direction, spotPrice, candle);
@@ -16298,7 +16316,7 @@
                 signal: signal,
                 action: 'SELL',
                 trade_type: 'SELL',
-                symbol: 'NIFTY',
+                symbol: (window.MTF_CONFIG?.symbol || 'NIFTY'),
                 instrument: instrument,
                 option_type: instrument,
                 strike: strike,
@@ -16343,7 +16361,7 @@
                 action: 'SELL',
                 instrument: contract.instrument,
                 strike: contract.strike,
-                symbol: 'NIFTY',
+                symbol: (window.MTF_CONFIG?.symbol || 'NIFTY'),
                 price: spotPrice,
                 sl: contract.sl,
                 tp: contract.tp,
@@ -17751,8 +17769,8 @@
         const daysParam = (minutes === 375) ? `&days=${encodeURIComponent(wDailyRange)}` : getChart1HistoryQueryParam();
         try {
             const [stkRes, optRes] = await Promise.all([
-                fetch(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=${minutes}&basis=${wChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json()),
-                fetch(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${selectedDate}&range=5&expiry=${selectedExpiry}&basket_mode=${bMode}&interval=${minutes}&basis=${wChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json())
+                fetch(`${window.MTF_CONFIG.weightageApi}?date=${selectedDate}&interval=${minutes}&basis=${wChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json()),
+                fetch(`/api/options-breadth-monitor/data?symbol=${window.MTF_CONFIG.symbol}&date=${selectedDate}&range=5&expiry=${selectedExpiry}&basket_mode=${bMode}&interval=${minutes}&basis=${wChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json())
             ]);
 
             if (stkRes && !stkRes.error) {
@@ -17769,7 +17787,7 @@
                 if (wChartBasis === 'spot' && minutes === 5) {
                     window._spotEngineWeightageData = wWeightageData;
                 } else {
-                    fetch(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=5&basis=spot&_t=${Date.now()}`)
+                    fetch(`${window.MTF_CONFIG.weightageApi}?date=${selectedDate}&interval=5&basis=spot&_t=${Date.now()}`)
                         .then(r => r.json())
                         .then(spRes => {
                             if (spRes && !spRes.error) {
@@ -17822,8 +17840,8 @@
         const daysParam = (minutes === 375) ? `&days=${encodeURIComponent(oDailyRange)}` : '';
         try {
             const [stkRes, optRes] = await Promise.all([
-                fetch(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=${minutes}&basis=${oChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json()),
-                fetch(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${selectedDate}&range=5&expiry=${selectedExpiry}&basket_mode=${bMode}&interval=${minutes}&basis=${oChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json())
+                fetch(`${window.MTF_CONFIG.weightageApi}?date=${selectedDate}&interval=${minutes}&basis=${oChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json()),
+                fetch(`/api/options-breadth-monitor/data?symbol=${window.MTF_CONFIG.symbol}&date=${selectedDate}&range=5&expiry=${selectedExpiry}&basket_mode=${bMode}&interval=${minutes}&basis=${oChartBasis}${daysParam}&_t=${Date.now()}`).then(r => r.json())
             ]);
 
             if (stkRes && !stkRes.error) {
@@ -18210,7 +18228,7 @@
         if (wLoader) {
             wLoader.classList.remove('hidden');
             const msg = document.getElementById('w-loading-msg');
-            if (msg) msg.textContent = `Loading NIFTY 50 Stocks for ${dateStr}...`;
+            if (msg) msg.textContent = `Loading ${window.MTF_CONFIG.stocksLabel || window.MTF_CONFIG.symbol} for ${dateStr}...`;
         }
         if (oLoader) {
             oLoader.classList.remove('hidden');
@@ -18273,7 +18291,7 @@
         const refreshParam = forceRefresh ? '&refresh=1' : '';
 
         // 4. Fetch Real 30-Depth Order Flow (5m Aggressive Volume & Delta + Live Intelligence)
-        const pOf5m = fetchJsonSafe(`/api/order-flow/5m-volume-flow?symbol=NIFTY&date=${selectedDate}&_t=${Date.now()}`)
+        const pOf5m = fetchJsonSafe(`/api/order-flow/5m-volume-flow?symbol=${window.MTF_CONFIG.symbol}&date=${selectedDate}&_t=${Date.now()}`)
             .then(data => {
                 if (data && data.success !== false) {
                     orderFlow5mData = data;
@@ -18281,7 +18299,7 @@
             })
             .catch(e => console.warn('30-Depth 5m flow fetch skipped:', e));
 
-        const pOfIntel = fetchJsonSafe(`/api/order-flow/intelligence/latest?symbol=NIFTY&date=${selectedDate}&_t=${Date.now()}`)
+        const pOfIntel = fetchJsonSafe(`/api/order-flow/intelligence/latest?symbol=${window.MTF_CONFIG.symbol}&date=${selectedDate}&_t=${Date.now()}`)
             .then(data => {
                 if (data && data.success !== false) {
                     orderFlowIntelData = data.snapshot || null;
@@ -18289,7 +18307,7 @@
             })
             .catch(e => console.warn('30-Depth intelligence fetch skipped:', e));
 
-        const pTopVol = fetchJsonSafe(`/api/order-flow/top-traded-volume?symbol=NIFTY&date=${selectedDate}&limit=40&skip=none&_t=${Date.now()}`)
+        const pTopVol = fetchJsonSafe(`/api/order-flow/top-traded-volume?symbol=${window.MTF_CONFIG.symbol}&date=${selectedDate}&limit=40&skip=none&_t=${Date.now()}`)
             .then(data => {
                 if (data && data.success !== false) {
                     orderFlowTopVolData = data;
@@ -18300,7 +18318,7 @@
         // 1. Fetch Chart 1 Stocks & Options (wTimeframe with wChartBasis)
         const wDaysParam = (wMin === 375) ? `&days=${encodeURIComponent(wDailyRange)}` : getChart1HistoryQueryParam();
         const oDaysParam = (oMin === 375) ? `&days=${encodeURIComponent(oDailyRange)}` : '';
-        const pChart1Stk = fetchJsonSafe(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=${wMin}&basis=${wChartBasis}${wDaysParam}${refreshParam}&_t=${Date.now()}`)
+        const pChart1Stk = fetchJsonSafe(`${window.MTF_CONFIG.weightageApi}?date=${selectedDate}&interval=${wMin}&basis=${wChartBasis}${wDaysParam}${refreshParam}&_t=${Date.now()}`)
             .then(data => {
                 if (data && !data.error) {
                     wWeightageData = data;
@@ -18312,7 +18330,7 @@
                     if (wChartBasis === 'spot' && wMin === 5) {
                         window._spotEngineWeightageData = wWeightageData;
                     } else {
-                        fetchJsonSafe(`/api/nifty-weightage-monitor/data?date=${selectedDate}&interval=5&basis=spot&_t=${Date.now()}`)
+                        fetchJsonSafe(`${window.MTF_CONFIG.weightageApi}?date=${selectedDate}&interval=5&basis=spot&_t=${Date.now()}`)
                             .then(spRes => {
                                 if (spRes && !spRes.error) {
                                     if (!spRes.candles && spRes.nifty_candles) spRes.candles = spRes.nifty_candles;
@@ -18343,7 +18361,7 @@
             .catch(e => console.error('Error fetching Chart 1 Weightage:', e))
             .finally(() => document.getElementById('w-chart-loading')?.classList.add('hidden'));
 
-        const pChart1Opt = fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${selectedDate}&range=5&expiry=${selectedExpiry}&basket_mode=${bMode}&interval=${wMin}&basis=${wChartBasis}${wDaysParam}&_t=${Date.now()}`)
+        const pChart1Opt = fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=${window.MTF_CONFIG.symbol}&date=${selectedDate}&range=5&expiry=${selectedExpiry}&basket_mode=${bMode}&interval=${wMin}&basis=${wChartBasis}${wDaysParam}&_t=${Date.now()}`)
             .then(data => {
                 if (data && data.success !== false && !data.error) {
                     wBreadthData = data;
@@ -18377,9 +18395,9 @@
             try {
                 const reqInterval = currentTfMinutes;
                 const atmParam = (manualToiAtmStrike !== null && manualToiAtmStrike > 0) ? `&atm_strike=${manualToiAtmStrike}` : '';
-                let resToi = await fetch(`/api/trending-oi/data?mode=${toiMode}&expiry=${selectedExpiry}&date=${selectedDate}&underlying=NSE_INDEX|Nifty 50&interval=${reqInterval}&lookback=auto&skip_open=0${atmParam}`).then(r => r.json());
+                let resToi = await fetch(`/api/trending-oi/data?mode=${toiMode}&expiry=${selectedExpiry}&date=${selectedDate}&underlying=${encodeURIComponent(window.MTF_CONFIG.indexKey)}&interval=${reqInterval}&lookback=auto&skip_open=0${atmParam}`).then(r => r.json());
                 if (toiMode === 'live' && (!resToi || !resToi.chart || !resToi.chart.labels || resToi.chart.labels.length === 0)) {
-                    resToi = await fetch(`/api/trending-oi/data?mode=history&expiry=${selectedExpiry}&date=${selectedDate}&underlying=NSE_INDEX|Nifty 50&interval=${reqInterval}&lookback=auto&skip_open=0${atmParam}`).then(r => r.json());
+                    resToi = await fetch(`/api/trending-oi/data?mode=history&expiry=${selectedExpiry}&date=${selectedDate}&underlying=${encodeURIComponent(window.MTF_CONFIG.indexKey)}&interval=${reqInterval}&lookback=auto&skip_open=0${atmParam}`).then(r => r.json());
                 }
                 if (resToi && !resToi.error) {
                     trendingOiData = resToi;
@@ -18407,7 +18425,7 @@
         })();
 
         // 4. Fetch Quant S/R Levels independently & update UI/chart price lines
-        const pQuant = fetch(`/api/nifty-unified/quant-levels?date=${selectedDate}&symbol=NIFTY&_t=${Date.now()}`)
+        const pQuant = fetch(`/api/nifty-unified/quant-levels?date=${selectedDate}&symbol=${window.MTF_CONFIG.symbol}&_t=${Date.now()}`)
             .then(r => r.json())
             .then(data => {
                 if (data && data.success && data.playbook) {
@@ -18954,7 +18972,7 @@
             if (needStk && !cachedStk && !window._yesterdayBreadthPending.stk[stkKey]) {
                 window._yesterdayBreadthPending.stk[stkKey] = true;
                 missingTasks.push(() =>
-                    fetchJsonSafe(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(hDate)}&interval=${mins}&basis=${basis}`)
+                    fetchJsonSafe(`${window.MTF_CONFIG.weightageApi}?date=${encodeURIComponent(hDate)}&interval=${mins}&basis=${basis}`)
                         .then(d => {
                             if (d && !d.error) {
                                 if (!d.candles && d.nifty_candles) d.candles = d.nifty_candles;
@@ -18968,7 +18986,7 @@
             if (needOpt && !cachedOpt && !window._yesterdayBreadthPending.opt[optKey]) {
                 window._yesterdayBreadthPending.opt[optKey] = true;
                 missingTasks.push(() =>
-                    fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${encodeURIComponent(hDate)}&range=5&basket_mode=${encodeURIComponent(bMode)}&interval=${mins}&basis=${basis}`)
+                    fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=${window.MTF_CONFIG.symbol}&date=${encodeURIComponent(hDate)}&range=5&basket_mode=${encodeURIComponent(bMode)}&interval=${mins}&basis=${basis}`)
                         .then(d => {
                             if (d && !d.error) {
                                 if (!d.candles && d.nifty_candles) d.candles = d.nifty_candles;
@@ -19917,12 +19935,12 @@
                             if (yBot <= 0 || yTop >= h) return;
                             const bandH = Math.max(2 * vR, yBot - yTop);
                             ctx.save();
-                            // Subtle platinum/silver S/R zone fill (distinct from cyan, blue, amber, green, red, magenta VWAP)
-                            ctx.fillStyle = 'rgba(226, 232, 240, 0.08)';
+                            // Very light blue S/R zone fill
+                            ctx.fillStyle = 'rgba(186, 230, 253, 0.10)';
                             ctx.fillRect(0, yTop, w, bandH);
-                            // Crisp subtle horizontal zone edge guides
-                            ctx.strokeStyle = 'rgba(241, 245, 249, 0.30)';
-                            ctx.lineWidth = Math.max(1, vR);
+                            // Crisp 2px very light blue horizontal zone edge guides
+                            ctx.strokeStyle = 'rgba(186, 230, 253, 0.70)';
+                            ctx.lineWidth = Math.max(2, 2 * vR);
                             ctx.setLineDash([6 * hR, 4 * hR]);
                             ctx.beginPath();
                             ctx.moveTo(0, yTop);
@@ -19941,11 +19959,11 @@
                                 const tx = 8 * hR;
                                 const ty = yTop + 4 * vR;
                                 ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-                                ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+                                ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
                                 ctx.lineWidth = Math.max(1, scale);
                                 ctx.fillRect(tx, ty, tw, th);
                                 ctx.strokeRect(tx, ty, tw, th);
-                                ctx.fillStyle = '#f1f5f9';
+                                ctx.fillStyle = '#e0f2fe';
                                 ctx.textAlign = 'left';
                                 ctx.textBaseline = 'middle';
                                 ctx.fillText(tag, tx + 5 * scale, ty + th / 2 + 0.5 * scale);
@@ -20072,16 +20090,16 @@
         try {
             lines.push(series.createPriceLine({
                 price: highPrice,
-                color: '#e2e8f0',
-                lineWidth: 1,
+                color: '#bae6fd',
+                lineWidth: 2,
                 lineStyle: LightweightCharts.LineStyle.Dashed,
                 axisLabelVisible: true,
                 title: `${lbl} H`
             }));
             lines.push(series.createPriceLine({
                 price: lowPrice,
-                color: '#cbd5e1',
-                lineWidth: 1,
+                color: '#bae6fd',
+                lineWidth: 2,
                 lineStyle: LightweightCharts.LineStyle.Dashed,
                 axisLabelVisible: true,
                 title: `${lbl} L`
@@ -22796,7 +22814,7 @@
             const tasks = [];
             if (!cachedStk) {
                 tasks.push(
-                    fetchJsonSafe(`/api/nifty-weightage-monitor/data?date=${encodeURIComponent(hDate)}&interval=${mins}&basis=${basis}`)
+                    fetchJsonSafe(`${window.MTF_CONFIG.weightageApi}?date=${encodeURIComponent(hDate)}&interval=${mins}&basis=${basis}`)
                         .then(d => {
                             if (d && !d.error) {
                                 if (!d.candles && d.nifty_candles) d.candles = d.nifty_candles;
@@ -22808,7 +22826,7 @@
             }
             if (!cachedOpt) {
                 tasks.push(
-                    fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=NIFTY&date=${encodeURIComponent(hDate)}&range=5&basket_mode=${encodeURIComponent(bMode)}&interval=${mins}&basis=${basis}`)
+                    fetchJsonSafe(`/api/options-breadth-monitor/data?symbol=${window.MTF_CONFIG.symbol}&date=${encodeURIComponent(hDate)}&range=5&basket_mode=${encodeURIComponent(bMode)}&interval=${mins}&basis=${basis}`)
                         .then(d => {
                             if (d && !d.error) {
                                 if (!d.candles && d.nifty_candles) d.candles = d.nifty_candles;
@@ -23909,7 +23927,7 @@
             try {
                 const expCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
                 const expTimer = expCtrl ? setTimeout(() => expCtrl.abort(), 10000) : null;
-                const expRes = await fetch(`/api/trending-oi/expiries?date=${dStr}&mode=history&underlying=NSE_INDEX|Nifty 50`, expCtrl ? { signal: expCtrl.signal } : {})
+                const expRes = await fetch(`/api/trending-oi/expiries?date=${dStr}&mode=history&underlying=${encodeURIComponent(window.MTF_CONFIG.indexKey)}`, expCtrl ? { signal: expCtrl.signal } : {})
                     .then(r => r.json())
                     .finally(() => { if (expTimer) clearTimeout(expTimer); });
                 if (expRes.expiries && expRes.expiries.length > 0) {
@@ -26721,7 +26739,7 @@
             const buyBase = atmStrike;
             const sellPick = selectEligibleOptionStrike(tStr, 'SELL', sellOpt, sellBase, entrySpot);
             const buyPick = selectEligibleOptionStrike(tStr, 'BUY', buyOpt, buyBase, entrySpot);
-            const instrument = `NIFTY ${sellPick.strike} ${sellOpt} (SELL) + ${buyPick.strike} ${buyOpt} (BUY)`;
+            const instrument = `${window.MTF_CONFIG.shortName} ${sellPick.strike} ${sellOpt} (SELL) + ${buyPick.strike} ${buyOpt} (BUY)`;
             const entryOptPrice = (buyPick.ltp && buyPick.ltp > 0) ? buyPick.ltp : 0;
             const hasRealLtp = Boolean(buyPick.ltp && buyPick.ltp > 0);
             if (!hasRealLtp) {
@@ -26766,7 +26784,7 @@
 
         const pick = selectEligibleOptionStrike(tStr, action, optType, baseStrike, entrySpot);
         const strike = pick.strike;
-        const instrument = `NIFTY ${strike} ${optType}`;
+        const instrument = `${window.MTF_CONFIG.shortName} ${strike} ${optType}`;
         const hasRealSnap = Boolean(pick.ltp && pick.ltp > 0);
         // Never fabricate dummy prices (like ₹135 / ₹85). Use real DB snapshot, else live WS LTP if on live bar, else 0 + error alert.
         let entryOptPrice = hasRealSnap ? pick.ltp : 0;
@@ -27526,7 +27544,7 @@
             v2OptionSnapActiveCount++;
             v2OptionSnapInFlight.add(item.key);
             const expParam = item.expiry ? `&expiry=${encodeURIComponent(item.expiry)}` : '';
-            fetch(`/api/multi-timeframe-v2/option-snapshot?date=${encodeURIComponent(item.date)}&time=${encodeURIComponent(item.time)}${expParam}`)
+            fetch(`/api/multi-timeframe-v2/option-snapshot?symbol=${encodeURIComponent(window.MTF_CONFIG.symbol)}&date=${encodeURIComponent(item.date)}&time=${encodeURIComponent(item.time)}${expParam}`)
                 .then(r => r.json())
                 .then(res => {
                     if (res && res.market_regime) {
@@ -27780,8 +27798,9 @@
 
     // ── Persistent Live Trade Locking (localStorage + DB Sync) ──
     function getLockedPendingStorageKey(tradeDate) {
+        const sym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
         const d = tradeDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        return `nifty_v2_locked_pending_${d}`;
+        return `v2_locked_pending_${sym}_${d}`;
     }
 
     function readAllLockedPending(tradeDate = null) {
@@ -27828,8 +27847,9 @@
     }
 
     function getLockedLiveTradesStorageKey(tradeDate) {
+        const sym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
         const d = tradeDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        return `nifty_v2_locked_trades_${d}`;
+        return `v2_locked_trades_${sym}_${d}`;
     }
 
     function readAllLockedLiveTrades(tradeDate = null) {
@@ -27991,7 +28011,7 @@
                     strategy: t.strategy || (isBull ? 'BUY_CE' : 'BUY_PE'),
                     action: t.action || 'BUY',
                     optType: t.optType || (isBull ? 'CE' : 'PE'),
-                    instrument: t.instrument || `NIFTY ${t.strike || ''} ${t.optType || ''}`.trim(),
+                    instrument: t.instrument || `${window.MTF_CONFIG.shortName} ${t.strike || ''} ${t.optType || ''}`.trim(),
                     strike: t.strike,
                     atmStrike: t.atmStrike ?? t.strike,
                     sellStrike: t.sellStrike ?? null,
@@ -29701,7 +29721,7 @@
         if (window._storedV2SessionTradesByDate[tradeDate] !== undefined || window._storedV2SessionTradesPending[tradeDate]) return;
         window._storedV2SessionTradesPending[tradeDate] = true;
         try {
-            const res = await fetch(`/api/multi-timeframe-v2/session-trades?date=${encodeURIComponent(tradeDate)}`, {
+            const res = await fetch(`/api/multi-timeframe-v2/session-trades?symbol=${encodeURIComponent(window.MTF_CONFIG.symbol)}&date=${encodeURIComponent(tradeDate)}`, {
                 headers: { 'Accept': 'application/json' },
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -29796,7 +29816,7 @@
                 trade_uid: uid,
             direction: t.direction || 'BULL',
             action: t.action || 'BUY',
-            instrument: t.instrument || `NIFTY ${t.strike || ''} ${t.optType || ''}`.trim(),
+            instrument: t.instrument || `${window.MTF_CONFIG.shortName} ${t.strike || ''} ${t.optType || ''}`.trim(),
             strike: t.strike || null,
             opt_type: t.optType || null,
             setup_type: t.setupType || null,
@@ -29849,7 +29869,7 @@
 
         const lastCandle = candlePayloads[candlePayloads.length - 1];
         const lastTrade = tradePayloads[tradePayloads.length - 1];
-        const sig = `v3|${tradeDate}|${candlePayloads.length}|${lastCandle?.candle_time || ''}|${lastCandle?.total_score || 0}|${tradePayloads.length}|${lastTrade?.status || ''}|${lastTrade?.pnl_points || 0}`;
+        const sig = `v4|${window.MTF_CONFIG.symbol}|${tradeDate}|${candlePayloads.length}|${lastCandle?.candle_time || ''}|${lastCandle?.total_score || 0}|${tradePayloads.length}|${lastTrade?.status || ''}|${lastTrade?.pnl_points || 0}`;
         if (sig === _v2LastPersistSig) return;
 
         if (_v2PersistTimer) clearTimeout(_v2PersistTimer);
@@ -29864,6 +29884,7 @@
                         'X-CSRF-TOKEN': csrf,
                     },
                     body: JSON.stringify({
+                        symbol: window.MTF_CONFIG.symbol,
                         trade_date: tradeDate,
                         timeframe: (typeof wTimeframe !== 'undefined' && wTimeframe) ? wTimeframe : '5m',
                         candles: candlePayloads,
@@ -31104,14 +31125,16 @@
 
     function loadPersistedBreakoutKeys(todayStr) {
         try {
-            const raw = JSON.parse(localStorage.getItem(`v2_breakout_alerted_${todayStr}`) || '[]');
+            const sym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+            const raw = JSON.parse(localStorage.getItem(`v2_breakout_alerted_${sym}_${todayStr}`) || '[]');
             if (Array.isArray(raw)) raw.forEach((k) => window._breakoutAlertedKeys.add(k));
         } catch (_) {}
     }
 
     function savePersistedBreakoutKey(todayStr, key) {
         try {
-            const storageKey = `v2_breakout_alerted_${todayStr}`;
+            const sym = (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+            const storageKey = `v2_breakout_alerted_${sym}_${todayStr}`;
             const raw = JSON.parse(localStorage.getItem(storageKey) || '[]');
             const set = new Set(Array.isArray(raw) ? raw : []);
             set.add(key);
@@ -31698,7 +31721,7 @@
             }
 
             const atInst = document.getElementById('at-instrument');
-            if (atInst) atInst.textContent = trade.instrument || `NIFTY ${trade.strike} ${trade.optType}`;
+            if (atInst) atInst.textContent = trade.instrument || `${window.MTF_CONFIG.shortName} ${trade.strike} ${trade.optType}`;
 
             const atTierBadge = document.getElementById('at-tier-badge');
             if (atTierBadge) {
@@ -33903,7 +33926,7 @@
                             ok: !!res.success,
                             action: 'ROUND OFF EXIT',
                             mode: prevMode,
-                            instrument: activeTrade.instrument || `NIFTY ${activeTrade.strike} ${activeTrade.optType || ''}`,
+                            instrument: activeTrade.instrument || `${window.MTF_CONFIG.shortName} ${activeTrade.strike} ${activeTrade.optType || ''}`,
                             statusCode: res.status_code || resp.status,
                             latencyMs: res.latency_ms,
                             message: res.message || 'Position squared off & 0click.in turned OFF.',
@@ -34292,7 +34315,7 @@
                         ok: !!res.success,
                         action: `[${engVer}] ENTRY ${chosenSide}`,
                         mode: zeroClickV2Mode,
-                        instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
+                        instrument: activeTr.instrument || `${window.MTF_CONFIG.shortName} ${activeTr.strike} ${activeTr.optType || ''}`,
                         statusCode: res.status_code || resp.status,
                         latencyMs: res.latency_ms,
                         message: (res.message || (res.success ? 'Entry order dispatched to 0click.in' : 'Entry dispatch failed')) + (execPrice > 0 ? ` • Synced Fill ₹${execPrice}` : ''),
@@ -34308,7 +34331,7 @@
                         ok: false,
                         action: `ENTRY ${chosenSide}`,
                         mode: zeroClickV2Mode,
-                        instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
+                        instrument: activeTr.instrument || `${window.MTF_CONFIG.shortName} ${activeTr.strike} ${activeTr.optType || ''}`,
                         statusCode: 500,
                         message: e.message || 'Network error dispatching entry to 0click.in',
                     });
@@ -34358,7 +34381,7 @@
                                 ok: !!res.success,
                                 action: res.already_closed ? `${pm.key} PARTIAL (ALREADY CLOSED)` : `${pm.key} PARTIAL EXIT (1 LOT)`,
                                 mode: zeroClickV2Mode,
-                                instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
+                                instrument: activeTr.instrument || `${window.MTF_CONFIG.shortName} ${activeTr.strike} ${activeTr.optType || ''}`,
                                 statusCode: res.status_code || r.status,
                                 latencyMs: res.latency_ms,
                                 message: (res.message || (res.already_closed ? 'Position already closed on 0click.in' : `Booked 1 lot at ${pm.key}`)) + qtyNote,
@@ -34399,7 +34422,7 @@
                             ok: !!res.success,
                             action: 'UPDATE SL',
                             mode: zeroClickV2Mode,
-                            instrument: activeTr.instrument || `NIFTY ${activeTr.strike} ${activeTr.optType || ''}`,
+                            instrument: activeTr.instrument || `${window.MTF_CONFIG.shortName} ${activeTr.strike} ${activeTr.optType || ''}`,
                             statusCode: res.status_code || r.status,
                             latencyMs: res.latency_ms,
                             message: res.message || `Trailing SL synced to ${activeTr.currentSl}`,
@@ -34443,7 +34466,7 @@
                             ok: !!res.success,
                             action: res.already_closed ? 'EXIT (ALREADY CLOSED)' : 'EXIT CLOSE',
                             mode: zeroClickV2Mode,
-                            instrument: tr.instrument || `NIFTY ${tr.strike} ${tr.optType || ''}`,
+                            instrument: tr.instrument || `${window.MTF_CONFIG.shortName} ${tr.strike} ${tr.optType || ''}`,
                             statusCode: res.status_code || resp.status,
                             latencyMs: res.latency_ms,
                             message: res.message || (res.already_closed ? 'Position already closed on 0click.in' : 'Exit dispatched to 0click.in'),
@@ -34454,7 +34477,7 @@
                             ok: false,
                             action: 'EXIT CLOSE',
                             mode: zeroClickV2Mode,
-                            instrument: tr.instrument || `NIFTY ${tr.strike} ${tr.optType || ''}`,
+                            instrument: tr.instrument || `${window.MTF_CONFIG.shortName} ${tr.strike} ${tr.optType || ''}`,
                             statusCode: 500,
                             message: e.message || 'Network error dispatching exit to 0click.in',
                         });
@@ -34515,7 +34538,7 @@
                     ok: !!res.success,
                     action: 'EXIT (SIGNAL REVOKED)',
                     mode: zeroClickV2Mode,
-                    instrument: meta.instrument || `NIFTY ${meta.strike} ${meta.optType || ''}`,
+                    instrument: meta.instrument || `${window.MTF_CONFIG.shortName} ${meta.strike} ${meta.optType || ''}`,
                     statusCode: res.status_code || resp.status,
                     latencyMs: res.latency_ms,
                     message: res.message || 'Revoked signal position closed on 0click.in',
@@ -34647,7 +34670,7 @@
                 ok: !!data.success && resp.ok,
                 action: `RESEND LOG #${id}`,
                 mode: data.response?.mode || zeroClickV2Mode,
-                instrument: data.response?.trade?.strike ? `NIFTY ${data.response.trade.strike}` : '',
+                instrument: data.response?.trade?.strike ? `${window.MTF_CONFIG.shortName} ${data.response.trade.strike}` : '',
                 statusCode: data.status_code || resp.status,
                 latencyMs: data.latency_ms,
                 message: data.message || (resp.ok ? 'Resent to 0click.in successfully' : 'Resend failed'),
@@ -38135,7 +38158,7 @@
 
         const seq = ++vdFetchSeq;
         try {
-            const params = new URLSearchParams({ symbol: 'NIFTY', step: '5' });
+            const params = new URLSearchParams({ symbol: (window.MTF_CONFIG?.symbol || 'NIFTY'), step: String(window.MTF_CONFIG?.fpStep || 5) });
             if (dateVal) params.set('date', dateVal);
             if (tfVal) params.set('tf', tfVal);
             if (asOfVal) params.set('as_of', asOfVal);
@@ -38486,7 +38509,7 @@
 
         state.fetching = true;
         try {
-            const url = `/api/gamma-blast/data?symbol=NIFTY&date=${encodeURIComponent(dateVal)}${expVal ? '&expiry=' + encodeURIComponent(expVal) : ''}`;
+            const url = `/api/gamma-blast/data?symbol=${window.MTF_CONFIG.symbol}&date=${encodeURIComponent(dateVal)}${expVal ? '&expiry=' + encodeURIComponent(expVal) : ''}`;
             const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) return;
             const json = await res.json();
@@ -38731,7 +38754,7 @@
 
         state.fetching = true;
         try {
-            const url = `/api/v2/video-alerts/evaluate?symbol=NIFTY&date=${encodeURIComponent(dateVal)}${expVal ? '&expiry=' + encodeURIComponent(expVal) : ''}`;
+            const url = `/api/v2/video-alerts/evaluate?symbol=${window.MTF_CONFIG.symbol}&date=${encodeURIComponent(dateVal)}${expVal ? '&expiry=' + encodeURIComponent(expVal) : ''}`;
             const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) return;
             const json = await res.json();
@@ -38764,7 +38787,7 @@
         const dateVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : @json($selectedDate ?? ''));
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         try {
-            await fetch(`/api/v2/video-alerts?symbol=NIFTY&date=${encodeURIComponent(dateVal)}`, {
+            await fetch(`/api/v2/video-alerts?symbol=${window.MTF_CONFIG.symbol}&date=${encodeURIComponent(dateVal)}`, {
                 method: 'DELETE',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
             });
@@ -40142,7 +40165,7 @@
         state.fetching = true;
         state.lastDate = dateVal;
         try {
-            const res = await fetch(`/api/order-flow/5m-volume-flow?symbol=NIFTY&date=${encodeURIComponent(dateVal)}`, { headers: { 'Accept': 'application/json' } });
+            const res = await fetch(`/api/order-flow/5m-volume-flow?symbol=${window.MTF_CONFIG.symbol}&date=${encodeURIComponent(dateVal)}`, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) return;
             const json = await res.json();
             if (json && Array.isArray(json.buckets)) {

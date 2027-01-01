@@ -73,6 +73,7 @@ class MarketStoryEngineService
 
         $ffRows = Schema::hasTable('future_5m_flow_candles')
             ? DB::table('future_5m_flow_candles')
+                ->when(Schema::hasColumn('future_5m_flow_candles', 'symbol'), fn ($q) => $q->where('symbol', $symbol))
                 ->where('trade_date', $date)
                 ->orderBy('candle_time')
                 ->get()
