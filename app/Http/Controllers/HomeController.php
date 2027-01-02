@@ -39,6 +39,7 @@ class HomeController extends Controller
         'orderflow:archive-history'         => 'Archive Order Flow & DOM 1m (_history)',
         'upstox:sync-history-pipeline'      => 'Weekly / Post-Expiry NIFTY History Sync Pipeline',
         'future-flow:sync'                  => 'Sync Futures 5m Flow Candles (Server-Side)',
+        'backup:live-data'                  => 'OneDrive Live Data Backup (3-Day Rolling)',
     ];
 
     /**
@@ -67,6 +68,7 @@ class HomeController extends Controller
         'premarket:generate-outlook'        => 'pre-market-outlook.log',
         'trade:auto-engine-backtest'        => 'auto-trade-v2-daily.log',
         'upstox:sync-history-pipeline'      => 'history-sync-pipeline.log',
+        'backup:live-data'                  => 'live-backup.log',
     ];
 
     /**
@@ -128,6 +130,11 @@ class HomeController extends Controller
                 }
                 if ($request->boolean('with_3m_buildup', false)) {
                     $params['--with-3m-buildup'] = true;
+                }
+            } elseif ($command === 'backup:live-data') {
+                @set_time_limit(0);
+                if ($request->boolean('tier1_only', false)) {
+                    $params['--tier1-only'] = true;
                 }
             }
 
@@ -297,6 +304,7 @@ class HomeController extends Controller
             'fii-dii.log',
             'auto-trade-v2-daily.log',
             'history-sync-pipeline.log',
+            'live-backup.log',
             'laravel.log',
         ];
 
@@ -1186,6 +1194,55 @@ class HomeController extends Controller
         // Live Operational Health & Downtime Incident History (separate from trade unified_alert_logs)
         $opsHealth = $this->gatherOpsHealthAndIncidents($now, $today, $isTradingDay, $isMarketHoliday);
 
+        // OneDrive Live Data Backup Status (3-day rolling)
+        $backupBaseDir = rtrim((string) env('BACKUP_ONEDRIVE_PATH', 'D:\\OneDrive - Buffercode\\0iohlc\\db-backup'), '\\/');
+        $backupRetentionDays = max(1, (int) env('BACKUP_RETENTION_DAYS', 3));
+        $backupDailyAt = (string) env('BACKUP_DAILY_AT', '17:00');
+        $backupDirs = [];
+        $latestBackupManifest = null;
+        $totalBackupGb = 0.0;
+        if (File::isDirectory($backupBaseDir)) {
+            $dirs = [];
+            foreach (File::directories($backupBaseDir) as $dir) {
+                $name = basename($dir);
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $name)) {
+                    $dirs[$name] = $dir;
+                }
+            }
+            krsort($dirs);
+            foreach ($dirs as $name => $dir) {
+                $manifestPath = $dir . DIRECTORY_SEPARATOR . 'manifest.json';
+                $manifest = File::exists($manifestPath) ? json_decode(File::get($manifestPath), true) : null;
+                $sizeMb = $manifest['compressed_mb'] ?? 0;
+                $totalBackupGb += ($sizeMb / 1024);
+                $backupDirs[] = [
+                    'date' => $name,
+                    'scope' => $manifest['scope'] ?? 'unknown',
+                    'file' => $manifest['file'] ?? null,
+                    'compressed_mb' => $sizeMb,
+                    'raw_mb' => $manifest['raw_mb'] ?? 0,
+                    'table_count' => $manifest['table_count'] ?? 0,
+                    'duration_sec' => $manifest['duration_sec'] ?? 0,
+                    'timestamp' => $manifest['timestamp'] ?? null,
+                ];
+                if ($latestBackupManifest === null && $manifest) {
+                    $latestBackupManifest = $manifest;
+                }
+            }
+        }
+        $backupDoneToday = !empty($backupDirs) && $backupDirs[0]['date'] === $today;
+        $backupStatus = [
+            'base_dir' => $backupBaseDir,
+            'retention_days' => $backupRetentionDays,
+            'daily_at' => $backupDailyAt,
+            'retained_count' => count($backupDirs),
+            'total_gb' => round($totalBackupGb, 2),
+            'done_today' => $backupDoneToday,
+            'latest' => $latestBackupManifest,
+            'backups' => $backupDirs,
+            'log_file' => 'live-backup.log',
+        ];
+
         return [
             'now'                    => $now,
             'today'                  => $today,
@@ -1205,6 +1262,7 @@ class HomeController extends Controller
             'hasStuckLocks'          => !empty($stuckLocks),
             'opsHealth'              => $opsHealth,
             'recentIncidents'        => $opsHealth['incidents'],
+            'backupStatus'           => $backupStatus,
             'preMarketJobs'          => $preMarketJobs,
             'intradayJobs'           => $intradayJobs,
             'weeklyJobs'             => $weeklyJobs,

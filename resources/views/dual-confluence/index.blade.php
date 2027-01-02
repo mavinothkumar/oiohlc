@@ -34,6 +34,7 @@
             <div class="hidden md:flex items-center gap-1.5 text-[11px]">
                 <a href="{{ url('/nifty-multi-timeframe-monitor-v2') }}" class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/40 text-sky-300 hover:bg-sky-500/25 font-bold">NIFTY V2 ↗</a>
                 <a href="{{ url('/banknifty-multi-timeframe-v2') }}" class="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/25 font-bold">BN V2 ↗</a>
+                <a href="{{ url('/dual-index-thesis') }}" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 font-bold">Thesis V2 ↗</a>
             </div>
         </div>
 

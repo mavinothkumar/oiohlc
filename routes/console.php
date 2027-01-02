@@ -481,3 +481,11 @@ Schedule::command('dual-confluence:scan')
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/dual-confluence-alerts.log'));
 
+// Daily OneDrive Live-Only Data Backup (Tier 1 + Tier 2, streaming gzip, 3-day rolling retention)
+Schedule::command('backup:live-data')
+        ->dailyAt((string) env('BACKUP_DAILY_AT', '17:00'))
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(60)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/live-backup.log'));
+

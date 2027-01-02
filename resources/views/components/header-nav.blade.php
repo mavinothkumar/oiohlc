@@ -11,7 +11,7 @@
         'banknifty-order-flow-depth.*', 'banknifty.multi.timeframe.*'
     ]);
     $isLabsMenuActive = request()->routeIs([
-        'order-flow-lab.*', 'nifty.future.flow.chart', 'order-flow-depth.feature-lab', 'cpr.intelligence.*', 'labs.alert-audit'
+        'basket-c-desk.*', 'order-flow-lab.*', 'nifty.future.flow.chart', 'order-flow-depth.feature-lab', 'cpr.intelligence.*', 'labs.alert-audit'
     ]);
     $isPreMarketMenuActive = request()->routeIs([
         'market-pulse.*', 'pre-market-outlook.*', 'open-high-low.*', 'eod-signals.*'
@@ -577,6 +577,9 @@
                     </button>
                     <div class="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-150 absolute left-0 top-full pt-1.5 z-50 w-56">
                         <div class="bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 text-xs">
+                            <a href="{{ route('basket-c-desk.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold {{ request()->routeIs('basket-c-desk.*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700' }}">
+                                <span>🧺</span><span>Basket C Desk (Hedged)</span>
+                            </a>
                             <a href="{{ route('order-flow-lab.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-semibold {{ request()->routeIs('order-flow-lab.*') ? 'bg-cyan-50 text-cyan-700' : 'text-slate-700 hover:bg-slate-50 hover:text-cyan-700' }}">
                                 <span>🧪</span><span>Flow Lab (FII/DII)</span>
                             </a>

@@ -46,6 +46,14 @@ Route::get( '/dual-index-confluence', [ \App\Http\Controllers\DualIndexConfluenc
 Route::get( '/api/dual-index-confluence/data', [ \App\Http\Controllers\DualIndexConfluenceController::class, 'data' ] )->name( 'api.dual-index-confluence.data' );
 Route::get( '/api/dual-index-confluence/timeline', [ \App\Http\Controllers\DualIndexConfluenceController::class, 'timeline' ] )->name( 'api.dual-index-confluence.timeline' );
 Route::post( '/api/dual-index-confluence/scan', [ \App\Http\Controllers\DualIndexConfluenceController::class, 'scan' ] )->name( 'api.dual-index-confluence.scan' );
+Route::get( '/dual-index-thesis', [ \App\Http\Controllers\DualIndexThesisController::class, 'index' ] )->name( 'dual-index-thesis.index' );
+Route::get( '/api/dual-index-thesis/data', [ \App\Http\Controllers\DualIndexThesisController::class, 'data' ] )->name( 'api.dual-index-thesis.data' );
+Route::post( '/api/dual-index-thesis/scan', [ \App\Http\Controllers\DualIndexThesisController::class, 'scan' ] )->name( 'api.dual-index-thesis.scan' );
+Route::get( '/api/dual-index-thesis/backtest', [ \App\Http\Controllers\DualIndexThesisController::class, 'backtest' ] )->name( 'api.dual-index-thesis.backtest' );
+Route::get( '/basket-c-desk', [ \App\Http\Controllers\BasketCDeskController::class, 'index' ] )->name( 'basket-c-desk.index' );
+Route::get( '/api/basket-c-desk/data', [ \App\Http\Controllers\BasketCDeskController::class, 'data' ] )->name( 'api.basket-c-desk.data' );
+Route::post( '/api/basket-c-desk/scan', [ \App\Http\Controllers\BasketCDeskController::class, 'scan' ] )->name( 'api.basket-c-desk.scan' );
+Route::get( '/api/basket-c-desk/ws-url', [ \App\Http\Controllers\BasketCDeskController::class, 'wsUrl' ] )->name( 'api.basket-c-desk.ws-url' );
 Route::get( '/order-flow-depth/feature-lab', [ \App\Http\Controllers\DomFeatureLabController::class, 'index' ] )->name( 'order-flow-depth.feature-lab' );
 Route::get( '/api/order-flow/feature-lab/data', [ \App\Http\Controllers\DomFeatureLabController::class, 'data' ] )->name( 'api.order-flow.feature-lab.data' );
 

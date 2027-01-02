@@ -984,6 +984,92 @@
         </div>
     </div>
 
+    <!-- SECTION 2.5: OneDrive Live Data Backup (3-Day Rolling) -->
+    @if(!empty($backupStatus))
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                            <svg class="w-5 h-5 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                            </svg>
+                            OneDrive Live Data Backup
+                        </h3>
+                        @if($backupStatus['done_today'])
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                Backed Up Today
+                            </span>
+                        @elseif($backupStatus['retained_count'] > 0)
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                Pending Today
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                No Backup Yet
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Daily at <strong class="text-slate-700">{{ $backupStatus['daily_at'] }} IST</strong> ·
+                        Keeping last <strong class="text-slate-700">{{ $backupStatus['retained_count'] }} / {{ $backupStatus['retention_days'] }} days</strong>
+                        ({{ number_format($backupStatus['total_gb'], 2) }} GB gzipped) ·
+                        <code class="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-600">{{ $backupStatus['base_dir'] }}</code>
+                    </p>
+                    @if($backupStatus['latest'])
+                        <div class="text-[11px] text-slate-600 font-mono pt-1">
+                            Latest: {{ $backupStatus['latest']['file'] ?? 'N/A' }}
+                            ({{ number_format($backupStatus['latest']['raw_mb'] ?? 0, 1) }} MB raw →
+                            {{ number_format($backupStatus['latest']['compressed_mb'] ?? 0, 1) }} MB gz ·
+                            {{ $backupStatus['latest']['table_count'] ?? 0 }} tables ·
+                            {{ $backupStatus['latest']['duration_sec'] ?? 0 }}s)
+                        </div>
+                    @endif
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button"
+                            onclick="openLogViewer('{{ $backupStatus['log_file'] }}', 'OneDrive Live Data Backup')"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors">
+                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        View Log
+                    </button>
+
+                    <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="return handleSingleRun(this, 'Quick Backup (Tier 1 Only)');">
+                        @csrf
+                        <input type="hidden" name="command" value="backup:live-data">
+                        <input type="hidden" name="tier1_only" value="1">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-sky-700 border border-sky-300 transition-colors shadow-2xs">
+                            Quick Backup (Tier 1)
+                        </button>
+                    </form>
+
+                    <form action="{{ route('cron.run') }}" method="POST" class="inline" onsubmit="if(!confirm('Run full live-only backup (Tier 1 + option_chains_history) to OneDrive? This streams gzip directly to disk and may take several minutes.')) return false; return handleSingleRun(this, 'Full Live Data Backup (OneDrive)');">
+                        @csrf
+                        <input type="hidden" name="command" value="backup:live-data">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition-colors shadow-2xs">
+                            Run Full Backup Now
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            @if(!empty($backupStatus['backups']))
+                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                    @foreach($backupStatus['backups'] as $bk)
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                            <span class="font-bold text-slate-800">{{ $bk['date'] }}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase {{ $bk['scope'] === 'full' ? 'bg-sky-100 text-sky-700' : 'bg-slate-200 text-slate-600' }}">{{ $bk['scope'] }}</span>
+                            <span class="font-mono text-slate-600">{{ number_format($bk['compressed_mb'], 1) }} MB</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    @endif
+
     <!-- SECTION 3: Dependent Trading Pages Readiness Matrix -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">

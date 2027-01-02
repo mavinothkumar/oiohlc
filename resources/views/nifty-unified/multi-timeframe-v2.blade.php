@@ -5291,6 +5291,9 @@
             <button type="button" id="btn-tab-v3" onclick="switchEngineVersionTab('v3', true)" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-amber-300 border-amber-500/60 hover:bg-amber-900/50" title="Isolated Shadow Lab: 3-Rail Alignment + POC/Structure + Institutional Burst + Separate W#/M# Bonus (zero impact on V1/V2)">
                 🔥 V3 (3-Rail Lab) <span id="v3-tab-count" class="ml-1 px-1 rounded bg-amber-900/90 text-amber-100 text-[8.5px]">0</span>
             </button>
+            <button type="button" id="btn-tab-v4" onclick="switchEngineVersionTab('v4', true)" class="px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-teal-300 border-teal-500/60 hover:bg-teal-900/50" title="V4 Focus Lab: Opening Range (09:45-10:00 / 09:15-09:50 / 09:50) + TOP3Δ breakout with Flip recovery (tracks 30/30 & 40/20)">
+                ⚡ V4 (Range+TOP3Δ) <span id="v4-tab-count" class="ml-1 px-1 rounded bg-teal-900/90 text-teal-100 text-[8.5px]">0</span>
+            </button>
             <span id="active-trade-version-pill" class="hidden px-2 py-0.5 rounded text-[9.5px] font-black border"></span>
         </div>
         <div id="v2-dual-telemetry-strip" class="flex items-center gap-2 flex-wrap">
@@ -5316,6 +5319,9 @@
 
     <!-- One-Shot V3 Alert Toast (top-right, non-blocking) -->
     <div id="v3-alert-toast" class="hidden fixed top-14 right-4 z-[99] max-w-sm rounded-xl border-2 border-amber-400 bg-[#0b1020]/98 shadow-2xl px-3.5 py-2.5 text-[10.5px] font-mono text-slate-100"></div>
+
+    <!-- Distinct V4 Focus Alert Toast (bottom-left/top-right offset so it never overlaps V3) -->
+    <div id="v4-alert-toast" class="hidden fixed top-28 right-4 z-[100] max-w-sm rounded-xl border-2 border-teal-400 bg-[#06181c]/98 shadow-[0_0_24px_rgba(20,184,166,0.35)] px-3.5 py-2.5 text-[10.5px] font-mono text-slate-100"></div>
 
     <!-- Centralized Persistent DB Alert Center (All Sources / Missed Alerts) -->
     <x-unified-alert-center />
@@ -6155,6 +6161,78 @@
                         </button>
                     </div>
                 </div>
+
+            <!-- V4 Focus Lab Card (Range Breakout + TOP3Δ — mutually exclusive with V1/V2/V3) -->
+            <div id="v4-focus-panel" class="hidden rounded-lg border border-teal-500/60 bg-[#0a1318] p-2.5 shadow-inner text-xs font-mono text-slate-200 overflow-hidden flex flex-col gap-2 flex-1">
+                <div class="rounded-lg border border-teal-800/70 bg-[#0d1c22] px-3 py-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-[11px] font-black tracking-wider text-teal-300 uppercase">⚡ V4 FOCUS</span>
+                            <select id="v4-range-mode" onchange="window.V4Engine?.setMode(this.value)" class="bg-[#071014] border border-teal-500/50 rounded px-2 py-0.5 text-[10.5px] text-teal-100 font-bold cursor-pointer focus:outline-none">
+                                <option value="0945_1000">09:45–10:00 (15m · Best 40/20)</option>
+                                <option value="0915_0950">09:15–09:50 (OR · Best 30/30 WR)</option>
+                                <option value="0950">09:50–09:55 (5m Bar)</option>
+                            </select>
+                            <span id="v4-range-status-badge" class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-800 text-slate-300 border border-slate-700">RANGE: --</span>
+                            <span id="v4-live-verdict" class="text-[10.5px] font-bold text-teal-200">Waiting for 5m bars...</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[10.5px]">
+                            <button type="button" id="v4-sound-btn" onclick="window.V4Engine?.toggleSound()" class="px-2 py-0.5 rounded bg-slate-800 border border-teal-500/40 text-teal-200 hover:bg-slate-700 cursor-pointer font-bold" title="Toggle V4 distinct chime">🔔 ON</button>
+                            <button type="button" onclick="window.V4Engine?.scanNow()" class="px-2.5 py-0.5 rounded bg-teal-900/70 border border-teal-500/60 text-teal-100 hover:bg-teal-800 cursor-pointer font-bold">↻ Scan</button>
+                            <button type="button" onclick="window.V4Engine?.exportJson()" class="px-2.5 py-0.5 rounded bg-emerald-900/60 border border-emerald-500/50 text-emerald-200 hover:bg-emerald-800 cursor-pointer font-bold">⬇ JSON</button>
+                        </div>
+                    </div>
+                    <!-- Range levels + Scoreboard strip -->
+                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-[10px] pt-1 border-t border-teal-900/60">
+                        <div class="rounded bg-[#071014] border border-slate-800 px-2 py-1">
+                            <div class="text-[8.5px] text-slate-400 uppercase">Range High / Low</div>
+                            <div id="v4-range-hl" class="font-bold text-white">-- / --</div>
+                        </div>
+                        <div class="rounded bg-[#071014] border border-slate-800 px-2 py-1">
+                            <div class="text-[8.5px] text-slate-400 uppercase">Range Color · Net Δ</div>
+                            <div id="v4-range-cd" class="font-bold text-slate-200">--</div>
+                        </div>
+                        <div class="rounded bg-[#071014] border border-slate-800 px-2 py-1">
+                            <div class="text-[8.5px] text-slate-400 uppercase">Signals (Max 2/d)</div>
+                            <div id="v4-kpi-n" class="font-bold text-teal-200">0 trades</div>
+                        </div>
+                        <div class="rounded bg-[#071014] border border-slate-800 px-2 py-1">
+                            <div class="text-[8.5px] text-slate-400 uppercase">30 / 30 (1:1)</div>
+                            <div id="v4-kpi-30" class="font-bold text-slate-200">--</div>
+                        </div>
+                        <div class="rounded bg-[#071014] border border-slate-800 px-2 py-1">
+                            <div class="text-[8.5px] text-slate-400 uppercase">40 / 20 (2:1)</div>
+                            <div id="v4-kpi-40" class="font-bold text-slate-200">--</div>
+                        </div>
+                        <div class="rounded bg-[#071014] border border-slate-800 px-2 py-1">
+                            <div class="text-[8.5px] text-slate-400 uppercase">Window · Rules</div>
+                            <div class="font-bold text-slate-300">→ 13:30 · TOP3Δ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- V4 Signal Log Table -->
+                <div class="rounded-lg border border-slate-800 bg-[#071014] overflow-x-auto flex-1">
+                    <table class="w-full text-[10px] font-mono border-collapse">
+                        <thead>
+                            <tr class="text-[9px] text-slate-400 uppercase border-b border-slate-800 bg-[#0b161b]">
+                                <th class="py-1.5 px-2 text-left">Time</th>
+                                <th class="py-1.5 px-2 text-left">Dir</th>
+                                <th class="py-1.5 px-2 text-right">Entry</th>
+                                <th class="py-1.5 px-2 text-right">Lvl</th>
+                                <th class="py-1.5 px-2 text-right">Net Δ</th>
+                                <th class="py-1.5 px-2 text-center">Range Context</th>
+                                <th class="py-1.5 px-2 text-center">Close / Wick</th>
+                                <th class="py-1.5 px-2 text-center">30 / 30</th>
+                                <th class="py-1.5 px-2 text-center">40 / 20</th>
+                            </tr>
+                        </thead>
+                        <tbody id="v4-signal-tbody">
+                            <tr><td colspan="9" class="py-4 text-center text-slate-500">No V4 breakout signals yet for this session.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
             <!-- V3 Shadow Engine Card (docked right inside Decision Matrix slot — mutually exclusive with V1/V2) -->
             <div id="v3-shadow-panel" class="hidden rounded-lg border border-amber-500/50 bg-[#0f1422] p-2.5 shadow-inner text-xs font-mono text-slate-200 overflow-hidden flex flex-col gap-2 flex-1">
@@ -26465,11 +26543,12 @@
 
     function switchEngineVersionTab(tab, isUserClick = false) {
         if (isUserClick) window._userManualEngineTab = true;
-        activeEngineVersionTab = (tab === 'v2' || tab === 'v3') ? tab : 'v1';
+        activeEngineVersionTab = (tab === 'v2' || tab === 'v3' || tab === 'v4') ? tab : 'v1';
         try { localStorage.setItem(ENGINE_TAB_STORAGE_KEY, activeEngineVersionTab); } catch (e) {}
         const b1 = document.getElementById('btn-tab-v1');
         const b2 = document.getElementById('btn-tab-v2');
         const b3 = document.getElementById('btn-tab-v3');
+        const b4 = document.getElementById('btn-tab-v4');
         const idleCls = 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-gray-400 border-slate-700 hover:text-white';
         if (b1) b1.className = activeEngineVersionTab === 'v1'
             ? 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-sky-950/80 text-sky-300 border-sky-500/60 shadow-[0_0_8px_rgba(56,189,248,0.2)]'
@@ -26480,10 +26559,14 @@
         if (b3) b3.className = activeEngineVersionTab === 'v3'
             ? 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-amber-950/80 text-amber-300 border-amber-500/70 shadow-[0_0_8px_rgba(245,158,11,0.25)]'
             : 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-amber-300/80 border-amber-500/40 hover:text-amber-200';
+        if (b4) b4.className = activeEngineVersionTab === 'v4'
+            ? 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-teal-950/90 text-teal-200 border-teal-400/80 shadow-[0_0_10px_rgba(20,184,166,0.35)]'
+            : 'px-2.5 py-0.5 rounded font-bold border transition cursor-pointer bg-slate-900 text-teal-300/80 border-teal-500/40 hover:text-teal-200';
 
         const v2Card = document.getElementById('v2-live30-matrix-card');
         const v3Panel = document.getElementById('v3-shadow-panel');
         const v3Scanner = document.getElementById('v3-scanner-card');
+        const v4Panel = document.getElementById('v4-focus-panel');
         const natCard = document.getElementById('no-active-trade-card');
         const activeCard = document.getElementById('active-trade-card');
         const entryCard = document.getElementById('entry-matrix-card');
@@ -26494,6 +26577,7 @@
         if (v2Card) v2Card.classList.toggle('hidden', activeEngineVersionTab !== 'v2');
         if (v3Panel) v3Panel.classList.toggle('hidden', activeEngineVersionTab !== 'v3');
         if (v3Scanner) v3Scanner.classList.toggle('hidden', activeEngineVersionTab !== 'v3');
+        if (v4Panel) v4Panel.classList.toggle('hidden', activeEngineVersionTab !== 'v4');
         if (activeEngineVersionTab === 'v3') {
             if (entryCard) entryCard.classList.add('hidden');
             if (exitCard) exitCard.classList.add('hidden');
@@ -26506,6 +26590,19 @@
             }
             if (window.V3Engine && typeof window.V3Engine.scanNow === 'function') {
                 window.V3Engine.scanNow(document.getElementById('w-chart-time')?.textContent?.trim() || null);
+            }
+        } else if (activeEngineVersionTab === 'v4') {
+            if (entryCard) entryCard.classList.add('hidden');
+            if (exitCard) exitCard.classList.add('hidden');
+            if (scalperCard) scalperCard.classList.add('hidden');
+            if (natCard) natCard.classList.add('hidden');
+            if (activeCard) activeCard.classList.add('hidden');
+            if (ctxPill) {
+                ctxPill.textContent = 'V4 • RANGE + TOP3Δ FOCUS';
+                ctxPill.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-teal-950 text-teal-200 border border-teal-400/70';
+            }
+            if (window.V4Engine && typeof window.V4Engine.scanNow === 'function') {
+                window.V4Engine.scanNow();
             }
         } else {
             if (natCard && (!window._activeTradeSetup || window._activeTradeSetup.status !== 'ACTIVE')) natCard.classList.remove('hidden');
@@ -30121,7 +30218,7 @@
 
         const activeVerPill = document.getElementById('active-trade-version-pill');
         if (activeVerPill) {
-            if (activeEngineVersionTab === 'v3') {
+            if (activeEngineVersionTab === 'v3' || activeEngineVersionTab === 'v4') {
                 activeVerPill.classList.add('hidden');
             } else if (activeTrade && activeTrade.status === 'ACTIVE') {
                 const ver = activeTrade.engineVersion || 'V1';
@@ -31045,8 +31142,9 @@
         const ctxPill = document.getElementById('matrix-active-context-pill');
         if (!entryCard || !exitCard) return;
 
-        // V3 tab owns the Decision Matrix & Live Scanner slots exclusively — never leak V1/V2/Scalper cards underneath it
+        // V3 & V4 tabs own the Decision Matrix slot exclusively — never leak V1/V2/Scalper cards underneath
         const v3Scanner = document.getElementById('v3-scanner-card');
+        const v4Panel = document.getElementById('v4-focus-panel');
         const natCard = document.getElementById('no-active-trade-card');
         const activeCard = document.getElementById('active-trade-card');
         if (typeof activeEngineVersionTab !== 'undefined' && activeEngineVersionTab === 'v3') {
@@ -31055,6 +31153,7 @@
             if (scalperCard) scalperCard.classList.add('hidden');
             if (natCard) natCard.classList.add('hidden');
             if (activeCard) activeCard.classList.add('hidden');
+            if (v4Panel) v4Panel.classList.add('hidden');
             if (v3Panel) v3Panel.classList.remove('hidden');
             if (v3Scanner) v3Scanner.classList.remove('hidden');
             if (ctxPill) {
@@ -31063,8 +31162,24 @@
             }
             return;
         }
+        if (typeof activeEngineVersionTab !== 'undefined' && activeEngineVersionTab === 'v4') {
+            entryCard.classList.add('hidden');
+            exitCard.classList.add('hidden');
+            if (scalperCard) scalperCard.classList.add('hidden');
+            if (natCard) natCard.classList.add('hidden');
+            if (activeCard) activeCard.classList.add('hidden');
+            if (v3Panel) v3Panel.classList.add('hidden');
+            if (v3Scanner) v3Scanner.classList.add('hidden');
+            if (v4Panel) v4Panel.classList.remove('hidden');
+            if (ctxPill) {
+                ctxPill.textContent = 'V4 • RANGE + TOP3Δ FOCUS';
+                ctxPill.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-teal-950 text-teal-200 border border-teal-400/70';
+            }
+            return;
+        }
         if (v3Panel) v3Panel.classList.add('hidden');
         if (v3Scanner) v3Scanner.classList.add('hidden');
+        if (v4Panel) v4Panel.classList.add('hidden');
 
         const isActive = !!(trade && trade.status === 'ACTIVE');
         const showScalper = (matrixViewMode === 'scalper');
@@ -31991,7 +32106,7 @@
         if (pendingBreakout && (!trade || trade.status !== 'ACTIVE')) {
             const isBull = (pendingBreakout.direction === 'BULL');
             if (pendingCard) {
-                if (typeof activeEngineVersionTab === 'undefined' || activeEngineVersionTab !== 'v3') {
+                if (typeof activeEngineVersionTab === 'undefined' || (activeEngineVersionTab !== 'v3' && activeEngineVersionTab !== 'v4')) {
                     pendingCard.classList.remove('hidden');
                 }
                 const pbSetup = document.getElementById('pb-setup-badge');
@@ -32103,7 +32218,7 @@
         else if (trade && trade.status === 'ACTIVE') {
             if (pendingCard) pendingCard.classList.add('hidden');
             if (activeCard) {
-                if (typeof activeEngineVersionTab === 'undefined' || activeEngineVersionTab !== 'v3') {
+                if (typeof activeEngineVersionTab === 'undefined' || (activeEngineVersionTab !== 'v3' && activeEngineVersionTab !== 'v4')) {
                     activeCard.classList.remove('hidden');
                 } else {
                     activeCard.classList.add('hidden');
@@ -32450,7 +32565,7 @@
         else {
             if (pendingCard) pendingCard.classList.add('hidden');
             if (activeCard) activeCard.classList.add('hidden');
-            if (noActiveCard && (typeof activeEngineVersionTab === 'undefined' || activeEngineVersionTab !== 'v3')) noActiveCard.classList.remove('hidden');
+            if (noActiveCard && (typeof activeEngineVersionTab === 'undefined' || (activeEngineVersionTab !== 'v3' && activeEngineVersionTab !== 'v4'))) noActiveCard.classList.remove('hidden');
 
             // Populate Enterprise Standby Alert Box (#nat-last-alert-box) so it's never a dead empty box
             const natAlertBox = document.getElementById('nat-last-alert-box');
@@ -41589,6 +41704,383 @@
             const dVal = document.getElementById('date-select')?.value || (typeof selectedDate !== 'undefined' ? selectedDate : '');
             if (dVal && dVal !== todayStr) return;
             scanNow();
+        }, 10000);
+    });
+})();
+</script>
+
+<!-- ════════════ ENGINE V4: RANGE BREAKOUT + TOP3Δ FOCUS LAB (NIFTY & BANK NIFTY) ════════════ -->
+<script>
+(() => {
+    const MODE_KEY = 'v4_range_mode_pref';
+    const SOUND_KEY = 'v4_sound_enabled';
+    const alertedKeys = new Set();
+    let soundOn = localStorage.getItem(SOUND_KEY) !== '0';
+    let mode = localStorage.getItem(MODE_KEY) || '0945_1000';
+    let lastSignals = [];
+    let toastTimer = null;
+
+    function getSymbol() {
+        return (window.MTF_CONFIG && window.MTF_CONFIG.symbol) ? String(window.MTF_CONFIG.symbol).toUpperCase() : 'NIFTY';
+    }
+
+    function getActiveDate() {
+        return document.getElementById('date-select')?.value
+            || (typeof selectedDate !== 'undefined' ? selectedDate : '')
+            || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    }
+
+    function playV4Chime() {
+        if (!soundOn) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            // Distinct crisp dual-note teal chime (completely different from V1/V2/V3)
+            [587.33, 880.0].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const t0 = ctx.currentTime + i * 0.14;
+                gain.gain.setValueAtTime(0.001, t0);
+                gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t0);
+                osc.stop(t0 + 0.34);
+            });
+        } catch (_) {}
+    }
+
+    function showV4Toast(sig) {
+        const el = document.getElementById('v4-alert-toast');
+        if (!el) return;
+        const isBuy = sig.dir === 1;
+        const dirBadge = isBuy
+            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/30 border border-emerald-400 text-emerald-100 font-black">▲ BUY</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-rose-500/30 border border-rose-400 text-rose-100 font-black">▼ SELL</span>';
+        const flipBadge = sig.isFlip
+            ? ' <span class="px-1 py-0.5 rounded bg-amber-500/25 border border-amber-400/70 text-amber-200 font-black text-[9px]">FLIP</span>'
+            : '';
+        el.innerHTML = `
+            <div class="flex items-center justify-between gap-2 border-b border-teal-700/60 pb-1 mb-1">
+                <span class="font-black text-teal-300 tracking-wide">⚡ V4 FOCUS • ${sig.symbol}</span>
+                <span class="text-slate-400 text-[9.5px]">${sig.timeStr}</span>
+            </div>
+            <div class="flex items-center gap-1.5 mb-1">${dirBadge}${flipBadge} <strong class="text-white">@ ${sig.entry.toFixed(1)}</strong> <span class="text-slate-400">(lvl ${sig.level.toFixed(1)})</span></div>
+            <div class="text-[9.5px] text-slate-300 flex items-center justify-between gap-2">
+                <span>Δ <strong class="${sig.netDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${sig.netDelta >= 0 ? '+' : ''}${Math.round(sig.netDelta).toLocaleString()}</strong> (#${sig.rank})</span>
+                <span class="${sig.ctxCls} px-1 rounded text-[8.5px] font-bold border">${sig.ctxLabel}</span>
+            </div>
+            <div class="text-[9px] text-slate-400 mt-1">Track: 30/30 &amp; 40/20 · ${sig.wickLabel}</div>
+        `;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 8500);
+    }
+
+    function persistV4Signal(sig) {
+        if (!window.UnifiedAlertLog || typeof window.UnifiedAlertLog.record !== 'function') return;
+        const side = sig.dir === 1 ? 'BUY' : 'SELL';
+        const tag = sig.isFlip ? 'FLIP' : 'BREAK';
+        const alertKey = `v4_range_${sig.symbol}_${sig.tradeDate}_${sig.mode}_${sig.timeStr}_${side}`;
+        try {
+            window.UnifiedAlertLog.record({
+                alert_key: alertKey,
+                source: 'V4_RANGE',
+                symbol: sig.symbol,
+                direction: side,
+                severity: sig.ctxKey === 'MATCH_SAME' ? 'HIGH' : (sig.ctxKey === 'DIVERG_COLOR' ? 'HIGH' : 'INFO'),
+                title: `V4 ${tag} ${side} ${sig.symbol} @ ${sig.entry.toFixed(1)} (${sig.ctxLabel})`,
+                message: `Range ${sig.mode} (${sig.level.toFixed(1)}) broken with TOP3Δ #${sig.rank} (${sig.netDelta >= 0 ? '+' : ''}${Math.round(sig.netDelta).toLocaleString()}). Wick: ${sig.wickLabel}.`,
+                price: sig.entry,
+                timeframe: '5m',
+                signal_time: `${sig.tradeDate} ${sig.timeStr}:00`,
+                meta: {
+                    mode: sig.mode,
+                    level: sig.level,
+                    net_delta: Math.round(sig.netDelta),
+                    delta_rank: sig.rank,
+                    is_flip: sig.isFlip,
+                    range_ctx: sig.ctxKey,
+                    wick_tag: sig.wickTag,
+                    close_pct: sig.closePct,
+                    opp_wick_pct: sig.oppWickPct,
+                    res_30: sig.o30.res,
+                    res_40: sig.o40.res,
+                },
+            });
+        } catch (_) {}
+    }
+
+    function evalOutcome(bars, startIdx, dir, tp, sl) {
+        const entry = Number(bars[startIdx].close || 0);
+        for (let j = startIdx + 1; j < bars.length; j++) {
+            const fb = bars[j];
+            const h = Number(fb.high || entry);
+            const l = Number(fb.low || entry);
+            const fav = dir === 1 ? (h - entry) : (entry - l);
+            const adv = dir === 1 ? (entry - l) : (h - entry);
+            if (adv >= sl) return { res: 'SL', pnl: -sl, mins: (j - startIdx) * 5 };
+            if (fav >= tp) return { res: 'TP', pnl: tp, mins: (j - startIdx) * 5 };
+        }
+        const lastClose = Number(bars[bars.length - 1]?.close ?? entry);
+        const curPnl = (lastClose - entry) * dir;
+        return { res: 'OPEN', pnl: curPnl, mins: Math.max(0, (bars.length - 1 - startIdx) * 5) };
+    }
+
+    function scanNow(opts = {}) {
+        const modeSel = document.getElementById('v4-range-mode');
+        if (modeSel && modeSel.value !== mode) modeSel.value = mode;
+        const sndBtn = document.getElementById('v4-sound-btn');
+        if (sndBtn) sndBtn.textContent = soundOn ? '🔔 ON' : '🔇 OFF';
+
+        const allBars = Array.isArray(window._v2EnrichedFlowBars) ? window._v2EnrichedFlowBars : [];
+        const bars = allBars.filter(b => b && b.isToday && b.timeStr >= '09:15' && b.timeStr <= '15:25')
+            .sort((a, b) => a.timeStr.localeCompare(b.timeStr));
+
+        const hlEl = document.getElementById('v4-range-hl');
+        const cdEl = document.getElementById('v4-range-cd');
+        const statusEl = document.getElementById('v4-range-status-badge');
+        const verdictEl = document.getElementById('v4-live-verdict');
+        const tbody = document.getElementById('v4-signal-tbody');
+        const tabCnt = document.getElementById('v4-tab-count');
+        const kpiN = document.getElementById('v4-kpi-n');
+        const kpi30 = document.getElementById('v4-kpi-30');
+        const kpi40 = document.getElementById('v4-kpi-40');
+
+        if (!bars.length) {
+            if (verdictEl) verdictEl.textContent = 'Waiting for today\'s 5m flow bars...';
+            return;
+        }
+
+        // Determine range bars strictly per mode
+        const rBars = bars.filter(b => {
+            if (mode === '0950') return b.timeStr === '09:50';
+            if (mode === '0915_0950') return b.timeStr >= '09:15' && b.timeStr <= '09:50';
+            return b.timeStr === '09:45' || b.timeStr === '09:50' || b.timeStr === '09:55';
+        });
+        const startT = mode === '0945_1000' ? '10:00' : '09:55';
+        const isReady = rBars.length > 0 && bars.some(b => b.timeStr >= startT);
+
+        if (!rBars.length) {
+            if (hlEl) hlEl.textContent = '-- / --';
+            if (cdEl) cdEl.textContent = 'Building range...';
+            if (statusEl) statusEl.textContent = 'RANGE: WAITING';
+            return;
+        }
+
+        const rOpen = Number(rBars[0].open);
+        const rClose = Number(rBars[rBars.length - 1].close);
+        const rH = Math.max(...rBars.map(x => Number(x.high)));
+        const rL = Math.min(...rBars.map(x => Number(x.low)));
+        const rDelta = rBars.reduce((s, x) => s + Number(x.netDelta || 0), 0);
+        const rColDir = rClose >= rOpen ? 1 : -1;
+        const rDelDir = rDelta >= 0 ? 1 : -1;
+        const isMatch = rColDir === rDelDir;
+
+        if (hlEl) hlEl.innerHTML = `<span class="text-emerald-300">${rH.toFixed(1)}</span> / <span class="text-rose-300">${rL.toFixed(1)}</span>`;
+        if (cdEl) {
+            const colTxt = rColDir === 1 ? '<span class="text-emerald-300">GREEN</span>' : '<span class="text-rose-300">RED</span>';
+            const delTxt = rDelta >= 0 ? `<span class="text-emerald-300">+${Math.round(rDelta).toLocaleString()}</span>` : `<span class="text-rose-300">${Math.round(rDelta).toLocaleString()}</span>`;
+            cdEl.innerHTML = `${colTxt} · ${delTxt}`;
+        }
+        if (statusEl) {
+            statusEl.textContent = isMatch ? 'RANGE: MATCH' : 'RANGE: DIVERG';
+            statusEl.className = isMatch
+                ? 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950 text-emerald-300 border border-emerald-500/60'
+                : 'px-2 py-0.5 rounded text-[10px] font-black bg-amber-950 text-amber-300 border border-amber-500/60';
+        }
+
+        // Chronological TOP3Δ scan (zero look-ahead)
+        const posSoFar = [];
+        const negSoFar = [];
+        const signals = [];
+        let lastDir = 0;
+        const sym = getSymbol();
+        const tradeDate = getActiveDate();
+
+        for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            const nd = Number(b.netDelta || 0);
+            let posRank = null, negRank = null;
+            if (nd > 0) {
+                posSoFar.push(nd);
+                posSoFar.sort((a, x) => x - a);
+                const r = posSoFar.indexOf(nd) + 1;
+                if (r >= 1 && r <= 3) posRank = r;
+            } else if (nd < 0) {
+                negSoFar.push(nd);
+                negSoFar.sort((a, x) => a - x);
+                const r = negSoFar.indexOf(nd) + 1;
+                if (r >= 1 && r <= 3) negRank = r;
+            }
+
+            if (b.timeStr < startT || b.timeStr > '13:30') continue;
+            const c = Number(b.close), o = Number(b.open), h = Number(b.high), l = Number(b.low);
+            const curOut = c > rH ? 1 : (c < rL ? -1 : 0);
+            if (curOut === 0) continue;
+
+            const t3Ok = (curOut === 1 && posRank !== null && c > o) || (curOut === -1 && negRank !== null && c < o);
+            if (!t3Ok || signals.length >= 2 || curOut === lastDir) continue;
+
+            const span = Math.max(0.05, h - l);
+            const closePct = Math.round((curOut === 1 ? (c - l) : (h - c)) / span * 100);
+            const oppWickPct = Math.round((curOut === 1 ? (h - c) : (c - l)) / span * 100);
+            const wickTag = oppWickPct >= 45 ? 'WICK_WARN' : (closePct >= 65 ? 'CLEAN' : 'NEUTRAL');
+            const wickLabel = wickTag === 'WICK_WARN'
+                ? `WICK WARN (${oppWickPct}%)`
+                : (wickTag === 'CLEAN' ? `CLEAN (${closePct}%)` : `OK (${closePct}%)`);
+
+            let ctxKey, ctxLabel, ctxCls;
+            if (isMatch) {
+                if (curOut === rColDir) {
+                    ctxKey = 'MATCH_SAME'; ctxLabel = 'MATCH · SAME';
+                    ctxCls = 'bg-emerald-950/90 text-emerald-200 border-emerald-400/70';
+                } else {
+                    ctxKey = 'MATCH_OPP'; ctxLabel = 'MATCH · OPP';
+                    ctxCls = 'bg-amber-950/90 text-amber-200 border-amber-400/70';
+                }
+            } else {
+                if (curOut === rColDir) {
+                    ctxKey = 'DIVERG_COLOR'; ctxLabel = 'DIVERG · W/COLOR';
+                    ctxCls = 'bg-cyan-950/90 text-cyan-200 border-cyan-400/70';
+                } else {
+                    ctxKey = 'DIVERG_DELTA'; ctxLabel = 'DIVERG · W/Δ';
+                    ctxCls = 'bg-rose-950/90 text-rose-200 border-rose-400/70';
+                }
+            }
+
+            const o30 = evalOutcome(bars, i, curOut, 30, 30);
+            const o40 = evalOutcome(bars, i, curOut, 40, 20);
+
+            signals.push({
+                symbol: sym, tradeDate, mode,
+                timeStr: b.timeStr, dir: curOut, isFlip: signals.length > 0,
+                entry: c, level: curOut === 1 ? rH : rL,
+                netDelta: nd, rank: curOut === 1 ? posRank : negRank,
+                ctxKey, ctxLabel, ctxCls,
+                closePct, oppWickPct, wickTag, wickLabel,
+                o30, o40,
+            });
+            lastDir = curOut;
+        }
+
+        lastSignals = signals;
+        if (tabCnt) tabCnt.textContent = String(signals.length);
+        if (kpiN) kpiN.textContent = `${signals.length} trade${signals.length === 1 ? '' : 's'}`;
+
+        // Scoreboard summary
+        const fmtKpi = (key) => {
+            let w = 0, l = 0, pnl = 0;
+            signals.forEach(s => {
+                const o = s[key];
+                if (o.res === 'TP') w++; else if (o.res === 'SL') l++;
+                pnl += o.pnl;
+            });
+            if (!signals.length) return '--';
+            const dec = w + l;
+            const wr = dec > 0 ? `${Math.round(w / dec * 100)}%` : 'OPEN';
+            const cls = pnl >= 0 ? 'text-emerald-300' : 'text-rose-300';
+            return `<span class="text-white">${w}W/${l}L</span> <span class="${cls}">(${wr} · ${pnl >= 0 ? '+' : ''}${pnl.toFixed(0)})</span>`;
+        };
+        if (kpi30) kpi30.innerHTML = fmtKpi('o30');
+        if (kpi40) kpi40.innerHTML = fmtKpi('o40');
+
+        if (verdictEl) {
+            if (!isReady) verdictEl.textContent = `Waiting for ${startT} breakout...`;
+            else if (signals.length === 0) verdictEl.textContent = `Scanning ${rL.toFixed(1)} – ${rH.toFixed(1)} for TOP3Δ break`;
+            else {
+                const last = signals[signals.length - 1];
+                verdictEl.textContent = `Last: ${last.timeStr} ${last.dir === 1 ? 'BUY' : 'SELL'}${last.isFlip ? ' (FLIP)' : ''} · ${last.ctxLabel}`;
+            }
+        }
+
+        // Render table
+        if (tbody) {
+            if (!signals.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-slate-500">No V4 ${mode} + TOP3Δ breakout signals yet today.</td></tr>`;
+            } else {
+                const fmtOut = (o) => {
+                    const c = o.res === 'TP' ? 'text-emerald-300 bg-emerald-950/60 border-emerald-500/50'
+                        : (o.res === 'SL' ? 'text-rose-300 bg-rose-950/60 border-rose-500/50' : 'text-sky-200 bg-slate-800/70 border-slate-600/50');
+                    return `<span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${c}">${o.res} ${o.pnl >= 0 ? '+' : ''}${o.pnl.toFixed(0)} · ${o.mins}m</span>`;
+                };
+                tbody.innerHTML = signals.map(s => {
+                    const dCls = s.dir === 1 ? 'text-emerald-300 font-black' : 'text-rose-300 font-black';
+                    const wCls = s.wickTag === 'WICK_WARN' ? 'text-amber-300' : (s.wickTag === 'CLEAN' ? 'text-emerald-300' : 'text-slate-300');
+                    return `<tr class="border-b border-slate-800/70 hover:bg-teal-950/20">
+                        <td class="py-1.5 px-2 font-bold text-white">${s.timeStr}</td>
+                        <td class="py-1.5 px-2 ${dCls}">${s.dir === 1 ? '▲ BUY' : '▼ SELL'}${s.isFlip ? ' <span class="text-[8.5px] text-amber-300">FLIP</span>' : ''}</td>
+                        <td class="py-1.5 px-2 text-right text-white font-bold">${s.entry.toFixed(1)}</td>
+                        <td class="py-1.5 px-2 text-right text-slate-400">${s.level.toFixed(1)}</td>
+                        <td class="py-1.5 px-2 text-right ${s.netDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${s.netDelta >= 0 ? '+' : ''}${Math.round(s.netDelta).toLocaleString()} <span class="text-slate-500">#${s.rank}</span></td>
+                        <td class="py-1.5 px-2 text-center"><span class="px-1.5 py-0.5 rounded border text-[8.5px] font-bold ${s.ctxCls}">${s.ctxLabel}</span></td>
+                        <td class="py-1.5 px-2 text-center text-[9.5px] ${wCls}">${s.wickLabel}</td>
+                        <td class="py-1.5 px-2 text-center">${fmtOut(s.o30)}</td>
+                        <td class="py-1.5 px-2 text-center">${fmtOut(s.o40)}</td>
+                    </tr>`;
+                }).join('');
+            }
+        }
+
+        // Persist + Toast new signals only on live scan (suppress sound/toast spam on initial page load)
+        const allowNotify = !!opts.notify;
+        const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+        if (tradeDate === todayStr) {
+            signals.forEach(s => {
+                const key = `${s.symbol}_${s.tradeDate}_${s.mode}_${s.timeStr}_${s.dir}`;
+                if (!alertedKeys.has(key)) {
+                    alertedKeys.add(key);
+                    persistV4Signal(s);
+                    if (allowNotify) {
+                        showV4Toast(s);
+                        playV4Chime();
+                    }
+                }
+            });
+        }
+    }
+
+    function setMode(newMode) {
+        if (!['0945_1000', '0915_0950', '0950'].includes(newMode)) return;
+        mode = newMode;
+        try { localStorage.setItem(MODE_KEY, mode); } catch (_) {}
+        scanNow({ notify: false });
+    }
+
+    function toggleSound() {
+        soundOn = !soundOn;
+        try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (_) {}
+        const sndBtn = document.getElementById('v4-sound-btn');
+        if (sndBtn) sndBtn.textContent = soundOn ? '🔔 ON' : '🔇 OFF';
+    }
+
+    function exportJson() {
+        const blob = new Blob([JSON.stringify({ mode, symbol: getSymbol(), date: getActiveDate(), signals: lastSignals }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `v4-range-top3d-${getSymbol().toLowerCase()}-${getActiveDate()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    window.V4Engine = { scanNow, setMode, toggleSound, exportJson, getSignals: () => lastSignals };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const modeSel = document.getElementById('v4-range-mode');
+        if (modeSel) modeSel.value = mode;
+        const sndBtn = document.getElementById('v4-sound-btn');
+        if (sndBtn) sndBtn.textContent = soundOn ? '🔔 ON' : '🔇 OFF';
+        setTimeout(() => scanNow({ notify: false }), 2900);
+        setInterval(() => {
+            if (document.hidden) return;
+            const todayStr = "{{ \Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString() }}";
+            if (getActiveDate() !== todayStr) return;
+            scanNow({ notify: true });
         }, 10000);
     });
 })();
